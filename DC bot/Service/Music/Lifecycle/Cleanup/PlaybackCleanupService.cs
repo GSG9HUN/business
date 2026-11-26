@@ -60,6 +60,10 @@ public sealed class PlaybackCleanupService(
         var subscription = await PhaseAsync(guildId, "Subscription", async _ => await eventHandlers.CleanupGuildAsync(guildId));
         var stop = LeavePhaseState.NotApplicable;
         var remote = LeavePhaseState.Unknown;
+        var audioEffects = await PhaseAsync(
+            guildId,
+            "AudioEffectsPersistence",
+            ct => playbackStateRepository.SetAudioEffectsAsync(guildId, null, ct));
 
         if (player is null)
         {
@@ -204,7 +208,7 @@ public sealed class PlaybackCleanupService(
             });
         }
 
-        var result = new LeaveResult(LeavePhaseState.Succeeded, LeavePhaseState.NotApplicable, subscription, stop, remote, voice, current);
+        var result = new LeaveResult(LeavePhaseState.Succeeded, LeavePhaseState.NotApplicable, subscription, stop, remote, voice, current, audioEffects);
         logger.LogInformation("Playback cleanup finished. Guild={GuildId} Result={@Result}", guildId, result);
         return result;
     }
