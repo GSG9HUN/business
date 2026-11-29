@@ -1,7 +1,6 @@
 package com.dc.melodiasmario.feature.audioeffect.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,10 +45,6 @@ fun AudioEffectsRoute(
 
     val effectMessages = audioEffectsEffectMessages()
 
-    DisposableEffect(key1 = guildId, key2 = audioEffectsViewModel) {
-        audioEffectsViewModel.open(guildId = guildId)
-        onDispose { audioEffectsViewModel.close() }
-  }
     LaunchedEffect(key1 = guildId, key2 = audioEffectsViewModel) {
         audioEffectsViewModel.onEvent(event = AudioEffectsEvent.LoadAudioEffects(guildId = guildId))
     }
