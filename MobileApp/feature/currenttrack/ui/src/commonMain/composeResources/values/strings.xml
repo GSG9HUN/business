@@ -84,4 +84,11 @@
     <string name="currenttrack_volume_unknown_value">Ismeretlen</string>
     <string name="currenttrack_volume_select_hint">Az aktuális hangerő nem ismert; állítsd be a csúszkával.</string>
     <string name="currenttrack_audio_effects">Hangeffektek</string>
+    <string name="currenttrack_discovery">Felfedezés</string>
+    <string name="currenttrack_favorite_save">Mentés kedvencként</string>
+    <string name="currenttrack_favorite_remove">Eltávolítás a kedvencekből</string>
+    <string name="currenttrack_favorite_retry">Kedvenc állapotának újratöltése</string>
+    <string name="currenttrack_favorite_saved">A szám a kedvenceidhez került.</string>
+    <string name="currenttrack_favorite_removed">A számot eltávolítottuk a kedvenceidből.</string>
+    <string name="currenttrack_favorite_failed">A kedvenc módosítása nem igazolható. Koppints a szívre az állapot frissítéséhez.</string>
 </resources>

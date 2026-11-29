@@ -4,6 +4,8 @@ Implements personal favorite and discovery preference persistence using DbContex
 
 ## Overview
 
+`FavoriteRepository.FindByTrackKeyAsync` performs an owner/source lookup using the existing composite identity index, allowing the mobile heart to load status without scanning the full personal collection.
+
 - Enforce user ownership in favorite reads, removals and playback lookup.
 - Use serializable retry for concurrent favorite saves and preference creation.
 - Preserve unrelated guild, playlist and mobile data.

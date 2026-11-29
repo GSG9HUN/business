@@ -76,6 +76,18 @@ public sealed class FavoriteRepository(IDbContextFactory<BotDbContext> factory) 
     }
 
     /// <inheritdoc />
+    public async Task<FavoriteTrackRecord?> FindByTrackKeyAsync(
+        ulong userId,
+        string trackKey,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        var item = await db.FavoriteTracks.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UserId == userId && item.TrackKey == trackKey, cancellationToken);
+        return item is null ? null : Map(item);
+    }
+
+    /// <inheritdoc />
     public async Task<bool> RemoveAsync(ulong userId, long id, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);

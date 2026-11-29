@@ -59,6 +59,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data class AudioEffect(val guildId: String) : AppRoute
 
+    /** Opens recommendations, personal favorites, and lyrics for the selected guild. */
+    @Serializable
+    data class Discovery(val guildId: String) : AppRoute
+
     /**
      * Provides settings for the navigation layer.
      *
@@ -94,6 +98,7 @@ fun AppRoute.guildIdOrNull(): String? {
         is AppRoute.Queue -> guildId
         is AppRoute.CurrentTrack -> guildId
         is AppRoute.AudioEffect -> guildId
+        is AppRoute.Discovery -> guildId
         is AppRoute.Settings -> guildId
         is AppRoute.PlaylistTrack -> guildId
         is AppRoute.RemoveSong -> guildId

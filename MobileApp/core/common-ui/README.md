@@ -5,6 +5,8 @@ Android and iOS applications.
 
 ## Overview
 
+MTrackRow provides shared single-line track metadata and caller-owned trailing actions. MTrackItemRow retains its existing drag, reorder, remove and accessibility behavior while delegating metadata to the same MTrackRowContent used by Discovery. MRefreshButton, MSettingRow, MLoadingScreen and MErrorScreen remain the common controls for matching feature states.
+
 `MTextInputDialog` accepts optional `supportingContent` below its text input for feature-specific hints and controls. Its default is empty, preserving existing callers. Audio effects use this slot for preset-name guidance and explicit overwrite selection.
 
 - Reusable controls, compact players, music-search sheets, track item rows, and feedback components.
@@ -26,6 +28,7 @@ Shared Compose components, theme palettes, resources, biometric UI contracts, an
 
 - [`MCompactPlayer.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/components/MCompactPlayer.kt)
 - [`MTrackItemRow.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/components/MTrackItemRow.kt)
+- [MTrackRow.kt](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/components/MTrackRow.kt)
 - [`MelodiasMarioTheme.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/designsystem/theme/MelodiasMarioTheme.kt)
 - [`AppLockHost.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/biometric/AppLockHost.kt)
 
@@ -137,6 +140,12 @@ See [the shared lock controller](../presentation/src/commonMain/kotlin/com/dc/me
 ### PlaybackNotificationController and ReorderDragContainer
 
 **Purpose:** PlaybackNotificationController exposes notification startup. The Android foreground service owns notification STOP actions and task-removal cleanup. ReorderDragContainer calculates the drop target from visible list geometry; there is no separate unused index helper.
+
+---
+
+### MTrackRow
+
+**Purpose:** Shared artwork, one-based numbering, single-line title and artist/duration metadata with caller-owned trailing controls. Discovery uses this surface; the existing reorderable queue surface delegates its content to the same internal MTrackRowContent.
 
 ---
 

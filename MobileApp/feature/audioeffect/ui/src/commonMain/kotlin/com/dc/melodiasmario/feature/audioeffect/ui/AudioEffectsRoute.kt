@@ -1,13 +1,13 @@
 package com.dc.melodiasmario.feature.audioeffect.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEffect
+import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsViewModel
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.viewmodel.koinViewModel
@@ -45,9 +45,8 @@ fun AudioEffectsRoute(
 
     val effectMessages = audioEffectsEffectMessages()
 
-    DisposableEffect(key1 = guildId, key2 = audioEffectsViewModel) {
-        audioEffectsViewModel.open(guildId = guildId)
-        onDispose { audioEffectsViewModel.close() }
+    LaunchedEffect(key1 = guildId, key2 = audioEffectsViewModel) {
+        audioEffectsViewModel.onEvent(event = AudioEffectsEvent.LoadAudioEffects(guildId = guildId))
     }
 
     LaunchedEffect(key1 = audioEffectsViewModel) {

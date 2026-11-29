@@ -50,6 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Renders current playback and submits seek gestures only for the captured playback attempt.
  * Seeking and volume default to disabled until connection state and command callbacks are supplied.
+ * The heart displays confirmed favorite state and forwards clicks to CurrentTrack presentation.
  */
 
 @Composable
@@ -57,6 +58,10 @@ fun NowPlayingCard(
     currentTrack: CurrentTrack,
     isPlaying: Boolean,
     repeatMode: RepeatMode,
+    isFavorite: Boolean = false,
+    isFavoriteLoading: Boolean = false,
+    hasFavoriteError: Boolean = false,
+    onFavoriteClick: () -> Unit = {},
     isPlayPauseLoading: Boolean = false,
     repeatContentDescription: String? = null,
     previousContentDescription: String? = null,
@@ -102,33 +107,44 @@ fun NowPlayingCard(
 
             Spacer(modifier = Modifier.height(height = 14.dp))
 
-            MText(
-                modifier = Modifier.fillMaxWidth()
-                    .basicMarquee(
-                        iterations = Int.MAX_VALUE,
-                        initialDelayMillis = TrackTitleMarqueeInitialDelayMillis,
-                        repeatDelayMillis = TrackTitleMarqueeRepeatDelayMillis,
-                        velocity = TrackTitleMarqueeVelocity
-                    ),
-                text = track.title,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
-                fontSize = 22.sp,
-                lineHeight = 26.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(weight = 1f)) {
+                    MText(
+                        modifier = Modifier.fillMaxWidth()
+                            .basicMarquee(
+                                iterations = Int.MAX_VALUE,
+                                initialDelayMillis = TrackTitleMarqueeInitialDelayMillis,
+                                repeatDelayMillis = TrackTitleMarqueeRepeatDelayMillis,
+                                velocity = TrackTitleMarqueeVelocity
+                            ),
+                        text = track.title,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Start,
+                        fontSize = 22.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip
+                    )
 
-            MText(
-                modifier = Modifier.fillMaxWidth(),
-                text = artistText,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start,
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                    MText(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = artistText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Start,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                }
+                CurrentTrackFavoriteButton(
+                    isFavorite = isFavorite,
+                    isLoading = isFavoriteLoading,
+                    hasError = hasFavoriteError,
+                    onClick = onFavoriteClick
+                )
+            }
 
             Spacer(modifier = Modifier.height(height = 12.dp))
 

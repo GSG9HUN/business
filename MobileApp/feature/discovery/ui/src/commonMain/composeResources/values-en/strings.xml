@@ -1,0 +1,38 @@
+<resources>
+    <string name="discovery_title">Discovery</string>
+    <string name="discovery_back">Back</string>
+    <string name="discovery_intro">Where to next?</string>
+    <string name="discovery_description">New music, personal favorites and the words behind the music.</string>
+    <string name="discovery_recommendations">Recommendations</string>
+    <string name="discovery_favorites">Favorites</string>
+    <string name="discovery_lyrics">Lyrics</string>
+    <string name="discovery_collection">Your collection · Only yours</string>
+    <string name="discovery_empty_recommendations">No recommendations available. Play a track from a supported source.</string>
+    <string name="discovery_empty_favorites">Save personal favorites using the heart on the player.</string>
+    <string name="discovery_empty_lyrics">Lyrics are unavailable for this track.</string>
+    <string name="discovery_error">Could not load this view. Please retry.</string>
+    <string name="discovery_retry">Retry</string>
+    <string name="discovery_refresh">Refresh</string>
+    <string name="discovery_more">Load more</string>
+    <string name="discovery_added">Track added to the queue.</string>
+    <string name="discovery_removed">Favorite removed.</string>
+    <string name="discovery_unknown">The request outcome is unknown. Check the queue.</string>
+    <string name="discovery_failed">The operation failed. Please retry.</string>
+    <string name="discovery_playback_changed">Playback updated.</string>
+    <string name="discovery_overline">Stay in the mood</string>
+    <string name="discovery_skip">Next track</string>
+    <string name="discovery_for_you">Recommended for you</string>
+    <string name="discovery_no_track">No track playing</string>
+    <string name="discovery_add_track">Add %1$s to queue</string>
+    <string name="discovery_remove_track">Remove %1$s from favorites</string>
+    <plurals name="discovery_track_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <string name="discovery_banner_after">After %1$s</string>
+    <string name="discovery_banner_heading">Keep the mood going.</string>
+    <string name="discovery_banner_description">Recommendations inspired by what you are listening to.</string>
+    <string name="discovery_banner_loading">Loading recommendations</string>
+    <string name="discovery_autoplay">Autoplay</string>
+    <string name="discovery_autoplay_description">Recommended music when the queue runs out.</string>
+</resources>

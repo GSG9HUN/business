@@ -17,6 +17,7 @@ import com.dc.melodiasmario.feature.currenttrack.presentation.dialog.CurrentTrac
  * @property actions Actions.
  * @property addMusic Add music.
  * @property dialog Dialog.
+ * @property favorite Confirmed personal favorite state for the displayed source.
  */
 data class CurrentTrackUiState(
     val isLoading: Boolean = false,
@@ -26,7 +27,8 @@ data class CurrentTrackUiState(
     val queue: CurrentTrackQueueUiState = CurrentTrackQueueUiState(),
     val actions: CurrentTrackActionsUiState = CurrentTrackActionsUiState(),
     override val addMusic: MAddMusicSheetState = MAddMusicSheetState(),
-    val dialog: CurrentTrackDialog? = null
+    val dialog: CurrentTrackDialog? = null,
+    val favorite: CurrentTrackFavoriteUiState = CurrentTrackFavoriteUiState()
 ) : MusicSearchUiState<CurrentTrackUiState>, TrackQueueUiState<Track, CurrentTrackUiState> {
 
     override val isCommandInFlight: Boolean

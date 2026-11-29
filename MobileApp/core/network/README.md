@@ -5,6 +5,8 @@ used by the application data layer.
 
 ## Overview
 
+Discovery transport follows the existing API-service/remote-data-source pattern. DiscoveryApiService deserializes Serializable DiscoveryPageDto and DiscoveryTrackDto contracts; DiscoveryRemoteDataSourceImpl calls their toDomain mappings. No discovery JsonObject parsing remains. Four DTO test cases are unimplemented commonTest scaffolds.
+
 `AudioEffectApiService.saveAudioEffectPreset` uses the dedicated POST `/guilds/{guildId}/playback/audio-effects/presets` with `SaveAudioEffectPresetRequestDto`. It is separate from effect application; the server rejects save operations sent to the application endpoint.
 
 `AudioEffectApiService.getAudioEffects` and `applyAudioEffects` use GET/POST `/guilds/{guildId}/playback/audio-effects`. `AudioEffectsDto` maps the confirmed Lavalink built-in filter map into SDK-independent settings; null means unsynchronized. A bounded `commands` batch returns durable command acceptance, not audio completion. GET also pages guild presets and reports the cached Manage Server permission; the bot rechecks live permissions before save/delete.
@@ -18,6 +20,20 @@ used by the application data layer.
 `commonMain` depends on `core:common` and `core:model` plus Ktor, serialization, coroutines, and Koin. The data layer consumes its remote data sources; network code does not depend on `core:data` or `core:domain`. Gradle configures Android, `iosArm64`, and `iosSimulatorArm64` targets, with platform-specific transport adapters in their own source sets.
 
 ## Subfolders
+
+### src/commonMain/kotlin/com/dc/melodiasmario/core/network/discovery/
+
+**Files:**
+
+- DiscoveryApiService.kt
+- DiscoveryRemoteDataSource.kt
+- DiscoveryRemoteDataSourceImpl.kt
+- dto/DiscoveryPageDto.kt
+- dto/DiscoveryTrackDto.kt
+
+**Purpose:** Typed discovery HTTP transport and DTO-to-model mapping, with no presentation dependency.
+
+---
 
 ### src/commonMain/
 

@@ -1,0 +1,38 @@
+<resources>
+    <string name="discovery_title">Felfedezés</string>
+    <string name="discovery_back">Vissza</string>
+    <string name="discovery_intro">Innen merre tovább?</string>
+    <string name="discovery_description">Új zenék, saját kedvencek és ami épp megszólít.</string>
+    <string name="discovery_recommendations">Ajánlások</string>
+    <string name="discovery_favorites">Kedvencek</string>
+    <string name="discovery_lyrics">Dalszöveg</string>
+    <string name="discovery_collection">Saját gyűjteményed · Csak a tiéd</string>
+    <string name="discovery_empty_recommendations">Most nincs elérhető ajánlás. Indíts el egy támogatott forrásból származó számot.</string>
+    <string name="discovery_empty_favorites">A lejátszó szív ikonjával vehetsz fel saját kedvencet.</string>
+    <string name="discovery_empty_lyrics">Ehhez a számhoz nem érhető el dalszöveg.</string>
+    <string name="discovery_error">Nem sikerült betölteni. Próbáld újra.</string>
+    <string name="discovery_retry">Újra</string>
+    <string name="discovery_refresh">Frissítés</string>
+    <string name="discovery_more">Továbbiak</string>
+    <string name="discovery_added">A szám a várólistára került.</string>
+    <string name="discovery_removed">Kedvenc eltávolítva.</string>
+    <string name="discovery_unknown">A kérés eredménye nem igazolható. Ellenőrizd a várólistát.</string>
+    <string name="discovery_failed">A művelet nem sikerült. Próbáld újra.</string>
+    <string name="discovery_playback_changed">Lejátszás frissítve.</string>
+    <string name="discovery_overline">Maradj a hangulatban</string>
+    <string name="discovery_skip">Következő szám</string>
+    <string name="discovery_for_you">Neked ajánlva</string>
+    <string name="discovery_no_track">Nincs aktív lejátszás</string>
+    <string name="discovery_add_track">%1$s hozzáadása a várólistához</string>
+    <string name="discovery_remove_track">%1$s eltávolítása a kedvencekből</string>
+    <plurals name="discovery_track_count">
+        <item quantity="one">%1$d szám</item>
+        <item quantity="other">%1$d szám</item>
+    </plurals>
+    <string name="discovery_banner_after">%1$s után</string>
+    <string name="discovery_banner_heading">Maradjon a hangulat.</string>
+    <string name="discovery_banner_description">Ajánlások a most hallgatott zenéd alapján.</string>
+    <string name="discovery_banner_loading">Ajánlások betöltése</string>
+    <string name="discovery_autoplay">Automatikus folytatás</string>
+    <string name="discovery_autoplay_description">Ajánlott zenék, amikor elfogy a várólista.</string>
+</resources>

@@ -4,7 +4,9 @@ Shared presentation contracts and coordination for Kotlin Multiplatform features
 
 ## Overview
 
-- Resource runners update UI state and emit effects for ordinary and bot-command requests.
+PresentationJobHandler owns keyed jobs in an injected lifecycle scope. Replacing one key leaves other work intact, stale completion cannot remove its replacement, and cancelAll preserves the owner scope. The handler also supports idempotent observer startup and coroutine ownership checks, replacing duplicated request-generation counters. CurrentTrack, Discovery, AudioEffects, Queue, PlaylistTrack and Login use this helper; six new job-handler tests are intentionally unimplemented scaffolds.
+
+- Resource runners update UI state and emit effects for ordinary and bot-command requests. runAction accepts optional failure effects for inline read errors and an afterSuccessWithData callback outside retryable state reducers.
 - `BotCommandCoordinator` matches accepted commands to realtime completion, failure, or timeout.
 - Search controllers and reducers manage capabilities, queries, selection, and pagination.
 - Queue helpers coordinate track additions, removal, movement, clearing, and shuffling.
@@ -13,6 +15,16 @@ Shared presentation contracts and coordination for Kotlin Multiplatform features
 `commonMain` contains platform-independent contracts; `commonTest` contains shared tests. Gradle configures Android, iOS device (`iosArm64`), and iOS simulator (`iosSimulatorArm64`) targets. The module exposes `core:common`, `core:model`, and coroutine APIs and has no dependency on Compose, `core:common-ui`, or `core:domain`.
 
 ## Subfolders
+
+### src/commonMain/kotlin/com/dc/melodiasmario/core/presentation/job/
+
+**Files:**
+
+- [PresentationJobHandler.kt](src/commonMain/kotlin/com/dc/melodiasmario/core/presentation/job/PresentationJobHandler.kt)
+
+**Purpose:** Lifecycle-owned keyed job replacement and cancellation shared by feature ViewModels.
+
+---
 
 ### src/commonMain/kotlin/com/dc/melodiasmario/core/presentation/command/
 

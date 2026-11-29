@@ -8,6 +8,9 @@ import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrac
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_added_to_queue
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_clear_queue_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_cleared_queue
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_favorite_failed
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_favorite_removed
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_favorite_saved
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_load_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_move_to_index_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_next_track_failed
@@ -35,6 +38,9 @@ import org.jetbrains.compose.resources.stringResource
  */
 internal data class CurrentTrackEffectMessages(
     private val commandMessages: CurrentTrackCommandMessages,
+    private val favoriteSaved: String,
+    private val favoriteRemoved: String,
+    private val favoriteFailed: String,
     private val addedToQueue: String,
     private val removedFromQueue: String,
     private val clearedQueue: String,
@@ -63,9 +69,13 @@ internal data class CurrentTrackEffectMessages(
      * Maps the supplied effect to localized toast data, or returns null when no toast is needed.
      */
     fun toastDataFor(effect: CurrentTrackEffect): MToastData? = when (effect) {
+        CurrentTrackEffect.FavoriteSaved -> success(message = favoriteSaved)
+        CurrentTrackEffect.FavoriteRemoved -> success(message = favoriteRemoved)
+        CurrentTrackEffect.FavoriteFailed -> error(message = favoriteFailed)
         CurrentTrackEffect.VolumeSucceeded -> success(message = volumeSucceeded)
         CurrentTrackEffect.VolumeFailed -> error(message = volumeFailed)
         CurrentTrackEffect.VolumeOutcomeUnknown -> info(message = volumeUnknown)
+        is CurrentTrackEffect.NavigateToDiscovery,
         is CurrentTrackEffect.NavigateToAudioEffect,
         CurrentTrackEffect.NavigateToGuildSelector,
         CurrentTrackEffect.NavigateToProfile -> null
@@ -112,6 +122,9 @@ internal data class CurrentTrackEffectMessages(
  */
 @Composable
 internal fun currentTrackEffectMessages(): CurrentTrackEffectMessages = CurrentTrackEffectMessages(
+    favoriteSaved = stringResource(resource = Res.string.currenttrack_favorite_saved),
+    favoriteRemoved = stringResource(resource = Res.string.currenttrack_favorite_removed),
+    favoriteFailed = stringResource(resource = Res.string.currenttrack_favorite_failed),
     commandMessages = currentTrackCommandMessages(),
     addedToQueue = stringResource(resource = Res.string.currenttrack_added_to_queue),
     removedFromQueue = stringResource(resource = Res.string.currenttrack_removed_from_queue),

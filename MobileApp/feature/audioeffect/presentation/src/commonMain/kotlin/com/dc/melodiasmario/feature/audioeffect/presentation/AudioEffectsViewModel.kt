@@ -19,10 +19,10 @@ import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorSta
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.BotCommandResult
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectControl
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,12 +57,13 @@ class AudioEffectsViewModel(
 
     /** Terminal outcome notifications consumed by the route. */
     val effect: SharedFlow<AudioEffectsEffect> = _effect.asSharedFlow()
-    private var sessionVersion = 0
-    private var snapshotVersion = 0
+    private val events = MutableSharedFlow<AudioEffectsEvent>(extraBufferCapacity = 64)
+
+    // Foreground readback and background polling may overlap; only the latest snapshot can commit.
+    private var snapshotRequestVersion = 0L
     private var guildId: String? = null
     private var currentUserId: String? = null
-    private var commandJob: Job? = null
-    private var refreshJob: Job? = null
+    private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
     private val commandLock = CommandLock(uiState = _uiState)
     private val playbackMonitorObserver = PlaybackMonitorObserver(
         coroutineScope = viewModelScope,
@@ -75,20 +76,29 @@ class AudioEffectsViewModel(
         currentUserIdProvider = { currentUserId }
     )
 
-    /** Starts an editing session using read-only snapshots; opening and back navigation never enqueue bot commands. */
-    fun open(guildId: String) {
+    init {
+        collectEvents()
+    }
+
+    private fun collectEvents() {
+        viewModelScope.launch {
+            events.collect { event -> handleEvent(event = event) }
+        }
+    }
+
+    private fun loadAudioEffects(guildId: String) {
         if (this.guildId == guildId) {
             return
         }
 
-        close()
+        clearSession()
         this.guildId = guildId
         _uiState.value = AudioEffectsUiState()
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
-        val openVersion = sessionVersion
-        commandJob = viewModelScope.launch {
+        presentationJobHandler.launchLatest(key = JobKey.Command) {
             getCurrentUserUseCase().collect { userResult ->
+                presentationJobHandler.ensureCurrent()
 
                 if (userResult is Resource.Success) {
                     currentUserId = userResult.data.id
@@ -98,18 +108,17 @@ class AudioEffectsViewModel(
             try {
                 val refreshed = refreshSnapshot(replaceDraft = true)
 
-                if (openVersion == sessionVersion) {
-                    _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
-                }
+                presentationJobHandler.ensureCurrent()
+                _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
             } finally {
 
-                if (openVersion == sessionVersion) {
+                if (presentationJobHandler.isCurrent()) {
                     commandLock.finish()
                 }
             }
         }
         playbackMonitorObserver.start()
-        refreshJob = viewModelScope.launch {
+        presentationJobHandler.launchLatest(key = JobKey.Refresh) {
             while (true) {
                 delay(timeMillis = 5_000)
 
@@ -120,12 +129,8 @@ class AudioEffectsViewModel(
         }
     }
 
-    /** Stops observation and discards guild-local drafts when the destination leaves composition. */
-    fun close() {
-        sessionVersion++
-        snapshotVersion++
-        commandJob?.cancel()
-        refreshJob?.cancel()
+    private fun clearSession() {
+        presentationJobHandler.cancelAll()
         playbackMonitorObserver.stop()
         commandLock.finish()
         botCommandCoordinator.clear()
@@ -133,40 +138,45 @@ class AudioEffectsViewModel(
         currentUserId = null
     }
 
-    /** Applies validated UI intentions; synchronous locking prevents duplicate command submissions. */
+    /** Queues UI intentions through the same serialized event pipeline as the other feature view models. */
     fun onEvent(event: AudioEffectsEvent) {
+        viewModelScope.launch {
+            events.emit(value = event)
+        }
+    }
 
-        if (event == AudioEffectsEvent.BackClicked || event == AudioEffectsEvent.PlayerClicked) {
-
-            if (event == AudioEffectsEvent.BackClicked && _uiState.value.tab != 0) {
-                _uiState.update { currentState -> currentState.copy(tab = 0) }
-                return
+    private suspend fun handleEvent(event: AudioEffectsEvent) {
+        when (event) {
+            is AudioEffectsEvent.LoadAudioEffects -> loadAudioEffects(guildId = event.guildId)
+            AudioEffectsEvent.BackClicked, AudioEffectsEvent.PlayerClicked -> navigateBack(event = event)
+            is AudioEffectsEvent.TabSelected -> _uiState.update { currentState ->
+                currentState.copy(tab = event.index.coerceIn(minimumValue = 0, maximumValue = 2))
             }
 
-            close()
-            viewModelScope.launch { _effect.emit(value = AudioEffectsEffect.NavigateBack) }
-            return
+            AudioEffectsEvent.Refresh -> refreshSettings()
+            AudioEffectsEvent.PlayPauseClicked -> togglePlayback()
+            else -> {
+                if (_uiState.value.canEdit) {
+                    handleEditorEvent(event = event)
+                }
+            }
         }
+    }
 
-        if (event is AudioEffectsEvent.TabSelected) {
-            _uiState.update { currentState -> currentState.copy(tab = event.index.coerceIn(minimumValue = 0, maximumValue = 2)) }
-            return
+    private suspend fun navigateBack(event: AudioEffectsEvent) {
+        when {
+            event == AudioEffectsEvent.BackClicked && _uiState.value.tab != 0 -> {
+                _uiState.update { currentState -> currentState.copy(tab = 0) }
+            }
+
+            else -> {
+                clearSession()
+                _effect.emit(value = AudioEffectsEffect.NavigateBack)
+            }
         }
+    }
 
-        if (event == AudioEffectsEvent.Refresh && !_uiState.value.busy) {
-            submit(commands = listOf("show"), notify = false)
-            return
-        }
-
-        if (event == AudioEffectsEvent.PlayPauseClicked) {
-            togglePlayback()
-            return
-        }
-
-        if (!_uiState.value.canEdit) {
-            return
-        }
-
+    private fun handleEditorEvent(event: AudioEffectsEvent) {
         when (event) {
             is AudioEffectsEvent.SpeedChanged -> edit { settings ->
                 settings.copy(speed = event.value.coerceIn(minimumValue = .5f, maximumValue = 2f))
@@ -227,25 +237,27 @@ class AudioEffectsViewModel(
                 }
             }
 
-            is AudioEffectsEvent.PageSelected -> {
-                if (!commandLock.startIfIdle()) {
-                    return
-                }
-
-                val pageVersion = sessionVersion
-                commandJob = viewModelScope.launch {
-                    try {
-                        refreshSnapshot(replaceDraft = false, page = event.page)
-                    } finally {
-
-                        if (pageVersion == sessionVersion) {
-                            commandLock.finish()
-                        }
-                    }
-                }
-            }
+            is AudioEffectsEvent.PageSelected -> refreshSettings(page = event.page)
 
             else -> {}
+        }
+    }
+
+    private fun refreshSettings(page: Int = _uiState.value.snapshot?.page ?: 1) {
+        if (guildId == null || !commandLock.startIfIdle()) {
+            return
+        }
+
+        presentationJobHandler.launchLatest(key = JobKey.Command) {
+            try {
+                val refreshed = refreshSnapshot(replaceDraft = false, page = page)
+                presentationJobHandler.ensureCurrent()
+                _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
+            } finally {
+                if (presentationJobHandler.isCurrent()) {
+                    commandLock.finish()
+                }
+            }
         }
     }
 
@@ -272,17 +284,17 @@ class AudioEffectsViewModel(
         } else {
             playUseCase(guildId = selectedGuild)
         }
-        val playbackVersion = sessionVersion
-        commandJob = viewModelScope.launch {
+        presentationJobHandler.launchLatest(key = JobKey.Command) {
             try {
                 commandFlow.collect { commandResult ->
-                    if (playbackVersion != sessionVersion) {
-                        return@collect
-                    }
+                    presentationJobHandler.ensureCurrent()
 
                     when (commandResult) {
                         is Resource.Success -> {
-                            when (botCommandCoordinator.awaitCompletion(command = commandResult.data)) {
+                            val commandCompletion = botCommandCoordinator.awaitCompletion(command = commandResult.data)
+                            presentationJobHandler.ensureCurrent()
+
+                            when (commandCompletion) {
                                 BotCommandResult.Succeeded -> refreshCurrentPlaybackMonitorUseCase()
                                 is BotCommandResult.Failed -> failed()
                                 BotCommandResult.TimedOut -> _effect.emit(value = AudioEffectsEffect.TimedOut)
@@ -295,7 +307,7 @@ class AudioEffectsViewModel(
                 }
             } finally {
 
-                if (playbackVersion == sessionVersion) {
+                if (presentationJobHandler.isCurrent()) {
                     commandLock.finish()
                 }
             }
@@ -347,18 +359,15 @@ class AudioEffectsViewModel(
         }
     }
 
-    private fun submit(commands: List<String>, notify: Boolean = true) {
+    private fun submit(commands: List<String>) {
         if (commands.isEmpty()) {
             return
         }
 
         val deletesPreset = commands.last().startsWith(prefix = "custom delete ")
-        val completionEffect = if (!notify) {
-            null
-        } else if (deletesPreset) {
-            AudioEffectsEffect.PresetDeleted
-        } else {
-            AudioEffectsEffect.Applied
+        val completionEffect = when {
+            deletesPreset -> AudioEffectsEffect.PresetDeleted
+            else -> AudioEffectsEffect.Applied
         }
         submitCommand(replaceDraft = !deletesPreset, completionEffect = completionEffect) { selectedGuildId ->
             applyAudioEffectsUseCase(guildId = selectedGuildId, commands = commands)
@@ -376,13 +385,11 @@ class AudioEffectsViewModel(
             return
         }
 
-        snapshotVersion++
-        val commandVersion = sessionVersion
+        snapshotRequestVersion++
         _uiState.update { currentState -> currentState.copy(loadFailed = false) }
-        commandJob = viewModelScope.launch {
+        presentationJobHandler.launchLatest(key = JobKey.Command) {
             execute(
                 guildId = selectedGuildId,
-                commandVersion = commandVersion,
                 replaceDraft = replaceDraft,
                 completionEffect = completionEffect,
                 commandProvider = commandProvider
@@ -392,28 +399,26 @@ class AudioEffectsViewModel(
 
     private suspend fun execute(
         guildId: String,
-        commandVersion: Int,
         replaceDraft: Boolean,
         completionEffect: AudioEffectsEffect?,
         commandProvider: (guildId: String) -> Flow<Resource<BotControlCommand>>
     ) {
         try {
             commandProvider(guildId).collect { commandResult ->
-                if (commandVersion != sessionVersion) {
-                    return@collect
-                }
+                presentationJobHandler.ensureCurrent()
 
                 when (commandResult) {
                     Resource.Loading -> {}
                     is Resource.Error -> failed()
                     is Resource.Success -> {
-                        when (botCommandCoordinator.awaitCompletion(command = commandResult.data)) {
+                        val commandCompletion = botCommandCoordinator.awaitCompletion(command = commandResult.data)
+                        presentationJobHandler.ensureCurrent()
+
+                        when (commandCompletion) {
                             BotCommandResult.Succeeded -> {
                                 val refreshed = refreshSnapshot(replaceDraft = replaceDraft)
 
-                                if (commandVersion != sessionVersion) {
-                                    return@collect
-                                }
+                                presentationJobHandler.ensureCurrent()
 
                                 _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
 
@@ -432,7 +437,7 @@ class AudioEffectsViewModel(
                 }
             }
         } finally {
-            if (commandVersion == sessionVersion) {
+            if (presentationJobHandler.isCurrent()) {
                 commandLock.finish()
             }
         }
@@ -445,12 +450,13 @@ class AudioEffectsViewModel(
 
     private suspend fun refreshSnapshot(replaceDraft: Boolean, page: Int = _uiState.value.snapshot?.page ?: 1): Boolean {
         val selectedGuild = guildId ?: return false
-        val refreshVersion = sessionVersion
-        val requestVersion = ++snapshotVersion
+        val requestVersion = ++snapshotRequestVersion
         var refreshed = false
         getAudioEffectsUseCase(guildId = selectedGuild, page = page).collect { snapshotResult ->
 
-            if (refreshVersion != sessionVersion || requestVersion != snapshotVersion) {
+            presentationJobHandler.ensureCurrent()
+
+            if (requestVersion != snapshotRequestVersion) {
                 return@collect
             }
 
@@ -479,7 +485,12 @@ class AudioEffectsViewModel(
     }
 
     override fun onCleared() {
-        close()
+        clearSession()
         super.onCleared()
+    }
+
+    private enum class JobKey {
+        Command,
+        Refresh
     }
 }
