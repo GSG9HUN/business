@@ -1,6 +1,7 @@
 using DC_bot.Configuration;
 using DC_bot.Db;
 using DC_bot.Interface.Service.BotControl;
+using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Service;
 using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Service.Music.Lifecycle.Recovery;
@@ -40,6 +41,7 @@ internal static class BotApplication
         // Resolve options explicitly so validation runs before migrations or Discord startup.
         _ = services.GetRequiredService<IOptions<PlaybackLifecycleOptions>>().Value;
         await DatabaseMigrationRunner.ApplyMigrationsIfNeededAsync(services, cancellationToken);
+        await services.GetRequiredService<IPlaybackStateRepository>().InvalidateAllAudioEffectsAsync(cancellationToken);
         BotHandlerRegistrar.RegisterHandlers(services);
         var botService = services.GetRequiredService<BotService>();
         var botControlWorker = services.GetRequiredService<IBotControlWorker>();

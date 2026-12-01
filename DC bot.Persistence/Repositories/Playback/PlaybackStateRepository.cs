@@ -17,6 +17,43 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
 {
 
     /// <inheritdoc/>
+    public async Task SetAudioEffectsAsync(ulong guildId, string? audioEffectsJson, CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
+                playbackState => playbackState.GuildId == guildId, cancellationToken);
+
+            if (state is null)
+            {
+                state = new GuildPlaybackStateEntity { GuildId = guildId };
+                dbContext.GuildPlaybackStates.Add(state);
+            }
+
+            if (state.AudioEffectsJson == audioEffectsJson)
+            {
+                return;
+            }
+
+            state.AudioEffectsJson = audioEffectsJson;
+            state.UpdatedAtUtc = DateTimeOffset.UtcNow;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
+                dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception operationException)
+        {
+            await TransactionCleanup.TryRollbackAsync(transaction, operationException);
+            throw;
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task SetVolumePercentAsync(ulong guildId, int volumePercent, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(volumePercent, 0);
@@ -92,7 +129,8 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
             state.IsPaused,
             state.PositionSeconds,
             state.PositionUpdatedAtUtc,
-            state.VolumePercent);
+            state.VolumePercent,
+            state.AudioEffectsJson);
     }
 
     /// <inheritdoc/>
@@ -230,6 +268,20 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
             await TransactionCleanup.TryRollbackAsync(transaction, operationException);
             throw;
         }
+    }
+    
+    /// <inheritdoc />
+    public async Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var updatedAtUtc = DateTimeOffset.UtcNow;
+
+        await dbContext.GuildPlaybackStates.Where(state => state.AudioEffectsJson != null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(state => state.AudioEffectsJson, (string?)null)
+                    .SetProperty(state => state.UpdatedAtUtc, updatedAtUtc),
+                cancellationToken);
     }
 
     /// <summary>
