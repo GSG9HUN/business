@@ -59,6 +59,12 @@ Desktop.ini
 .codex/skills/.system/**
 !.codex/prompts/
 !.codex/prompts/**
+.agents/skills/unlazy/
+AGENTS.md
+/MobileApp/AGENTS.md
+/docs/*
+Directory.Build.props
+.editorconfig
 
 # OMX local runtime files
 .omx/

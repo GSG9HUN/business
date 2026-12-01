@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.currenttrack.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -79,6 +80,7 @@ import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrack
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackUiState
 import com.dc.melodiasmario.feature.currenttrack.ui.components.AudioEffectsNavigationButton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.CurrentTrackPlaceholder
+import com.dc.melodiasmario.feature.currenttrack.ui.components.DiscoveryNavigationButton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.NowPlayingCard
 import com.dc.melodiasmario.feature.currenttrack.ui.components.QueueEmptyCard
 import org.jetbrains.compose.resources.stringResource
@@ -254,6 +256,10 @@ fun CurrentTrackScreen(
                     if (uiState.playback.currentTrack?.currentTrack != null) {
                         item {
                             NowPlayingCard(
+                                isFavorite = uiState.favorite.favoriteId != null,
+                                isFavoriteLoading = uiState.favorite.isLoading,
+                                hasFavoriteError = uiState.favorite.hasError,
+                                onFavoriteClick = { onEvent(CurrentTrackEvent.FavoriteClicked) },
                                 currentTrack = requireNotNull(value = uiState.playback.currentTrack),
                                 isPlaying = uiState.playback.isPlaying,
                                 repeatMode = uiState.playback.repeatMode,
@@ -288,10 +294,19 @@ fun CurrentTrackScreen(
                     }
 
                     item {
-                        AudioEffectsNavigationButton(
-                            onClick = { onEvent(CurrentTrackEvent.AudioEffectsClicked) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+                        ) {
+                            AudioEffectsNavigationButton(
+                                onClick = { onEvent(CurrentTrackEvent.AudioEffectsClicked) },
+                                modifier = Modifier.weight(weight = 1f)
+                            )
+                            DiscoveryNavigationButton(
+                                onClick = { onEvent(CurrentTrackEvent.DiscoveryClicked) },
+                                modifier = Modifier.weight(weight = 1f)
+                            )
+                        }
                     }
 
                     item {

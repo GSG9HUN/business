@@ -86,4 +86,11 @@
     <string name="currenttrack_volume_unknown_value">Unknown</string>
     <string name="currenttrack_volume_select_hint">Current volume is unknown; choose an absolute value with the slider.</string>
     <string name="currenttrack_audio_effects">Audio effects</string>
+    <string name="currenttrack_discovery">Discovery</string>
+    <string name="currenttrack_favorite_save">Save favorite</string>
+    <string name="currenttrack_favorite_remove">Remove favorite</string>
+    <string name="currenttrack_favorite_retry">Retry favorite status</string>
+    <string name="currenttrack_favorite_saved">Track saved to your favorites.</string>
+    <string name="currenttrack_favorite_removed">Track removed from your favorites.</string>
+    <string name="currenttrack_favorite_failed">The favorite change could not be confirmed. Tap the heart to refresh its status.</string>
 </resources>

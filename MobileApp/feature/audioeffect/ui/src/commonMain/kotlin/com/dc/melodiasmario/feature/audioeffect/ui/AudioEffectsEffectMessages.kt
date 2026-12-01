@@ -23,13 +23,29 @@ internal data class AudioEffectsEffectMessages(
 
     /** Returns feedback for a terminal outcome, or null for navigation. */
     fun toastDataFor(effect: AudioEffectsEffect): MToastData? = when (effect) {
-        AudioEffectsEffect.Applied -> MToastData(message = applied, type = MToastType.Success)
-        AudioEffectsEffect.PresetSaved -> MToastData(message = presetSaved, type = MToastType.Success)
-        AudioEffectsEffect.PresetDeleted -> MToastData(message = presetDeleted, type = MToastType.Success)
-        AudioEffectsEffect.Failed -> MToastData(message = failed, type = MToastType.Error)
-        AudioEffectsEffect.TimedOut -> MToastData(message = timedOut, type = MToastType.Warning)
+        AudioEffectsEffect.Applied -> success(message = applied)
+        AudioEffectsEffect.PresetSaved -> success(message = presetSaved)
+        AudioEffectsEffect.PresetDeleted -> success(message = presetDeleted)
+        AudioEffectsEffect.Failed -> error(message = failed)
+        AudioEffectsEffect.TimedOut -> warning(message = timedOut)
         AudioEffectsEffect.NavigateBack -> null
     }
+
+    private fun success(message: String): MToastData = MToastData(
+        message = message,
+        type = MToastType.Success
+    )
+
+    private fun error(message: String): MToastData = MToastData(
+        message = message,
+        type = MToastType.Error
+    )
+
+    private fun warning(message: String): MToastData = MToastData(
+        message = message,
+        type = MToastType.Warning
+    )
+
 }
 
 /** Resolves terminal feedback strings for the current composition. */

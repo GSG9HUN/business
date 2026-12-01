@@ -4,6 +4,8 @@ Independent Kotlin Multiplatform audio-effect presentation and Compose UI. The f
 
 ## Overview
 
+Editor command and refresh jobs use the shared lifecycle-owned PresentationJobHandler. UI events use serialized collection and when-based dispatch. The route sends LoadAudioEffects from LaunchedEffect; onCleared owns final session cleanup, with no Unload event or public open method. Refresh and pagination read snapshots without submitting bot commands. A snapshot request version rejects older reads when background polling overlaps foreground readback; session cancellation uses job ownership. AudioEffectsEffectMessages follows the shared toastDataFor plus success/error/warning helper convention.
+
 Preset saving uses `SaveAudioEffectPresetUseCase` and `AudioEffectRepository.saveAudioEffectPreset`, which POST a typed `name`/`commands`/`overwrite` body to `/guilds/{guildId}/playback/audio-effects/presets`. `ApplyAudioEffectsUseCase` continues to use `/guilds/{guildId}/playback/audio-effects`; saving never invokes that use case. The unapplied draft remains editable after saving.
 
 The audio-effect ViewModel observes shared playback through `PlaybackMonitorObserver` and uses `CommandLock` for foreground operations. Its `busy` flag implements `CommandUiState`, so command completion, failure and session disposal release the same lock without adding another busy flag.
@@ -89,7 +91,7 @@ val effect: SharedFlow<AudioEffectsEffect>
 **Usage:**
 
 ```kotlin
-audioEffectsViewModel.open(guildId = guildId)
+audioEffectsViewModel.onEvent(event = AudioEffectsEvent.LoadAudioEffects(guildId = guildId))
 audioEffectsViewModel.onEvent(event = AudioEffectsEvent.SpeedChanged(value = 1.15f))
 audioEffectsViewModel.onEvent(event = AudioEffectsEvent.Apply)
 ```

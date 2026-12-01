@@ -2,7 +2,6 @@ package com.dc.melodiasmario.feature.currenttrack.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.commonui.music.validation.canSubmitMusicInput
 import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
@@ -13,6 +12,9 @@ import com.dc.melodiasmario.core.domain.currenttrack.usecase.SeekTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.SetRepeatModeUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.SetVolumeUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
+import com.dc.melodiasmario.core.domain.discovery.usecase.GetDiscoveryUseCase
+import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
+import com.dc.melodiasmario.core.domain.discovery.usecase.SaveCurrentFavoriteUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
@@ -28,19 +30,22 @@ import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackCommandHandler
+import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackFavoriteHandler
 import com.dc.melodiasmario.feature.currenttrack.presentation.dialog.CurrentTrackDialog
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackPlaybackUiState
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackUiState
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -53,6 +58,9 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class CurrentTrackViewModel(
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val getDiscoveryUseCase: GetDiscoveryUseCase,
+    private val saveCurrentFavoriteUseCase: SaveCurrentFavoriteUseCase,
+    private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val addToQueueUseCase: AddToQueueUseCase,
     private val clearQueueUseCase: ClearQueueUseCase,
     private val nextTrackUseCase: NextTrackUseCase,
@@ -98,16 +106,24 @@ class CurrentTrackViewModel(
      * One-time presentation outcomes observed by UI consumers.
      */
     val effect: SharedFlow<CurrentTrackEffect> = _effect.asSharedFlow()
+    private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
     private var currentGuildId: String? = null
     private var currentUserId: String? = null
-    private var commandJob: Job? = null
-    private var commandVersion = 0L
 
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
         observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
         currentUserIdProvider = { currentUserId }
+    )
+    private val currentTrackFavoriteHandler = CurrentTrackFavoriteHandler(
+        getDiscoveryUseCase = getDiscoveryUseCase,
+        saveCurrentFavoriteUseCase = saveCurrentFavoriteUseCase,
+        removeFavoriteUseCase = removeFavoriteUseCase,
+        uiState = _uiState,
+        effects = _effect,
+        currentGuildIdProvider = { currentGuildId },
+        coroutineScope = viewModelScope
     )
     private val currentTrackCommandHandler = CurrentTrackCommandHandler(
         addToQueueUseCase = addToQueueUseCase,
@@ -129,39 +145,47 @@ class CurrentTrackViewModel(
             botCommandCoordinator.handleCompletion(
                 command = command,
                 onSucceeded = {
-                    val completionEffect = if (command.type == BotControlCommandTypes.Seek) {
-                        CurrentTrackEffect.SeekSucceeded
-                    } else if (command.type == BotControlCommandTypes.SetVolume) {
-                        CurrentTrackEffect.VolumeSucceeded
-                    } else {
-                        CurrentTrackEffect.BotCommandSucceeded(commandType = command.type)
+                    val completionEffect = when (command.type) {
+                        BotControlCommandTypes.Seek -> CurrentTrackEffect.SeekSucceeded
+                        BotControlCommandTypes.SetVolume -> CurrentTrackEffect.VolumeSucceeded
+                        else -> CurrentTrackEffect.BotCommandSucceeded(commandType = command.type)
                     }
                     _effect.emit(value = completionEffect)
                 },
                 onFailed = { errorKey ->
                     _effect.emit(
-                        value = if (command.type == BotControlCommandTypes.Seek) {
-                            if (errorKey == "playback_audio_outcome_unknown") {
-                                CurrentTrackEffect.SeekOutcomeUnknown
-                            } else {
-                                CurrentTrackEffect.SeekFailed
+                        value = when (command.type) {
+                            BotControlCommandTypes.Seek -> {
+                                if (errorKey == "playback_audio_outcome_unknown") {
+                                    CurrentTrackEffect.SeekOutcomeUnknown
+                                } else {
+                                    CurrentTrackEffect.SeekFailed
+                                }
                             }
-                        } else if (command.type == BotControlCommandTypes.SetVolume) {
-                            if (errorKey == "playback_audio_outcome_unknown") {
-                                CurrentTrackEffect.VolumeOutcomeUnknown
-                            } else {
-                                CurrentTrackEffect.VolumeFailed
+
+                            BotControlCommandTypes.SetVolume -> {
+                                if (errorKey == "playback_audio_outcome_unknown") {
+                                    CurrentTrackEffect.VolumeOutcomeUnknown
+                                } else {
+                                    CurrentTrackEffect.VolumeFailed
+                                }
                             }
-                        } else {
-                            CurrentTrackEffect.BotCommandFailed(commandType = command.type, errorKey = errorKey)
+
+                            else -> {
+                                CurrentTrackEffect.BotCommandFailed(commandType = command.type, errorKey = errorKey)
+                            }
                         }
                     )
                 },
                 onTimedOut = {
-                    if (command.type == BotControlCommandTypes.Seek) {
-                        _effect.emit(value = CurrentTrackEffect.SeekOutcomeUnknown)
-                    } else if (command.type == BotControlCommandTypes.SetVolume) {
-                        _effect.emit(value = CurrentTrackEffect.VolumeOutcomeUnknown)
+                    when (command.type) {
+                        BotControlCommandTypes.Seek -> {
+                            _effect.emit(value = CurrentTrackEffect.SeekOutcomeUnknown)
+                        }
+
+                        BotControlCommandTypes.SetVolume -> {
+                            _effect.emit(value = CurrentTrackEffect.VolumeOutcomeUnknown)
+                        }
                     }
                 },
                 onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
@@ -188,39 +212,41 @@ class CurrentTrackViewModel(
      * Submits a user or lifecycle event to the feature event-processing flow.
      */
     fun onEvent(event: CurrentTrackEvent) {
-
-        if (event.isCommandEvent()) {
-
-            if (!startCommandIfIdle()) {
-                return
-            }
-
-            val version = commandVersion
-            commandJob = viewModelScope.launch {
-                try {
-                    handleCommandEvent(event = event)
-                } finally {
-                    finishCommand(version = version)
-                }
-            }
-            return
-        }
-
         viewModelScope.launch {
             events.emit(value = event)
+        }
+    }
+
+    private suspend fun dispatchEvent(event: CurrentTrackEvent) {
+        when {
+            event.isCommandEvent() -> {
+                if (!startCommandIfIdle()) {
+                    return
+                }
+                presentationJobHandler.launchLatest(key = JobKey.Command) {
+                    try {
+                        handleCommandEvent(event = event)
+                    } finally {
+                        finishCommand()
+                    }
+                }
+            }
+
+            else -> handleEvent(event = event)
         }
     }
 
     private fun collectEvents() {
         viewModelScope.launch {
             events.collect { event ->
-                handleEvent(event = event)
+                dispatchEvent(event = event)
             }
         }
     }
 
     private suspend fun handleEvent(event: CurrentTrackEvent) {
         when (event) {
+            CurrentTrackEvent.FavoriteClicked -> currentTrackFavoriteHandler.toggleFavorite()
             is CurrentTrackEvent.LoadCurrentTrack -> {
 
                 if (currentGuildId != event.guildId) {
@@ -234,6 +260,7 @@ class CurrentTrackViewModel(
                 botCommandCoordinator.start(guildId = event.guildId)
                 startCurrentPlaybackMonitorUseCase(guildId = event.guildId)
                 playbackNotificationController.start(guildId = event.guildId)
+                currentTrackFavoriteHandler.clear()
                 updatePlayback(playbackState = observeCurrentPlaybackMonitorUseCase().value)
                 loadCurrentUser()
             }
@@ -247,9 +274,14 @@ class CurrentTrackViewModel(
 
             CurrentTrackEvent.GuildClicked -> _effect.emit(value = CurrentTrackEffect.NavigateToGuildSelector)
             CurrentTrackEvent.ProfileClicked -> _effect.emit(value = CurrentTrackEffect.NavigateToProfile)
+            CurrentTrackEvent.DiscoveryClicked -> currentGuildId?.let { guildId ->
+                _effect.emit(value = CurrentTrackEffect.NavigateToDiscovery(guildId = guildId))
+            }
+
             CurrentTrackEvent.AudioEffectsClicked -> currentGuildId?.let { guildId ->
                 _effect.emit(value = CurrentTrackEffect.NavigateToAudioEffect(guildId = guildId))
             }
+
             CurrentTrackEvent.AddToQueueClicked -> {
                 openDialog(dialog = CurrentTrackDialog.AddToQueue)
                 musicSearchController.loadCapabilities()
@@ -296,12 +328,10 @@ class CurrentTrackViewModel(
         if (!startCommandIfIdle()) {
             return
         }
-
-        val version = commandVersion
         try {
             action()
         } finally {
-            finishCommand(version = version)
+            finishCommand()
         }
     }
 
@@ -314,34 +344,35 @@ class CurrentTrackViewModel(
         if (!commandLock.startIfIdle()) {
             return false
         }
-
-        commandVersion += 1
         return true
     }
 
-    private fun finishCommand(version: Long) {
+    private suspend fun finishCommand() {
 
-        if (version == commandVersion) {
+        if (presentationJobHandler.isCurrent()) {
             commandLock.finish()
         }
     }
 
-    private suspend fun loadCurrentUser() {
-        getCurrentUserUseCase()
-            .collect { result ->
-
-                if (result is Resource.Success) {
-                    currentUserId = result.data.id
-                    _uiState.update { currentUiState ->
+    private fun loadCurrentUser() {
+        presentationJobHandler.launchLatest(key = JobKey.CurrentUser) {
+            getCurrentUserUseCase().onEach {
+                presentationJobHandler.ensureCurrent()
+            }
+                .runAction(
+                    uiState = _uiState,
+                    effects = _effect,
+                    onSuccessWithData = { currentUiState, currentUser ->
                         currentUiState.copy(
                             header = currentUiState.header.copy(
-                                profileName = result.data.displayName,
-                                profileAvatarUrl = result.data.avatarUrl
+                                profileName = currentUser.displayName,
+                                profileAvatarUrl = currentUser.avatarUrl
                             )
                         )
-                    }
-                }
-            }
+                    },
+                    afterSuccessWithData = { currentUser -> currentUserId = currentUser.id }
+                )
+        }
     }
 
     private fun updateAddToQueueDraft(value: String) {
@@ -374,13 +405,13 @@ class CurrentTrackViewModel(
     }
 
     private fun clearCommandExecution() {
-        commandVersion++
-        commandJob?.cancel()
-        commandJob = null
+        presentationJobHandler.cancel(key = JobKey.Command)
         commandLock.finish()
     }
 
     override fun onCleared() {
+        currentTrackFavoriteHandler.clear()
+        presentationJobHandler.cancelAll()
         botCommandCoordinator.clear()
         playbackMonitorObserver.stop()
         clearCommandExecution()
@@ -428,5 +459,11 @@ class CurrentTrackViewModel(
                 )
             }
         }
+        currentTrackFavoriteHandler.loadFavoriteStatus()
+    }
+
+    private enum class JobKey {
+        CurrentUser,
+        Command
     }
 }

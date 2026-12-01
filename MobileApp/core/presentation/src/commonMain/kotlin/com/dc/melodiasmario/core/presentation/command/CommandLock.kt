@@ -24,7 +24,7 @@ class CommandLock<State>(
     }
 
     /**
-     * Releases the command lock associated with the supplied execution version.
+     * Releases the command lock; the caller must ensure it still owns the active operation.
      */
     fun finish() {
         uiState.update { currentUiState ->

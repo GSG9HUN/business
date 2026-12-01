@@ -9,11 +9,11 @@ import com.dc.melodiasmario.core.domain.auth.usecase.ExchangeAuthTicketUseCase
 import com.dc.melodiasmario.core.domain.auth.usecase.StartDiscordLoginUseCase
 import com.dc.melodiasmario.core.domain.login.usecase.CheckApiStatusUseCase
 import com.dc.melodiasmario.core.model.login.ApiConnectionStatus
+import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.feature.login.presentation.LoginEffect.NavigateToGuildSelector
 import com.dc.melodiasmario.feature.login.presentation.LoginEffect.OpenExternalUrl
 import com.dc.melodiasmario.feature.login.presentation.LoginEffect.ShowError
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,14 +58,14 @@ class LoginViewModel(
      */
     val effect: SharedFlow<LoginEffect> = _effect.asSharedFlow()
     private val events = MutableSharedFlow<LoginEvent>(extraBufferCapacity = 64)
-    private var pollingJob: Job? = null
+    private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
 
     init {
         collectEvents()
     }
 
     override fun onCleared() {
-        stopStatusPolling()
+        presentationJobHandler.cancelAll()
         super.onCleared()
     }
 
@@ -96,7 +96,7 @@ class LoginViewModel(
     }
 
     private fun observeAuthTickets() {
-        viewModelScope.launch {
+        presentationJobHandler.launchIfIdle(key = JobKey.AuthTickets) {
             authDeepLinkDispatcher.tickets.collect { ticket ->
                 onEvent(event = LoginEvent.AuthTicketReceived(ticket = ticket))
             }
@@ -117,13 +117,7 @@ class LoginViewModel(
     }
 
     private fun startStatusPolling() {
-
-        if (pollingJob?.isActive == true) {
-            return
-        }
-
-        pollingJob = viewModelScope.launch {
-
+        presentationJobHandler.launchIfIdle(key = JobKey.StatusPolling) {
             while (isActive) {
                 checkApiStatus()
                 delay(duration = PollingIntervalMs.milliseconds)
@@ -132,13 +126,14 @@ class LoginViewModel(
     }
 
     private fun stopStatusPolling() {
-        pollingJob?.cancel()
-        pollingJob = null
+        presentationJobHandler.cancel(key = JobKey.StatusPolling)
     }
 
     private suspend fun checkApiStatus() {
         checkApiStatusUseCase()
             .collect { status ->
+                presentationJobHandler.ensureCurrent()
+
                 when (status) {
                     is Resource.Loading -> {
                         _uiState.update { currentState ->
@@ -209,5 +204,10 @@ class LoginViewModel(
         _uiState.update { currentState ->
             currentState.copy(isLoading = true)
         }
+    }
+
+    private enum class JobKey {
+        StatusPolling,
+        AuthTickets
     }
 }

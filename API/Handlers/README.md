@@ -4,6 +4,8 @@ Coordinates HTTP input, authenticated user context, persistence contracts, and A
 
 ## Overview
 
+[Discovery](Discovery/README.md) handles recommendations, personal favorites and lyrics, with membership/premium authorization before provider or persistence access.
+
 - `ApiUserContext.RequireGuildAccessAsync` checks authentication, guild membership, then `IGuildDataRepository.IsPremiumAsync`. Every guild handler, including playlist-ID and command-ID operations, uses this boundary; premium denial returns HTTP 403 with `PremiumRequired` and `not premium member`.
 
 - ApiUserContext resolves the JWT subject and checks stored guild access before feature handlers read or change guild data.

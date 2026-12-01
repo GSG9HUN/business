@@ -79,4 +79,14 @@ class AudioEffectsViewModelTest {
     fun savingPresetUsesDedicatedSaveUseCaseWithoutApplyingSettings() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun refreshReadsSettingsWithoutSubmittingABotCommand() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun olderBackgroundSnapshotCannotOverwriteForegroundReadback() {
+        throw NotImplementedError()
+    }
 }

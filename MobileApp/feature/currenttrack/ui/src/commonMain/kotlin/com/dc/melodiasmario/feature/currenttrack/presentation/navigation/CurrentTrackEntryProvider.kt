@@ -12,6 +12,7 @@ fun EntryProviderScope<AppRoute>.currentTrackEntry(
     onGuildClicked: () -> Unit,
     onProfileClicked: () -> Unit,
     onAudioEffectClicked: (guildId: String) -> Unit,
+    onDiscoveryClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState
 ) {
     entry<AppRoute.CurrentTrack> { route ->
@@ -20,6 +21,7 @@ fun EntryProviderScope<AppRoute>.currentTrackEntry(
             onGuildClicked = onGuildClicked,
             onProfileClicked = onProfileClicked,
             onAudioEffectClicked = onAudioEffectClicked,
+            onDiscoveryClicked = onDiscoveryClicked,
             toastHostState = toastHostState
         )
     }

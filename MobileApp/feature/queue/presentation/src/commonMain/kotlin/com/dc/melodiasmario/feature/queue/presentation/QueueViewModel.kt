@@ -19,12 +19,12 @@ import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.feature.queue.presentation.command.QueueCommandHandler
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistController
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSaveManager
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -85,8 +85,7 @@ class QueueViewModel(
 
     private var currentGuildId: String? = null
     private var currentUserId: String? = null
-    private var commandVersion = 0L
-    private var commandJob: Job? = null
+    private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
     private val commandLock = CommandLock(uiState = _uiState)
 
     private val botCommandCoordinator = BotCommandCoordinator(
@@ -150,33 +149,34 @@ class QueueViewModel(
      * Submits a user or lifecycle event to the feature event-processing flow.
      */
     fun onEvent(event: QueueEvent) {
-
-        if (event.isCommandEvent()) {
-
-            if (!startCommandIfIdle()) {
-                return
-            }
-
-            val version = commandVersion
-            commandJob = viewModelScope.launch {
-                try {
-                    handleCommandEvent(event = event)
-                } finally {
-                    finishCommand(version = version)
-                }
-            }
-            return
-        }
-
         viewModelScope.launch {
             events.emit(value = event)
+        }
+    }
+
+    private suspend fun dispatchEvent(event: QueueEvent) {
+        when {
+            event.isCommandEvent() -> {
+                if (!startCommandIfIdle()) {
+                    return
+                }
+                presentationJobHandler.launchLatest(key = JobKey.Command) {
+                    try {
+                        handleCommandEvent(event = event)
+                    } finally {
+                        finishCommand()
+                    }
+                }
+            }
+
+            else -> handleEvent(event = event)
         }
     }
 
     private fun collectEvents() {
         viewModelScope.launch {
             events.collect { event ->
-                handleEvent(event = event)
+                dispatchEvent(event = event)
             }
         }
     }
@@ -250,7 +250,7 @@ class QueueViewModel(
         }
     }
 
-    private suspend fun loadQueue(guildId: String) {
+    private fun loadQueue(guildId: String) {
 
         if (currentGuildId != guildId) {
             clearCommandExecution()
@@ -294,14 +294,17 @@ class QueueViewModel(
         }
     }
 
-    private suspend fun loadCurrentUser() {
-        getCurrentUserUseCase()
-            .collect { result ->
+    private fun loadCurrentUser() {
+        presentationJobHandler.launchLatest(key = JobKey.CurrentUser) {
+            getCurrentUserUseCase()
+                .collect { result ->
+                    presentationJobHandler.ensureCurrent()
 
-                if (result is Resource.Success) {
-                    currentUserId = result.data.id
+                    if (result is Resource.Success) {
+                        currentUserId = result.data.id
+                    }
                 }
-            }
+        }
     }
 
     private suspend fun addMusicClicked() {
@@ -357,12 +360,10 @@ class QueueViewModel(
         if (!startCommandIfIdle()) {
             return
         }
-
-        val version = commandVersion
         try {
             action()
         } finally {
-            finishCommand(version = version)
+            finishCommand()
         }
     }
 
@@ -375,14 +376,12 @@ class QueueViewModel(
         if (!commandLock.startIfIdle()) {
             return false
         }
-
-        commandVersion += 1
         return true
     }
 
-    private fun finishCommand(version: Long) {
+    private suspend fun finishCommand() {
 
-        if (version == commandVersion) {
+        if (presentationJobHandler.isCurrent()) {
             commandLock.finish()
         }
     }
@@ -414,14 +413,13 @@ class QueueViewModel(
     }
 
     private fun clearCommandExecution() {
-        commandVersion++
-        commandJob?.cancel()
-        commandJob = null
+        presentationJobHandler.cancel(key = JobKey.Command)
 
         commandLock.finish()
     }
 
     override fun onCleared() {
+        presentationJobHandler.cancelAll()
         botCommandCoordinator.clear()
         playbackMonitorObserver.stop()
 
@@ -431,4 +429,8 @@ class QueueViewModel(
         super.onCleared()
     }
 
+    private enum class JobKey {
+        CurrentUser,
+        Command
+    }
 }

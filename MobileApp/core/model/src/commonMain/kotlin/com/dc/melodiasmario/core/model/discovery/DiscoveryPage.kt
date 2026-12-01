@@ -1,0 +1,22 @@
+package com.dc.melodiasmario.core.model.discovery
+
+/**
+ * Independently loaded discovery view.
+ *
+ * @property tracks Bounded recommendation or personal-favorite results.
+ * @property hasMore Whether another favorites page can be requested.
+ * @property text Provider lyrics; absent when no lyrics are available.
+ * @property title Lyrics source title.
+ * @property artist Lyrics source artist.
+ * @property favoriteId Confirmed personal identity for the current source, or null.
+ * @property trackUri Source URI bound to recommendations or confirmed current-favorite state.
+ */
+data class DiscoveryPage(
+    val tracks: List<DiscoveryTrack> = emptyList(),
+    val hasMore: Boolean = false,
+    val text: String? = null,
+    val title: String = "",
+    val artist: String = "",
+    val favoriteId: String? = null,
+    val trackUri: String? = null
+)

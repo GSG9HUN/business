@@ -4,6 +4,8 @@ Contains the .NET Discord music bot, mobile API, Kotlin mobile application, shar
 
 ## Overview
 
+The mobile [Discovery feature](MobileApp/feature/discovery/README.md) exposes recommendations, personal favorites and lyrics through authorized guild-context API routes. It reuses the bot's user-owned favorites storage and configured Lavalink sources; queue and playback changes continue through the existing bot command pipeline.
+
 Preset persistence uses the dedicated `POST /api/guilds/{guildId}/playback/audio-effects/presets` endpoint with `name`, `commands` (draft setting edits, possibly empty) and `overwrite`. `POST /api/guilds/{guildId}/playback/audio-effects` rejects preset-save operations. Both routes retain authorization and durable HTTP 202 command acceptance; terminal bot completion determines success. The preset-save path persists a definition without committing filters to the live player.
 
 Custom presets can save the edited draft without an earlier Apply and without changing live audio. Mobile sends a typed preset request to the dedicated preset endpoint; the API constructs the internal save operation, and the bot composes a definition from the authoritative snapshot under the existing save reservation, rechecks management/voice permissions, and persists it without committing filters to Lavalink. The dirty draft remains available for a later Apply. The custom-preset page uses a server callout and compact preset rows and ends with the create button and muted volume/24-7 exclusion note.

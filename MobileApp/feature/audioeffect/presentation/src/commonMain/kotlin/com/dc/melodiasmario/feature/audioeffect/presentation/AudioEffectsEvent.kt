@@ -5,6 +5,9 @@ import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectCo
 /** User intentions for basic sound, advanced settings, and guild-local presets. */
 sealed interface AudioEffectsEvent {
 
+    /** Loads the destination for the selected guild through the serialized event pipeline. */
+    data class LoadAudioEffects(val guildId: String) : AudioEffectsEvent
+
     /** Toggles playback from the current-track strip. */
     data object PlayPauseClicked : AudioEffectsEvent
 

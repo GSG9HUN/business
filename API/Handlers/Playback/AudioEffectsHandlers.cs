@@ -120,7 +120,7 @@ public static class AudioEffectsHandlers
     private static bool IsPresetSaveCommand(string command)
     {
         var arguments = command.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-    
+
         return arguments.Length >= 2
             && arguments[0].Equals("custom", StringComparison.OrdinalIgnoreCase)
             && arguments[1].Equals("save", StringComparison.OrdinalIgnoreCase);
