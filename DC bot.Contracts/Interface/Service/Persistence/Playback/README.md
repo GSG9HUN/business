@@ -4,6 +4,8 @@ Defines repository operations for current playback state, repeat flags, start ow
 
 ## Overview
 
+IPlaybackStateRepository.SetSkipVotesAsync publishes counts for an expected current queue item; null pairs invalidate the projection. Counts must be nonnegative and thresholds positive. The caller serializes writes with the ready playback attempt.
+
 `IPlaybackStateRepository.SetVolumePercentAsync` stores acknowledged 0-200% output and publishes a playback snapshot notification without changing track identity, pause state, or position timestamps.
 
 - The bot and API consume these interfaces; concrete implementations and DI registration live in DC bot.Persistence unless noted below.

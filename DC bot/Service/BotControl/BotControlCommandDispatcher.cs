@@ -30,6 +30,7 @@ namespace DC_bot.Service.BotControl;
 /// <param name="discordClient">The discord client supplied for this operation.</param>
 /// <param name="trackSearchResolverService">The track search resolver service dependency used by this boundary.</param>
 /// <param name="playbackFilterService">Executes validated audio filters through the owned player session.</param>
+/// <param name="guildSettingsHandler">Executes independently authorized guild preference changes.</param>
 /// <param name="playlistHandler">Executes queued saved-playlist commands.</param>
 public sealed class BotControlCommandDispatcher(
     IMusicQueueService musicQueueService,
@@ -41,7 +42,8 @@ public sealed class BotControlCommandDispatcher(
     DiscordClient discordClient,
     ITrackSearchResolverService trackSearchResolverService,
     PlaylistBotControlHandler playlistHandler,
-    IPlaybackFilterService playbackFilterService)
+    IPlaybackFilterService playbackFilterService,
+    GuildSettingsBotControlHandler guildSettingsHandler)
     : IBotControlCommandDispatcher
 {
 
@@ -56,6 +58,7 @@ public sealed class BotControlCommandDispatcher(
         cancellationToken.ThrowIfCancellationRequested();
         return command.Type switch
         {
+            BotControlCommandTypes.GuildSettings => guildSettingsHandler.HandleAsync(command, cancellationToken),
             BotControlCommandTypes.AudioEffects => HandleAudioEffectsAsync(command, cancellationToken),
             BotControlCommandTypes.SetVolume => HandleSetVolumeAsync(command, cancellationToken),
             BotControlCommandTypes.Seek => HandleSeekAsync(command, cancellationToken),

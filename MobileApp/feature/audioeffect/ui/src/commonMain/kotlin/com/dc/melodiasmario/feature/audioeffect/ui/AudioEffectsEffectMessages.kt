@@ -21,14 +21,13 @@ internal data class AudioEffectsEffectMessages(
     private val timedOut: String
 ) {
 
-    /** Returns feedback for a terminal outcome, or null for navigation. */
-    fun toastDataFor(effect: AudioEffectsEffect): MToastData? = when (effect) {
-        AudioEffectsEffect.Applied -> success(message = applied)
-        AudioEffectsEffect.PresetSaved -> success(message = presetSaved)
-        AudioEffectsEffect.PresetDeleted -> success(message = presetDeleted)
-        AudioEffectsEffect.Failed -> error(message = failed)
-        AudioEffectsEffect.TimedOut -> warning(message = timedOut)
-        AudioEffectsEffect.NavigateBack -> null
+    /** Returns feedback for a terminal outcome for a message effect. */
+    fun toastDataFor(effect: AudioEffectsEffect.Message): MToastData = when (effect) {
+        AudioEffectsEffect.Message.Applied -> success(message = applied)
+        AudioEffectsEffect.Message.PresetSaved -> success(message = presetSaved)
+        AudioEffectsEffect.Message.PresetDeleted -> success(message = presetDeleted)
+        AudioEffectsEffect.Message.Failed -> error(message = failed)
+        AudioEffectsEffect.Message.TimedOut -> warning(message = timedOut)
     }
 
     private fun success(message: String): MToastData = MToastData(

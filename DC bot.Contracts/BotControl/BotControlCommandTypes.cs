@@ -5,6 +5,9 @@ namespace DC_bot.BotControl;
 /// </summary>
 public static class BotControlCommandTypes
 {
+    /// <summary>Updates one guild music preference through the bot's live authorization boundary.</summary>
+    public const string GuildSettings = "guild_settings";
+
 
     /// <summary>Inspects or changes guild audio filters and custom presets.</summary>
     public const string AudioEffects = "audio_effects";

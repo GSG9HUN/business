@@ -2,21 +2,32 @@ package com.dc.melodiasmario.feature.discovery.presentation
 
 import com.dc.melodiasmario.core.presentation.MviEffect
 
-/** One-time terminal feedback, kept separate from persistent screen state. */
-enum class DiscoveryEffect : MviEffect {
+/** One-time Discovery outcomes separated by navigation, feedback and UI responsibility. */
+sealed interface DiscoveryEffect : MviEffect {
 
-    /** The bot confirmed the queue addition. */
-    Added,
+    /** Destination changes handled exclusively by the Route. */
+    sealed interface Navigation : DiscoveryEffect {
 
-    /** The personal favorite was removed. */
-    Removed,
+        /** Opens guild music preferences. */
+        data object ServerSettings : Navigation
+    }
 
-    /** The bot confirmed playback changed. */
-    PlaybackChanged,
+    /** User feedback mapped independently from navigation. */
+    sealed interface Message : DiscoveryEffect {
 
-    /** The operation was rejected or failed. */
-    Failed,
+        /** The bot confirmed the queue addition. */
+        data object Added : Message
 
-    /** Terminal acknowledgement was not observed. */
-    OutcomeUnknown
+        /** The personal favorite was removed. */
+        data object Removed : Message
+
+        /** The bot confirmed playback changed. */
+        data object PlaybackChanged : Message
+
+        /** The operation was rejected or failed. */
+        data object Failed : Message
+
+        /** Terminal acknowledgement was not observed. */
+        data object OutcomeUnknown : Message
+    }
 }

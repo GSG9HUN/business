@@ -18,6 +18,8 @@ namespace API.Responses.Playback;
 /// <param name="IsRepeatingList">The is repeating list value for this operation.</param>
 /// <param name="UpdatedAtUtc">The updated at utc value for this operation.</param>
 /// <param name="VolumePercent">Last acknowledged player volume, or null until observed.</param>
+/// <param name="SkipVoteCount">Fresh track-scoped vote count, or null when unavailable.</param>
+/// <param name="SkipVotesRequired">Fresh listener threshold, or null when unavailable.</param>
 public sealed record PlaybackStatusResponse(
     string GuildId,
     string GuildName,
@@ -31,4 +33,6 @@ public sealed record PlaybackStatusResponse(
     bool IsRepeating,
     bool IsRepeatingList,
     DateTimeOffset UpdatedAtUtc,
-    int? VolumePercent = null);
+    int? VolumePercent = null,
+    int? SkipVoteCount = null,
+    int? SkipVotesRequired = null);

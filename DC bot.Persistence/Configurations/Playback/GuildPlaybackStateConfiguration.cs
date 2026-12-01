@@ -38,6 +38,12 @@ public class GuildPlaybackStateConfiguration : IEntityTypeConfiguration<GuildPla
             .HasColumnName("is_paused")
             .HasDefaultValue(false)
             .IsRequired();
+        builder.Property(entity => entity.SkipVoteCount)
+            .HasColumnName("skip_vote_count");
+        builder.Property(entity => entity.SkipVotesRequired)
+            .HasColumnName("skip_votes_required");
+        builder.Property(entity => entity.SkipVotesUpdatedAtUtc)
+            .HasColumnName("skip_votes_updated_at_utc");
         builder.Property(entity => entity.AudioEffectsJson)
             .HasColumnName("audio_effects_json")
             .HasColumnType("jsonb");

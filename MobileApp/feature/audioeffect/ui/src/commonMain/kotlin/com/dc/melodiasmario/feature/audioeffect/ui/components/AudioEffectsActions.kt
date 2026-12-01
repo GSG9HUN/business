@@ -46,6 +46,7 @@ import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_re
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_save
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_wave
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -57,15 +58,17 @@ internal fun AudioEffectsActions(
     onEvent: (event: AudioEffectsEvent) -> Unit,
     onSavePreset: () -> Unit
 ) {
-    if (uiState.tab == 2) {
+    if (uiState.tab == AudioEffectsTab.Presets) {
         Column(verticalArrangement = Arrangement.spacedBy(space = 12.dp)) {
             Button(
                 onClick = onSavePreset,
                 enabled = uiState.canEdit && uiState.snapshot?.canManagePresets == true,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(painter = painterResource(resource = Res.drawable.ic_effect_plus), contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp))
+                Icon(
+                    painter = painterResource(resource = Res.drawable.ic_effect_plus), contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
                 MText(text = stringResource(resource = Res.string.audio_effects_save), color = LocalContentColor.current)
             }
             MText(
@@ -79,14 +82,17 @@ internal fun AudioEffectsActions(
         return
     }
 
-    if (uiState.tab == 1) {
+    if (uiState.tab == AudioEffectsTab.Advanced) {
         Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
             Button(
                 onClick = { onEvent(AudioEffectsEvent.Apply) },
                 enabled = uiState.canEdit && uiState.dirty,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                MText(text = stringResource(resource = Res.string.audio_effects_apply_advanced), color = LocalContentColor.current)
+                MText(
+                    text = stringResource(resource = Res.string.audio_effects_apply_advanced),
+                    color = LocalContentColor.current
+                )
             }
             OutlinedButton(
                 onClick = onSavePreset,
@@ -95,9 +101,14 @@ internal fun AudioEffectsActions(
                 border = BorderStroke(width = 1.5.dp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = .65f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             ) {
-                Icon(painter = painterResource(resource = Res.drawable.ic_effect_save), contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp))
-                MText(text = stringResource(resource = Res.string.audio_effects_save_as_preset), color = LocalContentColor.current)
+                Icon(
+                    painter = painterResource(resource = Res.drawable.ic_effect_save), contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                MText(
+                    text = stringResource(resource = Res.string.audio_effects_save_as_preset),
+                    color = LocalContentColor.current
+                )
             }
         }
         return
@@ -105,7 +116,11 @@ internal fun AudioEffectsActions(
 
     val enabled = uiState.canEdit
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-        Button(onClick = { onEvent(AudioEffectsEvent.Apply) }, enabled = enabled && uiState.dirty, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = { onEvent(AudioEffectsEvent.Apply) },
+            enabled = enabled && uiState.dirty,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Icon(
                 painter = painterResource(resource = Res.drawable.ic_effect_check),
                 contentDescription = null,
@@ -119,19 +134,48 @@ internal fun AudioEffectsActions(
                 lineHeight = LocalTextStyle.current.lineHeight
             )
         }
-        OutlinedButton(onClick = { onEvent(AudioEffectsEvent.Reset) }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Icon(
-                painter = painterResource(resource = Res.drawable.ic_effect_reset),
-                contentDescription = null,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            MText(
-                text = stringResource(resource = Res.string.audio_effects_reset),
-                style = LocalTextStyle.current,
-                color = LocalContentColor.current,
-                textAlign = LocalTextStyle.current.textAlign,
-                lineHeight = LocalTextStyle.current.lineHeight
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+        ) {
+            OutlinedButton(
+                onClick = { onEvent(AudioEffectsEvent.Reset) },
+                enabled = enabled,
+                modifier = Modifier.weight(weight = 1f)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        painter = painterResource(resource = Res.drawable.ic_effect_reset),
+                        contentDescription = null,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    MText(
+                        text = stringResource(resource = Res.string.audio_effects_reset),
+                        color = LocalContentColor.current,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = { onEvent(AudioEffectsEvent.Refresh) },
+                enabled = !uiState.isLoading && !uiState.isCommandInFlight,
+                modifier = Modifier.weight(weight = 1f)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        painter = painterResource(resource = Res.drawable.ic_effect_reset),
+                        contentDescription = null,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    MText(
+                        text = stringResource(resource = Res.string.audio_effects_sync),
+                        color = LocalContentColor.current,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
         }
         MText(
             text = uiState.currentTrack?.volumePercent?.let { volumePercent ->
@@ -142,24 +186,9 @@ internal fun AudioEffectsActions(
             textAlign = MaterialTheme.typography.bodySmall.textAlign,
             lineHeight = MaterialTheme.typography.bodySmall.lineHeight
         )
-        OutlinedButton(onClick = { onEvent(AudioEffectsEvent.Refresh) }, enabled = !uiState.busy,
-            modifier = Modifier.fillMaxWidth()) {
-            Icon(
-                painter = painterResource(resource = Res.drawable.ic_effect_reset),
-                contentDescription = null,
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            MText(
-                text = stringResource(resource = Res.string.audio_effects_sync),
-                style = LocalTextStyle.current,
-                color = LocalContentColor.current,
-                textAlign = LocalTextStyle.current.textAlign,
-                lineHeight = LocalTextStyle.current.lineHeight
-            )
-        }
-        if (uiState.tab == 0) {
+        if (uiState.tab == AudioEffectsTab.Basic) {
             OutlinedButton(
-                onClick = { onEvent(AudioEffectsEvent.TabSelected(index = 1)) },
+                onClick = { onEvent(AudioEffectsEvent.TabSelected(tab = AudioEffectsTab.Advanced)) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -170,10 +199,14 @@ internal fun AudioEffectsActions(
                         modifier = Modifier.padding(end = 8.dp)
                     )
                     Column(modifier = Modifier.weight(weight = 1f)) {
-                        MText(text = stringResource(resource = Res.string.audio_effects_advanced),
-                            color = LocalContentColor.current, textAlign = TextAlign.Start)
-                        MText(text = stringResource(resource = Res.string.audio_effects_advanced_hint),
-                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start)
+                        MText(
+                            text = stringResource(resource = Res.string.audio_effects_advanced),
+                            color = LocalContentColor.current, textAlign = TextAlign.Start
+                        )
+                        MText(
+                            text = stringResource(resource = Res.string.audio_effects_advanced_hint),
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start
+                        )
                     }
                     Icon(
                         painter = painterResource(resource = Res.drawable.ic_effect_chevron),
@@ -198,7 +231,7 @@ private fun AudioEffectsActionsPreview() {
                 page = 1,
                 pages = 1
             ),
-            busy = false,
+            isLoading = false,
             synchronized = true,
             currentTrack = CurrentTrack(
                 currentTrack = Track(title = "Nightcall", artist = "Kavinsky"),
@@ -217,11 +250,13 @@ private fun AudioEffectsAdvancedActionsPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
         AudioEffectsActions(
             uiState = AudioEffectsUiState(
-                snapshot = AudioEffectsSnapshot(settings = AudioEffectsSettings(), presets = emptyList(),
-                    canManagePresets = true, page = 1, pages = 1),
-                busy = false,
+                snapshot = AudioEffectsSnapshot(
+                    settings = AudioEffectsSettings(), presets = emptyList(),
+                    canManagePresets = true, page = 1, pages = 1
+                ),
+                isLoading = false,
                 synchronized = true,
-                tab = 1
+                tab = AudioEffectsTab.Advanced
             ),
             onEvent = {},
             onSavePreset = {}

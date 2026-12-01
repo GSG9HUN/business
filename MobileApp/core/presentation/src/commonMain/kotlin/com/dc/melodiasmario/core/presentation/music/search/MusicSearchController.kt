@@ -285,11 +285,7 @@ class MusicSearchController<State, Effect>(
             search.selectedProviderId.toTrackSearchPrefixOrDefault(),
             search.selectedKind.toDomainKind(),
             search.query.trim(),
-            if (append) {
-                search.nextPageToken
-            } else {
-                null
-            }
+            search.nextPageToken.takeIf { append }
         )
             .filter {
                 requestKey == searchRequestKey && currentGuildIdProvider() == guildId

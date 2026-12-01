@@ -12,8 +12,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.biometric.localAppLockController
 import com.dc.melodiasmario.core.commonui.biometric.rememberBiometricAuthentication
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
-import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
-import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.commonui.selector.components.MOptionSelectorBottomSheet
 import com.dc.melodiasmario.core.model.profile.ProfileUser
@@ -21,10 +19,6 @@ import com.dc.melodiasmario.core.model.settings.UserSettings
 import com.dc.melodiasmario.feature.profile.generated.resources.Res
 import com.dc.melodiasmario.feature.profile.generated.resources.profile_appearance_title
 import com.dc.melodiasmario.feature.profile.generated.resources.profile_language_title
-import com.dc.melodiasmario.feature.profile.generated.resources.profile_logout_failed
-import com.dc.melodiasmario.feature.profile.generated.resources.profile_logout_success
-import com.dc.melodiasmario.feature.profile.generated.resources.profile_save_failed
-import com.dc.melodiasmario.feature.profile.generated.resources.profile_save_success
 import com.dc.melodiasmario.feature.profile.presentation.ProfileEffect
 import com.dc.melodiasmario.feature.profile.presentation.ProfileEvent
 import com.dc.melodiasmario.feature.profile.presentation.ProfileUiState
@@ -51,10 +45,8 @@ fun ProfileRoute(
     val authenticate = rememberBiometricAuthentication()
     val uiState by profileViewModel.uiState.collectAsStateWithLifecycle()
     var activeSelector by remember { mutableStateOf<ProfileSelectorType?>(value = null) }
-    val profileSaveSuccessText = stringResource(resource = Res.string.profile_save_success)
-    val profileSaveFailedText = stringResource(resource = Res.string.profile_save_failed)
-    val logoutFailedText = stringResource(resource = Res.string.profile_logout_failed)
-    val logoutSuccessText = stringResource(resource = Res.string.profile_logout_success)
+
+    val effectMessages = profileEffectMessages()
 
     LaunchedEffect(
         key1 = profileViewModel,
@@ -63,64 +55,40 @@ fun ProfileRoute(
     ) {
         profileViewModel.effect.collect { effect ->
             when (effect) {
-                ProfileEffect.NavigateBack -> onBack()
-
-                ProfileEffect.NavigateToLogin -> {
-
-                    if (appLockController.signOut()) {
-                        logout()
+                is ProfileEffect.Navigation -> {
+                    when (effect) {
+                        ProfileEffect.Navigation.Back -> onBack()
+                        ProfileEffect.Navigation.Login -> {
+                            if (appLockController.signOut()) {
+                                logout()
+                            }
+                        }
                     }
                 }
 
-                ProfileEffect.OpenAppearanceSelector -> {
-                    activeSelector = ProfileSelectorType.Theme
-                }
-
-                ProfileEffect.OpenLanguageSelector -> {
-                    activeSelector = ProfileSelectorType.Language
-                }
-
-                ProfileEffect.SettingsSaved -> {
+                is ProfileEffect.Message -> {
                     toastHostState.showToast(
-                        toast = MToastData(
-                            message = profileSaveSuccessText,
-                            type = MToastType.Success
-                        )
+                        toast = effectMessages.toastDataFor(effect = effect)
                     )
                 }
 
-                ProfileEffect.SettingsSavedFailed -> {
-                    toastHostState.showToast(
-                        toast = MToastData(
-                            message = profileSaveFailedText,
-                            type = MToastType.Error
-                        )
-                    )
-                }
+                is ProfileEffect.Action -> {
+                    when (effect) {
+                        ProfileEffect.Action.OpenAppearanceSelector -> {
+                            activeSelector = ProfileSelectorType.Theme
+                        }
 
-                ProfileEffect.LogoutFailed -> {
-                    toastHostState.showToast(
-                        toast = MToastData(
-                            message = logoutFailedText,
-                            type = MToastType.Error
-                        )
-                    )
-                }
+                        ProfileEffect.Action.OpenLanguageSelector -> {
+                            activeSelector = ProfileSelectorType.Language
+                        }
 
-                ProfileEffect.LogoutSuccess -> {
-                    toastHostState.showToast(
-                        toast = MToastData(
-                            message = logoutSuccessText,
-                            type = MToastType.Success
-                        )
-                    )
-                }
-
-                is ProfileEffect.ChangeBiometricLock -> {
-                    appLockController.changeEnabled(
-                        enabled = effect.enabled,
-                        authenticate = authenticate
-                    )
+                        is ProfileEffect.Action.ChangeBiometricLock -> {
+                            appLockController.changeEnabled(
+                                enabled = effect.enabled,
+                                authenticate = authenticate
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -55,12 +55,12 @@ internal class CurrentTrackCommandHandler(
         moveTrackToIndex = moveTrackToIndexUseCase::invoke,
         uiState = uiState,
         effects = effects,
-        acceptedEffect = CurrentTrackEffect.BotCommandAccepted,
-        addFailedEffect = CurrentTrackEffect.AddToQueueFailed,
-        removeFailedEffect = CurrentTrackEffect.RemoveFromQueueFailed,
-        clearFailedEffect = CurrentTrackEffect.ClearQueueFailed,
-        shuffleFailedEffect = CurrentTrackEffect.ShuffleQueueFailed,
-        moveFailedEffect = CurrentTrackEffect.MoveToIndexFailed,
+        acceptedEffect = CurrentTrackEffect.Message.BotCommandAccepted,
+        addFailedEffect = CurrentTrackEffect.Message.AddToQueueFailed,
+        removeFailedEffect = CurrentTrackEffect.Message.RemoveFromQueueFailed,
+        clearFailedEffect = CurrentTrackEffect.Message.ClearQueueFailed,
+        shuffleFailedEffect = CurrentTrackEffect.Message.ShuffleQueueFailed,
+        moveFailedEffect = CurrentTrackEffect.Message.MoveToIndexFailed,
         currentGuildIdProvider = currentGuildIdProvider,
         onTrackPendingCommand = onTrackPendingCommand,
         onCloseDialog = onCloseDialog,
@@ -105,7 +105,7 @@ internal class CurrentTrackCommandHandler(
             || playback.currentTrack?.guildId != guildId
             || !playback.isConnected
             || event.volumePercent !in 0..200) {
-            effects.emit(value = CurrentTrackEffect.VolumeFailed)
+            effects.emit(value = CurrentTrackEffect.Message.VolumeFailed)
             return
         }
 
@@ -117,8 +117,8 @@ internal class CurrentTrackCommandHandler(
             setVolumeUseCase(guildId = guildId, volumePercent = event.volumePercent).runBotCommand(
                 uiState = uiState,
                 effects = effects,
-                acceptedEffect = CurrentTrackEffect.BotCommandAccepted,
-                failureEffect = CurrentTrackEffect.VolumeOutcomeUnknown,
+                acceptedEffect = CurrentTrackEffect.Message.BotCommandAccepted,
+                failureEffect = CurrentTrackEffect.Message.VolumeOutcomeUnknown,
                 afterAccepted = onTrackPendingCommand
             )
         } finally {
@@ -139,7 +139,7 @@ internal class CurrentTrackCommandHandler(
             || track?.isSeekable != true
             || track.playbackOperationId != event.expectedPlaybackOperationId
             || event.positionSeconds !in 0 until track.durationSeconds) {
-            effects.emit(value = CurrentTrackEffect.SeekFailed)
+            effects.emit(value = CurrentTrackEffect.Message.SeekFailed)
             return
         }
 
@@ -155,8 +155,8 @@ internal class CurrentTrackCommandHandler(
             ).runBotCommand(
                 uiState = uiState,
                 effects = effects,
-                acceptedEffect = CurrentTrackEffect.BotCommandAccepted,
-                failureEffect = CurrentTrackEffect.SeekOutcomeUnknown,
+                acceptedEffect = CurrentTrackEffect.Message.BotCommandAccepted,
+                failureEffect = CurrentTrackEffect.Message.SeekOutcomeUnknown,
                 afterAccepted = onTrackPendingCommand
             )
         } finally {
@@ -172,8 +172,8 @@ internal class CurrentTrackCommandHandler(
             .runBotCommand(
             uiState = uiState,
             effects = effects,
-            acceptedEffect = CurrentTrackEffect.BotCommandAccepted,
-            failureEffect = CurrentTrackEffect.NextTrackFailed,
+            acceptedEffect = CurrentTrackEffect.Message.BotCommandAccepted,
+            failureEffect = CurrentTrackEffect.Message.NextTrackFailed,
             afterAccepted = onTrackPendingCommand
         )
     }
@@ -184,8 +184,8 @@ internal class CurrentTrackCommandHandler(
             .runBotCommand(
             uiState = uiState,
             effects = effects,
-            acceptedEffect = CurrentTrackEffect.BotCommandAccepted,
-            failureEffect = CurrentTrackEffect.PreviousTrackFailed,
+            acceptedEffect = CurrentTrackEffect.Message.BotCommandAccepted,
+            failureEffect = CurrentTrackEffect.Message.PreviousTrackFailed,
             afterAccepted = onTrackPendingCommand
         )
     }
@@ -197,8 +197,8 @@ internal class CurrentTrackCommandHandler(
             .runAction(
             uiState = uiState,
             effects = effects,
-            successEffect = CurrentTrackEffect.RepeatModeChanged,
-            failureEffect = CurrentTrackEffect.RepeatModeChangeFailed
+            successEffect = CurrentTrackEffect.Message.RepeatModeChanged,
+            failureEffect = CurrentTrackEffect.Message.RepeatModeChangeFailed
         )
     }
 
@@ -212,8 +212,8 @@ internal class CurrentTrackCommandHandler(
         action.runBotCommand(
             uiState = uiState,
             effects = effects,
-            acceptedEffect = CurrentTrackEffect.BotCommandAccepted,
-            failureEffect = CurrentTrackEffect.PlayPauseToggleFailed,
+            acceptedEffect = CurrentTrackEffect.Message.BotCommandAccepted,
+            failureEffect = CurrentTrackEffect.Message.PlayPauseToggleFailed,
             onLoading = { currentState -> playPauseLoading(currentState = currentState, isLoading = true) },
             onAccepted = { currentState -> playPauseLoading(currentState = currentState, isLoading = false) },
             onError = { currentState, _ -> playPauseLoading(currentState = currentState, isLoading = false) },

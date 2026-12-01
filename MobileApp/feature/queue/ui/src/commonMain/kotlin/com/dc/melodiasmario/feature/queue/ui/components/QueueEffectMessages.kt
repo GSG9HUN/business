@@ -20,58 +20,58 @@ internal data class QueueEffectMessages(
     private val playlistSaveFailed: String
 ) {
     /**
-     * Maps the supplied effect to localized toast data, or returns null when no toast is needed.
+     * Maps the supplied effect to localized toast data for a feedback effect.
      */
-    fun toastDataFor(effect: QueueEffect): MToastData? {
+    fun toastDataFor(effect: QueueEffect.Message): MToastData {
         return when (effect) {
-            QueueEffect.NavigateToGuildSelector -> null
 
-            QueueEffect.BotCommandAccepted -> MToastData(
-                message = commands.accepted,
-                type = MToastType.Info
-            )
+            QueueEffect.Message.BotCommandAccepted -> info(message = commands.accepted)
 
-            is QueueEffect.BotCommandSucceeded -> MToastData(
-                message = commands.successMessageFor(commandType = effect.commandType),
-                type = MToastType.Success
-            )
+            is QueueEffect.Message.BotCommandSucceeded -> success(message = commands.successMessageFor(commandType = effect.commandType))
 
-            is QueueEffect.BotCommandFailed -> MToastData(
-                message = commands.errorMessageFor(errorKey = effect.errorKey),
-                type = MToastType.Error
-            )
+            is QueueEffect.Message.BotCommandFailed -> error(message = commands.errorMessageFor(errorKey = effect.errorKey))
 
-            QueueEffect.BotCommandTimedOut -> MToastData(
+            QueueEffect.Message.BotCommandTimedOut -> warning(
                 message = commands.timedOut,
-                type = MToastType.Warning,
                 durationMillis = 7_000
             )
 
-            QueueEffect.SearchFailed -> MToastData(
-                message = searchFailed,
-                type = MToastType.Error
-            )
+            QueueEffect.Message.SearchFailed -> error(message = searchFailed)
 
-            QueueEffect.AddToQueueFailed,
-            QueueEffect.RemoveFromQueueFailed,
-            QueueEffect.ClearQueueFailed,
-            QueueEffect.ShuffleQueueFailed,
-            QueueEffect.MoveTrackFailed -> MToastData(
-                message = operationFailed,
-                type = MToastType.Error
-            )
+            QueueEffect.Message.AddToQueueFailed,
+            QueueEffect.Message.RemoveFromQueueFailed,
+            QueueEffect.Message.ClearQueueFailed,
+            QueueEffect.Message.ShuffleQueueFailed,
+            QueueEffect.Message.MoveTrackFailed -> error(message = operationFailed)
 
-            is QueueEffect.PlaylistSaveFailed -> MToastData(
+            is QueueEffect.Message.PlaylistSaveFailed -> error(
                 message = listOfNotNull(
                     playlistSaveFailed,
                     effect.detail?.takeIf { textValue -> textValue.isNotBlank() }
                 )
                     .joinToString(separator = "\n"),
-                type = MToastType.Error,
                 durationMillis = 10_000
             )
         }
     }
+
+    private fun info(message: String): MToastData = MToastData(message = message, type = MToastType.Info)
+
+    private fun success(message: String): MToastData = MToastData(message = message, type = MToastType.Success)
+
+    private fun error(message: String): MToastData = MToastData(message = message, type = MToastType.Error)
+
+    private fun error(message: String, durationMillis: Long): MToastData = MToastData(
+        message = message,
+        type = MToastType.Error,
+        durationMillis = durationMillis
+    )
+
+    private fun warning(message: String, durationMillis: Long): MToastData = MToastData(
+        message = message,
+        type = MToastType.Warning,
+        durationMillis = durationMillis
+    )
 }
 
 /**

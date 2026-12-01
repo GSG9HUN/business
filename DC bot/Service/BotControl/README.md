@@ -4,6 +4,8 @@ Executes API-originated commands from the durable PostgreSQL command bridge.
 
 ## Overview
 
+GuildSettingsBotControlHandler executes guild_settings commands after fresh premium and Manage Guild checks. Persistent voice updates use TwentyFourSevenService; voting/DJ updates use MusicControlSettingsService; autoplay persistence invalidates pending recommendation decisions. Absolute single-setting payloads avoid overwriting unrelated preferences.
+
 Saved-playlist loading captures the requester username alongside the existing Discord mention so mobile clients can display a name without Discord-specific markup.
 `set_volume` validates a typed `SetVolumeCommandPayload` and forwards the percentage through `HandlePlaybackControlAsync` to the existing volume service. HTTP acceptance, audio failure, uncertain outcomes, and terminal success remain separate.
 

@@ -15,6 +15,8 @@ import kotlinx.serialization.Serializable
  * @property isRepeating Is repeating.
  * @property isRepeatingList Is repeating list.
  * @property updatedAtUtc Updated at utc.
+ * @property skipVoteCount Confirmed eligible votes, or null when unavailable.
+ * @property skipVotesRequired Confirmed listener threshold, or null when unavailable.
  * @property volumePercent Last confirmed server output percentage, or null when unavailable.
  */
 @Serializable
@@ -28,7 +30,9 @@ data class PlaybackStatusDto(
     val isRepeating: Boolean = false,
     val isRepeatingList: Boolean = false,
     val updatedAtUtc: String = "",
-    val volumePercent: Int? = null
+    val volumePercent: Int? = null,
+    val skipVoteCount: Int? = null,
+    val skipVotesRequired: Int? = null
 ) {
 
     /**
@@ -44,6 +48,8 @@ data class PlaybackStatusDto(
         isRepeating = isRepeating,
         isRepeatingList = isRepeatingList,
         updatedAtUtc = updatedAtUtc,
-        volumePercent = volumePercent
+        volumePercent = volumePercent,
+        skipVoteCount = skipVoteCount,
+        skipVotesRequired = skipVotesRequired
     )
 }

@@ -4,6 +4,8 @@ Defines EF Core table mappings for current playback state, repeat flags, start o
 
 ## Overview
 
+GuildPlaybackStateConfiguration maps nullable skip_vote_count and skip_votes_required integers plus skip_votes_updated_at_utc. AddSkipVoteProjection introduces these columns without changing keys or relationships.
+
 Canonical batch items map nullable `RequestedByDisplayName` to `requested_by_display_name` with a maximum length of 128. The `AddRequesterDisplayNames` migration introduces this metadata alongside the queue occurrence column.
 
 `GuildPlaybackStateConfiguration` maps nullable `VolumePercent` to `guild_playback_state.volume_percent`. The `AddPlaybackVolume` migration introduces the column without inventing a confirmed default.

@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.domain.auth.platform.ExternalUrlOpener
 import com.dc.melodiasmario.feature.login.presentation.LoginEffect
 import com.dc.melodiasmario.feature.login.presentation.LoginEvent
@@ -15,9 +16,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Connects login presentation state and effects to its screen callbacks.
+ * @param toastHostState Shared host used for login feedback independently from navigation.
  */
 @Composable
 fun LoginRoute(
+    toastHostState: MToastHostState,
     modifier: Modifier = Modifier,
     loginViewModel: LoginViewModel = koinViewModel(),
     onLoginSuccess: () -> Unit = {},
@@ -38,14 +41,20 @@ fun LoginRoute(
     LaunchedEffect(key1 = Unit) {
         loginViewModel.effect.collect { effect ->
             when (effect) {
-                is LoginEffect.OpenExternalUrl -> {
-                    externalUrlOpenerImpl.openUrl(url = effect.url)
-                }
-                LoginEffect.NavigateToGuildSelector -> onLoginSuccess()
-                is LoginEffect.ShowError -> {
-                    //TODO error showing
+                is LoginEffect.Navigation -> {
+                    when (effect) {
+                        LoginEffect.Navigation.GuildSelector -> onLoginSuccess()
+                        is LoginEffect.Navigation.ExternalUrl -> {
+                            externalUrlOpenerImpl.openUrl(url = effect.url)
+                        }
+                    }
                 }
 
+                is LoginEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = LoginEffectMessages.toastDataFor(effect = effect)
+                    )
+                }
             }
         }
     }

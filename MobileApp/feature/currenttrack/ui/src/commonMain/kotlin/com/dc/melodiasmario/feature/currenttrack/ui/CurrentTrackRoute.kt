@@ -23,6 +23,7 @@ fun CurrentTrackRoute(
     onProfileClicked: () -> Unit,
     onAudioEffectClicked: (guildId: String) -> Unit,
     onDiscoveryClicked: (guildId: String) -> Unit,
+    onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState
 ) {
     val uiState by currentTrackViewModel.uiState.collectAsState()
@@ -35,12 +36,21 @@ fun CurrentTrackRoute(
     LaunchedEffect(key1 = currentTrackViewModel) {
         currentTrackViewModel.effect.collect { effect ->
             when (effect) {
-                CurrentTrackEffect.NavigateToGuildSelector -> onGuildClicked()
-                CurrentTrackEffect.NavigateToProfile -> onProfileClicked()
-                is CurrentTrackEffect.NavigateToDiscovery -> onDiscoveryClicked(effect.guildId)
-                is CurrentTrackEffect.NavigateToAudioEffect -> onAudioEffectClicked(effect.guildId)
-                else -> effectMessages.toastDataFor(effect = effect)
-                    ?.let { toastData -> toastHostState.showToast(toast = toastData) }
+                is CurrentTrackEffect.Navigation -> {
+                    when (effect) {
+                        is CurrentTrackEffect.Navigation.ServerSettings -> onServerSettingsClicked(effect.guildId)
+                        is CurrentTrackEffect.Navigation.Discovery -> onDiscoveryClicked(effect.guildId)
+                        is CurrentTrackEffect.Navigation.AudioEffect -> onAudioEffectClicked(effect.guildId)
+                        CurrentTrackEffect.Navigation.GuildSelector -> onGuildClicked()
+                        CurrentTrackEffect.Navigation.Profile -> onProfileClicked()
+                    }
+                }
+
+                is CurrentTrackEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = effectMessages.toastDataFor(effect = effect)
+                    )
+                }
             }
         }
     }

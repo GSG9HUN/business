@@ -62,6 +62,9 @@ Desktop.ini
 .agents/skills/unlazy/
 AGENTS.md
 /MobileApp/AGENTS.md
+/MobileApp/.unlazy/*
+/.unlazy/*
+/GATES.md
 /docs/*
 Directory.Build.props
 .editorconfig

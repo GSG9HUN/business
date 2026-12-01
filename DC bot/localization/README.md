@@ -4,6 +4,8 @@ Contains the English and Hungarian message catalogs selected by LocalizationServ
 
 ## Overview
 
+The advanced-filter help describes whole-decibel eqdb (-12..12 dB) and the native eq (-0.25..1 gain) compatibility command, retaining all other filter help.
+
 - Existing response titles and safe bodies now follow the supplied HTML wording, including playlist outcomes, pause/resume/ping/repeat, queue/effect labels and short enabled messages. Dynamic values stay parameterized; unsupported runtime states are not invented. English equivalents use matching placeholders.
 
 - Saved-playlist rows accept order/title only. Compact nowplaying and music-status templates, lyrics track/page headings, committed operation counts and contextual empty/error titles have matching EN/HU placeholders. Searchpicker prompt body contains only numbered results.

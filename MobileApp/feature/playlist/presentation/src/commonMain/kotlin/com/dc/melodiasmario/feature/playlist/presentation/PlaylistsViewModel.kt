@@ -125,8 +125,8 @@ class PlaylistsViewModel(
             .runAction(
             uiState = _uiState,
             effects = _effect,
-            successEffect = PlaylistsEffect.ArtworkSaved,
-            failureEffect = PlaylistsEffect.ArtworkSaveFailed,
+            successEffect = PlaylistsEffect.Message.ArtworkSaved,
+            failureEffect = PlaylistsEffect.Message.ArtworkSaveFailed,
             onLoading = { currentUiState -> currentUiState.copy(isLoading = true, errorMessage = null) },
             onSuccess = { currentUiState -> currentUiState.copy(isLoading = false) },
             onError = { state, _ -> state.copy(isLoading = false) },
@@ -140,8 +140,8 @@ class PlaylistsViewModel(
             .runAction(
             uiState = _uiState,
             effects = _effect,
-            successEffect = PlaylistsEffect.PlaylistCreated,
-            failureEffect = PlaylistsEffect.PlaylistCreateFailed,
+            successEffect = PlaylistsEffect.Message.PlaylistCreated,
+            failureEffect = PlaylistsEffect.Message.PlaylistCreateFailed,
             onLoading = { currentUiState ->
                 currentUiState.copy(isLoading = true, errorMessage = null)
             },
@@ -162,8 +162,8 @@ class PlaylistsViewModel(
             .runAction(
             uiState = _uiState,
             effects = _effect,
-            successEffect = PlaylistsEffect.PlaylistRenamed,
-            failureEffect = PlaylistsEffect.PlaylistRenameFailed,
+            successEffect = PlaylistsEffect.Message.PlaylistRenamed,
+            failureEffect = PlaylistsEffect.Message.PlaylistRenameFailed,
             onLoading = { currentUiState ->
                 currentUiState.copy(isLoading = true, errorMessage = null)
             },
@@ -175,7 +175,7 @@ class PlaylistsViewModel(
             },
             afterSuccess = {
                 onRenamePlaylistSuccess(playlistId = playlistId, newPlaylistName = newPlaylistName)
-                _effect.emit(value = PlaylistsEffect.PlaylistRenamed)
+                _effect.emit(value = PlaylistsEffect.Message.PlaylistRenamed)
             }
         )
     }
@@ -186,8 +186,8 @@ class PlaylistsViewModel(
             .runAction(
             uiState = _uiState,
             effects = _effect,
-            successEffect = PlaylistsEffect.PlaylistDeleted,
-            failureEffect = PlaylistsEffect.PlaylistDeleteFailed,
+            successEffect = PlaylistsEffect.Message.PlaylistDeleted,
+            failureEffect = PlaylistsEffect.Message.PlaylistDeleteFailed,
             onLoading = { currentUiState ->
                 currentUiState.copy(isLoading = true, errorMessage = null)
             },
@@ -199,7 +199,7 @@ class PlaylistsViewModel(
             },
             afterSuccess = {
                 onDeletePlaylistSuccess(playlistId = playlistId)
-                _effect.emit(value = PlaylistsEffect.PlaylistDeleted)
+                _effect.emit(value = PlaylistsEffect.Message.PlaylistDeleted)
             }
         )
     }
@@ -382,18 +382,18 @@ class PlaylistsViewModel(
     }
 
     private fun filterPlaylists(playlists: List<Playlist>, query: String): List<Playlist> {
-        return if (query.isBlank()) {
-            playlists
-        } else {
-            playlists.filter { playlist -> playlist.name.contains(other = query, ignoreCase = true) }
-        }
+        return query.takeUnless { searchQuery -> searchQuery.isBlank() }
+            ?.let { searchQuery ->
+                playlists.filter { playlist -> playlist.name.contains(other = searchQuery, ignoreCase = true) }
+            }
+            ?: playlists
     }
 
     private suspend fun onPlaylistClicked(playlistId: String) {
-        _effect.emit(value = PlaylistsEffect.NavigateToPlaylistTracks(playlistId = playlistId))
+        _effect.emit(value = PlaylistsEffect.Navigation.PlaylistTracks(playlistId = playlistId))
     }
 
     private suspend fun onAvatarClicked() {
-        _effect.emit(value = PlaylistsEffect.NavigateToGuildSelector)
+        _effect.emit(value = PlaylistsEffect.Navigation.GuildSelector)
     }
 }

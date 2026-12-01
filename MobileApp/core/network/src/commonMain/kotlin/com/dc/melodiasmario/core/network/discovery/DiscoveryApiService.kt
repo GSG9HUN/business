@@ -1,7 +1,9 @@
 package com.dc.melodiasmario.core.network.discovery
 
 import com.dc.melodiasmario.core.common.AppConstants
+import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.network.discovery.dto.DiscoveryPageDto
+import com.dc.melodiasmario.core.network.discovery.mapper.toApiPath
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
@@ -19,12 +21,20 @@ class DiscoveryApiService(
     private val httpClient: HttpClient
 ) {
     /** Reads one view using the caller's bearer token. */
-    suspend fun load(accessToken: String, guildId: String, section: String, page: Int): DiscoveryPageDto {
-        val response = httpClient.get(urlString = "$baseUrl/guilds/$guildId/discovery/$section") {
+    suspend fun load(accessToken: String, guildId: String, section: DiscoverySection, page: Int): DiscoveryPageDto {
+        val response = httpClient.get(urlString = "$baseUrl/guilds/$guildId/discovery/${section.toApiPath()}") {
             header(key = "Authorization", value = "Bearer $accessToken")
             parameter(key = "page", value = page)
         }.body<DiscoveryPageDto>()
         return response
+    }
+
+    /** Reads the authenticated user's favorite identity for the currently playing source. */
+    suspend fun getCurrentFavorite(accessToken: String, guildId: String): DiscoveryPageDto {
+        return httpClient.get(urlString = "$baseUrl/guilds/$guildId/discovery/current") {
+            header(key = "Authorization", value = "Bearer $accessToken")
+            parameter(key = "page", value = 1)
+        }.body<DiscoveryPageDto>()
     }
 
     /** Saves the expected current source and returns its confirmed personal identity. */

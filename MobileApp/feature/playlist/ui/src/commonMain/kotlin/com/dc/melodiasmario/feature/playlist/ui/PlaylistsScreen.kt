@@ -96,15 +96,14 @@ fun PlaylistsScreen(
     )
 
     SetFloatingActionButtonConfig(
-        config = if (!uiState.isLoading && uiState.errorMessage == null) {
-            FloatingActionButtonConfig(
-                icon = FloatingActionButtonIcon.Add,
-                contentDescription = stringResource(resource = Res.string.playlists_add_content_description),
-                onClick = { onEvent(PlaylistsEvent.AddPlaylistClicked) }
-            )
-        } else {
-            null
-        }
+        config = uiState.takeIf { screenState -> !screenState.isLoading && screenState.errorMessage == null }
+            ?.let {
+                FloatingActionButtonConfig(
+                    icon = FloatingActionButtonIcon.Add,
+                    contentDescription = stringResource(resource = Res.string.playlists_add_content_description),
+                    onClick = { onEvent(PlaylistsEvent.AddPlaylistClicked) }
+                )
+            }
     )
 
     Column(

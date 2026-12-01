@@ -43,6 +43,7 @@ public static class CoreServiceCollectionExtensions
             .AddSingleton<BotService>()
             .AddSingleton<IBotControlCommandDispatcher, BotControlCommandDispatcher>()
             .AddSingleton<PlaylistBotControlHandler>()
+            .AddSingleton<GuildSettingsBotControlHandler>()
             .AddSingleton<IBotControlContextResolver, BotControlContextResolver>()
             .AddSingleton<IBotControlResultFactory, BotControlResultFactory>()
             .AddSingleton<IBotControlDiscordResponseService, BotControlDiscordResponseService>()

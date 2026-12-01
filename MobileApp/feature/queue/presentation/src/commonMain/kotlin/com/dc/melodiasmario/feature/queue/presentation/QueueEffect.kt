@@ -2,81 +2,88 @@ package com.dc.melodiasmario.feature.queue.presentation
 
 import com.dc.melodiasmario.core.presentation.MviEffect
 
-/**
- * Defines one-time queue presentation outcomes.
- */
-sealed interface QueueEffect: MviEffect {
-    /**
-     * Describes the navigate to guild selector variant of [QueueEffect].
-     */
-    data object NavigateToGuildSelector : QueueEffect
+/** One-time Queue outcomes separated by navigation, feedback and UI responsibility. */
+sealed interface QueueEffect : MviEffect {
 
-    /**
-     * Describes the search failed variant of [QueueEffect].
-     */
-    data object SearchFailed : QueueEffect
+    /** Destination changes handled exclusively by the Route. */
+    sealed interface Navigation : QueueEffect {
 
-    /**
-     * Describes the bot command accepted variant of [QueueEffect].
-     */
-    data object BotCommandAccepted : QueueEffect
+        /**
+         * Describes the navigate to guild selector variant of [QueueEffect].
+         */
+        data object GuildSelector : Navigation
+    }
 
-    /**
-     * Describes the bot command succeeded variant of [QueueEffect].
-     *
-     * @property commandType Command type.
-     */
-    data class BotCommandSucceeded(
-        val commandType: String
-    ) : QueueEffect
+    /** User feedback mapped independently from navigation. */
+    sealed interface Message : QueueEffect {
 
-    /**
-     * Describes the bot command failed variant of [QueueEffect].
-     *
-     * @property commandType Command type.
-     * @property errorKey Error key.
-     */
-    data class BotCommandFailed(
-        val commandType: String,
-        val errorKey: String?
-    ) : QueueEffect
+        /**
+         * Describes the search failed variant of [QueueEffect].
+         */
+        data object SearchFailed : Message
 
-    /**
-     * Describes the bot command timed out variant of [QueueEffect].
-     */
-    data object BotCommandTimedOut : QueueEffect
+        /**
+         * Describes the bot command accepted variant of [QueueEffect].
+         */
+        data object BotCommandAccepted : Message
 
-    /**
-     * Describes the add to queue failed variant of [QueueEffect].
-     */
-    data object AddToQueueFailed : QueueEffect
+        /**
+         * Describes the bot command succeeded variant of [QueueEffect].
+         *
+         * @property commandType Command type.
+         */
+        data class BotCommandSucceeded(
+            val commandType: String
+        ) : Message
 
-    /**
-     * Describes the remove from queue failed variant of [QueueEffect].
-     */
-    data object RemoveFromQueueFailed : QueueEffect
+        /**
+         * Describes the bot command failed variant of [QueueEffect].
+         *
+         * @property commandType Command type.
+         * @property errorKey Error key.
+         */
+        data class BotCommandFailed(
+            val commandType: String,
+            val errorKey: String?
+        ) : Message
 
-    /**
-     * Describes the clear queue failed variant of [QueueEffect].
-     */
-    data object ClearQueueFailed : QueueEffect
+        /**
+         * Describes the bot command timed out variant of [QueueEffect].
+         */
+        data object BotCommandTimedOut : Message
 
-    /**
-     * Describes the shuffle queue failed variant of [QueueEffect].
-     */
-    data object ShuffleQueueFailed : QueueEffect
+        /**
+         * Describes the add to queue failed variant of [QueueEffect].
+         */
+        data object AddToQueueFailed : Message
 
-    /**
-     * Describes the move track failed variant of [QueueEffect].
-     */
-    data object MoveTrackFailed : QueueEffect
+        /**
+         * Describes the remove from queue failed variant of [QueueEffect].
+         */
+        data object RemoveFromQueueFailed : Message
 
-    /**
-     * Describes the playlist save failed variant of [QueueEffect].
-     *
-     * @property detail Detail.
-     */
-    data class PlaylistSaveFailed(
-        val detail: String?
-    ) : QueueEffect
+        /**
+         * Describes the clear queue failed variant of [QueueEffect].
+         */
+        data object ClearQueueFailed : Message
+
+        /**
+         * Describes the shuffle queue failed variant of [QueueEffect].
+         */
+        data object ShuffleQueueFailed : Message
+
+        /**
+         * Describes the move track failed variant of [QueueEffect].
+         */
+        data object MoveTrackFailed : Message
+
+        /**
+         * Describes the playlist save failed variant of [QueueEffect].
+         *
+         * @property detail Detail.
+         */
+        data class PlaylistSaveFailed(
+            val detail: String?
+        ) : Message
+    }
 }

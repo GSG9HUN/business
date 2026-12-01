@@ -9,18 +9,19 @@ import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEffect
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsViewModel
-import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
 
 /** Connects a guild-scoped editor to its ViewModel and terminal feedback for a Navigation3 destination. */
 @Composable
 fun AudioEffectsRoute(
     guildId: String,
     onBack: () -> Unit,
+    onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState,
     modifier: Modifier = Modifier,
     audioEffectsViewModel: AudioEffectsViewModel = koinViewModel()
@@ -34,7 +35,7 @@ fun AudioEffectsRoute(
 
     NavigationEventHandler(
         state = backNavigationState,
-        isBackEnabled = uiState.tab != 0,
+        isBackEnabled = uiState.tab != AudioEffectsTab.Basic,
         isForwardEnabled = false,
         onBackCompleted = {
             audioEffectsViewModel.onEvent(
@@ -48,12 +49,21 @@ fun AudioEffectsRoute(
     LaunchedEffect(key1 = guildId, key2 = audioEffectsViewModel) {
         audioEffectsViewModel.onEvent(event = AudioEffectsEvent.LoadAudioEffects(guildId = guildId))
     }
-        LaunchedEffect(key1 = audioEffectsViewModel) {
-        audioEffectsViewModel.effect.collectLatest { effect ->
+
+    LaunchedEffect(key1 = audioEffectsViewModel) {
+        audioEffectsViewModel.effect.collect { effect ->
             when (effect) {
-                AudioEffectsEffect.NavigateBack -> onBack()
-                else -> effectMessages.toastDataFor(effect = effect)?.let { toastData ->
-                    toastHostState.showToast(toast = toastData)
+                is AudioEffectsEffect.Navigation -> {
+                    when (effect) {
+                        AudioEffectsEffect.Navigation.ServerSettings -> onServerSettingsClicked(guildId)
+                        AudioEffectsEffect.Navigation.Back -> onBack()
+                    }
+                }
+
+                is AudioEffectsEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = effectMessages.toastDataFor(effect = effect)
+                    )
                 }
             }
         }

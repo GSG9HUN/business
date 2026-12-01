@@ -15,6 +15,7 @@ import com.dc.melodiasmario.feature.playlisttrack.presentation.navigation.playli
 import com.dc.melodiasmario.feature.profile.presentation.navigation.profileEntry
 import com.dc.melodiasmario.feature.queue.presentation.navigation.queueEntry
 import com.dc.melodiasmario.feature.removesong.presentation.navigation.removeSongEntry
+import com.dc.melodiasmario.feature.serversettings.ui.ServerSettingsRoute
 import com.dc.melodiasmario.feature.settings.presentation.navigation.settingsEntry
 
 /**
@@ -25,6 +26,7 @@ fun navigationEntryProvider(
     toastHostState: MToastHostState
 ): (route: AppRoute) -> NavEntry<AppRoute> = entryProvider {
     loginEntry(
+        toastHostState = toastHostState,
         onLoginSuccess = {
             backStack.replaceAll(route = AppRoute.GuildSelector)
         }
@@ -66,12 +68,25 @@ fun navigationEntryProvider(
         toastHostState = toastHostState
     )
 
-    audioEffectEntry(onBack = { backStack.goBack() }, toastHostState = toastHostState)
+    audioEffectEntry(
+        onBack = { backStack.goBack() },
+        onServerSettingsClicked = { guildId -> backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId)) },
+        toastHostState = toastHostState
+    )
+
+    entry<AppRoute.ServerSettings> { route ->
+        ServerSettingsRoute(
+            guildId = route.guildId,
+            onBack = { backStack.goBack() },
+            toastHostState = toastHostState
+        )
+    }
 
     entry<AppRoute.Discovery> { route ->
         DiscoveryRoute(
             guildId = route.guildId,
             onBack = { backStack.goBack() },
+            onServerSettingsClicked = { guildId -> backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId)) },
             toastHostState = toastHostState
         )
     }
@@ -83,6 +98,7 @@ fun navigationEntryProvider(
         onProfileClicked = {
             backStack.navigate(route = AppRoute.MyProfile)
         },
+        onServerSettingsClicked = { guildId -> backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId)) },
         onDiscoveryClicked = { guildId -> backStack.navigate(route = AppRoute.Discovery(guildId = guildId)) },
         onAudioEffectClicked = { guildId ->
             backStack.navigate(route = AppRoute.AudioEffect(guildId = guildId))

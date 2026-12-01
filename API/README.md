@@ -4,6 +4,12 @@ This ASP.NET Core minimal API exposes mobile authentication, guild and profile r
 
 ## Overview
 
+Audio-effect reads expose whole-decibel EQ bands (-12..+12) instead of native gain values. The shared storage codec normalizes old snapshots on read; the bot accepts explicit eqdb operations and persists version-two dB presets.
+
+Playback REST/realtime snapshots expose fresh eligible skip-vote counts and the current listener threshold. The read-only projection expires after twenty seconds without a bot observation and requires AddSkipVoteProjection.
+
+Guild music settings use GET/POST /api/guilds/{guildId}/music-settings. Reads return confirmed preferences, guild roles and live Discord management rights. Updates require Manage Guild/Administrator, validate guild-local role identifiers and enqueue the durable guild_settings command. The bot rechecks permissions and premium before applying one preference through existing control/persistent-voice services. The API requires DISCORD_TOKEN for these fresh Discord reads; the existing Docker env_file supplies the shared environment. Rebuild the API and bot together. No database migration is added.
+
 Recommendation responses include the source URI used by the provider request so clients can keep their banner and list in the same playback context.
 
 Discovery endpoints under `/api/guilds/{guildId}/discovery` provide recommendations, paged owner-scoped favorites, lyrics and confirmed current favorite status. Saves validate the expected current URI, removals enforce ownership, and provider reads reuse the authenticated bounded Lavalink client. Membership, premium and existing music-search rate limits apply.

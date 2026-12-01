@@ -40,15 +40,16 @@ fun PlaylistTrackRoute(
     LaunchedEffect(key1 = playlistTrackViewModel, key2 = toastHostState) {
         playlistTrackViewModel.effect.collect { effect ->
             when (effect) {
-                PlaylistTrackEffect.NavigateBack -> {
-                    currentOnBack()
+                is PlaylistTrackEffect.Navigation -> {
+                    when (effect) {
+                        PlaylistTrackEffect.Navigation.Back -> currentOnBack()
+                    }
                 }
 
-                else -> {
-                    currentMessages.toastDataFor(effect = effect)
-                        ?.let { toastData ->
-                            toastHostState.showToast(toast = toastData)
-                        }
+                is PlaylistTrackEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = currentMessages.toastDataFor(effect = effect)
+                    )
                 }
             }
         }

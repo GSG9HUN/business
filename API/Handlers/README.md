@@ -4,6 +4,8 @@ Coordinates HTTP input, authenticated user context, persistence contracts, and A
 
 ## Overview
 
+GuildSettings/GuildSettingsHandlers authorizes confirmed preference reads and durable one-setting changes using fresh Discord member roles.
+
 [Discovery](Discovery/README.md) handles recommendations, personal favorites and lyrics, with membership/premium authorization before provider or persistence access.
 
 - `ApiUserContext.RequireGuildAccessAsync` checks authentication, guild membership, then `IGuildDataRepository.IsPremiumAsync`. Every guild handler, including playlist-ID and command-ID operations, uses this boundary; premium denial returns HTTP 403 with `PremiumRequired` and `not premium member`.

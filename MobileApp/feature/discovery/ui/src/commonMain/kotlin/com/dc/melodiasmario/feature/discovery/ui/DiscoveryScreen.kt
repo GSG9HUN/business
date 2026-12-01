@@ -15,8 +15,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,13 +31,20 @@ import com.dc.melodiasmario.core.commonui.components.MLoadingScreen
 import com.dc.melodiasmario.core.commonui.components.MTrackRow
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MQueueRemoveButton
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.Res as HeaderRes
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.music_status_title
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.server_settings_content_description
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioThemeMode
+import com.dc.melodiasmario.core.commonui.music.components.MMusicStatusSheet
+import com.dc.melodiasmario.core.commonui.music.mapper.musicStatusSheetState
 import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
+import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarNavigationIcon
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
+import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.discovery.DiscoveryTrack
 import com.dc.melodiasmario.feature.discovery.generated.resources.Res
 import com.dc.melodiasmario.feature.discovery.generated.resources.discovery_add_track
@@ -79,7 +86,7 @@ fun DiscoveryScreen(
     isConnected: Boolean = false
 ) {
     val recommendationBannerUiState = uiState.recommendationBanner
-    val sections = listOf("recommendations", "favorites", "lyrics")
+    val sections = listOf(DiscoverySection.Recommendations, DiscoverySection.Favorites, DiscoverySection.Lyrics)
     val labels = listOf(
         stringResource(resource = Res.string.discovery_recommendations),
         stringResource(resource = Res.string.discovery_favorites),
@@ -95,6 +102,16 @@ fun DiscoveryScreen(
                     playback.guildBotStatus?.connectedVoiceChannelName?.takeIf { channelName -> channelName.isNotBlank() }
                 ).joinToString(separator = " · ").takeIf { subtitle -> subtitle.isNotBlank() }
             },
+            actions = listOf(
+                TopBarAction.Info(
+                    onClick = { onEvent(DiscoveryEvent.MusicStatusClicked) },
+                    contentDescription = stringResource(resource = HeaderRes.string.music_status_title)
+                ),
+                TopBarAction.Settings(
+                    onClick = { onEvent(DiscoveryEvent.ServerSettingsClicked) },
+                    contentDescription = stringResource(resource = HeaderRes.string.server_settings_content_description)
+                )
+            ),
             navigationIcon = TopBarNavigationIcon.Back(
                 onClick = onBack,
                 contentDescription = stringResource(resource = Res.string.discovery_back)
@@ -128,7 +145,7 @@ fun DiscoveryScreen(
             }
         )
         DiscoveryIntro(modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
-        PrimaryTabRow(
+        SecondaryTabRow(
             selectedTabIndex = sections.indexOf(element = uiState.section),
             containerColor = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -155,7 +172,7 @@ fun DiscoveryScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(space = 12.dp)
         ) {
-            if (uiState.section == "recommendations"
+            if (uiState.section == DiscoverySection.Recommendations
                 && recommendationBannerUiState != null
             ) {
                 item(key = "recommendation-banner") {
@@ -172,20 +189,17 @@ fun DiscoveryScreen(
                 DiscoverySectionHeader(
                     title = stringResource(
                         resource = when (uiState.section) {
-                            "recommendations" -> Res.string.discovery_for_you
-                            "favorites" -> Res.string.discovery_collection
-                            else -> Res.string.discovery_lyrics
+                            DiscoverySection.Recommendations -> Res.string.discovery_for_you
+                            DiscoverySection.Favorites -> Res.string.discovery_collection
+                            DiscoverySection.Lyrics -> Res.string.discovery_lyrics
                         }
                     ),
                     isLoading = uiState.isLoading,
                     onRefresh = { onEvent(DiscoveryEvent.Refresh) },
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    trackCount = if (uiState.section == "recommendations" && !uiState.isLoading) {
-                        uiState.content.tracks.size
-                    } else {
-                        null
-                    }
+                    trackCount = uiState.content.tracks.takeIf { uiState.section == DiscoverySection.Recommendations && !uiState.isLoading }
+                        ?.size
                 )
             }
 
@@ -217,7 +231,7 @@ fun DiscoveryScreen(
                                 )
                             }
 
-                            if (uiState.section == "favorites") {
+                            if (uiState.section == DiscoverySection.Favorites) {
                                 MQueueRemoveButton(
                                     contentDescription = stringResource(
                                         resource = Res.string.discovery_remove_track,
@@ -232,7 +246,7 @@ fun DiscoveryScreen(
                 )
             }
 
-            if (uiState.section == "lyrics" && !uiState.content.text.isNullOrBlank()) {
+            if (uiState.section == DiscoverySection.Lyrics && !uiState.content.text.isNullOrBlank()) {
                 item {
                     Column(modifier = Modifier.padding(all = 16.dp)) {
                         MText(
@@ -280,9 +294,9 @@ fun DiscoveryScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             text = stringResource(
                                 resource = when (uiState.section) {
-                                    "favorites" -> Res.string.discovery_empty_favorites
-                                    "lyrics" -> Res.string.discovery_empty_lyrics
-                                    else -> Res.string.discovery_empty_recommendations
+                                    DiscoverySection.Favorites -> Res.string.discovery_empty_favorites
+                                    DiscoverySection.Lyrics -> Res.string.discovery_empty_lyrics
+                                    DiscoverySection.Recommendations -> Res.string.discovery_empty_recommendations
                                 }
                             ),
                             modifier = Modifier.padding(all = 24.dp)
@@ -306,9 +320,10 @@ fun DiscoveryScreen(
                 }
             }
 
-            if (uiState.section == "recommendations") {
+            if (uiState.section == DiscoverySection.Recommendations || uiState.section == DiscoverySection.Favorites) {
                 item(key = "autoplay-footer") {
                     AutoplayNavigationRow(
+                        onClick = { onEvent(DiscoveryEvent.ServerSettingsClicked) },
                         modifier = Modifier.fillMaxWidth()
                             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)
                     )
@@ -316,6 +331,20 @@ fun DiscoveryScreen(
             }
 
         }
+    }
+
+    if (uiState.showMusicStatus) {
+        MMusicStatusSheet(
+            state = musicStatusSheetState(
+                currentTrack = currentTrack,
+                isConnected = isConnected,
+                isRefreshing = uiState.isLoading || uiState.isMusicStatusLoading,
+                musicStatus = uiState.musicStatus,
+                isLoading = uiState.isMusicStatusLoading
+            ),
+            onRefresh = { onEvent(DiscoveryEvent.Refresh) },
+            onDismiss = { onEvent(DiscoveryEvent.MusicStatusDismissed) }
+        )
     }
 }
 
@@ -325,7 +354,7 @@ private fun DiscoveryFavoritesPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
         DiscoveryScreen(
             uiState = DiscoveryUiState(
-                section = "favorites",
+                section = DiscoverySection.Favorites,
                 isLoading = false,
                 content = DiscoveryPage(
                     tracks = listOf(
@@ -351,7 +380,7 @@ private fun DiscoveryFavoritesPreview() {
 private fun DiscoveryEmptyPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
         DiscoveryScreen(
-            uiState = DiscoveryUiState(section = "favorites", isLoading = false),
+            uiState = DiscoveryUiState(section = DiscoverySection.Favorites, isLoading = false),
             onEvent = {},
             onBack = {}
         )
@@ -376,7 +405,7 @@ private fun DiscoveryRecommendationsLongTitlePreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
         DiscoveryScreen(
             uiState = DiscoveryUiState(
-                section = "recommendations",
+                section = DiscoverySection.Recommendations,
                 isLoading = false,
                 recommendationBanner = RecommendationBannerUiState(
                     sourceTrackUri = "preview:nightcall",

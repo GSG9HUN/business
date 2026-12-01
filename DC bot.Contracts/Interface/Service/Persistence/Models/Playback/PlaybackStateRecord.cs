@@ -14,6 +14,9 @@ namespace DC_bot.Interface.Service.Persistence.Models.Playback;
 /// <param name = "PositionUpdatedAtUtc">The position updated at utc value used by this storage contract.</param>
 /// <param name="VolumePercent">Last acknowledged output percentage, or null when unknown.</param>
 /// <param name="AudioEffectsJson">Last authoritative filter map, or null before synchronization.</param>
+/// <param name="SkipVoteCount">Latest eligible votes for the current ready track, or null when unavailable.</param>
+/// <param name="SkipVotesRequired">Current half-room voting threshold.</param>
+/// <param name="SkipVotesUpdatedAtUtc">Freshness timestamp of the transient voting projection.</param>
 public record PlaybackStateRecord(
     ulong GuildId,
     bool IsRepeating,
@@ -25,4 +28,7 @@ public record PlaybackStateRecord(
     int PositionSeconds = 0,
     DateTimeOffset? PositionUpdatedAtUtc = null,
     int? VolumePercent = null,
-    string? AudioEffectsJson = null);
+    string? AudioEffectsJson = null,
+    int? SkipVoteCount = null,
+    int? SkipVotesRequired = null,
+    DateTimeOffset? SkipVotesUpdatedAtUtc = null);

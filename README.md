@@ -4,6 +4,16 @@ Contains the .NET Discord music bot, mobile API, Kotlin mobile application, shar
 
 ## Overview
 
+EqualizerGainConverter keeps editor bounds, native gain bounds and curve parameters as private named constants. The normalization divisor is derived from the curve base; validation, the requested exponential formula, inverse conversion and rounding behavior are unchanged.
+
+EQ gain conversion uses the requested (4^(x/12)-1)/3 curve and its logarithmic inverse, preserving -12 -> -0.25, 0 -> 0 and +12 -> +1. Legacy mobile reads and bass-profile recognition use the same mapping.
+
+The EQ editor now uses whole -12..+12 dB settings with dB/Hz band labels and a matching live graph. Shared backend conversion maps these to native Lavalink gains. New filter snapshots and schema-version-two presets store integer dB; legacy gain definitions remain readable without a database schema change.
+
+Now Playing shows live eligible skip-vote counts and their listener threshold. The bot projects current-attempt votes for the shared API snapshot; AddSkipVoteProjection is required before running the updated bot/API. Mobile advanced EQ adds a live fifteen-band gain graph and arrow-ended scrolling.
+
+Guild music settings use GET/POST /api/guilds/{guildId}/music-settings. Reads return confirmed preferences, guild roles and live Discord management rights. Updates require Manage Guild/Administrator, validate guild-local role identifiers and enqueue the durable guild_settings command. The bot rechecks permissions and premium before applying one preference through existing control/persistent-voice services. The API requires DISCORD_TOKEN for these fresh Discord reads; the existing Docker env_file supplies the shared environment. Rebuild the API and bot together. No database migration is added. The mobile implementation is documented in [serversettings](MobileApp/feature/serversettings/README.md).
+
 The mobile [Discovery feature](MobileApp/feature/discovery/README.md) exposes recommendations, personal favorites and lyrics through authorized guild-context API routes. It reuses the bot's user-owned favorites storage and configured Lavalink sources; queue and playback changes continue through the existing bot command pipeline.
 
 Preset persistence uses the dedicated `POST /api/guilds/{guildId}/playback/audio-effects/presets` endpoint with `name`, `commands` (draft setting edits, possibly empty) and `overwrite`. `POST /api/guilds/{guildId}/playback/audio-effects` rejects preset-save operations. Both routes retain authorization and durable HTTP 202 command acceptance; terminal bot completion determines success. The preset-save path persists a definition without committing filters to the live player.

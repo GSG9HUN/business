@@ -4,6 +4,10 @@ The Discord music-bot executable runs prefix commands, slash command adapters, r
 
 ## Overview
 
+EQ commands support whole-decibel -12..+12 settings through advanced eqdb. Native Lavalink gains are converted at the player boundary. New snapshots and custom presets store integer dB; existing version-one native-gain presets remain readable.
+
+Current-attempt skip votes are projected to mobile playback snapshots immediately after a vote and during five-second maintenance. Voter identities remain process-local; the shared count/threshold projection expires when bot observations stop.
+
 Requester metadata now carries both the existing Discord mention and a captured plain name through play, play-next, playlist loads, and canonical batch replay. Mobile API responses consume the plain name; Discord rendering retains mention support.
 
 Durable mobile `set_volume` commands reuse `ILavaLinkService.VolumeAsync`, existing voice/control authorization, and session audio reservations. Confirmed output is persisted and published for mobile snapshots; fresh joins publish their observed initial volume.

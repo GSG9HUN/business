@@ -61,6 +61,10 @@ builder.Services.AddOptions<DiscordOAuthOptions>()
 
 builder.Services.AddScoped<API.Services.Playback.RequesterDisplayNameResolver>();
 builder.Services.AddHttpClient<DiscordOAuthService>();
+builder.Services.AddHttpClient<API.Services.GuildSettings.DiscordGuildSettingsClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 builder.Services.AddSingleton<AppTokenService>()
     .AddSingleton<OAuthStateStore>()
     .AddScoped<IRealtimeSnapshotProvider, RealtimeSnapshotProvider>()
@@ -139,7 +143,8 @@ api.MapGuildEndpoints()
     .MapStatusEndpoints()
     .MapQueueEndpoints()
     .MapMusicSearchEndpoints()
-    .MapDiscoveryEndpoints();
+    .MapDiscoveryEndpoints()
+    .MapGuildSettingsEndpoints();
 
 app.Run();
 

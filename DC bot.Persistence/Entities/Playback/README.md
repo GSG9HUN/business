@@ -4,6 +4,8 @@ Represents the database rows used for current playback state, repeat flags, star
 
 ## Overview
 
+GuildPlaybackStateEntity stores nullable SkipVoteCount, SkipVotesRequired and SkipVotesUpdatedAtUtc as an expiring projection of process-local votes. Track assignment clears all three.
+
 `PlaybackBatchItemEntity.RequestedByDisplayName` retains plain requester metadata for canonical replay while `RequestedBy` retains the Discord mention.
 
 `GuildPlaybackStateEntity.VolumePercent` stores nullable confirmed server output percentage. It is independent of filter-volume gain and remains null until a runtime player is observed.

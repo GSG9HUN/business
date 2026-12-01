@@ -6,9 +6,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
+import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEffect
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEvent
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryViewModel
-import kotlinx.coroutines.flow.collectLatest
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Connects destination lifecycle and navigation to discovery state. */
@@ -16,6 +16,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun DiscoveryRoute(
     guildId: String,
     onBack: () -> Unit,
+    onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState,
     modifier: Modifier = Modifier,
     discoveryViewModel: DiscoveryViewModel = koinViewModel()
@@ -25,8 +26,20 @@ fun DiscoveryRoute(
     val effectMessages = discoveryEffectMessages()
 
     LaunchedEffect(key1 = discoveryViewModel, key2 = effectMessages) {
-        discoveryViewModel.effect.collectLatest { effect ->
-            effectMessages.toastDataFor(effect = effect)?.let { toast -> toastHostState.showToast(toast = toast) }
+        discoveryViewModel.effect.collect { effect ->
+            when (effect) {
+                is DiscoveryEffect.Navigation -> {
+                    when (effect) {
+                        DiscoveryEffect.Navigation.ServerSettings -> onServerSettingsClicked(guildId)
+                    }
+                }
+
+                is DiscoveryEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = effectMessages.toastDataFor(effect = effect)
+                    )
+                }
+            }
         }
     }
 

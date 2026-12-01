@@ -29,48 +29,47 @@ internal data class PlaylistTrackEffectMessages(
     private val commandTimedOut: String
 ) {
     /**
-     * Maps the supplied effect to localized toast data, or returns null when no toast is needed.
+     * Maps the supplied effect to localized toast data for a feedback effect.
      */
-    fun toastDataFor(effect: PlaylistTrackEffect): MToastData? {
+    fun toastDataFor(effect: PlaylistTrackEffect.Message): MToastData {
         return when (effect) {
-            PlaylistTrackEffect.NavigateBack -> null
 
-            PlaylistTrackEffect.OperationFailed -> MToastData(
+            PlaylistTrackEffect.Message.OperationFailed -> MToastData(
                 message = operationFailed,
                 type = MToastType.Error
             )
 
-            PlaylistTrackEffect.SearchFailed -> MToastData(
+            PlaylistTrackEffect.Message.SearchFailed -> MToastData(
                 message = searchFailed,
                 type = MToastType.Error
             )
 
-            PlaylistTrackEffect.CommandAccepted -> MToastData(
+            PlaylistTrackEffect.Message.CommandAccepted -> MToastData(
                 message = commandAccepted,
                 type = MToastType.Info
             )
 
-            PlaylistTrackEffect.TrackAdded -> MToastData(
+            PlaylistTrackEffect.Message.TrackAdded -> MToastData(
                 message = trackAdded,
                 type = MToastType.Success
             )
 
-            PlaylistTrackEffect.PlaylistLoaded -> MToastData(
+            PlaylistTrackEffect.Message.PlaylistLoaded -> MToastData(
                 message = playlistLoaded,
                 type = MToastType.Success
             )
 
-            PlaylistTrackEffect.TrackRemoved -> MToastData(
+            PlaylistTrackEffect.Message.TrackRemoved -> MToastData(
                 message = trackRemoved,
                 type = MToastType.Success
             )
 
-            PlaylistTrackEffect.OrderUpdated -> MToastData(
+            PlaylistTrackEffect.Message.OrderUpdated -> MToastData(
                 message = orderUpdated,
                 type = MToastType.Success
             )
 
-            PlaylistTrackEffect.CommandTimedOut -> MToastData(
+            PlaylistTrackEffect.Message.CommandTimedOut -> MToastData(
                 message = commandTimedOut,
                 type = MToastType.Warning
             )

@@ -4,6 +4,10 @@ Contains discovery presentation implemented in commonMain for Android and iOS.
 
 ## Overview
 
+DiscoverySection is a shared core:model enum used by events, state, use cases, repositories and transport contracts. Only the internal core:network mapper translates it to an HTTP path segment. Header status uses shared prepared MusicStatusUiState, and effect collection is sequential.
+
+DiscoveryEffect is a sealed hierarchy with Navigation and Message categories on one shared effect stream. Navigation retains destination arguments; messages carry feedback only. Collaborators that accept completion feedback use the Message subtype.
+
 Resource-based use cases, a dedicated DiscoveryCommandHandler, CommandLock and a lifecycle-owned PresentationJobHandler coordinate mutations. PlaybackMonitorObserver owns playback observation. Repository references are confined to the data/domain boundary.
 
 The recommendations banner explains the captured playback source using its title and optional blurred artwork over theme colors. When provided, the response source URI must match the captured playback source. Older responses without source metadata use the captured source only while playback remains unchanged. Loading shows a placeholder; empty and failed results hide the card. Generation checks reject stale responses after navigation or source changes.

@@ -8,16 +8,19 @@ import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.GetDiscoveryUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
+import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.AddToQueueUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
+import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
+import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.discovery.presentation.command.DiscoveryCommandHandler
@@ -35,6 +38,7 @@ import org.koin.core.annotation.KoinViewModel
 /** Coordinates discovery events, Resource flows, command locking and one-time effects. */
 @KoinViewModel
 class DiscoveryViewModel(
+    private val getMusicStatusUseCase: GetMusicStatusUseCase,
     private val getDiscoveryUseCase: GetDiscoveryUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val addToQueueUseCase: AddToQueueUseCase,
@@ -90,8 +94,8 @@ class DiscoveryViewModel(
             botCommandCoordinator.handleCompletion(
                 command = command,
                 onSucceeded = { _effect.emit(value = successEffect) },
-                onFailed = { _effect.emit(value = DiscoveryEffect.Failed) },
-                onTimedOut = { _effect.emit(value = DiscoveryEffect.OutcomeUnknown) },
+                onFailed = { _effect.emit(value = DiscoveryEffect.Message.Failed) },
+                onTimedOut = { _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown) },
                 onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
             )
         },
@@ -171,19 +175,32 @@ class DiscoveryViewModel(
         }
     }
 
-    private fun handleEvent(event: DiscoveryEvent) {
+    private suspend fun handleEvent(event: DiscoveryEvent) {
         when (event) {
+            DiscoveryEvent.MusicStatusClicked -> {
+                _uiState.update { currentUiState -> currentUiState.copy(showMusicStatus = true) }
+                loadMusicStatus()
+            }
+
+            DiscoveryEvent.MusicStatusDismissed -> _uiState.update { currentUiState ->
+                currentUiState.copy(showMusicStatus = false)
+            }
+
+            DiscoveryEvent.ServerSettingsClicked -> _effect.emit(value = DiscoveryEffect.Navigation.ServerSettings)
             is DiscoveryEvent.LoadDiscovery -> loadDiscovery(guildId = event.guildId)
             is DiscoveryEvent.SelectSection -> {
-                if (event.section !in listOf("recommendations", "favorites", "lyrics")) {
-                    return
-                }
-
                 _uiState.update { uiState -> uiState.copy(section = event.section) }
                 load(append = false)
             }
 
-            DiscoveryEvent.Refresh -> load(append = false)
+            DiscoveryEvent.Refresh -> {
+                if (_uiState.value.showMusicStatus) {
+                    loadMusicStatus()
+                }
+
+                refreshCurrentPlaybackMonitorUseCase()
+                load(append = false)
+            }
             DiscoveryEvent.NextPage -> {
                 if (_uiState.value.content.hasMore && !_uiState.value.isLoading) {
                     load(append = true)
@@ -204,7 +221,7 @@ class DiscoveryViewModel(
         if (sourceUri != currentSourceUri) {
             currentSourceUri = sourceUri
 
-            if (_uiState.value.section != "favorites") {
+            if (_uiState.value.section != DiscoverySection.Favorites) {
                 load(append = false)
             }
         }
@@ -216,24 +233,20 @@ class DiscoveryViewModel(
         val requestedPage = if (append) page + 1 else 1
         val sourceTrack = playbackState.value.takeIf { playback -> playback.guildId == requestedGuildId }
             ?.currentTrack?.currentTrack
-        val recommendationBannerUiState = if (section == "recommendations" && sourceTrack != null) {
-            RecommendationBannerUiState(
-                sourceTrackUri = sourceTrack.id,
-                sourceTrackTitle = sourceTrack.title,
-                sourceArtworkUrl = sourceTrack.thumbnailUrl
-            )
-        } else {
-            null
-        }
+        val recommendationBannerUiState = sourceTrack?.takeIf { section == DiscoverySection.Recommendations }
+            ?.let { recommendationSource ->
+                RecommendationBannerUiState(
+                    sourceTrackUri = recommendationSource.id,
+                    sourceTrackTitle = recommendationSource.title,
+                    sourceArtworkUrl = recommendationSource.thumbnailUrl
+                )
+            }
         _uiState.update { currentUiState ->
             currentUiState.copy(
                 isLoading = true,
                 hasError = false,
-                content = if (append) {
-                    currentUiState.content
-                } else {
-                    currentUiState.content.copy(tracks = emptyList(), text = null, hasMore = false)
-                },
+                content = currentUiState.content.takeIf { append }
+                    ?: currentUiState.content.copy(tracks = emptyList(), text = null, hasMore = false),
                 recommendationBanner = recommendationBannerUiState
             )
         }
@@ -247,7 +260,7 @@ class DiscoveryViewModel(
                     onError = { currentUiState, _ -> pageFailed(uiState = currentUiState) },
                     onSuccessWithData = { currentUiState, content ->
                         when {
-                            section == "recommendations"
+                            section == DiscoverySection.Recommendations
                                 && !matchesRecommendationSource(
                                     content = content,
                                     recommendationBannerUiState = recommendationBannerUiState,
@@ -255,14 +268,14 @@ class DiscoveryViewModel(
                                 ) -> pageFailed(uiState = currentUiState)
 
                             else -> currentUiState.copy(
-                                content = if (append) {
-                                    content.copy(
-                                        tracks = (currentUiState.content.tracks + content.tracks)
-                                            .distinctBy { track -> track.id }
-                                    )
-                                } else {
-                                    content
-                                },
+                                content = currentUiState.content.takeIf { append }
+                                    ?.let { previousContent ->
+                                        content.copy(
+                                            tracks = (previousContent.tracks + content.tracks)
+                                                .distinctBy { track -> track.id }
+                                        )
+                                    }
+                                    ?: content,
                                 isLoading = false,
                                 hasError = false,
                                 recommendationBanner = recommendationBannerUiState.takeIf { content.tracks.isNotEmpty() }
@@ -309,7 +322,33 @@ class DiscoveryViewModel(
         super.onCleared()
     }
 
+    private fun loadMusicStatus() {
+        val selectedGuildId = currentGuildId ?: return
+        presentationJobHandler.launchLatest(key = JobKey.MusicStatus) {
+            getMusicStatusUseCase(guildId = selectedGuildId).onEach {
+                presentationJobHandler.ensureCurrent()
+            }
+                .runAction(
+                    uiState = _uiState,
+                    effects = _effect,
+                    onLoading = { currentUiState ->
+                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = true)
+                    },
+                    onSuccessWithData = { currentUiState, musicStatus ->
+                        currentUiState.copy(
+                            musicStatus = musicStatus.toMusicStatusUiState(),
+                            isMusicStatusLoading = false
+                        )
+                    },
+                    onError = { currentUiState, _ ->
+                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = false)
+                    }
+                )
+        }
+    }
+
     private enum class JobKey {
+        MusicStatus,
         Page,
         Command,
         CurrentUser
