@@ -71,7 +71,7 @@ class AudioEffectsViewModelTest {
     }
 
     @Test
-    fun closingSessionStopsPlaybackObservationAndReleasesCommandLock() {
+    fun closingSessionStopsPlaybackObservationAndClearsLoadingAndCommandState() {
         throw NotImplementedError()
     }
 
@@ -87,6 +87,20 @@ class AudioEffectsViewModelTest {
 
     @Test
     fun olderBackgroundSnapshotCannotOverwriteForegroundReadback() {
+        throw NotImplementedError()
+    }
+    @Test
+    fun initialSnapshotLoadDoesNotAcquireCommandLock() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun refreshFailureClearsLoadingWithoutChangingCommandState() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun refreshIsIgnoredWhileCommandAwaitsCompletion() {
         throw NotImplementedError()
     }
 }

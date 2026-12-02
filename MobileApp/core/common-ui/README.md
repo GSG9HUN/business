@@ -5,6 +5,14 @@ Android and iOS applications.
 
 ## Overview
 
+musicSoundProfileLabel localizes the shared core:model MusicSoundProfile for editor tiles, confirmed badges and player status. Profile titles remain in common UI resources; redundant editor title keys have been removed from both locales.
+
+MMusicStatusSheet receives only MMusicStatusSheetState and callbacks. The musicStatusSheetState adapter localizes playback and prepared MusicStatusUiState directly into MMusicStatusDetail rows; extraDetails also accepts these named label/value models without intermediate pairs; profile recognition and role resolution belong to core:presentation. musicSoundProfileLabel is shared with CurrentTrackSettingsSummary. Labels explicitly use TextAlign.Start and values TextAlign.End. Loading and failed aggregate reads display a progress indicator or localized error instead of fact rows; the existing refresh action retries the read.
+
+MInfoButton and TopBarAction.Info expose the read-only MMusicStatusSheet across player headers. The sheet uses the HTML bottom-panel layout with bounded height and width, a close header and two-column facts. Settings row/icon-box components accept an optional iconTint, preserving the default for existing callers.
+
+MServerSettingsButton renders the shared header gear. MToggleRow and MSwitchButton accept an enabled flag so permission-denied or pending settings expose disabled interaction semantics.
+
 MTrackRow provides shared single-line track metadata and caller-owned trailing actions. MTrackItemRow retains its existing drag, reorder, remove and accessibility behavior while delegating metadata to the same MTrackRowContent used by Discovery. MRefreshButton, MSettingRow, MLoadingScreen and MErrorScreen remain the common controls for matching feature states.
 
 `MTextInputDialog` accepts optional `supportingContent` below its text input for feature-specific hints and controls. Its default is empty, preserving existing callers. Audio effects use this slot for preset-name guidance and explicit overwrite selection.

@@ -20,6 +20,7 @@ val AppRouteBackStackSaver: Saver<SnapshotStateList<AppRoute>, List<List<String>
                     is AppRoute.Queue -> listOf("Queue", route.guildId)
                     is AppRoute.CurrentTrack -> listOf("CurrentTrack", route.guildId)
                     is AppRoute.Discovery -> listOf("Discovery", route.guildId)
+                    is AppRoute.ServerSettings -> listOf("ServerSettings", route.guildId)
                     is AppRoute.AudioEffect -> listOf("AudioEffect", route.guildId)
                     is AppRoute.PlaylistTrack -> listOf(
                         "PlaylistTrack",
@@ -49,6 +50,9 @@ val AppRouteBackStackSaver: Saver<SnapshotStateList<AppRoute>, List<List<String>
 
                                 "Discovery" -> route.getOrNull(index = 1)
                                     ?.let(block = AppRoute::Discovery)
+
+                                "ServerSettings" -> route.getOrNull(index = 1)
+                                    ?.let(block = AppRoute::ServerSettings)
 
                                 "AudioEffect" -> route.getOrNull(index = 1)
                                     ?.let(block = AppRoute::AudioEffect)

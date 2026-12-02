@@ -34,10 +34,18 @@ fun PlaylistsRoute(
     LaunchedEffect(key1 = playlistsViewModel) {
         playlistsViewModel.effect.collect { effect ->
             when (effect) {
-                PlaylistsEffect.NavigateToGuildSelector -> onAvatarClicked()
-                is PlaylistsEffect.NavigateToPlaylistTracks -> onPlaylistClicked(effect.playlistId)
-                else -> effectMessages.toastDataFor(effect = effect)
-                    ?.let { toastData -> toastHostState.showToast(toast = toastData) }
+                is PlaylistsEffect.Navigation -> {
+                    when (effect) {
+                        PlaylistsEffect.Navigation.GuildSelector -> onAvatarClicked()
+                        is PlaylistsEffect.Navigation.PlaylistTracks -> onPlaylistClicked(effect.playlistId)
+                    }
+                }
+
+                is PlaylistsEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = effectMessages.toastDataFor(effect = effect)
+                    )
+                }
             }
         }
     }

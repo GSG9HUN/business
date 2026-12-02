@@ -104,7 +104,7 @@ private fun MBottomBarItem(
                 color = contentColor,
                 fontSize = 11.sp,
                 lineHeight = 13.sp,
-                fontWeight = if (item.selected) FontWeight.Bold else null
+                fontWeight = FontWeight.Bold.takeIf { item.selected }
             )
         }
     }

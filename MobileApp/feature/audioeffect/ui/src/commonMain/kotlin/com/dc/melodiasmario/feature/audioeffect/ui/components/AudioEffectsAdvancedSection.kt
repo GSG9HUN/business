@@ -35,13 +35,14 @@ import com.dc.melodiasmario.core.model.currenttrack.Track
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.Res
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_eq_band
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_eq_caption
+import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_eq_frequency
+import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_eq_gain
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_eq_scroll
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_equalizer
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_reset_eq
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
-import com.dc.melodiasmario.feature.audioeffect.ui.formatter.audioDisplayValue
-import kotlin.math.round
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 /** Renders the equalizer panel and the grouped popup filter editor. */
@@ -65,29 +66,52 @@ internal fun LazyListScope.audioEffectsAdvancedSection(
                 }
                 MText(text = stringResource(resource = Res.string.audio_effects_eq_caption), color = muted,
                     fontSize = 9.sp, textAlign = TextAlign.Start)
+                AudioEqualizerGraph(gains = uiState.draft.equalizer)
                 Row(modifier = Modifier.horizontalScroll(state = scrollState),
-                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-                    val frequencies = listOf("25", "40", "63", "100", "160", "250", "400", "630", "1k", "1.6k", "2.5k", "4k", "6.3k", "10k", "16k")
+                    horizontalArrangement = Arrangement.spacedBy(space = 13.dp)) {
+                    val frequencies = listOf(25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000)
                     frequencies.forEachIndexed { index, frequency ->
-                        Column(modifier = Modifier.width(width = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            MText(text = audioDisplayValue(value = uiState.draft.equalizer[index]), color = cyan, fontSize = 8.sp)
-                            Box(modifier = Modifier.height(height = 132.dp), contentAlignment = Alignment.Center) {
+                        Column(
+                            modifier = Modifier.width(width = 44.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(space = 7.dp)
+                        ) {
+                            val decibels = uiState.draft.equalizer[index]
+                            MText(
+                                text = stringResource(
+                                    resource = Res.string.audio_effects_eq_gain,
+                                    formatArgs = arrayOf<Any>(if (decibels > 0) "+$decibels" else "$decibels")
+                                ),
+                                color = cyan,
+                                fontSize = 8.sp
+                            )
+                            Box(modifier = Modifier.height(height = 110.dp), contentAlignment = Alignment.Center) {
                                 AudioSoundSlider(
                                     label = stringResource(
                                         resource = Res.string.audio_effects_eq_band,
                                         formatArgs = arrayOf<Any>(frequency)
                                     ),
-                                    value = uiState.draft.equalizer[index],
-                                    range = -0.25f..0.25f,
+                                    value = decibels.toFloat(),
+                                    range = -12f..12f,
+                                    steps = 23,
                                     enabled = uiState.canEdit,
                                     modifier = Modifier.requiredWidth(width = 110.dp).rotate(degrees = -90f),
                                     activeColor = cyan,
-                                    onValueChange = { gain ->
-                                        onEvent(AudioEffectsEvent.EqualizerChanged(index = index, gain = round(x = gain * 20f) / 20f))
+                                    filledTrack = true,
+                                    onValueChange = { value ->
+                                        onEvent(AudioEffectsEvent.EqualizerChanged(index = index, decibels = value.roundToInt()))
                                     }
                                 )
                             }
-                            MText(text = frequency, color = muted, fontSize = 8.sp)
+                            MText(
+                                text = stringResource(
+                                    resource = Res.string.audio_effects_eq_frequency,
+                                    formatArgs = arrayOf<Any>(frequency)
+                                ),
+                                color = muted,
+                                fontSize = 8.sp,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
@@ -112,7 +136,7 @@ private fun AudioEffectsAdvancedSectionPreview() {
                 page = 1,
                 pages = 1
             ),
-            busy = false,
+            isLoading = false,
             synchronized = true,
             currentTrack = CurrentTrack(
                 currentTrack = Track(title = "Nightcall", artist = "Kavinsky"),

@@ -4,6 +4,8 @@ Coordinates durable guild settings, current-attempt voting, five-minute empty-ch
 
 ## Overview
 
+MusicControlSettingsService publishes eligible votes immediately after registration and during the existing five-second maintenance pass. Updates use the lifecycle database gate and verify the ready attempt; disabled voting clears in-memory voters. No voter identities are persisted.
+
 - StatusAsync displays compact Voice/Lavalink/Queue information. Lavalink readiness requires a successful live server-information HTTP request with a three-second deadline; transport failures/timeouts report unavailable and caller cancellation propagates. Without an active API client it reports not checked.
 
 - Coordinates guild voting settings, DJ-role selection and track-scoped skip votes.

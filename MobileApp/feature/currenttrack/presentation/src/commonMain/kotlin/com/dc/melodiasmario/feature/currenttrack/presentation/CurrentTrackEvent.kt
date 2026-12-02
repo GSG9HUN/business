@@ -8,6 +8,15 @@ import com.dc.melodiasmario.core.presentation.music.model.MMusicSearchKind
  */
 sealed interface CurrentTrackEvent {
 
+    /** Opens the read-only HTML-style music status panel. */
+    data object MusicStatusClicked : CurrentTrackEvent
+
+    /** Dismisses music status without changing playback. */
+    data object MusicStatusDismissed : CurrentTrackEvent
+
+    /** Opens the selected guild's independent music settings feature. */
+    data object ServerSettingsClicked : CurrentTrackEvent
+
     /** Changes the displayed source's personal favorite state; retries uncertain status first. */
     data object FavoriteClicked : CurrentTrackEvent
 

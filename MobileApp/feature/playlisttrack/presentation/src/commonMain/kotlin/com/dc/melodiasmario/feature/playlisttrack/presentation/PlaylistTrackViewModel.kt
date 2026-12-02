@@ -71,7 +71,7 @@ class PlaylistTrackViewModel(
         searchMusic = searchMusicUseCase::invoke,
         uiState = _uiState,
         effects = _effect,
-        failureEffect = PlaylistTrackEffect.SearchFailed,
+        failureEffect = PlaylistTrackEffect.Message.SearchFailed,
         coroutineScope = viewModelScope,
         currentGuildIdProvider = { currentGuildId }
     )
@@ -127,7 +127,7 @@ class PlaylistTrackViewModel(
 
         when (event) {
             is PlaylistTrackEvent.Load -> loadPlaylist(guildId = event.guildId, playlistId = event.playlistId)
-            PlaylistTrackEvent.BackClicked -> _effect.emit(value = PlaylistTrackEffect.NavigateBack)
+            PlaylistTrackEvent.BackClicked -> _effect.emit(value = PlaylistTrackEffect.Navigation.Back)
             PlaylistTrackEvent.Refresh -> refreshClicked()
             PlaylistTrackEvent.MoreClicked -> moreClicked()
             PlaylistTrackEvent.DismissDialog -> closeDialog()
@@ -192,16 +192,15 @@ class PlaylistTrackViewModel(
             .map { result ->
                 presentationJobHandler.ensureCurrent()
 
-                if (result is Resource.Success && result.data.guildId != currentGuildId) {
-                    Resource.Error(error = IllegalStateException("Playlist belongs to a different guild"))
-                } else {
-                    result
+                result.takeUnless { response ->
+                    response is Resource.Success && response.data.guildId != currentGuildId
                 }
+                    ?: Resource.Error(error = IllegalStateException("Playlist belongs to a different guild"))
             }
             .runAction(
                 uiState = _uiState,
                 effects = _effect,
-                failureEffect = PlaylistTrackEffect.OperationFailed,
+                failureEffect = PlaylistTrackEffect.Message.OperationFailed,
                 onLoading = { currentUiState ->
                     currentUiState.copy(
                         isLoading = currentUiState.playlist == null,
@@ -277,8 +276,8 @@ class PlaylistTrackViewModel(
             .runAction(
             uiState = _uiState,
             effects = _effect,
-            successEffect = PlaylistTrackEffect.TrackRemoved,
-            failureEffect = PlaylistTrackEffect.OperationFailed,
+            successEffect = PlaylistTrackEffect.Message.TrackRemoved,
+            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
             afterSuccess = { closeDialog() }
         )
         fetchPlaylist(playlistId = playlistId)
@@ -294,17 +293,17 @@ class PlaylistTrackViewModel(
             .runBotCommand(
             uiState = _uiState,
             effects = _effect,
-            acceptedEffect = PlaylistTrackEffect.CommandAccepted,
-            failureEffect = PlaylistTrackEffect.OperationFailed,
+            acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
+            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
             afterAccepted = { command ->
                 botCommandCoordinator.handleCompletion(
                     command = command,
                     onSucceeded = {
                         closeDialog()
-                        _effect.emit(value = PlaylistTrackEffect.PlaylistLoaded)
+                        _effect.emit(value = PlaylistTrackEffect.Message.PlaylistLoaded)
                     },
-                    onFailed = { _effect.emit(value = PlaylistTrackEffect.OperationFailed) },
-                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.CommandTimedOut) }
+                    onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
+                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
                 )
             }
         )
@@ -322,17 +321,17 @@ class PlaylistTrackViewModel(
             .runBotCommand(
             uiState = _uiState,
             effects = _effect,
-            acceptedEffect = PlaylistTrackEffect.CommandAccepted,
-            failureEffect = PlaylistTrackEffect.OperationFailed,
+            acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
+            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
             afterAccepted = { command ->
                 botCommandCoordinator.handleCompletion(
                     command = command,
                     onSucceeded = {
                         closeDialog()
-                        _effect.emit(value = PlaylistTrackEffect.TrackAdded)
+                        _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
                     },
-                    onFailed = { _effect.emit(value = PlaylistTrackEffect.OperationFailed) },
-                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.CommandTimedOut) }
+                    onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
+                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
                 )
             }
         )
@@ -353,17 +352,17 @@ class PlaylistTrackViewModel(
             .runBotCommand(
             uiState = _uiState,
             effects = _effect,
-            acceptedEffect = PlaylistTrackEffect.CommandAccepted,
-            failureEffect = PlaylistTrackEffect.OperationFailed,
+            acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
+            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
             afterAccepted = { command ->
                 botCommandCoordinator.handleCompletion(
                     command = command,
                     onSucceeded = {
                         closeDialog()
-                        _effect.emit(value = PlaylistTrackEffect.TrackAdded)
+                        _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
                     },
-                    onFailed = { _effect.emit(value = PlaylistTrackEffect.OperationFailed) },
-                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.CommandTimedOut) }
+                    onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
+                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
                 )
             }
         )

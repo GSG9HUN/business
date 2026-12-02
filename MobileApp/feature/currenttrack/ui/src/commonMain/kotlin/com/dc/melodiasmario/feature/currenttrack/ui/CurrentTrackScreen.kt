@@ -32,7 +32,9 @@ import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_offline
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_online
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_unknown
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.music_status_title
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue_action_remove_content_description
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.server_settings_content_description
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioThemeMode
 import com.dc.melodiasmario.core.commonui.floatingactionbutton.FloatingActionButtonConfig
@@ -40,7 +42,9 @@ import com.dc.melodiasmario.core.commonui.floatingactionbutton.FloatingActionBut
 import com.dc.melodiasmario.core.commonui.floatingactionbutton.SetFloatingActionButtonConfig
 import com.dc.melodiasmario.core.commonui.guild.botStatusText
 import com.dc.melodiasmario.core.commonui.music.components.MAddMusicSheet
+import com.dc.melodiasmario.core.commonui.music.components.MMusicStatusSheet
 import com.dc.melodiasmario.core.commonui.music.components.rememberMAddMusicLabels
+import com.dc.melodiasmario.core.commonui.music.mapper.musicStatusSheetState
 import com.dc.melodiasmario.core.commonui.reorder.ReorderDragContainer
 import com.dc.melodiasmario.core.commonui.reorder.ReorderableListDefaults
 import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
@@ -80,6 +84,7 @@ import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrack
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackUiState
 import com.dc.melodiasmario.feature.currenttrack.ui.components.AudioEffectsNavigationButton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.CurrentTrackPlaceholder
+import com.dc.melodiasmario.feature.currenttrack.ui.components.CurrentTrackSettingsSummary
 import com.dc.melodiasmario.feature.currenttrack.ui.components.DiscoveryNavigationButton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.NowPlayingCard
 import com.dc.melodiasmario.feature.currenttrack.ui.components.QueueEmptyCard
@@ -137,6 +142,14 @@ fun CurrentTrackScreen(
                 onClick = { onEvent(CurrentTrackEvent.GuildClicked) }
             ),
             actions = listOf(
+                TopBarAction.Info(
+                    onClick = { onEvent(CurrentTrackEvent.MusicStatusClicked) },
+                    contentDescription = stringResource(resource = CommonUiRes.string.music_status_title)
+                ),
+                TopBarAction.Settings(
+                    onClick = { onEvent(CurrentTrackEvent.ServerSettingsClicked) },
+                    contentDescription = stringResource(resource = CommonUiRes.string.server_settings_content_description)
+                ),
                 TopBarAction.Profile(
                     name = uiState.header.profileName.ifBlank { topBarTitleFallback },
                     imageUrl = uiState.header.profileAvatarUrl,
@@ -148,15 +161,14 @@ fun CurrentTrackScreen(
     )
 
     SetFloatingActionButtonConfig(
-        config = if (!uiState.isLoading && uiState.errorMessage == null) {
-            FloatingActionButtonConfig(
-                icon = FloatingActionButtonIcon.Add,
-                contentDescription = addContentDescription,
-                onClick = { onEvent(CurrentTrackEvent.AddToQueueClicked) }
-            )
-        } else {
-            null
-        }
+        config = uiState.takeIf { screenState -> !screenState.isLoading && screenState.errorMessage == null }
+            ?.let {
+                FloatingActionButtonConfig(
+                    icon = FloatingActionButtonIcon.Add,
+                    contentDescription = addContentDescription,
+                    onClick = { onEvent(CurrentTrackEvent.AddToQueueClicked) }
+                )
+            }
     )
 
     Column(
@@ -294,6 +306,15 @@ fun CurrentTrackScreen(
                     }
 
                     item {
+                        CurrentTrackSettingsSummary(
+                            musicStatus = uiState.musicStatus,
+                            isLoading = uiState.isMusicStatusLoading,
+                            currentTrack = uiState.playback.currentTrack,
+                            onVotingClick = { onEvent(CurrentTrackEvent.MusicStatusClicked) }
+                        )
+                    }
+
+                    item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
@@ -422,6 +443,20 @@ fun CurrentTrackScreen(
                 )
             ),
             onDismiss = { onEvent(CurrentTrackEvent.DialogDismissed) }
+        )
+    }
+
+    if (uiState.showMusicStatus) {
+        MMusicStatusSheet(
+            state = musicStatusSheetState(
+                currentTrack = uiState.playback.currentTrack,
+                isConnected = uiState.playback.isConnected,
+                isRefreshing = uiState.isLoading || uiState.isMusicStatusLoading,
+                musicStatus = uiState.musicStatus,
+                isLoading = uiState.isMusicStatusLoading
+            ),
+            onRefresh = { onEvent(CurrentTrackEvent.RefreshClicked) },
+            onDismiss = { onEvent(CurrentTrackEvent.MusicStatusDismissed) }
         )
     }
 }

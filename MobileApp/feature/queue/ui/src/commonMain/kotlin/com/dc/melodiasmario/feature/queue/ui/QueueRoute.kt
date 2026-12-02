@@ -39,15 +39,16 @@ fun QueueRoute(
     LaunchedEffect(key1 = queueViewModel, key2 = toastHostState) {
         queueViewModel.effect.collect { effect ->
             when (effect) {
-                QueueEffect.NavigateToGuildSelector -> {
-                    currentOnGuildClicked()
+                is QueueEffect.Navigation -> {
+                    when (effect) {
+                        QueueEffect.Navigation.GuildSelector -> currentOnGuildClicked()
+                    }
                 }
 
-                else -> {
-                    currentMessages.toastDataFor(effect = effect)
-                        ?.let { toastData ->
-                            toastHostState.showToast(toast = toastData)
-                        }
+                is QueueEffect.Message -> {
+                    toastHostState.showToast(
+                        toast = currentMessages.toastDataFor(effect = effect)
+                    )
                 }
             }
         }

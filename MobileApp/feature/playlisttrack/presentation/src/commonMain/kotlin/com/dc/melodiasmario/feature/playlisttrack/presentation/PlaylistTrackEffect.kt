@@ -2,52 +2,59 @@ package com.dc.melodiasmario.feature.playlisttrack.presentation
 
 import com.dc.melodiasmario.core.presentation.MviEffect
 
-/**
- * Defines one-time playlist track presentation outcomes.
- */
+/** One-time PlaylistTrack outcomes separated by navigation, feedback and UI responsibility. */
 sealed interface PlaylistTrackEffect : MviEffect {
-    /**
-     * Describes the navigate back variant of [PlaylistTrackEffect].
-     */
-    data object NavigateBack : PlaylistTrackEffect
 
-    /**
-     * Describes the operation failed variant of [PlaylistTrackEffect].
-     */
-    data object OperationFailed : PlaylistTrackEffect
+    /** Destination changes handled exclusively by the Route. */
+    sealed interface Navigation : PlaylistTrackEffect {
 
-    /**
-     * Describes the search failed variant of [PlaylistTrackEffect].
-     */
-    data object SearchFailed : PlaylistTrackEffect
+        /**
+         * Describes the navigate back variant of [PlaylistTrackEffect].
+         */
+        data object Back : Navigation
+    }
 
-    /**
-     * Describes the command accepted variant of [PlaylistTrackEffect].
-     */
-    data object CommandAccepted : PlaylistTrackEffect
+    /** User feedback mapped independently from navigation. */
+    sealed interface Message : PlaylistTrackEffect {
 
-    /**
-     * Describes the track added variant of [PlaylistTrackEffect].
-     */
-    data object TrackAdded : PlaylistTrackEffect
+        /**
+         * Describes the operation failed variant of [PlaylistTrackEffect].
+         */
+        data object OperationFailed : Message
 
-    /**
-     * Describes the playlist loaded variant of [PlaylistTrackEffect].
-     */
-    data object PlaylistLoaded : PlaylistTrackEffect
+        /**
+         * Describes the search failed variant of [PlaylistTrackEffect].
+         */
+        data object SearchFailed : Message
 
-    /**
-     * Describes the track removed variant of [PlaylistTrackEffect].
-     */
-    data object TrackRemoved : PlaylistTrackEffect
+        /**
+         * Describes the command accepted variant of [PlaylistTrackEffect].
+         */
+        data object CommandAccepted : Message
 
-    /**
-     * Describes the order updated variant of [PlaylistTrackEffect].
-     */
-    data object OrderUpdated : PlaylistTrackEffect
+        /**
+         * Describes the track added variant of [PlaylistTrackEffect].
+         */
+        data object TrackAdded : Message
 
-    /**
-     * Describes the command timed out variant of [PlaylistTrackEffect].
-     */
-    data object CommandTimedOut : PlaylistTrackEffect
+        /**
+         * Describes the playlist loaded variant of [PlaylistTrackEffect].
+         */
+        data object PlaylistLoaded : Message
+
+        /**
+         * Describes the track removed variant of [PlaylistTrackEffect].
+         */
+        data object TrackRemoved : Message
+
+        /**
+         * Describes the order updated variant of [PlaylistTrackEffect].
+         */
+        data object OrderUpdated : Message
+
+        /**
+         * Describes the command timed out variant of [PlaylistTrackEffect].
+         */
+        data object CommandTimedOut : Message
+    }
 }

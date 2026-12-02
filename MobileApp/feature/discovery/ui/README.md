@@ -4,6 +4,10 @@ Contains discovery ui implemented in commonMain for Android and iOS.
 
 ## Overview
 
+DiscoverySection is a shared core:model enum used by events, state, use cases, repositories and transport contracts. Only the internal core:network mapper translates it to an HTTP path segment. Header status uses shared prepared MusicStatusUiState, and effect collection is sequential.
+
+The Route exhaustively separates DiscoveryEffect.Navigation and DiscoveryEffect.Message. Only Message reaches toastDataFor, which returns non-null MToastData. Effects are collected sequentially; navigation has no toast-mapper branch.
+
 Text is rendered through MText. Discovery and the reorderable queue share MTrackRowContent through MTrackRow and MTrackItemRow. Refresh, favorite removal, autoplay presentation, loading and errors use their existing M components. DiscoveryEffectMessages exposes toastDataFor with success/error/warning helpers, and Screen previews live in DiscoveryScreen.kt.
 
 The recommendations list ends with an Autoplay row: a leading sparkle icon, central title and description, and a trailing chevron. This is a visual-only footer; navigation, settings reads and mutations are not connected yet.

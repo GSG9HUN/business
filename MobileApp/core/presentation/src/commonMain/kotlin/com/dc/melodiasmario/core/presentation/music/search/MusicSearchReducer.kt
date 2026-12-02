@@ -110,7 +110,7 @@ class MusicSearchReducer {
         return mAddMusicSheetState.copy(
             isSearching = !append,
             isLoadingNextPage = append,
-            selectedResultId = if (append) mAddMusicSheetState.selectedResultId else null,
+            selectedResultId = mAddMusicSheetState.selectedResultId.takeIf { append },
             errorMessage = null
         )
     }
@@ -119,7 +119,8 @@ class MusicSearchReducer {
      * Provides the search loaded operation for music search reducer.
      */
     fun searchLoaded(mAddMusicSheetState: MAddMusicSheetState, page: MusicSearchPage, append: Boolean): MAddMusicSheetState {
-        val previousResults = if (append) mAddMusicSheetState.results else emptyList()
+        val previousResults = mAddMusicSheetState.results.takeIf { append }
+            .orEmpty()
 
         val results =
             (previousResults + page.results.map { searchResult -> searchResult.toResultUi() }).distinctBy { searchResult -> searchResult.id }

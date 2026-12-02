@@ -4,6 +4,18 @@ Compose audio-effect screen, controls, localized resources and Navigation3 entry
 
 ## Overview
 
+Initial loading uses isLoading; command feedback uses isCommandInFlight. Editor controls, refresh and playback actions account for both independent flags, while music status retains its own loading state. Content stays visible during commands and refreshes when a synchronized snapshot is already present.
+
+MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. Only AudioEffectsCommandMapper encodes built-in backend identifiers; user-named presets retain separate string-valued selection events.
+
+AudioEqualizerGraph renders labels, accessibility and Canvas commands. AudioEqualizerGeometry calculates the fifteen band points, bar rectangles and horizontal grid positions from explicit pixel dimensions; it has no ViewModel, theme or resource dependency. The existing graph preview stays beside the component.
+
+AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and lifecycle-owned snapshot polling. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts, and musicSoundProfileLabel is shared with the Now Playing summary.
+
+The audio-effect ViewModel prepares `AudioEffectsUiState.selectedProfile` from confirmed settings. Profile controls render this value without recognizing profiles from model settings; local draft edits keep the confirmed selection until readback.
+
+The Route exhaustively separates AudioEffectsEffect.Navigation and AudioEffectsEffect.Message. Only Message reaches toastDataFor, which returns non-null MToastData. Effects are collected sequentially; navigation has no toast-mapper branch.
+
 Preset saving uses `SaveAudioEffectPresetUseCase` and `AudioEffectRepository.saveAudioEffectPreset`, which POST a typed `name`/`commands`/`overwrite` body to `/guilds/{guildId}/playback/audio-effects/presets`. `ApplyAudioEffectsUseCase` continues to use `/guilds/{guildId}/playback/audio-effects`; saving never invokes that use case. The unapplied draft remains editable after saving.
 
 Custom presets can save the edited draft without an earlier Apply and without changing live audio. Mobile sends the name, overwrite choice and draft setting edits to the dedicated preset endpoint; the API constructs the internal save operation, and the bot composes a definition from the authoritative snapshot under the existing save reservation, rechecks management/voice permissions, and persists it without committing filters to Lavalink. The dirty draft remains available for a later Apply. The custom-preset page uses a server callout and compact preset rows and ends with the create button and muted volume/24-7 exclusion note.
@@ -38,6 +50,8 @@ Platform-independent implementation and configured source sets.
 - `components/AudioEffectsProfiles.kt`
 - `components/AudioEffectsBasicSection.kt`
 - `components/AudioEffectsAdvancedSection.kt`
+- `components/AudioEqualizerGraph.kt`
+- `components/AudioEqualizerGeometry.kt`
 - `components/AudioEffectsScrollBar.kt`
 - `components/AudioEffectsIntro.kt`
 - `components/AudioEffectsTabs.kt`

@@ -2,6 +2,9 @@ package com.dc.melodiasmario.core.network.audioeffect.dto
 
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSnapshot
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.ln
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -9,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 
-/** Transports the authoritative Lavalink built-in filter map and guild-local preset metadata. */
+/** Transports confirmed filters with whole-decibel EQ and guild-local preset metadata. */
 @Serializable
 data class AudioEffectsDto(
     val filters: JsonObject? = null,
@@ -23,13 +26,19 @@ data class AudioEffectsDto(
     fun toDomain(): AudioEffectsSnapshot {
         val settings = filters?.let { filterMap ->
             val timescale = filterMap["timescale"] as? JsonObject
-            val equalizer = MutableList(size = 15) { 0f }
+            val equalizer = MutableList(size = 15) { 0 }
             (filterMap["equalizer"] as? JsonArray)?.forEach { bandElement ->
                 val band = bandElement as? JsonObject
                 val index = (band?.get(key = "band") as? JsonPrimitive)?.intOrNull
 
                 if (index != null && index in equalizer.indices) {
-                    equalizer[index] = band.number(name = "gain", defaultValue = 0f)
+                    val decibelValue = band?.get(key = "gainDb")
+                    equalizer[index] = decibelValue?.let { rawDecibelValue ->
+                        val decibels = (rawDecibelValue as? JsonPrimitive)?.intOrNull
+                        require(value = decibels != null && decibels in -12..12)
+                        decibels
+                    }
+                        ?: lavalinkGainToDecibels(gain = band.number(name = "gain", defaultValue = 0f))
                 }
             }
 
@@ -91,3 +100,12 @@ data class AudioEffectsDto(
 
 private fun JsonObject?.number(name: String, defaultValue: Float): Float =
     (this?.get(key = name) as? JsonPrimitive)?.floatOrNull ?: defaultValue
+
+/** Maps legacy Lavalink snapshots into the bounded whole-decibel application model. */
+private fun lavalinkGainToDecibels(gain: Float): Int {
+    require(value = gain.isFinite() && gain in -.25f..1f)
+    val decibels = (12.0 * ln(x = 3.0 * gain + 1.0) / ln(x = 4.0))
+        .coerceIn(minimumValue = -12.0, maximumValue = 12.0)
+    val magnitude = floor(x = abs(x = decibels) + .5).toInt()
+    return if (decibels < 0) -magnitude else magnitude
+}

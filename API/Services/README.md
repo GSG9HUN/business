@@ -4,6 +4,8 @@ Groups API-owned authentication and music-search behavior that is larger than a 
 
 ## Overview
 
+GuildSettings/DiscordGuildSettingsClient uses DISCORD_TOKEN for fresh guild/member reads, management permission aggregation and role choices. Discord access failures remain denied or unavailable; cached membership alone never grants setting edits.
+
 Playback read-model services resolve human-readable requester labels from captured queue metadata and stored mobile profiles without making Discord network requests.
 
 - Auth services manage OAuth and token creation; music-search services validate provider queries, inspect node capabilities, and map results.

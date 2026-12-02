@@ -7,13 +7,9 @@
     <string name="audio_effects_advanced">Advanced sound</string>
     <string name="audio_effects_presets">Custom presets</string>
     <string name="audio_effects_profiles">Sound profile</string>
-    <string name="audio_effects_flat">Original</string>
     <string name="audio_effects_flat_hint">Clean and unchanged</string>
-    <string name="audio_effects_bass_light">Bass Light</string>
     <string name="audio_effects_bass_light_hint">Subtle bass</string>
-    <string name="audio_effects_bass_heavy">Bass Heavy</string>
     <string name="audio_effects_bass_heavy_hint">Powerful bass</string>
-    <string name="audio_effects_nightcore">Nightcore</string>
     <string name="audio_effects_nightcore_hint">Faster and brighter</string>
     <string name="audio_effects_tuning">Fine tuning</string>
     <string name="audio_effects_bass">Bass</string>
@@ -52,13 +48,11 @@
     <string name="audio_effects_next">Next</string>
     <string name="audio_effects_page">%1$d / %2$d</string>
     <string name="audio_effects_sync">Refresh from player</string>
-    <string name="audio_effects_pending">Waiting for player confirmation…</string>
     <string name="audio_effects_failed">The operation failed. Check that you share the bot’s voice channel and the effect is supported.</string>
     <string name="audio_effects_timeout">No confirmation received. Refresh from the player to check the result.</string>
     <string name="audio_effects_applied">Sound updated.</string>
     <string name="audio_effects_value">%1$s · %2$s</string>
     <string name="audio_effects_volume_note">Output volume stays at %1$d% after reset.</string>
-    <string name="audio_effects_custom">Custom</string>
     <string name="audio_effects_player_back">Back to player</string>
     <string name="audio_effects_no_track">No current track</string>
     <string name="audio_effects_advanced_hint">Equalizer, detailed effects and custom presets</string>
@@ -67,7 +61,7 @@
     <string name="audio_effects_advanced_heading">Every detail matters.</string>
     <string name="audio_effects_advanced_description">Detailed sound and your server’s custom presets.</string>
     <string name="audio_effects_advanced_tab">Advanced effects</string>
-    <string name="audio_effects_eq_caption">15 bands · editing preview</string>
+    <string name="audio_effects_eq_caption">15 bands · −12…+12 dB · 1 dB steps</string>
     <string name="audio_effects_eq_scroll">Scroll horizontally for more bands.</string>
     <string name="audio_effects_filter_default">Default</string>
     <string name="audio_effects_filter_edited">Edited value: %1$s</string>
@@ -85,4 +79,13 @@
     <string name="audio_effects_preset_saved">Preset saved.</string>
     <string name="audio_effects_preset_deleted">Preset deleted.</string>
     <string name="audio_effects_filter_off">Off</string>
+    <string name="audio_effects_eq_previous">Previous EQ bands</string>
+    <string name="audio_effects_eq_next">Next EQ bands</string>
+    <string name="audio_effects_eq_graph">Live EQ preview</string>
+    <string name="audio_effects_eq_axis_low">25 Hz</string>
+    <string name="audio_effects_eq_axis_middle">630 Hz</string>
+    <string name="audio_effects_eq_axis_high">16 kHz</string>
+    <string name="audio_effects_eq_gain">%1$s dB</string>
+    <string name="audio_effects_eq_frequency">%1$d Hz</string>
+    <string name="audio_effects_eq_scale">−12…+12 dB</string>
 </resources>

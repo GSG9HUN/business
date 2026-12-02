@@ -38,14 +38,14 @@ fun <T> MOptionSelector(
     searchPlaceholder: String = ""
 ) {
     var query by remember { mutableStateOf(value = "") }
-    val filteredOptions = if (searchEnabled && query.isNotBlank()) {
-        options.filter { option ->
-            option.title.contains(other = query, ignoreCase = true) ||
-                option.subtitle?.contains(other = query, ignoreCase = true) == true
+    val filteredOptions = query.takeIf { searchQuery -> searchEnabled && searchQuery.isNotBlank() }
+        ?.let { searchQuery ->
+            options.filter { option ->
+                option.title.contains(other = searchQuery, ignoreCase = true)
+                    || option.subtitle?.contains(other = searchQuery, ignoreCase = true) == true
+            }
         }
-    } else {
-        options
-    }
+        ?: options
 
     Column(
         modifier = modifier.fillMaxWidth()

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using DC_bot.BotControl;
 using DC_bot.Constants;
+using DC_bot.Music.Filters;
 using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
@@ -537,7 +538,7 @@ public sealed class PlaybackFilterService(
         await sessions.MutateAsync(session, async () =>
         {
             await playbackStateRepository.SetAudioEffectsAsync(
-                session.GuildId, JsonSerializer.Serialize(observed.Filters), cancellationToken);
+                session.GuildId, AudioEffectsStorageCodec.NormalizeDecibels(JsonSerializer.Serialize(observed.Filters)), cancellationToken);
             return true;
         });
         sessions.ValidateControl(session, reservation);
@@ -763,10 +764,15 @@ public sealed class PlaybackFilterService(
     /// <summary>Builds a bounded low-frequency curve without introducing an unrelated filter.</summary>
     internal static ImmutableArray<EqualizerBandModel>? BassBands(float gain)
     {
-        return gain == 0 ? null :
-        [new EqualizerBandModel(0, gain * 0.6f), new EqualizerBandModel(1, gain),
-            new EqualizerBandModel(2, gain), new EqualizerBandModel(3, gain * 0.8f),
-            new EqualizerBandModel(4, gain * 0.4f), new EqualizerBandModel(5, gain * 0.15f)];
+        if (gain == 0)
+        {
+            return null;
+        }
+
+        var factors = new[] { .6f, 1f, 1f, .8f, .4f, .15f };
+        return factors.Select((factor, band) => new EqualizerBandModel(
+                band, EqualizerGainConverter.ToLavalinkGain(EqualizerGainConverter.ToDecibels(gain * factor))))
+            .ToImmutableArray();
     }
 
     /// <summary>Compares normalized server and requested filters, including plugin values and neutral SDK defaults.</summary>
@@ -786,7 +792,7 @@ public sealed class PlaybackFilterService(
             .ToArray();
         var equalizer = filters.Equalizer is { } bands
             ? string.Join(", ", bands.OrderBy(band => band.Band)
-                .Select(band => $"{band.Band}: {Number(band.Gain)}"))
+                .Select(band => $"{band.Band}: {EqualizerGainConverter.ToDecibels(band.Gain):+0;-0;0} dB"))
             : none;
         var description = localizationService.Get(guildId, LocalizationKeys.FiltersCommandState,
             Number(outputVolume * 100f), Number(filters.Timescale?.Speed ?? 1f),
@@ -867,6 +873,13 @@ public sealed class PlaybackFilterService(
             var name => name
         };
 
+        var decibelEqualizer = effect == "eqdb";
+
+        if (decibelEqualizer)
+        {
+            effect = "eq";
+        }
+
         if (effect is not ("eq" or "rate" or "karaoke" or "rotation" or "channelmix"
             or "lowpass" or "tremolo" or "vibrato" or "distortion"))
         {
@@ -926,7 +939,10 @@ public sealed class PlaybackFilterService(
         var valid = effect switch
         {
             "eq" => parsedValues.Length == 2 && InRange(parsedValues[0], 0, 14)
-                && parsedValues[0] == Math.Truncate(parsedValues[0]) && InRange(parsedValues[1], -0.25, 0.25),
+                && parsedValues[0] == Math.Truncate(parsedValues[0])
+                && (decibelEqualizer
+                    ? InRange(parsedValues[1], -12, 12) && parsedValues[1] == Math.Truncate(parsedValues[1])
+                    : InRange(parsedValues[1], -0.25, 1)),
             "rate" => parsedValues.Length == 1 && InRange(parsedValues[0], 0.5, 2),
             "karaoke" => parsedValues.Length == 4 && InRange(parsedValues[0], 0, 1) && InRange(parsedValues[1], 0, 1)
                 && InRange(parsedValues[2], 20, 20000) && InRange(parsedValues[3], 1, 20000),
@@ -950,6 +966,11 @@ public sealed class PlaybackFilterService(
 
         var values = parsedValues.Select(value => (float)value)
             .ToArray();
+
+        if (decibelEqualizer)
+        {
+            values[1] = EqualizerGainConverter.ToLavalinkGain((int)parsedValues[1]);
+        }
 
         mutation = current => Snapshot(effect switch
         {
@@ -1102,9 +1123,9 @@ public sealed class PlaybackFilterService(
                 return Reject(guildId, LocalizationKeys.FilterPresetUnsupported);
             }
 
-            var definition = JsonSerializer.Serialize(snapshot.Filters);
+            var definition = AudioEffectsStorageCodec.NormalizeDecibels(JsonSerializer.Serialize(snapshot.Filters));
             var saved = await sessions.MutateAsync(session, () => presetRepository.SaveAsync(
-                guildId, name, 1, definition, message.Author.Id, arguments.Length == 3, token));
+                guildId, name, AudioEffectsStorageCodec.SchemaVersion, definition, message.Author.Id, arguments.Length == 3, token));
             return saved
                 ? PlaybackControlResult.Succeeded(localizationService.Get(guildId, LocalizationKeys.FilterPresetSaved, name))
                 : Reject(guildId, LocalizationKeys.FilterPresetExists);
@@ -1141,7 +1162,7 @@ public sealed class PlaybackFilterService(
     {
         snapshot = null;
 
-        if (version != 1
+        if (version is not (1 or AudioEffectsStorageCodec.SchemaVersion)
             || definition.Length is 0 or > 32768)
         {
             return false;
@@ -1149,7 +1170,9 @@ public sealed class PlaybackFilterService(
 
         try
         {
-            var filters = JsonSerializer.Deserialize<PlayerFilterMapModel>(definition);
+            var wireDefinition = version == AudioEffectsStorageCodec.SchemaVersion
+                ? AudioEffectsStorageCodec.ToLavalinkFilters(definition) : definition;
+            var filters = JsonSerializer.Deserialize<PlayerFilterMapModel>(wireDefinition);
 
             if (filters is null || !IsValidCustomState(filters))
             {
@@ -1159,13 +1182,13 @@ public sealed class PlaybackFilterService(
             snapshot = Snapshot(filters);
             return true;
         }
-        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException)
+        catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException or FormatException)
         {
             return false;
         }
     }
 
-    /// <summary>Validates version-one built-in effect definitions using the same ranges as the command surface.</summary>
+    /// <summary>Validates decoded built-in effect definitions using the same ranges as the command surface.</summary>
     private static bool IsValidCustomState(PlayerFilterMapModel filters)
     {
         if (filters.AdditionalFilters is { Count: > 0 }
@@ -1185,7 +1208,7 @@ public sealed class PlaybackFilterService(
                     .Count() != bands.Length
                 || bands.Any(band => band.Band is < 0 or > 14
                     || !float.IsFinite(band.Gain)
-                    || !InRange(band.Gain, -0.25, 0.25)))
+                    || !InRange(band.Gain, -0.25, 1)))
             {
                 return false;
             }

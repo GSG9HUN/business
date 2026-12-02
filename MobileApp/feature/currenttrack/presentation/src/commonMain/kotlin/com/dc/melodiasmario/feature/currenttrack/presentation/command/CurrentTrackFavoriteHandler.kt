@@ -1,6 +1,6 @@
 package com.dc.melodiasmario.feature.currenttrack.presentation.command
 
-import com.dc.melodiasmario.core.domain.discovery.usecase.GetDiscoveryUseCase
+import com.dc.melodiasmario.core.domain.discovery.usecase.GetCurrentFavoriteUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.SaveCurrentFavoriteUseCase
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.update
 
 /** Owns confirmed favorite reads and mutations independently of playback command locking. */
 internal class CurrentTrackFavoriteHandler(
-    private val getDiscoveryUseCase: GetDiscoveryUseCase,
+    private val getCurrentFavoriteUseCase: GetCurrentFavoriteUseCase,
     private val saveCurrentFavoriteUseCase: SaveCurrentFavoriteUseCase,
     private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val uiState: MutableStateFlow<CurrentTrackUiState>,
@@ -58,7 +58,7 @@ internal class CurrentTrackFavoriteHandler(
         }
 
         presentationJobHandler.launchLatest(key = JobKey.Status) {
-            getDiscoveryUseCase(guildId = guildId, section = "current").onEach {
+            getCurrentFavoriteUseCase(guildId = guildId).onEach {
                 presentationJobHandler.ensureCurrent()
             }
                 .runAction(
@@ -66,11 +66,11 @@ internal class CurrentTrackFavoriteHandler(
                     effects = effects,
                     onSuccessWithData = { currentUiState, currentFavorite ->
                         currentUiState.copy(
-                            favorite = if (currentFavorite.trackUri == trackUri) {
-                                CurrentTrackFavoriteUiState(trackUri = trackUri, favoriteId = currentFavorite.favoriteId)
-                            } else {
-                                currentUiState.favorite.copy(isLoading = false, hasError = true)
-                            }
+                            favorite = currentFavorite.takeIf { favorite -> favorite.trackUri == trackUri }
+                                ?.let { favorite ->
+                                    CurrentTrackFavoriteUiState(trackUri = trackUri, favoriteId = favorite.favoriteId)
+                                }
+                                ?: currentUiState.favorite.copy(isLoading = false, hasError = true)
                         )
                     },
                     onError = { currentUiState, _ ->
@@ -112,26 +112,28 @@ internal class CurrentTrackFavoriteHandler(
             .runAction(
                 uiState = uiState,
                 effects = effects,
-                failureEffect = CurrentTrackEffect.FavoriteFailed,
+                failureEffect = CurrentTrackEffect.Message.FavoriteFailed,
                 onSuccessWithData = { currentUiState, savedFavorite ->
                     currentUiState.copy(
-                        favorite = if (savedFavorite.trackUri == trackUri
-                            && savedFavorite.favoriteId != null) {
-                            CurrentTrackFavoriteUiState(trackUri = trackUri, favoriteId = savedFavorite.favoriteId)
-                        } else {
-                            favorite.copy(hasError = true)
+                        favorite = savedFavorite.takeIf { savedTrackFavorite ->
+                            savedTrackFavorite.trackUri == trackUri
+                                && savedTrackFavorite.favoriteId != null
                         }
+                            ?.let { savedTrackFavorite ->
+                                CurrentTrackFavoriteUiState(trackUri = trackUri, favoriteId = savedTrackFavorite.favoriteId)
+                            }
+                            ?: favorite.copy(hasError = true)
                     )
                 },
                 onError = { currentUiState, _ -> currentUiState.copy(favorite = favorite.copy(hasError = true)) },
                 afterSuccessWithData = { savedFavorite ->
                     effects.emit(
-                        value = if (savedFavorite.trackUri == trackUri
-                            && savedFavorite.favoriteId != null) {
-                            CurrentTrackEffect.FavoriteSaved
-                        } else {
-                            CurrentTrackEffect.FavoriteFailed
+                        value = savedFavorite.takeIf { favorite ->
+                            favorite.trackUri == trackUri
+                                && favorite.favoriteId != null
                         }
+                            ?.let { CurrentTrackEffect.Message.FavoriteSaved }
+                            ?: CurrentTrackEffect.Message.FavoriteFailed
                     )
                 }
             )
@@ -149,8 +151,8 @@ internal class CurrentTrackFavoriteHandler(
             .runAction(
                 uiState = uiState,
                 effects = effects,
-                successEffect = CurrentTrackEffect.FavoriteRemoved,
-                failureEffect = CurrentTrackEffect.FavoriteFailed,
+                successEffect = CurrentTrackEffect.Message.FavoriteRemoved,
+                failureEffect = CurrentTrackEffect.Message.FavoriteFailed,
                 onSuccess = { currentUiState ->
                     currentUiState.copy(favorite = CurrentTrackFavoriteUiState(trackUri = trackUri))
                 },

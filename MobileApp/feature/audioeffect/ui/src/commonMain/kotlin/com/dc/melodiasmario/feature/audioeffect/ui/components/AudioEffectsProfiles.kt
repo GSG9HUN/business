@@ -25,19 +25,16 @@ import androidx.compose.ui.unit.dp
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioThemeMode
+import com.dc.melodiasmario.core.commonui.music.mapper.musicSoundProfileLabel
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSnapshot
+import com.dc.melodiasmario.core.model.audioeffect.MusicSoundProfile
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.currenttrack.Track
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.Res
-import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_bass_heavy
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_bass_heavy_hint
-import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_bass_light
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_bass_light_hint
-import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_custom
-import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_flat
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_flat_hint
-import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_nightcore
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_nightcore_hint
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_profiles
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_bolt
@@ -46,7 +43,6 @@ import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_he
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_sparkles
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.ic_effect_wave
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
-import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.profileName
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -54,11 +50,12 @@ import org.jetbrains.compose.resources.stringResource
 /** Shows the four sound profiles, their icons, confirmed selection and the green profile badge. */
 @Composable
 internal fun AudioEffectsProfiles(uiState: AudioEffectsUiState, onEvent: (event: AudioEffectsEvent) -> Unit) {
-    val selectedName = uiState.snapshot?.settings?.profileName()
-    val profileNames = listOf("flat", "bass-light", "bass-heavy", "nightcore")
-    val titles = listOf(
-        Res.string.audio_effects_flat, Res.string.audio_effects_bass_light,
-        Res.string.audio_effects_bass_heavy, Res.string.audio_effects_nightcore
+    val selectedProfile = uiState.selectedProfile
+    val profiles = listOf(
+        MusicSoundProfile.Flat,
+        MusicSoundProfile.BassLight,
+        MusicSoundProfile.BassHeavy,
+        MusicSoundProfile.Nightcore
     )
     val descriptions = listOf(
         Res.string.audio_effects_flat_hint, Res.string.audio_effects_bass_light_hint,
@@ -68,7 +65,6 @@ internal fun AudioEffectsProfiles(uiState: AudioEffectsUiState, onEvent: (event:
         Res.drawable.ic_effect_headphones, Res.drawable.ic_effect_wave,
         Res.drawable.ic_effect_bolt, Res.drawable.ic_effect_sparkles
     )
-    val selectedIndex = selectedName?.let { profileName -> profileNames.indexOf(element = profileName) } ?: -1
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 12.dp)) {
         Row(
@@ -89,19 +85,19 @@ internal fun AudioEffectsProfiles(uiState: AudioEffectsUiState, onEvent: (event:
                         tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(size = 14.dp)
                     )
                     MText(
-                        text = stringResource(resource = if (selectedIndex >= 0) titles[selectedIndex] else Res.string.audio_effects_custom),
+                        text = musicSoundProfileLabel(profile = selectedProfile),
                         color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
         }
-        profileNames.chunked(size = 2).forEach { profileRow ->
+        profiles.chunked(size = 2).forEach { profileRow ->
             Row(horizontalArrangement = Arrangement.spacedBy(space = 10.dp)) {
-                profileRow.forEach { profileName ->
-                    val index = profileNames.indexOf(element = profileName)
-                    val selected = selectedName == profileName
+                profileRow.forEach { profile ->
+                    val index = profiles.indexOf(element = profile)
+                    val selected = selectedProfile == profile
                     OutlinedButton(
-                        onClick = { onEvent(AudioEffectsEvent.PresetSelected(name = profileName)) },
+                        onClick = { onEvent(AudioEffectsEvent.ProfileSelected(profile = profile)) },
                         enabled = uiState.canEdit,
                         modifier = Modifier.weight(weight = 1f).heightIn(min = 140.dp)
                             .semantics { this.selected = selected },
@@ -133,7 +129,7 @@ internal fun AudioEffectsProfiles(uiState: AudioEffectsUiState, onEvent: (event:
                                 }
                             }
                             MText(
-                                text = stringResource(resource = titles[index]), color = MaterialTheme.colorScheme.onSurface,
+                                text = musicSoundProfileLabel(profile = profile), color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Start
                             )
                             MText(
@@ -160,7 +156,8 @@ private fun AudioEffectsProfilesPreview() {
                 page = 1,
                 pages = 1
             ),
-            busy = false,
+            selectedProfile = MusicSoundProfile.Flat,
+            isLoading = false,
             synchronized = true,
             currentTrack = CurrentTrack(
                 currentTrack = Track(title = "Nightcall", artist = "Kavinsky"),

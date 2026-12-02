@@ -4,6 +4,8 @@ This class library implements the solution's PostgreSQL storage using EF Core. T
 
 ## Overview
 
+AddSkipVoteProjection adds nullable count, threshold and observation timestamp columns to guild_playback_state. Apply the generated migration before running the updated API/bot; bot startup applies pending migrations through its existing runner.
+
 `AddAudioEffectsSnapshot` adds nullable JSONB `guild_playback_state.audio_effects_json`. `SetAudioEffectsAsync` stores only observed node filter maps (or explicit invalidation), publishes a transactional playback snapshot notification, and leaves output volume, pause/repeat flags and playback position untouched. The mobile editor explicitly synchronizes on entry rather than assuming persisted settings still belong to the active player.
 
 `AddRequesterDisplayNames` adds nullable, bounded `requested_by_display_name` columns to queue occurrences and canonical batch items. Queue writers and replay paths preserve this value independently of Discord mention text. The bot startup migration runner applies pending schema changes when the updated image starts.

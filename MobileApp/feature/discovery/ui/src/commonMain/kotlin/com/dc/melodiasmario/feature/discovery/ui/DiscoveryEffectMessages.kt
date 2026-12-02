@@ -22,12 +22,12 @@ internal data class DiscoveryEffectMessages(
 ) {
 
     /** Returns feedback using the same helpers as the other feature effect-message classes. */
-    fun toastDataFor(effect: DiscoveryEffect): MToastData? = when (effect) {
-        DiscoveryEffect.Added -> success(message = added)
-        DiscoveryEffect.Removed -> success(message = removed)
-        DiscoveryEffect.PlaybackChanged -> success(message = playbackChanged)
-        DiscoveryEffect.Failed -> error(message = failed)
-        DiscoveryEffect.OutcomeUnknown -> warning(message = outcomeUnknown)
+    fun toastDataFor(effect: DiscoveryEffect.Message): MToastData = when (effect) {
+        DiscoveryEffect.Message.Added -> success(message = added)
+        DiscoveryEffect.Message.Removed -> success(message = removed)
+        DiscoveryEffect.Message.PlaybackChanged -> success(message = playbackChanged)
+        DiscoveryEffect.Message.Failed -> error(message = failed)
+        DiscoveryEffect.Message.OutcomeUnknown -> warning(message = outcomeUnknown)
     }
 
     private fun success(message: String): MToastData = MToastData(

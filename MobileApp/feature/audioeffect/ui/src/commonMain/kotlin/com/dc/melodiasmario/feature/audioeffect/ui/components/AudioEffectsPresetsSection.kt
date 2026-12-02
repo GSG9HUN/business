@@ -124,7 +124,7 @@ internal fun LazyListScope.audioEffectsPresetsSection(
                     )
                 }
                 OutlinedButton(
-                    onClick = { onEvent(AudioEffectsEvent.PresetSelected(name = presetName, custom = true)) },
+                    onClick = { onEvent(AudioEffectsEvent.CustomPresetSelected(name = presetName)) },
                     enabled = uiState.canEdit,
                     modifier = Modifier.height(height = 32.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
@@ -192,7 +192,7 @@ private fun AudioEffectsPresetsSectionPreview() {
                 page = 1,
                 pages = 1
             ),
-            busy = false,
+            isLoading = false,
             synchronized = true,
             currentTrack = CurrentTrack(
                 currentTrack = Track(title = "Nightcall", artist = "Kavinsky"),

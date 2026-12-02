@@ -120,11 +120,11 @@ class GuildSelectorViewModel(
     private fun filterGuilds(
         guilds: List<Guild>,
         query: String
-    ): List<Guild> = if (query.isBlank()) {
-        guilds
-    } else {
-        guilds.filter { guild -> guild.name.contains(other = query, ignoreCase = true) }
-    }
+    ): List<Guild> = query.takeUnless { searchQuery -> searchQuery.isBlank() }
+        ?.let { searchQuery ->
+            guilds.filter { guild -> guild.name.contains(other = searchQuery, ignoreCase = true) }
+        }
+        ?: guilds
 
     private fun onGetGuildsLoading() {
         _uiState.update { currentUiState ->

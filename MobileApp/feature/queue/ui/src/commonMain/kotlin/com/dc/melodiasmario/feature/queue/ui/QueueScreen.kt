@@ -95,14 +95,13 @@ fun QueueScreen(
             .toLong()
     } / 60L
 
-    val subtitle = if (queueReady) {
-        stringResource(
-            resource = Res.string.queue_summary,
-            formatArgs = arrayOf<Any>(uiState.tracks.size, totalMinutes)
-        )
-    } else {
-        null
-    }
+    val subtitle = uiState.takeIf { queueReady }
+        ?.let { queueState ->
+            stringResource(
+                resource = Res.string.queue_summary,
+                formatArgs = arrayOf<Any>(queueState.tracks.size, totalMinutes)
+            )
+        }
 
     val queueItemSpacing = ReorderableListDefaults.ItemSpacing
     val removeContentDescription =
@@ -133,16 +132,15 @@ fun QueueScreen(
     )
 
     SetFloatingActionButtonConfig(
-        config = if (!uiState.isLoading && uiState.errorMessage == null) {
-            FloatingActionButtonConfig(
-                icon = FloatingActionButtonIcon.Add,
-                contentDescription = stringResource(resource = Res.string.queue_add_content_description),
-                onClick = { onEvent(QueueEvent.AddMusicClicked) },
-                enabled = !uiState.isCommandInFlight
-            )
-        } else {
-            null
-        }
+        config = uiState.takeIf { screenState -> !screenState.isLoading && screenState.errorMessage == null }
+            ?.let {
+                FloatingActionButtonConfig(
+                    icon = FloatingActionButtonIcon.Add,
+                    contentDescription = stringResource(resource = Res.string.queue_add_content_description),
+                    onClick = { onEvent(QueueEvent.AddMusicClicked) },
+                    enabled = !uiState.isCommandInFlight
+                )
+            }
     )
 
     Column(

@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,6 +29,7 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Renders setting row from the supplied parameters and forwards interaction callbacks.
+ * @param iconTint Semantic color of the leading settings icon; defaults preserve existing callers.
  */
 @Composable
 fun MSettingRow(
@@ -36,16 +38,16 @@ fun MSettingRow(
     subtitle: String,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    trailingContent: (@Composable () -> Unit)? = null
+    trailingContent: (@Composable () -> Unit)? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface
 ) {
-    val rowModifier = if (onClick != null) {
+    val rowModifier = onClick?.let { onRowClick ->
         modifier.fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp)
-    } else {
-        modifier.fillMaxWidth()
+            .clickable(onClick = onRowClick)
             .padding(vertical = 12.dp)
     }
+        ?: modifier.fillMaxWidth()
+            .padding(vertical = 12.dp)
 
     Row(
         modifier = rowModifier,
@@ -53,7 +55,8 @@ fun MSettingRow(
         horizontalArrangement = Arrangement.spacedBy(space = 14.dp)
     ) {
         MSettingsIconBox(
-            painter = painterResource(resource = icon)
+            painter = painterResource(resource = icon),
+            iconTint = iconTint
         )
 
         Column(
@@ -79,7 +82,7 @@ fun MSettingRow(
                 painter = painterResource(resource = Res.drawable.ic_profile_chevron_right),
                 contentDescription = null,
                 modifier = Modifier.size(size = 18.dp),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = iconTint
             )
         }
     }

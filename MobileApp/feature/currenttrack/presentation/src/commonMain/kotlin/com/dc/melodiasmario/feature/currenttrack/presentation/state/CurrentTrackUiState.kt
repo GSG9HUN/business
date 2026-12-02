@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.currenttrack.presentation.state
 import com.dc.melodiasmario.core.model.currenttrack.Track
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchUiState
 import com.dc.melodiasmario.core.presentation.music.state.MAddMusicSheetState
+import com.dc.melodiasmario.core.presentation.music.state.MusicStatusUiState
 import com.dc.melodiasmario.core.presentation.queue.TrackQueueUiState
 import com.dc.melodiasmario.feature.currenttrack.presentation.dialog.CurrentTrackDialog
 
@@ -18,6 +19,9 @@ import com.dc.melodiasmario.feature.currenttrack.presentation.dialog.CurrentTrac
  * @property addMusic Add music.
  * @property dialog Dialog.
  * @property favorite Confirmed personal favorite state for the displayed source.
+ * @property showMusicStatus Whether the header music status panel is visible.
+ * @property musicStatus Confirmed server and sound details for the info panel.
+ * @property isMusicStatusLoading Whether read-only status details are being refreshed.
  */
 data class CurrentTrackUiState(
     val isLoading: Boolean = false,
@@ -28,7 +32,10 @@ data class CurrentTrackUiState(
     val actions: CurrentTrackActionsUiState = CurrentTrackActionsUiState(),
     override val addMusic: MAddMusicSheetState = MAddMusicSheetState(),
     val dialog: CurrentTrackDialog? = null,
-    val favorite: CurrentTrackFavoriteUiState = CurrentTrackFavoriteUiState()
+    val favorite: CurrentTrackFavoriteUiState = CurrentTrackFavoriteUiState(),
+    val showMusicStatus: Boolean = false,
+    val musicStatus: MusicStatusUiState? = null,
+    val isMusicStatusLoading: Boolean = false
 ) : MusicSearchUiState<CurrentTrackUiState>, TrackQueueUiState<Track, CurrentTrackUiState> {
 
     override val isCommandInFlight: Boolean

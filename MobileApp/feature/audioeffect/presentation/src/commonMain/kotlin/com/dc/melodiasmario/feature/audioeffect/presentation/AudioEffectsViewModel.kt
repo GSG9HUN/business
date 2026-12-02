@@ -2,29 +2,30 @@ package com.dc.melodiasmario.feature.audioeffect.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.ApplyAudioEffectsUseCase
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.GetAudioEffectsUseCase
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.SaveAudioEffectPresetUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
+import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
-import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
+import com.dc.melodiasmario.core.model.audioeffect.curve.createBassEqualizerCurve
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
-import com.dc.melodiasmario.core.presentation.command.BotCommandResult
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
-import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectControl
+import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsCommandHandler
+import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsReadHandler
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
+import com.dc.melodiasmario.feature.audioeffect.presentation.observer.AudioEffectsSnapshotObserver
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -38,16 +39,17 @@ import org.koin.core.annotation.KoinViewModel
 /** Owns guild-scoped drafts and waits for durable command completion before reading back sound settings. */
 @KoinViewModel
 class AudioEffectsViewModel(
+    private val getMusicStatusUseCase: GetMusicStatusUseCase,
     private val getAudioEffectsUseCase: GetAudioEffectsUseCase,
     private val applyAudioEffectsUseCase: ApplyAudioEffectsUseCase,
     private val saveAudioEffectPresetUseCase: SaveAudioEffectPresetUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
-    observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
+    private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val playUseCase: PlayUseCase,
     private val pauseUseCase: PauseUseCase,
-    observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
+    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = AudioEffectsUiState())
 
@@ -59,11 +61,9 @@ class AudioEffectsViewModel(
     val effect: SharedFlow<AudioEffectsEffect> = _effect.asSharedFlow()
     private val events = MutableSharedFlow<AudioEffectsEvent>(extraBufferCapacity = 64)
 
-    // Foreground readback and background polling may overlap; only the latest snapshot can commit.
-    private var snapshotRequestVersion = 0L
     private var guildId: String? = null
     private var currentUserId: String? = null
-    private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
+    private val presentationJobHandler = PresentationJobHandler<AudioEffectsJobKey>(coroutineScope = viewModelScope)
     private val commandLock = CommandLock(uiState = _uiState)
     private val playbackMonitorObserver = PlaybackMonitorObserver(
         coroutineScope = viewModelScope,
@@ -74,6 +74,54 @@ class AudioEffectsViewModel(
         coroutineScope = viewModelScope,
         observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
         currentUserIdProvider = { currentUserId }
+    )
+
+
+    private val audioEffectsReadHandler = AudioEffectsReadHandler(
+        getAudioEffectsUseCase = getAudioEffectsUseCase,
+        getCurrentUserUseCase = getCurrentUserUseCase,
+        getMusicStatusUseCase = getMusicStatusUseCase,
+        uiState = _uiState,
+        effects = _effect,
+        currentGuildIdProvider = { guildId },
+        ensureActive = { presentationJobHandler.ensureCurrent() },
+        onCurrentUserLoaded = { userId -> currentUserId = userId }
+    )
+    private val audioEffectsCommandHandler = AudioEffectsCommandHandler(
+        applyAudioEffectsUseCase = applyAudioEffectsUseCase,
+        saveAudioEffectPresetUseCase = saveAudioEffectPresetUseCase,
+        playUseCase = playUseCase,
+        pauseUseCase = pauseUseCase,
+        uiState = _uiState,
+        effects = _effect,
+        currentGuildIdProvider = { guildId },
+        ensureActive = { presentationJobHandler.ensureCurrent() },
+        refreshSnapshot = { replaceDraft -> audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft) },
+        refreshPlayback = { refreshCurrentPlaybackMonitorUseCase() },
+        onTrackPendingCommand = { command, invalidatesSoundOnTimeout, onSucceeded ->
+            botCommandCoordinator.handleCompletion(
+                command = command,
+                onSucceeded = onSucceeded,
+                onCompleted = { presentationJobHandler.ensureCurrent() },
+                onFailed = {
+                    _uiState.update { currentUiState -> currentUiState.copy(loadFailed = true) }
+                    _effect.emit(value = AudioEffectsEffect.Message.Failed)
+                },
+                onTimedOut = {
+
+                    if (invalidatesSoundOnTimeout) {
+                        _uiState.update { currentUiState -> currentUiState.copy(synchronized = false, loadFailed = true) }
+                    }
+
+                    _effect.emit(value = AudioEffectsEffect.Message.TimedOut)
+                }
+            )
+        }
+    )
+    private val audioEffectsSnapshotObserver = AudioEffectsSnapshotObserver(
+        presentationJobHandler = presentationJobHandler,
+        uiState = uiState,
+        refreshSnapshot = { audioEffectsReadHandler.refreshSnapshot(replaceDraft = false) }
     )
 
     init {
@@ -96,43 +144,29 @@ class AudioEffectsViewModel(
         _uiState.value = AudioEffectsUiState()
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
-        presentationJobHandler.launchLatest(key = JobKey.Command) {
-            getCurrentUserUseCase().collect { userResult ->
-                presentationJobHandler.ensureCurrent()
-
-                if (userResult is Resource.Success) {
-                    currentUserId = userResult.data.id
-                }
-            }
-
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Read) {
             try {
-                val refreshed = refreshSnapshot(replaceDraft = true)
+                audioEffectsReadHandler.loadCurrentUser()
+                val refreshed = audioEffectsReadHandler.refreshSnapshot(replaceDraft = true)
 
                 presentationJobHandler.ensureCurrent()
-                _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
+                _uiState.update { currentUiState -> currentUiState.copy(synchronized = refreshed) }
             } finally {
-
                 if (presentationJobHandler.isCurrent()) {
-                    commandLock.finish()
+                    _uiState.update { currentUiState -> currentUiState.copy(isLoading = false) }
                 }
             }
         }
         playbackMonitorObserver.start()
-        presentationJobHandler.launchLatest(key = JobKey.Refresh) {
-            while (true) {
-                delay(timeMillis = 5_000)
-
-                if (_uiState.value.canEdit) {
-                    refreshSnapshot(replaceDraft = false)
-                }
-            }
-        }
+        audioEffectsSnapshotObserver.start()
     }
 
     private fun clearSession() {
         presentationJobHandler.cancelAll()
+        audioEffectsReadHandler.invalidateSnapshot()
         playbackMonitorObserver.stop()
         commandLock.finish()
+        _uiState.update { currentUiState -> currentUiState.copy(isLoading = false) }
         botCommandCoordinator.clear()
         guildId = null
         currentUserId = null
@@ -147,14 +181,31 @@ class AudioEffectsViewModel(
 
     private suspend fun handleEvent(event: AudioEffectsEvent) {
         when (event) {
+            AudioEffectsEvent.MusicStatusClicked -> {
+                _uiState.update { currentUiState -> currentUiState.copy(showMusicStatus = true) }
+                loadMusicStatus()
+            }
+
+            AudioEffectsEvent.MusicStatusDismissed -> _uiState.update { currentUiState ->
+                currentUiState.copy(showMusicStatus = false)
+            }
+
+            AudioEffectsEvent.ServerSettingsClicked -> _effect.emit(value = AudioEffectsEffect.Navigation.ServerSettings)
             is AudioEffectsEvent.LoadAudioEffects -> loadAudioEffects(guildId = event.guildId)
             AudioEffectsEvent.BackClicked, AudioEffectsEvent.PlayerClicked -> navigateBack(event = event)
             is AudioEffectsEvent.TabSelected -> _uiState.update { currentState ->
-                currentState.copy(tab = event.index.coerceIn(minimumValue = 0, maximumValue = 2))
+                currentState.copy(tab = event.tab)
             }
 
-            AudioEffectsEvent.Refresh -> refreshSettings()
-            AudioEffectsEvent.PlayPauseClicked -> togglePlayback()
+            AudioEffectsEvent.Refresh -> {
+                if (_uiState.value.showMusicStatus) {
+                    loadMusicStatus()
+                }
+
+                refreshCurrentPlaybackMonitorUseCase()
+                refreshSettings()
+            }
+            AudioEffectsEvent.PlayPauseClicked -> executeCommand(event = event)
             else -> {
                 if (_uiState.value.canEdit) {
                     handleEditorEvent(event = event)
@@ -165,13 +216,13 @@ class AudioEffectsViewModel(
 
     private suspend fun navigateBack(event: AudioEffectsEvent) {
         when {
-            event == AudioEffectsEvent.BackClicked && _uiState.value.tab != 0 -> {
-                _uiState.update { currentState -> currentState.copy(tab = 0) }
+            event == AudioEffectsEvent.BackClicked && _uiState.value.tab != AudioEffectsTab.Basic -> {
+                _uiState.update { currentState -> currentState.copy(tab = AudioEffectsTab.Basic) }
             }
 
             else -> {
                 clearSession()
-                _effect.emit(value = AudioEffectsEffect.NavigateBack)
+                _effect.emit(value = AudioEffectsEffect.Navigation.Back)
             }
         }
     }
@@ -187,13 +238,12 @@ class AudioEffectsViewModel(
             }
 
             is AudioEffectsEvent.BassChanged -> edit { settings ->
-                val factors = listOf(.6f, 1f, 1f, .8f, .4f, .15f)
-                settings.copy(equalizer = List(size = 15) { index -> (factors.getOrNull(index = index) ?: 0f) * event.gain })
+                settings.copy(equalizer = createBassEqualizerCurve(decibels = event.decibels))
             }
 
             is AudioEffectsEvent.EqualizerChanged -> edit { settings ->
                 settings.copy(equalizer = settings.equalizer.mapIndexed { index, gain ->
-                    if (index == event.index) event.gain.coerceIn(minimumValue = -.25f, maximumValue = .25f) else gain
+                    if (index == event.index) event.decibels.coerceIn(minimumValue = -12, maximumValue = 12) else gain
                 })
             }
 
@@ -214,28 +264,13 @@ class AudioEffectsViewModel(
                 }))
             }
 
-            AudioEffectsEvent.ResetEqualizer -> edit { settings -> settings.copy(equalizer = List(size = 15) { 0f }) }
-            AudioEffectsEvent.Apply -> submit(commands = changedCommands())
-            AudioEffectsEvent.Reset -> submit(commands = listOf("reset"))
-            is AudioEffectsEvent.PresetSelected -> submit(
-                commands = listOf(if (event.custom) "custom apply ${event.name}" else "preset ${event.name}")
-            )
-
-            is AudioEffectsEvent.SavePreset -> {
-
-                if (_uiState.value.snapshot?.canManagePresets == true
-                    && event.name.matches(regex = Regex(pattern = "[A-Za-z0-9_-]{1,32}"))
-                ) {
-                    savePreset(name = event.name, overwrite = event.overwrite)
-                }
-            }
-
-            is AudioEffectsEvent.DeletePreset -> {
-
-                if (_uiState.value.snapshot?.canManagePresets == true) {
-                    submit(commands = listOf("custom delete ${event.name}"))
-                }
-            }
+            AudioEffectsEvent.ResetEqualizer -> edit { settings -> settings.copy(equalizer = List(size = 15) { 0 }) }
+            AudioEffectsEvent.Apply,
+            AudioEffectsEvent.Reset,
+            is AudioEffectsEvent.ProfileSelected,
+            is AudioEffectsEvent.CustomPresetSelected,
+            is AudioEffectsEvent.SavePreset,
+            is AudioEffectsEvent.DeletePreset -> executeCommand(event = event)
 
             is AudioEffectsEvent.PageSelected -> refreshSettings(page = event.page)
 
@@ -244,18 +279,21 @@ class AudioEffectsViewModel(
     }
 
     private fun refreshSettings(page: Int = _uiState.value.snapshot?.page ?: 1) {
-        if (guildId == null || !commandLock.startIfIdle()) {
+        if (guildId == null
+            || _uiState.value.isLoading
+            || _uiState.value.isCommandInFlight) {
             return
         }
 
-        presentationJobHandler.launchLatest(key = JobKey.Command) {
+        _uiState.update { currentUiState -> currentUiState.copy(isLoading = true, loadFailed = false) }
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Read) {
             try {
-                val refreshed = refreshSnapshot(replaceDraft = false, page = page)
+                val refreshed = audioEffectsReadHandler.refreshSnapshot(replaceDraft = false, page = page)
                 presentationJobHandler.ensureCurrent()
-                _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
+                _uiState.update { currentUiState -> currentUiState.copy(synchronized = refreshed) }
             } finally {
                 if (presentationJobHandler.isCurrent()) {
-                    commandLock.finish()
+                    _uiState.update { currentUiState -> currentUiState.copy(isLoading = false) }
                 }
             }
         }
@@ -272,39 +310,23 @@ class AudioEffectsViewModel(
         }
     }
 
-    private fun togglePlayback() {
-        val selectedGuild = guildId ?: return
+    private fun edit(transform: (settings: AudioEffectsSettings) -> AudioEffectsSettings) {
+        _uiState.update { currentUiState -> currentUiState.copy(draft = transform(currentUiState.draft)) }
+    }
 
-        if (!_uiState.value.isConnected || !commandLock.startIfIdle()) {
+    private fun executeCommand(event: AudioEffectsEvent) {
+        if (guildId == null
+            || _uiState.value.isLoading
+            || (event == AudioEffectsEvent.PlayPauseClicked && !_uiState.value.isConnected)
+            || !commandLock.startIfIdle()) {
             return
         }
 
-        val commandFlow = if (_uiState.value.currentTrack?.isPlaying == true) {
-            pauseUseCase(guildId = selectedGuild)
-        } else {
-            playUseCase(guildId = selectedGuild)
-        }
-        presentationJobHandler.launchLatest(key = JobKey.Command) {
+        audioEffectsReadHandler.invalidateSnapshot()
+        _uiState.update { currentUiState -> currentUiState.copy(loadFailed = false) }
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Command) {
             try {
-                commandFlow.collect { commandResult ->
-                    presentationJobHandler.ensureCurrent()
-
-                    when (commandResult) {
-                        is Resource.Success -> {
-                            val commandCompletion = botCommandCoordinator.awaitCompletion(command = commandResult.data)
-                            presentationJobHandler.ensureCurrent()
-
-                            when (commandCompletion) {
-                                BotCommandResult.Succeeded -> refreshCurrentPlaybackMonitorUseCase()
-                                is BotCommandResult.Failed -> failed()
-                                BotCommandResult.TimedOut -> _effect.emit(value = AudioEffectsEffect.TimedOut)
-                            }
-                        }
-
-                        is Resource.Error -> failed()
-                        Resource.Loading -> {}
-                    }
-                }
+                audioEffectsCommandHandler.handle(event = event)
             } finally {
 
                 if (presentationJobHandler.isCurrent()) {
@@ -314,183 +336,14 @@ class AudioEffectsViewModel(
         }
     }
 
-    private fun edit(transform: (settings: AudioEffectsSettings) -> AudioEffectsSettings) {
-        _uiState.update { currentState -> currentState.copy(draft = transform(currentState.draft)) }
-    }
-
-    private fun changedCommands(): List<String> {
-        val confirmed = _uiState.value.snapshot?.settings ?: return emptyList()
-        val draft = _uiState.value.draft
-        return buildList {
-
-            if (draft.speed != confirmed.speed) {
-                add(element = "speed ${draft.speed}")
-            }
-
-            if (draft.pitch != confirmed.pitch) {
-                add(element = "pitch ${draft.pitch}")
-            }
-
-            draft.equalizer.forEachIndexed { index, gain ->
-
-                if (gain != confirmed.equalizer[index]) {
-                    add(element = "advanced eq $index $gain")
-                }
-            }
-            AudioEffectControl.entries.forEach { control ->
-                val values = draft.effects[control.filterName]
-
-                if (values != confirmed.effects[control.filterName]) {
-                    add(element = "advanced ${control.filterName} " + (values?.joinToString(separator = " ") ?: "off"))
-                }
-            }
-        }
-    }
-
-    private fun savePreset(name: String, overwrite: Boolean) {
-        val commands = changedCommands()
-        submitCommand(replaceDraft = false, completionEffect = AudioEffectsEffect.PresetSaved) { selectedGuildId ->
-            saveAudioEffectPresetUseCase(
-                guildId = selectedGuildId,
-                name = name,
-                commands = commands,
-                overwrite = overwrite
-            )
-        }
-    }
-
-    private fun submit(commands: List<String>) {
-        if (commands.isEmpty()) {
-            return
-        }
-
-        val deletesPreset = commands.last().startsWith(prefix = "custom delete ")
-        val completionEffect = when {
-            deletesPreset -> AudioEffectsEffect.PresetDeleted
-            else -> AudioEffectsEffect.Applied
-        }
-        submitCommand(replaceDraft = !deletesPreset, completionEffect = completionEffect) { selectedGuildId ->
-            applyAudioEffectsUseCase(guildId = selectedGuildId, commands = commands)
-        }
-    }
-
-    private fun submitCommand(
-        replaceDraft: Boolean,
-        completionEffect: AudioEffectsEffect?,
-        commandProvider: (guildId: String) -> Flow<Resource<BotControlCommand>>
-    ) {
-        val selectedGuildId = guildId ?: return
-
-        if (!commandLock.startIfIdle()) {
-            return
-        }
-
-        snapshotRequestVersion++
-        _uiState.update { currentState -> currentState.copy(loadFailed = false) }
-        presentationJobHandler.launchLatest(key = JobKey.Command) {
-            execute(
-                guildId = selectedGuildId,
-                replaceDraft = replaceDraft,
-                completionEffect = completionEffect,
-                commandProvider = commandProvider
-            )
-        }
-    }
-
-    private suspend fun execute(
-        guildId: String,
-        replaceDraft: Boolean,
-        completionEffect: AudioEffectsEffect?,
-        commandProvider: (guildId: String) -> Flow<Resource<BotControlCommand>>
-    ) {
-        try {
-            commandProvider(guildId).collect { commandResult ->
-                presentationJobHandler.ensureCurrent()
-
-                when (commandResult) {
-                    Resource.Loading -> {}
-                    is Resource.Error -> failed()
-                    is Resource.Success -> {
-                        val commandCompletion = botCommandCoordinator.awaitCompletion(command = commandResult.data)
-                        presentationJobHandler.ensureCurrent()
-
-                        when (commandCompletion) {
-                            BotCommandResult.Succeeded -> {
-                                val refreshed = refreshSnapshot(replaceDraft = replaceDraft)
-
-                                presentationJobHandler.ensureCurrent()
-
-                                _uiState.update { currentState -> currentState.copy(synchronized = refreshed) }
-
-                                if (completionEffect != null && refreshed) {
-                                    _effect.emit(value = completionEffect)
-                                }
-                            }
-
-                            is BotCommandResult.Failed -> failed()
-                            BotCommandResult.TimedOut -> {
-                                _uiState.update { currentState -> currentState.copy(synchronized = false, loadFailed = true) }
-                                _effect.emit(value = AudioEffectsEffect.TimedOut)
-                            }
-                        }
-                    }
-                }
-            }
-        } finally {
-            if (presentationJobHandler.isCurrent()) {
-                commandLock.finish()
-            }
-        }
-    }
-
-    private suspend fun failed() {
-        _uiState.update { currentState -> currentState.copy(loadFailed = true) }
-        _effect.emit(value = AudioEffectsEffect.Failed)
-    }
-
-    private suspend fun refreshSnapshot(replaceDraft: Boolean, page: Int = _uiState.value.snapshot?.page ?: 1): Boolean {
-        val selectedGuild = guildId ?: return false
-        val requestVersion = ++snapshotRequestVersion
-        var refreshed = false
-        getAudioEffectsUseCase(guildId = selectedGuild, page = page).collect { snapshotResult ->
-
-            presentationJobHandler.ensureCurrent()
-
-            if (requestVersion != snapshotRequestVersion) {
-                return@collect
-            }
-
-            when (snapshotResult) {
-                is Resource.Success -> {
-                    refreshed = snapshotResult.data.settings != null
-                    _uiState.update { currentState ->
-                        val preserveConfirmedSettings = refreshed && !replaceDraft && currentState.dirty
-
-                        currentState.copy(
-                            synchronized = refreshed,
-                            snapshot = snapshotResult.data.takeUnless { preserveConfirmedSettings }
-                                ?: snapshotResult.data.copy(settings = currentState.snapshot?.settings),
-                            draft = snapshotResult.data.settings.takeIf { replaceDraft || !currentState.dirty }
-                                ?: currentState.draft,
-                            loadFailed = !refreshed
-                        )
-                    }
-                }
-
-                is Resource.Error -> _uiState.update { currentState -> currentState.copy(loadFailed = true) }
-                Resource.Loading -> {}
-            }
-        }
-        return refreshed
-    }
-
     override fun onCleared() {
         clearSession()
         super.onCleared()
     }
 
-    private enum class JobKey {
-        Command,
-        Refresh
+    private fun loadMusicStatus() {
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.MusicStatus) {
+            audioEffectsReadHandler.loadMusicStatus()
+        }
     }
 }

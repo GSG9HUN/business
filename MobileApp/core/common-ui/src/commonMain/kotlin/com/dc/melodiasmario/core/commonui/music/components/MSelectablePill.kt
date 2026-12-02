@@ -36,7 +36,7 @@ fun MSelectablePill(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             text = text,
             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (selected) FontWeight.Bold else null,
+            fontWeight = FontWeight.Bold.takeIf { selected },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

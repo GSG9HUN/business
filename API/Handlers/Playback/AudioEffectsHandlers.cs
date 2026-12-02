@@ -2,6 +2,7 @@ using System.Text.Json;
 using API.Mapping;
 using API.Requests.Playback;
 using DC_bot.BotControl;
+using DC_bot.Music.Filters;
 using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.Filters;
@@ -40,7 +41,7 @@ public static class AudioEffectsHandlers
         var guild = await userRepository.GetGuildForUserAsync(userId, guildId, ct);
         var canManage = guild is not null
             && (guild.IsOwner || (guild.Permissions & (8UL | 32UL)) != 0);
-        JsonElement? filters = state.AudioEffectsJson is null ? null : JsonSerializer.Deserialize<JsonElement>(state.AudioEffectsJson);
+        JsonElement? filters = state.AudioEffectsJson is null ? null : JsonSerializer.Deserialize<JsonElement>(AudioEffectsStorageCodec.NormalizeDecibels(state.AudioEffectsJson));
         return HttpResults.Ok(new
         {
             Filters = filters,

@@ -29,20 +29,18 @@ internal data class PlaylistsEffectMessages(
     private val artworkFailed: String
 ) {
     /**
-     * Maps the supplied effect to localized toast data, or returns null when no toast is needed.
+     * Maps the supplied effect to localized toast data for a feedback effect.
      */
-    fun toastDataFor(effect: PlaylistsEffect): MToastData? = when (effect) {
-        PlaylistsEffect.ArtworkSaved -> success(message = artworkSuccess)
-        PlaylistsEffect.ArtworkSaveFailed -> error(message = artworkFailed)
-        PlaylistsEffect.NavigateToGuildSelector,
-        is PlaylistsEffect.NavigateToPlaylistTracks -> null
+    fun toastDataFor(effect: PlaylistsEffect.Message): MToastData = when (effect) {
+        PlaylistsEffect.Message.ArtworkSaved -> success(message = artworkSuccess)
+        PlaylistsEffect.Message.ArtworkSaveFailed -> error(message = artworkFailed)
 
-        PlaylistsEffect.PlaylistCreated -> success(message = createSuccess)
-        PlaylistsEffect.PlaylistCreateFailed -> error(message = createFailed)
-        PlaylistsEffect.PlaylistRenamed -> success(message = renameSuccess)
-        PlaylistsEffect.PlaylistRenameFailed -> error(message = renameFailed)
-        PlaylistsEffect.PlaylistDeleted -> success(message = deleteSuccess)
-        PlaylistsEffect.PlaylistDeleteFailed -> error(message = deleteFailed)
+        PlaylistsEffect.Message.PlaylistCreated -> success(message = createSuccess)
+        PlaylistsEffect.Message.PlaylistCreateFailed -> error(message = createFailed)
+        PlaylistsEffect.Message.PlaylistRenamed -> success(message = renameSuccess)
+        PlaylistsEffect.Message.PlaylistRenameFailed -> error(message = renameFailed)
+        PlaylistsEffect.Message.PlaylistDeleted -> success(message = deleteSuccess)
+        PlaylistsEffect.Message.PlaylistDeleteFailed -> error(message = deleteFailed)
     }
 
     private fun success(message: String): MToastData = MToastData(

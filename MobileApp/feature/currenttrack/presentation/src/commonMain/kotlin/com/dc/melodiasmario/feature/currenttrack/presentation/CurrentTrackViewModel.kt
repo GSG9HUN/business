@@ -12,9 +12,10 @@ import com.dc.melodiasmario.core.domain.currenttrack.usecase.SeekTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.SetRepeatModeUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.SetVolumeUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
-import com.dc.melodiasmario.core.domain.discovery.usecase.GetDiscoveryUseCase
+import com.dc.melodiasmario.core.domain.discovery.usecase.GetCurrentFavoriteUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.SaveCurrentFavoriteUseCase
+import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
@@ -31,6 +32,7 @@ import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorSta
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
+import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.runAction
@@ -57,8 +59,9 @@ import org.koin.core.annotation.KoinViewModel
  */
 @KoinViewModel
 class CurrentTrackViewModel(
+    private val getMusicStatusUseCase: GetMusicStatusUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
-    private val getDiscoveryUseCase: GetDiscoveryUseCase,
+    private val getCurrentFavoriteUseCase: GetCurrentFavoriteUseCase,
     private val saveCurrentFavoriteUseCase: SaveCurrentFavoriteUseCase,
     private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val addToQueueUseCase: AddToQueueUseCase,
@@ -117,7 +120,7 @@ class CurrentTrackViewModel(
         currentUserIdProvider = { currentUserId }
     )
     private val currentTrackFavoriteHandler = CurrentTrackFavoriteHandler(
-        getDiscoveryUseCase = getDiscoveryUseCase,
+        getCurrentFavoriteUseCase = getCurrentFavoriteUseCase,
         saveCurrentFavoriteUseCase = saveCurrentFavoriteUseCase,
         removeFavoriteUseCase = removeFavoriteUseCase,
         uiState = _uiState,
@@ -146,9 +149,9 @@ class CurrentTrackViewModel(
                 command = command,
                 onSucceeded = {
                     val completionEffect = when (command.type) {
-                        BotControlCommandTypes.Seek -> CurrentTrackEffect.SeekSucceeded
-                        BotControlCommandTypes.SetVolume -> CurrentTrackEffect.VolumeSucceeded
-                        else -> CurrentTrackEffect.BotCommandSucceeded(commandType = command.type)
+                        BotControlCommandTypes.Seek -> CurrentTrackEffect.Message.SeekSucceeded
+                        BotControlCommandTypes.SetVolume -> CurrentTrackEffect.Message.VolumeSucceeded
+                        else -> CurrentTrackEffect.Message.BotCommandSucceeded(commandType = command.type)
                     }
                     _effect.emit(value = completionEffect)
                 },
@@ -156,23 +159,19 @@ class CurrentTrackViewModel(
                     _effect.emit(
                         value = when (command.type) {
                             BotControlCommandTypes.Seek -> {
-                                if (errorKey == "playback_audio_outcome_unknown") {
-                                    CurrentTrackEffect.SeekOutcomeUnknown
-                                } else {
-                                    CurrentTrackEffect.SeekFailed
-                                }
+                                errorKey?.takeIf { receivedKey -> receivedKey == "playback_audio_outcome_unknown" }
+                                    ?.let { CurrentTrackEffect.Message.SeekOutcomeUnknown }
+                                    ?: CurrentTrackEffect.Message.SeekFailed
                             }
 
                             BotControlCommandTypes.SetVolume -> {
-                                if (errorKey == "playback_audio_outcome_unknown") {
-                                    CurrentTrackEffect.VolumeOutcomeUnknown
-                                } else {
-                                    CurrentTrackEffect.VolumeFailed
-                                }
+                                errorKey?.takeIf { receivedKey -> receivedKey == "playback_audio_outcome_unknown" }
+                                    ?.let { CurrentTrackEffect.Message.VolumeOutcomeUnknown }
+                                    ?: CurrentTrackEffect.Message.VolumeFailed
                             }
 
                             else -> {
-                                CurrentTrackEffect.BotCommandFailed(commandType = command.type, errorKey = errorKey)
+                                CurrentTrackEffect.Message.BotCommandFailed(commandType = command.type, errorKey = errorKey)
                             }
                         }
                     )
@@ -180,11 +179,11 @@ class CurrentTrackViewModel(
                 onTimedOut = {
                     when (command.type) {
                         BotControlCommandTypes.Seek -> {
-                            _effect.emit(value = CurrentTrackEffect.SeekOutcomeUnknown)
+                            _effect.emit(value = CurrentTrackEffect.Message.SeekOutcomeUnknown)
                         }
 
                         BotControlCommandTypes.SetVolume -> {
-                            _effect.emit(value = CurrentTrackEffect.VolumeOutcomeUnknown)
+                            _effect.emit(value = CurrentTrackEffect.Message.VolumeOutcomeUnknown)
                         }
                     }
                 },
@@ -199,7 +198,7 @@ class CurrentTrackViewModel(
         searchMusic = searchMusicUseCase::invoke,
         uiState = _uiState,
         effects = _effect,
-        failureEffect = CurrentTrackEffect.SearchFailed,
+        failureEffect = CurrentTrackEffect.Message.SearchFailed,
         coroutineScope = viewModelScope,
         currentGuildIdProvider = { currentGuildId }
     )
@@ -246,10 +245,24 @@ class CurrentTrackViewModel(
 
     private suspend fun handleEvent(event: CurrentTrackEvent) {
         when (event) {
+            CurrentTrackEvent.MusicStatusClicked -> {
+                _uiState.update { currentUiState -> currentUiState.copy(showMusicStatus = true) }
+                loadMusicStatus()
+            }
+
+            CurrentTrackEvent.MusicStatusDismissed -> _uiState.update { currentUiState ->
+                currentUiState.copy(showMusicStatus = false)
+            }
+
+            CurrentTrackEvent.ServerSettingsClicked -> currentGuildId?.let { guildId ->
+                _effect.emit(value = CurrentTrackEffect.Navigation.ServerSettings(guildId = guildId))
+            }
+
             CurrentTrackEvent.FavoriteClicked -> currentTrackFavoriteHandler.toggleFavorite()
             is CurrentTrackEvent.LoadCurrentTrack -> {
 
                 if (currentGuildId != event.guildId) {
+                    presentationJobHandler.cancel(key = JobKey.MusicStatus)
                     clearCommandExecution()
                     musicSearchController.resetForGuildChange(newGuildId = event.guildId, currentGuildId = currentGuildId)
                     currentGuildId = event.guildId
@@ -263,23 +276,26 @@ class CurrentTrackViewModel(
                 currentTrackFavoriteHandler.clear()
                 updatePlayback(playbackState = observeCurrentPlaybackMonitorUseCase().value)
                 loadCurrentUser()
+                loadMusicStatus()
             }
 
             CurrentTrackEvent.SyncCurrentTrack -> refreshCurrentPlaybackMonitorUseCase()
             is CurrentTrackEvent.AddToQueueDraftChanged -> updateAddToQueueDraft(value = event.value)
             CurrentTrackEvent.RefreshClicked -> {
+                loadMusicStatus()
+
                 _uiState.update { currentUiState -> currentUiState.copy(isLoading = true, errorMessage = null) }
                 refreshCurrentPlaybackMonitorUseCase()
             }
 
-            CurrentTrackEvent.GuildClicked -> _effect.emit(value = CurrentTrackEffect.NavigateToGuildSelector)
-            CurrentTrackEvent.ProfileClicked -> _effect.emit(value = CurrentTrackEffect.NavigateToProfile)
+            CurrentTrackEvent.GuildClicked -> _effect.emit(value = CurrentTrackEffect.Navigation.GuildSelector)
+            CurrentTrackEvent.ProfileClicked -> _effect.emit(value = CurrentTrackEffect.Navigation.Profile)
             CurrentTrackEvent.DiscoveryClicked -> currentGuildId?.let { guildId ->
-                _effect.emit(value = CurrentTrackEffect.NavigateToDiscovery(guildId = guildId))
+                _effect.emit(value = CurrentTrackEffect.Navigation.Discovery(guildId = guildId))
             }
 
             CurrentTrackEvent.AudioEffectsClicked -> currentGuildId?.let { guildId ->
-                _effect.emit(value = CurrentTrackEffect.NavigateToAudioEffect(guildId = guildId))
+                _effect.emit(value = CurrentTrackEffect.Navigation.AudioEffect(guildId = guildId))
             }
 
             CurrentTrackEvent.AddToQueueClicked -> {
@@ -462,7 +478,33 @@ class CurrentTrackViewModel(
         currentTrackFavoriteHandler.loadFavoriteStatus()
     }
 
+    private fun loadMusicStatus() {
+        val selectedGuildId = currentGuildId ?: return
+        presentationJobHandler.launchLatest(key = JobKey.MusicStatus) {
+            getMusicStatusUseCase(guildId = selectedGuildId).onEach {
+                presentationJobHandler.ensureCurrent()
+            }
+                .runAction(
+                    uiState = _uiState,
+                    effects = _effect,
+                    onLoading = { currentUiState ->
+                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = true)
+                    },
+                    onSuccessWithData = { currentUiState, musicStatus ->
+                        currentUiState.copy(
+                            musicStatus = musicStatus.toMusicStatusUiState(),
+                            isMusicStatusLoading = false
+                        )
+                    },
+                    onError = { currentUiState, _ ->
+                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = false)
+                    }
+                )
+        }
+    }
+
     private enum class JobKey {
+        MusicStatus,
         CurrentUser,
         Command
     }

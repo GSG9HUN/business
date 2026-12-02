@@ -1,9 +1,20 @@
 package com.dc.melodiasmario.feature.audioeffect.presentation
 
+import com.dc.melodiasmario.core.model.audioeffect.MusicSoundProfile
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectControl
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
 
 /** User intentions for basic sound, advanced settings, and guild-local presets. */
 sealed interface AudioEffectsEvent {
+
+    /** Opens the read-only HTML-style music status panel. */
+    data object MusicStatusClicked : AudioEffectsEvent
+
+    /** Dismisses music status without changing playback. */
+    data object MusicStatusDismissed : AudioEffectsEvent
+
+    /** Opens the selected guild's independent music settings feature. */
+    data object ServerSettingsClicked : AudioEffectsEvent
 
     /** Loads the destination for the selected guild through the serialized event pipeline. */
     data class LoadAudioEffects(val guildId: String) : AudioEffectsEvent
@@ -30,7 +41,7 @@ sealed interface AudioEffectsEvent {
     data object Refresh : AudioEffectsEvent
 
     /** Selects a basic, advanced or custom-preset view. */
-    data class TabSelected(val index: Int) : AudioEffectsEvent
+    data class TabSelected(val tab: AudioEffectsTab) : AudioEffectsEvent
 
     /** Edits playback speed locally. */
     data class SpeedChanged(val value: Float) : AudioEffectsEvent
@@ -39,10 +50,10 @@ sealed interface AudioEffectsEvent {
     data class PitchChanged(val value: Float) : AudioEffectsEvent
 
     /** Replaces the EQ draft with the selected low-frequency curve. */
-    data class BassChanged(val gain: Float) : AudioEffectsEvent
+    data class BassChanged(val decibels: Int) : AudioEffectsEvent
 
-    /** Edits the gain of one zero-based EQ band. */
-    data class EqualizerChanged(val index: Int, val gain: Float) : AudioEffectsEvent
+    /** Edits one zero-based EQ band in whole decibels (-12..12). */
+    data class EqualizerChanged(val index: Int, val decibels: Int) : AudioEffectsEvent
 
     /** Enables or disables one advanced filter in the draft. */
     data class EffectToggled(val control: AudioEffectControl, val enabled: Boolean) : AudioEffectsEvent
@@ -50,8 +61,11 @@ sealed interface AudioEffectsEvent {
     /** Edits the primary parameter while retaining the filter's other values. */
     data class EffectChanged(val control: AudioEffectControl, val value: Float) : AudioEffectsEvent
 
-    /** Applies a built-in or guild-local preset immediately. */
-    data class PresetSelected(val name: String, val custom: Boolean = false) : AudioEffectsEvent
+    /** Applies a built-in profile; Custom and Unknown are display-only states. */
+    data class ProfileSelected(val profile: MusicSoundProfile) : AudioEffectsEvent
+
+    /** Applies a guild-local preset by its user-defined name. */
+    data class CustomPresetSelected(val name: String) : AudioEffectsEvent
 
     /** Saves the edited draft without applying it, with optional explicit overwrite. */
     data class SavePreset(val name: String, val overwrite: Boolean) : AudioEffectsEvent
