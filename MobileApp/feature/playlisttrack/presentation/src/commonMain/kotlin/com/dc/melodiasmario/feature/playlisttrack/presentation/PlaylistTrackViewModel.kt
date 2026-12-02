@@ -13,10 +13,10 @@ import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitie
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -58,9 +58,7 @@ class PlaylistTrackViewModel(
 
     private var currentGuildId: String? = null
     private var currentPlaylistId: String? = null
-    private var loadJob: Job? = null
-    private var commandJob: Job? = null
-    private var commandVersion = 0L
+    private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
     private val commandLock = CommandLock(uiState = _uiState)
 
     private val botCommandCoordinator = BotCommandCoordinator(
@@ -86,33 +84,34 @@ class PlaylistTrackViewModel(
      * Submits a user or lifecycle event to the feature event-processing flow.
      */
     fun onEvent(event: PlaylistTrackEvent) {
-
-        if (event.isCommandEvent()) {
-
-            if (!startCommandIfIdle()) {
-                return
-            }
-
-            val version = commandVersion
-            commandJob = viewModelScope.launch {
-                try {
-                    handleCommandEvent(event = event)
-                } finally {
-                    finishCommand(version = version)
-                }
-            }
-            return
-        }
-
         viewModelScope.launch {
             events.emit(value = event)
+        }
+    }
+
+    private suspend fun dispatchEvent(event: PlaylistTrackEvent) {
+        when {
+            event.isCommandEvent() -> {
+                if (!startCommandIfIdle()) {
+                    return
+                }
+                presentationJobHandler.launchLatest(key = JobKey.Command) {
+                    try {
+                        handleCommandEvent(event = event)
+                    } finally {
+                        finishCommand()
+                    }
+                }
+            }
+
+            else -> handleEvent(event = event)
         }
     }
 
     private fun collectEvents() {
         viewModelScope.launch {
             events.collect { event ->
-                handleEvent(event = event)
+                dispatchEvent(event = event)
             }
         }
     }
@@ -150,7 +149,7 @@ class PlaylistTrackViewModel(
             is PlaylistTrackEvent.RemoveConfirmed,
             PlaylistTrackEvent.LoadPlaylist,
             PlaylistTrackEvent.ManualAdd,
-            PlaylistTrackEvent.AddSelectedResult -> Unit // Dispatched separately by onEvent.
+            PlaylistTrackEvent.AddSelectedResult -> Unit // Dispatched by the serialized command branch.
         }
     }
 
@@ -163,7 +162,7 @@ class PlaylistTrackViewModel(
             return
         }
 
-        loadJob?.cancel()
+        presentationJobHandler.cancel(key = JobKey.Page)
         clearCommandExecution()
         musicSearchController.clear()
         currentGuildId = guildId
@@ -182,8 +181,8 @@ class PlaylistTrackViewModel(
 
     private fun refreshPlaylist() {
         val playlistId = currentPlaylistId ?: return
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        presentationJobHandler.cancel(key = JobKey.Page)
+        presentationJobHandler.launchLatest(key = JobKey.Page) {
             fetchPlaylist(playlistId = playlistId)
         }
     }
@@ -191,6 +190,7 @@ class PlaylistTrackViewModel(
     private suspend fun fetchPlaylist(playlistId: String) {
         getPlaylistDetailUseCase(playlistId = playlistId)
             .map { result ->
+                presentationJobHandler.ensureCurrent()
 
                 if (result is Resource.Success && result.data.guildId != currentGuildId) {
                     Resource.Error(error = IllegalStateException("Playlist belongs to a different guild"))
@@ -387,31 +387,34 @@ class PlaylistTrackViewModel(
             return false
         }
 
-        loadJob?.cancel()
+        presentationJobHandler.cancel(key = JobKey.Page)
         musicSearchController.cancel()
-        commandVersion++
         return true
     }
 
-    private fun finishCommand(version: Long) {
+    private suspend fun finishCommand() {
 
-        if (version == commandVersion) {
+        if (presentationJobHandler.isCurrent()) {
             commandLock.finish()
         }
     }
 
     private fun clearCommandExecution() {
-        commandVersion++
-        commandJob?.cancel()
-        commandJob = null
+        presentationJobHandler.cancel(key = JobKey.Command)
         commandLock.finish()
     }
 
     override fun onCleared() {
+        presentationJobHandler.cancelAll()
         botCommandCoordinator.clear()
-        loadJob?.cancel()
+        presentationJobHandler.cancel(key = JobKey.Page)
         clearCommandExecution()
         musicSearchController.cancel()
         super.onCleared()
+    }
+
+    private enum class JobKey {
+        Command,
+        Page
     }
 }

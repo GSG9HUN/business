@@ -3,12 +3,8 @@ package com.dc.melodiasmario.core.commonui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,18 +21,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MQueueDragHandle
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MQueueRemoveButton
-import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
 import com.dc.melodiasmario.core.commonui.reorder.ReorderableListDefaults
-import com.dc.melodiasmario.core.presentation.formatter.toDurationLabel
 
 /**
  * Renders track item row from the supplied parameters and forwards interaction callbacks.
@@ -67,12 +57,6 @@ fun MTrackItemRow(
     val isDragging = remember { mutableStateOf(value = false) }
     val itemHeightPx = remember {
         mutableFloatStateOf(value = ReorderableListDefaults.EstimatedItemHeightPx)
-    }
-    val durationText = durationSeconds.toDurationLabel()
-    val metaText = if (artist.isBlank()) {
-        durationText
-    } else {
-        "$artist - $durationText"
     }
     val reorderAccessibilityActions = buildList {
 
@@ -156,66 +140,30 @@ fun MTrackItemRow(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outline)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(all = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(space = 12.dp)
-        ) {
-            MText(
-                modifier = Modifier.width(width = 28.dp),
-                text = trackNumber.toString(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            MArtwork(
-                modifier = Modifier.size(size = 48.dp),
-                iconSize = 24.dp,
-                imageUrl = thumbnailUrl
-            )
-
-            Column(
-                modifier = Modifier.weight(weight = 1f)
-            ) {
-                MText(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Start,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                MText(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = metaText,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        MTrackRowContent(
+            trackNumber = trackNumber,
+            title = title,
+            artist = artist,
+            durationSeconds = durationSeconds,
+            thumbnailUrl = thumbnailUrl,
+            trailingContent = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MQueueRemoveButton(
+                        modifier = Modifier.zIndex(zIndex = 2f),
+                        contentDescription = removeContentDescription,
+                        onClick = onRemove,
+                        enabled = enabled
+                    )
+                    MQueueDragHandle(
+                        modifier = Modifier.alpha(alpha = if (enabled && reorderEnabled) 1f else 0.38f),
+                        contentDescription = dragHandleContentDescription
+                    )
+                }
             }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MQueueRemoveButton(
-                    modifier = Modifier.zIndex(zIndex = 2f),
-                    contentDescription = removeContentDescription,
-                    onClick = onRemove,
-                    enabled = enabled
-                )
-                MQueueDragHandle(
-                    modifier = Modifier.alpha(alpha = if (enabled && reorderEnabled) 1f else 0.38f),
-                    contentDescription = dragHandleContentDescription
-                )
-            }
-        }
+        )
     }
 }
 

@@ -7,6 +7,25 @@ import com.dc.melodiasmario.core.presentation.MviEffect
  */
 sealed interface CurrentTrackEffect : MviEffect {
 
+    /** The server confirmed saving the source as a personal favorite. */
+    data object FavoriteSaved : CurrentTrackEffect
+
+    /** The server confirmed removing the personal favorite. */
+    data object FavoriteRemoved : CurrentTrackEffect
+
+    /** A favorite mutation failed or its outcome requires a fresh status lookup. */
+    data object FavoriteFailed : CurrentTrackEffect
+
+    /** Opens discovery in the captured guild context. */
+    data class NavigateToDiscovery(val guildId: String) : CurrentTrackEffect
+
+    /**
+     * Navigates to the separate audio-effect feature for the currently selected guild.
+     *
+     * @property guildId Guild captured when the navigation request was handled.
+     */
+    data class NavigateToAudioEffect(val guildId: String) : CurrentTrackEffect
+
     /** The server confirmed the requested volume. */
     data object VolumeSucceeded : CurrentTrackEffect
 

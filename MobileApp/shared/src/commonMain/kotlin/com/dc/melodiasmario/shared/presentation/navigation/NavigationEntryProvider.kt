@@ -5,7 +5,9 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.dc.melodiasmario.core.common.navigation.AppRoute
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
+import com.dc.melodiasmario.feature.audioeffect.ui.navigation.audioEffectEntry
 import com.dc.melodiasmario.feature.currenttrack.presentation.navigation.currentTrackEntry
+import com.dc.melodiasmario.feature.discovery.ui.DiscoveryRoute
 import com.dc.melodiasmario.feature.guild.presentation.navigation.guildSelectorEntry
 import com.dc.melodiasmario.feature.login.presentation.navigation.loginEntry
 import com.dc.melodiasmario.feature.playlist.presentation.navigation.playlistsEntry
@@ -64,12 +66,26 @@ fun navigationEntryProvider(
         toastHostState = toastHostState
     )
 
+    audioEffectEntry(onBack = { backStack.goBack() }, toastHostState = toastHostState)
+
+    entry<AppRoute.Discovery> { route ->
+        DiscoveryRoute(
+            guildId = route.guildId,
+            onBack = { backStack.goBack() },
+            toastHostState = toastHostState
+        )
+    }
+
     currentTrackEntry(
         onGuildClicked = {
             backStack.replaceAll(route = AppRoute.GuildSelector)
         },
         onProfileClicked = {
             backStack.navigate(route = AppRoute.MyProfile)
+        },
+        onDiscoveryClicked = { guildId -> backStack.navigate(route = AppRoute.Discovery(guildId = guildId)) },
+        onAudioEffectClicked = { guildId ->
+            backStack.navigate(route = AppRoute.AudioEffect(guildId = guildId))
         },
         toastHostState = toastHostState
     )

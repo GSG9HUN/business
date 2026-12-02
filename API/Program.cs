@@ -138,7 +138,8 @@ api.MapGuildEndpoints()
     .MapPlaylistEndpoints()
     .MapStatusEndpoints()
     .MapQueueEndpoints()
-    .MapMusicSearchEndpoints();
+    .MapMusicSearchEndpoints()
+    .MapDiscoveryEndpoints();
 
 app.Run();
 

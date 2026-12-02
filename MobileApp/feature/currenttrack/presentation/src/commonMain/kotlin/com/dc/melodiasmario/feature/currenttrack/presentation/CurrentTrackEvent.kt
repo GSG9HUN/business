@@ -8,6 +8,15 @@ import com.dc.melodiasmario.core.presentation.music.model.MMusicSearchKind
  */
 sealed interface CurrentTrackEvent {
 
+    /** Changes the displayed source's personal favorite state; retries uncertain status first. */
+    data object FavoriteClicked : CurrentTrackEvent
+
+    /** Opens the separate three-view discovery feature. */
+    data object DiscoveryClicked : CurrentTrackEvent
+
+    /** Opens the guild audio-effect destination from the shortcut below the player card. */
+    data object AudioEffectsClicked : CurrentTrackEvent
+
     /**
      * Submits one absolute volume change for the guild displayed when the gesture completed.
      *

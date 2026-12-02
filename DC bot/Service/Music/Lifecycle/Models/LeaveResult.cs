@@ -10,6 +10,7 @@ namespace DC_bot.Service.Music.Lifecycle.Models;
 /// <param name="RemoteDisconnected">The remote disconnected supplied for this operation.</param>
 /// <param name="VoicePersistence">The voice persistence supplied for this operation.</param>
 /// <param name="CurrentTrackPersistence">The current track persistence supplied for this operation.</param>
+/// <param name="AudioEffectsPersistence">Whether the persisted filter snapshot was invalidated.</param>
 public sealed record LeaveResult(
     LeavePhaseState LocalInvalidation,
     LeavePhaseState Timer,
@@ -17,7 +18,8 @@ public sealed record LeaveResult(
     LeavePhaseState Stop,
     LeavePhaseState RemoteDisconnected,
     LeavePhaseState VoicePersistence,
-    LeavePhaseState CurrentTrackPersistence)
+    LeavePhaseState CurrentTrackPersistence,
+    LeavePhaseState AudioEffectsPersistence = LeavePhaseState.NotApplicable)
 {
 
     /// <summary>
@@ -35,5 +37,6 @@ public sealed record LeaveResult(
         && Settled(Subscription)
         && Settled(RemoteDisconnected)
         && Settled(VoicePersistence)
-        && Settled(CurrentTrackPersistence);
+        && Settled(CurrentTrackPersistence)
+        && Settled(AudioEffectsPersistence);
 }

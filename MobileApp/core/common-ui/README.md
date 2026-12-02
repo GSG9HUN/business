@@ -5,7 +5,11 @@ Android and iOS applications.
 
 ## Overview
 
-- Reusable controls, music-search sheets, track item rows, and feedback components.
+MTrackRow provides shared single-line track metadata and caller-owned trailing actions. MTrackItemRow retains its existing drag, reorder, remove and accessibility behavior while delegating metadata to the same MTrackRowContent used by Discovery. MRefreshButton, MSettingRow, MLoadingScreen and MErrorScreen remain the common controls for matching feature states.
+
+`MTextInputDialog` accepts optional `supportingContent` below its text input for feature-specific hints and controls. Its default is empty, preserving existing callers. Audio effects use this slot for preset-name guidance and explicit overwrite selection.
+
+- Reusable controls, compact players, music-search sheets, track item rows, and feedback components.
 - Top-bar and floating-action-button configuration.
 - Shared queue drag handling and edge scrolling.
 - Material 3 light, dark, and system-following themes.
@@ -22,7 +26,9 @@ Shared Compose components, theme palettes, resources, biometric UI contracts, an
 
 **Files:**
 
+- [`MCompactPlayer.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/components/MCompactPlayer.kt)
 - [`MTrackItemRow.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/components/MTrackItemRow.kt)
+- [MTrackRow.kt](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/components/MTrackRow.kt)
 - [`MelodiasMarioTheme.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/designsystem/theme/MelodiasMarioTheme.kt)
 - [`AppLockHost.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/commonui/biometric/AppLockHost.kt)
 
@@ -57,6 +63,25 @@ Native iOS biometric, lifecycle, feedback, and playback-notification adapters.
 ---
 
 ## Components
+
+### MCompactPlayer
+
+**Purpose:** Displays artwork, title, optional subtitle and a play/pause action from caller-owned state. The optional `trailingContent` slot hosts feature-specific actions. The root modifier, theme surfaces and shared artwork fallback are preserved. Play/pause descriptions are localized in Hungarian and English. Playing and disabled previews are kept beside the component; the previews require no live playback service.
+
+**Usage:**
+
+```kotlin
+MCompactPlayer(
+    title = track.title,
+    subtitle = track.artist,
+    isPlaying = playback.isPlaying,
+    onPlayPause = onPlayPause,
+    imageUrl = track.thumbnailUrl,
+    playPauseEnabled = isConnected
+)
+```
+
+---
 
 ### MelodiasMarioTheme and MText
 
@@ -115,6 +140,12 @@ See [the shared lock controller](../presentation/src/commonMain/kotlin/com/dc/me
 ### PlaybackNotificationController and ReorderDragContainer
 
 **Purpose:** PlaybackNotificationController exposes notification startup. The Android foreground service owns notification STOP actions and task-removal cleanup. ReorderDragContainer calculates the drop target from visible list geometry; there is no separate unused index helper.
+
+---
+
+### MTrackRow
+
+**Purpose:** Shared artwork, one-based numbering, single-line title and artist/duration metadata with caller-owned trailing controls. Discovery uses this surface; the existing reorderable queue surface delegates its content to the same internal MTrackRowContent.
 
 ---
 
