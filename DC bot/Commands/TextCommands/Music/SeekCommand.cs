@@ -57,7 +57,7 @@ public sealed class SeekCommand(
 
         var member = validation.Member;
 
-        var result = await lavaLinkService.SeekAsync(message, member, argument!, default);
+        var result = await lavaLinkService.SeekAsync(message, member, argument, cancellationToken: CancellationToken.None);
 
         if (!result.Success)
         {
