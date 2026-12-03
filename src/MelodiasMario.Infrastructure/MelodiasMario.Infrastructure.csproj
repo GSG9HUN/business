@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>MelodiasMario.Infrastructure</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
+        <PackageReference Include="Lavalink4NET" Version="4.2.1" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\MelodiasMario.Application\MelodiasMario.Application.csproj" />
+    </ItemGroup>
+</Project>

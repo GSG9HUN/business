@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <RootNamespace>API</RootNamespace>
+        <AssemblyName>API</AssemblyName>
+        <TargetFramework>net9.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="DotNetEnv" Version="3.1.1" />
+        <PackageReference Include="Lavalink4NET" Version="4.2.1" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.18" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.16"/>
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\MelodiasMario.Application\MelodiasMario.Application.csproj" />
+      <ProjectReference Include="..\MelodiasMario.Infrastructure\MelodiasMario.Infrastructure.csproj" />
+      <ProjectReference Include="..\MelodiasMario.Contracts\MelodiasMario.Contracts.csproj" />
+      <ProjectReference Include="..\MelodiasMario.Persistence\MelodiasMario.Persistence.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Include="..\..\.dockerignore">
+        <Link>.dockerignore</Link>
+      </Content>
+    </ItemGroup>
+</Project>

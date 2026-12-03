@@ -1,0 +1,90 @@
+using MelodiasMario.Constants;
+using MelodiasMario.Helper;
+using MelodiasMario.Interface;
+using MelodiasMario.Interface.Core;
+using MelodiasMario.Interface.Discord;
+using MelodiasMario.Interface.Service.Localization;
+using MelodiasMario.Interface.Service.Music.PlaylistServiceInterface;
+using MelodiasMario.Interface.Service.Music.PlaylistServiceInterface.Models;
+using MelodiasMario.Interface.Service.Presentation;
+using MelodiasMario.Logging;
+using Microsoft.Extensions.Logging;
+
+namespace MelodiasMario.Commands.TextCommands.Playlist;
+
+/// <summary>
+/// Handles the create playlist text command through validation, service, and localized response boundaries.
+/// </summary>
+/// <param name="logger">The structured logger used at this operation boundary.</param>
+/// <param name="userValidation">The user validation service dependency used by this boundary.</param>
+/// <param name="responseBuilder">The response builder dependency used by this boundary.</param>
+/// <param name="localizationService">The localization service dependency used by this boundary.</param>
+/// <param name="playlistService">The playlist service dependency used by this boundary.</param>
+/// <param name="commandHelper">The command helper dependency used by this boundary.</param>
+public class CreatePlaylistCommand(
+    ILogger<CreatePlaylistCommand> logger,
+    IUserValidationService userValidation,
+    IResponseBuilder responseBuilder,
+    ILocalizationService localizationService,
+    IPlaylistService playlistService,
+    ICommandHelper commandHelper) : ICommand
+{
+
+    /// <inheritdoc />
+    public string Name => CommandNames.CreatePlaylist;
+
+    /// <inheritdoc />
+    public string Description => localizationService.Get(DescriptionKey);
+
+    /// <inheritdoc />
+    public string DescriptionKey => LocalizationKeys.CreatePlaylistCommandDescription;
+
+    /// <summary>
+    /// Validates the message context, performs this command&apos;s action, and sends its localized outcome.
+    /// </summary>
+    /// <param name="message">The message supplying command context and the response channel.</param>
+    /// <returns>A task representing completion of this operation.</returns>
+    public async Task ExecuteAsync(IDiscordMessage message)
+    {
+        logger.CommandInvoked(Name);
+        var validationResult = await commandHelper.TryValidateUserAsync(userValidation, responseBuilder, message, default);
+
+        if (validationResult is null)
+        {
+            return;
+        }
+
+        var playlistName = await commandHelper.TryGetArgumentAsync(message, responseBuilder, logger, Name, default);
+
+        if (playlistName is null)
+        {
+            return;
+        }
+
+        var guildId = message.Channel.Guild.Id;
+        var safePlaylistName = DiscordTextSanitizer.EscapeMentions(playlistName.Trim());
+        var result = await playlistService.CreatePlaylistAsync(guildId, playlistName, default);
+        switch (result)
+        {
+            case CreatePlaylistResult.Created:
+                await responseBuilder.SendSuccessAsync(message, LocalizationKeys.CreatePlaylistCommandCreated, safePlaylistName);
+                break;
+            case CreatePlaylistResult.PlaylistAlreadyExists:
+                await responseBuilder.SendWarningAsync(message, LocalizationKeys.CreatePlaylistCommandAlreadyExists, safePlaylistName);
+                break;
+            case CreatePlaylistResult.UnknownError:
+                await responseBuilder.SendErrorAsync(message, LocalizationKeys.CreatePlaylistCommandUnknownError, safePlaylistName);
+                break;
+            case CreatePlaylistResult.InvalidPlaylistName:
+                await responseBuilder.SendWarningAsync(message, LocalizationKeys.CreatePlaylistCommandInvalidPlaylistName, safePlaylistName);
+                break;
+            case CreatePlaylistResult.PlaylistLimitReached:
+                await responseBuilder.SendWarningAsync(message, LocalizationKeys.CreatePlaylistCommandPlaylistLimitReached, safePlaylistName);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(result), result, null);
+        }
+
+        logger.CommandExecuted(Name);
+    }
+}
