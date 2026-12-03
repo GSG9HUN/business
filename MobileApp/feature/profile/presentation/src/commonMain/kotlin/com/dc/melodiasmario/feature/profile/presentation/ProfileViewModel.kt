@@ -89,7 +89,7 @@ class ProfileViewModel(
 
     private suspend fun onBiometricLockChanged(enabled: Boolean) {
         _effect.emit(
-            value = ProfileEffect.ChangeBiometricLock(enabled = enabled)
+            value = ProfileEffect.Action.ChangeBiometricLock(enabled = enabled)
         )
     }
 
@@ -222,7 +222,7 @@ class ProfileViewModel(
                 errorMessageSaving = null
             )
         }
-        _effect.emit(value = ProfileEffect.SettingsSaved)
+        _effect.emit(value = ProfileEffect.Message.SettingsSaved)
     }
 
     private suspend fun onProfileSettingsSaveError(error: Throwable) {
@@ -232,7 +232,7 @@ class ProfileViewModel(
                 errorMessageSaving = error.message
             )
         }
-        _effect.emit(value = ProfileEffect.SettingsSavedFailed)
+        _effect.emit(value = ProfileEffect.Message.SettingsSavedFailed)
     }
 
     private suspend fun onRefreshClicked() {
@@ -245,8 +245,8 @@ class ProfileViewModel(
             .runAction(
             uiState = _uiState,
             effects = _effect,
-            successEffect = ProfileEffect.LogoutSuccess,
-            failureEffect = ProfileEffect.LogoutFailed,
+            successEffect = ProfileEffect.Message.LogoutSuccess,
+            failureEffect = ProfileEffect.Message.LogoutFailed,
             onLoading = { currentUiState ->
                 currentUiState.copy(isLoading = true, errorMessage = null)
             },
@@ -258,21 +258,21 @@ class ProfileViewModel(
             },
             afterSuccess = {
                 clearUserSettingsUseCase()
-                _effect.emit(value = ProfileEffect.LogoutSuccess)
-                _effect.emit(value = ProfileEffect.NavigateToLogin)
+                _effect.emit(value = ProfileEffect.Message.LogoutSuccess)
+                _effect.emit(value = ProfileEffect.Navigation.Login)
             }
         )
     }
 
     private suspend fun onLanguageClicked() {
-        _effect.emit(value = ProfileEffect.OpenLanguageSelector)
+        _effect.emit(value = ProfileEffect.Action.OpenLanguageSelector)
     }
 
     private suspend fun onAppearanceClicked() {
-        _effect.emit(value = ProfileEffect.OpenAppearanceSelector)
+        _effect.emit(value = ProfileEffect.Action.OpenAppearanceSelector)
     }
 
     private suspend fun onBackClicked() {
-        _effect.emit(value = ProfileEffect.NavigateBack)
+        _effect.emit(value = ProfileEffect.Navigation.Back)
     }
 }

@@ -24,25 +24,29 @@ import com.dc.melodiasmario.feature.audioeffect.generated.resources.Res
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_advanced_tab
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_presets
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
 import org.jetbrains.compose.resources.stringResource
 
 /** Renders two equally sized tabs for advanced settings and saved presets. */
 @Composable
-internal fun AudioEffectsTabs(selectedTab: Int, onEvent: (event: AudioEffectsEvent) -> Unit) {
+internal fun AudioEffectsTabs(selectedTab: AudioEffectsTab, onEvent: (event: AudioEffectsEvent) -> Unit) {
     Column {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .selectableGroup()
         ) {
-            listOf(Res.string.audio_effects_advanced_tab, Res.string.audio_effects_presets)
-                .forEachIndexed { tabIndex, label ->
-                    val selected = selectedTab == tabIndex + 1
+            listOf(
+                AudioEffectsTab.Advanced to Res.string.audio_effects_advanced_tab,
+                AudioEffectsTab.Presets to Res.string.audio_effects_presets
+            )
+                .forEach { (tab, label) ->
+                    val selected = selectedTab == tab
                     Column(
                         modifier = Modifier.weight(weight = 1f)
                             .selectable(
                                 selected = selected,
                                 role = Role.Tab,
-                                onClick = { onEvent(AudioEffectsEvent.TabSelected(index = tabIndex + 1)) }
+                                onClick = { onEvent(AudioEffectsEvent.TabSelected(tab = tab)) }
                             ),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -72,6 +76,6 @@ internal fun AudioEffectsTabs(selectedTab: Int, onEvent: (event: AudioEffectsEve
 @Composable
 private fun AudioEffectsTabsPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
-        AudioEffectsTabs(selectedTab = 1, onEvent = {})
+        AudioEffectsTabs(selectedTab = AudioEffectsTab.Advanced, onEvent = {})
     }
 }

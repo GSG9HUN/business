@@ -45,17 +45,17 @@ class AndroidPlaylistSaveFeedback(
             if (appVisibility.isForeground) {
                 toastHostState.showToast(
                     toast = MToastData(
-                        message = if (result.succeeded) {
-                            message
-                        } else {
-                            listOfNotNull(
-                                message,
-                                result.errorDetail?.takeIf { textValue ->
-                                    textValue.isNotBlank()
-                                }
-                            )
-                                .joinToString(separator = "\n")
-                        },
+                        message = result.takeUnless { saveResult -> saveResult.succeeded }
+                            ?.let { failedResult ->
+                                listOfNotNull(
+                                    message,
+                                    failedResult.errorDetail?.takeIf { errorDetail ->
+                                        errorDetail.isNotBlank()
+                                    }
+                                )
+                                    .joinToString(separator = "\n")
+                            }
+                            ?: message,
                         type = if (result.succeeded) {
                             MToastType.Success
                         } else {

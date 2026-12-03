@@ -43,11 +43,8 @@ class RealtimeRepositoryImpl(
 
     private val sharedEvents = selectedGuildId.flatMapLatest { guildId ->
 
-        if (guildId == null) {
-            emptyFlow()
-        } else {
-            observeWithReconnect(guildId = guildId)
-        }
+        guildId?.let { selectedGuildId -> observeWithReconnect(guildId = selectedGuildId) }
+            ?: emptyFlow()
     }
         .shareIn(
             scope = coroutineScope,

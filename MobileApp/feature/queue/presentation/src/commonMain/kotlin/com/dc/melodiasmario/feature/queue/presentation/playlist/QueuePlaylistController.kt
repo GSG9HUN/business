@@ -52,7 +52,7 @@ internal class QueuePlaylistController(
             throw error
         } catch (error: Exception) {
             effects.emit(
-                value = QueueEffect.PlaylistSaveFailed(
+                value = QueueEffect.Message.PlaylistSaveFailed(
                     detail = error.message
                 )
             )

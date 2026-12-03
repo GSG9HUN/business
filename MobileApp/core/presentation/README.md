@@ -4,6 +4,10 @@ Shared presentation contracts and coordination for Kotlin Multiplatform features
 
 ## Overview
 
+Sound-profile identity is defined by MusicSoundProfile in core:model. MusicStatusUiMapper forwards shared typed recognition; it does not translate profile-name strings.
+
+MusicStatusUiMapper resolves confirmed sound identity and DJ-role metadata into MusicStatusUiState without Compose, UI resources or domain-use-case dependencies. The mapper receives complete server and sound settings; read failures do not produce a partial presentation model. All four music header owners use this prepared contract.
+
 PresentationJobHandler owns keyed jobs in an injected lifecycle scope. Replacing one key leaves other work intact, stale completion cannot remove its replacement, and cancelAll preserves the owner scope. The handler also supports idempotent observer startup and coroutine ownership checks, replacing duplicated request-generation counters. CurrentTrack, Discovery, AudioEffects, Queue, PlaylistTrack and Login use this helper; six new job-handler tests are intentionally unimplemented scaffolds.
 
 - Resource runners update UI state and emit effects for ordinary and bot-command requests. runAction accepts optional failure effects for inline read errors and an afterSuccessWithData callback outside retryable state reducers.
@@ -47,6 +51,9 @@ Music-input models, state contracts, search coordination, and reducers.
 
 - [`MAddMusicMode.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/presentation/music/model/MAddMusicMode.kt)
 - [`MMusicSearchKind.kt`](src/commonMain/kotlin/com/dc/melodiasmario/core/presentation/music/model/MMusicSearchKind.kt)
+
+- `state/MusicStatusUiState.kt`
+- `mapper/MusicStatusUiMapper.kt`
 
 **Purpose:** Music-input models, state contracts, search coordination, and reducers.
 

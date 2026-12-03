@@ -28,7 +28,11 @@ import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioThemeMode
 import com.dc.melodiasmario.feature.audioeffect.ui.formatter.audioDisplayValue
 
-/** Uses the playback card's circular thumb and gap-free track for sound controls. */
+/**
+ * Renders a compact circular thumb while preserving the slider's accessible touch target.
+ * @param steps Number of intermediate selectable values; zero keeps continuous controls.
+ * @param filledTrack Enables the native-style accent fill used only by EQ bands.
+ */
 @Composable
 internal fun AudioSoundSlider(
     label: String,
@@ -37,29 +41,49 @@ internal fun AudioSoundSlider(
     enabled: Boolean,
     onValueChange: (value: Float) -> Unit,
     modifier: Modifier = Modifier,
-    activeColor: Color = MaterialTheme.colorScheme.primary
+    activeColor: Color = MaterialTheme.colorScheme.primary,
+    filledTrack: Boolean = false,
+    steps: Int = 0
 ) {
     Slider(
         value = value.coerceIn(range = range),
         onValueChange = onValueChange,
         enabled = enabled,
         valueRange = range,
-        colors = SliderDefaults.colors(activeTrackColor = activeColor, thumbColor = activeColor),
+        steps = steps,
+        colors = SliderDefaults.colors(
+            activeTrackColor = if (filledTrack) activeColor else MaterialTheme.colorScheme.outlineVariant,
+            inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+            disabledActiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+            disabledInactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+            thumbColor = activeColor
+        ),
         modifier = modifier.semantics { contentDescription = label },
         track = { sliderState ->
-            SliderDefaults.Track(
-                sliderState = sliderState,
-                colors = SliderDefaults.colors(activeTrackColor = activeColor, thumbColor = activeColor),
-                enabled = enabled,
-                modifier = Modifier.height(height = 4.dp),
-                drawStopIndicator = null,
-                thumbTrackGapSize = 0.dp
-            )
+            if (filledTrack) {
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = SliderDefaults.colors(
+                        activeTrackColor = activeColor,
+                        inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    enabled = enabled,
+                    modifier = Modifier.height(height = 4.dp),
+                    drawStopIndicator = null,
+                    thumbTrackGapSize = 0.dp
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .height(height = 4.dp)
+                        .background(color = MaterialTheme.colorScheme.outlineVariant, shape = CircleShape)
+                )
+            }
         },
         thumb = {
             Box(modifier = Modifier.height(height = 48.dp), contentAlignment = Alignment.Center) {
                 Box(
-                    modifier = Modifier.size(size = 10.dp)
+                    modifier = Modifier.size(size = 13.dp)
                         .background(
                             color = if (enabled) activeColor else MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
                             shape = CircleShape

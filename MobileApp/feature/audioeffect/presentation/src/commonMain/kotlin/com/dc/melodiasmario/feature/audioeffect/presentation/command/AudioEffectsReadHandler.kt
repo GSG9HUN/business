@@ -1,0 +1,81 @@
+package com.dc.melodiasmario.feature.audioeffect.presentation.command
+
+import com.dc.melodiasmario.core.domain.audioeffect.usecase.GetAudioEffectsUseCase
+import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
+import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCase
+import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
+import com.dc.melodiasmario.core.presentation.runAction
+import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEffect
+import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.withSnapshot
+import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.onEach
+
+/** Applies read results through shared Resource handling and rejects superseded foreground or polling responses. */
+internal class AudioEffectsReadHandler(
+    private val getAudioEffectsUseCase: GetAudioEffectsUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val getMusicStatusUseCase: GetMusicStatusUseCase,
+    private val uiState: MutableStateFlow<AudioEffectsUiState>,
+    private val effects: MutableSharedFlow<AudioEffectsEffect>,
+    private val currentGuildIdProvider: () -> String?,
+    private val ensureActive: suspend () -> Unit,
+    private val onCurrentUserLoaded: (userId: String) -> Unit
+) {
+    private var snapshotRequestVersion = 0L
+
+    /** Invalidates an overlapping snapshot read before a mutation or a guild change. */
+    fun invalidateSnapshot() {
+        snapshotRequestVersion++
+    }
+
+    /** Loads the user identity required to match durable command events. */
+    suspend fun loadCurrentUser() {
+        getCurrentUserUseCase().onEach { ensureActive() }
+            .runAction(
+                uiState = uiState,
+                effects = effects,
+                afterSuccessWithData = { user -> onCurrentUserLoaded(user.id) }
+            )
+    }
+
+    /** Reads stored settings and metadata without enqueuing a mutation; returns whether sound was available. */
+    suspend fun refreshSnapshot(replaceDraft: Boolean, page: Int = uiState.value.snapshot?.page ?: 1): Boolean {
+        val guildId = currentGuildIdProvider() ?: return false
+        val requestVersion = ++snapshotRequestVersion
+        var refreshed = false
+        getAudioEffectsUseCase(guildId = guildId, page = page).onEach { ensureActive() }
+            .filter { requestVersion == snapshotRequestVersion }
+            .runAction(
+                uiState = uiState,
+                effects = effects,
+                onSuccessWithData = { currentUiState, snapshot ->
+                    currentUiState.withSnapshot(snapshot = snapshot, replaceDraft = replaceDraft)
+                },
+                afterSuccessWithData = { snapshot -> refreshed = snapshot.settings != null },
+                onError = { currentUiState, _ -> currentUiState.copy(loadFailed = true) }
+            )
+        return refreshed
+    }
+
+    /** Loads read-only music information without changing the editable draft. */
+    suspend fun loadMusicStatus() {
+        val guildId = currentGuildIdProvider() ?: return
+        getMusicStatusUseCase(guildId = guildId).onEach { ensureActive() }
+            .runAction(
+                uiState = uiState,
+                effects = effects,
+                onLoading = { currentUiState ->
+                    currentUiState.copy(musicStatus = null, isMusicStatusLoading = true)
+                },
+                onSuccessWithData = { currentUiState, musicStatus ->
+                    currentUiState.copy(musicStatus = musicStatus.toMusicStatusUiState(), isMusicStatusLoading = false)
+                },
+                onError = { currentUiState, _ ->
+                    currentUiState.copy(musicStatus = null, isMusicStatusLoading = false)
+                }
+            )
+    }
+}

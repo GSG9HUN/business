@@ -53,6 +53,8 @@ public sealed class PlaybackSnapshotService(
 
         var isPaused = currentTrack is not null && state.IsPaused;
         var positionSeconds = currentTrack is null ? 0 : CalculatePositionSeconds(state, currentTrack.Duration);
+        var votesFresh = currentTrack is not null
+            && state.SkipVotesUpdatedAtUtc >= DateTimeOffset.UtcNow.AddSeconds(-20);
         return new PlaybackStatusResponse(
             guildId.ToString(),
             guild?.Name ?? string.Empty,
@@ -66,7 +68,9 @@ public sealed class PlaybackSnapshotService(
             state.IsRepeating,
             state.IsRepeatingList,
             state.UpdatedAtUtc,
-            state.VolumePercent);
+            state.VolumePercent,
+            votesFresh ? state.SkipVoteCount : null,
+            votesFresh ? state.SkipVotesRequired : null);
     }
 
     /// <summary>

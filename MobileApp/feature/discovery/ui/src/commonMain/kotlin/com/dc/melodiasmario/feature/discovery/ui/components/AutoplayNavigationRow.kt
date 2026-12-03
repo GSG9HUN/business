@@ -18,9 +18,10 @@ import com.dc.melodiasmario.feature.discovery.generated.resources.discovery_auto
 import com.dc.melodiasmario.feature.discovery.generated.resources.ic_discovery_autoplay
 import org.jetbrains.compose.resources.stringResource
 
-/** Displays the autoplay footer with a leading icon, central labels and trailing arrow; has no action yet. */
+/** Displays the autoplay footer with a leading icon, central labels and trailing arrow; opens the current guild's server settings. */
 @Composable
 internal fun AutoplayNavigationRow(
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -31,6 +32,8 @@ internal fun AutoplayNavigationRow(
     ) {
         MSettingRow(
             icon = Res.drawable.ic_discovery_autoplay,
+            onClick = onClick,
+            iconTint = MaterialTheme.colorScheme.secondary,
             title = stringResource(resource = Res.string.discovery_autoplay),
             subtitle = stringResource(resource = Res.string.discovery_autoplay_description),
             modifier = Modifier.padding(horizontal = 14.dp)
@@ -42,6 +45,6 @@ internal fun AutoplayNavigationRow(
 @Composable
 private fun AutoplayNavigationRowPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
-        AutoplayNavigationRow()
+        AutoplayNavigationRow(onClick = {})
     }
 }

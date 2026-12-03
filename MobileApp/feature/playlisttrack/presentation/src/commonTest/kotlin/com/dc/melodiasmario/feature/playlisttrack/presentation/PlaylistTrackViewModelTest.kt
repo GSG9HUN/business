@@ -35,9 +35,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -140,15 +140,15 @@ class PlaylistTrackViewModelTest {
         runCurrent()
         assertFalse(actual = playlistTrackViewModel.uiState.value.isCommandInFlight)
         assertEquals(expected = PlaylistTrackDialog.ConfirmRemove(orderNumber = 1), actual = playlistTrackViewModel.uiState.value.dialog)
-        assertTrue(actual = PlaylistTrackEffect.OperationFailed in effects)
-        assertFalse(actual = PlaylistTrackEffect.TrackRemoved in effects)
+        assertTrue(actual = PlaylistTrackEffect.Message.OperationFailed in effects)
+        assertFalse(actual = PlaylistTrackEffect.Message.TrackRemoved in effects)
 
         fakePlaylistRepository.failRemove = false
         playlistTrackViewModel.onEvent(event = PlaylistTrackEvent.RemoveConfirmed(orderNumber = 1))
         runCurrent()
         assertTrue(actual = playlistTrackViewModel.uiState.value.tracks.isEmpty())
         assertEquals(expected = PlaylistTrackDialog.None, actual = playlistTrackViewModel.uiState.value.dialog)
-        assertEquals(expected = 1, actual = effects.count { effect -> effect == PlaylistTrackEffect.TrackRemoved })
+        assertEquals(expected = 1, actual = effects.count { effect -> effect == PlaylistTrackEffect.Message.TrackRemoved })
     }
 
     @Test
@@ -169,7 +169,7 @@ class PlaylistTrackViewModelTest {
         assertTrue(actual = playlistTrackViewModel.uiState.value.isCommandInFlight)
         playlistTrackViewModel.onEvent(event = PlaylistTrackEvent.BackClicked)
         runCurrent()
-        assertTrue(actual = PlaylistTrackEffect.NavigateBack in effects)
+        assertTrue(actual = PlaylistTrackEffect.Navigation.Back in effects)
         fakePlaylistRepository.removeGate?.complete(Unit)
         runCurrent()
         assertFalse(actual = playlistTrackViewModel.uiState.value.isCommandInFlight)
@@ -194,7 +194,7 @@ class PlaylistTrackViewModelTest {
         runCurrent()
         assertEquals(expected = "2", actual = playlistTrackViewModel.uiState.value.playlist?.id)
         assertFalse(actual = playlistTrackViewModel.uiState.value.isCommandInFlight)
-        assertFalse(actual = PlaylistTrackEffect.TrackRemoved in effects)
+        assertFalse(actual = PlaylistTrackEffect.Message.TrackRemoved in effects)
     }
 
     @Test
@@ -210,8 +210,8 @@ class PlaylistTrackViewModelTest {
         fakePlaylistRepository.commandState = "accepted"
         playlistTrackViewModel.onEvent(event = PlaylistTrackEvent.LoadPlaylist)
         runCurrent()
-        assertTrue(actual = PlaylistTrackEffect.CommandAccepted in effects)
-        assertFalse(actual = PlaylistTrackEffect.PlaylistLoaded in effects)
+        assertTrue(actual = PlaylistTrackEffect.Message.CommandAccepted in effects)
+        assertFalse(actual = PlaylistTrackEffect.Message.PlaylistLoaded in effects)
         assertTrue(actual = playlistTrackViewModel.uiState.value.isCommandInFlight)
     }
 

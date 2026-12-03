@@ -71,14 +71,16 @@ internal fun AudioEffectsFilters(uiState: AudioEffectsUiState, onEvent: (event: 
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.Start
                         )
                         MText(
-                            text = if (values == null) {
-                                stringResource(resource = Res.string.audio_effects_filter_default)
-                            } else {
+                            text = values?.let { filterValues ->
                                 stringResource(
                                     resource = Res.string.audio_effects_filter_edited,
-                                    formatArgs = arrayOf<Any>(audioDisplayValue(value = values[control.primaryIndex]))
+                                    formatArgs = arrayOf<Any>(audioDisplayValue(value = filterValues[control.primaryIndex]))
                                 )
-                            }, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start
+                            }
+                                ?: stringResource(resource = Res.string.audio_effects_filter_default),
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Start
                         )
                     }
                     Icon(
@@ -178,7 +180,7 @@ private fun AudioEffectEditDialog(
 @Composable
 private fun AudioEffectsFiltersPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
-        AudioEffectsFilters(uiState = AudioEffectsUiState(busy = false, synchronized = true), onEvent = {})
+        AudioEffectsFilters(uiState = AudioEffectsUiState(isLoading = false, synchronized = true), onEvent = {})
     }
 }
 

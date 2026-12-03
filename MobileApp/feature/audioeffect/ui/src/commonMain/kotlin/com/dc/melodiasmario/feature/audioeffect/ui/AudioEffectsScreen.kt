@@ -9,13 +9,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.dc.melodiasmario.core.commonui.components.MErrorScreen
 import com.dc.melodiasmario.core.commonui.components.MLoadingScreen
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.Res as HeaderRes
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.music_status_title
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.server_settings_content_description
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioThemeMode
+import com.dc.melodiasmario.core.commonui.music.components.MMusicStatusSheet
+import com.dc.melodiasmario.core.commonui.music.mapper.musicStatusSheetState
 import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
+import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarNavigationIcon
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSnapshot
+import com.dc.melodiasmario.core.model.audioeffect.MusicSoundProfile
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.currenttrack.Track
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.Res
@@ -24,6 +31,7 @@ import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effect
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_failed
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_title
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import com.dc.melodiasmario.feature.audioeffect.ui.components.AudioEffectsContent
 import org.jetbrains.compose.resources.stringResource
@@ -38,7 +46,7 @@ fun AudioEffectsScreen(
     SetTopBarConfig(
         config = TopBarConfig(
             title = stringResource(
-                resource = if (uiState.tab == 0) Res.string.audio_effects_title else Res.string.audio_effects_advanced_title
+                resource = if (uiState.tab == AudioEffectsTab.Basic) Res.string.audio_effects_title else Res.string.audio_effects_advanced_title
             ),
             subTitle = uiState.currentTrack?.let { playback ->
                 listOfNotNull(
@@ -46,6 +54,16 @@ fun AudioEffectsScreen(
                     playback.guildBotStatus?.connectedVoiceChannelName?.takeIf { channelName -> channelName.isNotBlank() }
                 ).joinToString(separator = " · ").takeIf { subtitle -> subtitle.isNotBlank() }
             },
+            actions = listOf(
+                TopBarAction.Info(
+                    onClick = { onEvent(AudioEffectsEvent.MusicStatusClicked) },
+                    contentDescription = stringResource(resource = HeaderRes.string.music_status_title)
+                ),
+                TopBarAction.Settings(
+                    onClick = { onEvent(AudioEffectsEvent.ServerSettingsClicked) },
+                    contentDescription = stringResource(resource = HeaderRes.string.server_settings_content_description)
+                )
+            ),
             navigationIcon = TopBarNavigationIcon.Back(
                 onClick = { onEvent(AudioEffectsEvent.BackClicked) },
                 contentDescription = stringResource(resource = Res.string.audio_effects_back)
@@ -56,7 +74,7 @@ fun AudioEffectsScreen(
     Column(modifier = modifier.fillMaxSize()) {
         HorizontalDivider()
         when {
-            !uiState.synchronized && uiState.busy -> MLoadingScreen(
+            !uiState.synchronized && uiState.isLoading -> MLoadingScreen(
                 modifier = Modifier.fillMaxWidth()
                     .weight(weight = 1f)
             )
@@ -76,6 +94,20 @@ fun AudioEffectsScreen(
             )
         }
     }
+
+    if (uiState.showMusicStatus) {
+        MMusicStatusSheet(
+            state = musicStatusSheetState(
+                currentTrack = uiState.currentTrack,
+                isConnected = uiState.isConnected,
+                isRefreshing = uiState.isLoading || uiState.isCommandInFlight || uiState.isMusicStatusLoading,
+                musicStatus = uiState.musicStatus,
+                isLoading = uiState.isMusicStatusLoading
+            ),
+            onRefresh = { onEvent(AudioEffectsEvent.Refresh) },
+            onDismiss = { onEvent(AudioEffectsEvent.MusicStatusDismissed) }
+        )
+    }
 }
 
 @Preview(showBackground = true)
@@ -90,7 +122,8 @@ private fun AudioEffectsScreenPreview() {
                 page = 1,
                 pages = 1
             ),
-            busy = false,
+            selectedProfile = MusicSoundProfile.Flat,
+            isLoading = false,
             synchronized = true,
             currentTrack = CurrentTrack(
                 currentTrack = Track(title = "Nightcall", artist = "Kavinsky"),
@@ -115,6 +148,28 @@ private fun AudioEffectsLoadingPreview() {
 @Composable
 private fun AudioEffectsErrorPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
-        AudioEffectsScreen(uiState = AudioEffectsUiState(busy = false, loadFailed = true), onEvent = {})
+        AudioEffectsScreen(uiState = AudioEffectsUiState(isLoading = false, loadFailed = true), onEvent = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AudioEffectsCommandPendingPreview() {
+    MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
+        AudioEffectsScreen(
+            uiState = AudioEffectsUiState(
+                snapshot = AudioEffectsSnapshot(
+                    settings = AudioEffectsSettings(),
+                    presets = emptyList(),
+                    canManagePresets = false,
+                    page = 1,
+                    pages = 1
+                ),
+                isLoading = false,
+                isCommandInFlight = true,
+                synchronized = true
+            ),
+            onEvent = {}
+        )
     }
 }

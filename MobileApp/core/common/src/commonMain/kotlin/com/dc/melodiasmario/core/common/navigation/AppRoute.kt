@@ -63,6 +63,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data class Discovery(val guildId: String) : AppRoute
 
+    /** Opens the selected guild's independent music settings screen. */
+    @Serializable
+    data class ServerSettings(val guildId: String) : AppRoute
+
     /**
      * Provides settings for the navigation layer.
      *
@@ -99,6 +103,7 @@ fun AppRoute.guildIdOrNull(): String? {
         is AppRoute.CurrentTrack -> guildId
         is AppRoute.AudioEffect -> guildId
         is AppRoute.Discovery -> guildId
+        is AppRoute.ServerSettings -> guildId
         is AppRoute.Settings -> guildId
         is AppRoute.PlaylistTrack -> guildId
         is AppRoute.RemoveSong -> guildId

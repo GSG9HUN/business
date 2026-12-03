@@ -72,11 +72,9 @@ internal fun MTrackRowContent(
     trailingContent: @Composable () -> Unit
 ) {
     val durationText = durationSeconds.toDurationLabel()
-    val metaText = if (artist.isBlank()) {
-        durationText
-    } else {
-        "$artist - $durationText"
-    }
+    val metaText = artist.takeUnless { trackArtist -> trackArtist.isBlank() }
+        ?.let { trackArtist -> "$trackArtist - $durationText" }
+        ?: durationText
     Row(
         modifier = Modifier.fillMaxWidth()
             .padding(all = 10.dp),

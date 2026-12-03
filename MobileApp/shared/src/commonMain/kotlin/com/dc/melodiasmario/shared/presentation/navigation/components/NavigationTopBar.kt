@@ -7,9 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.dc.melodiasmario.core.commonui.components.MTopBar
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MBackButton
+import com.dc.melodiasmario.core.commonui.designsystem.components.button.MInfoButton
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MMoreButton
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MRefreshButton
 import com.dc.melodiasmario.core.commonui.designsystem.components.button.MSearchButton
+import com.dc.melodiasmario.core.commonui.designsystem.components.button.MServerSettingsButton
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MAvatar
 import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
@@ -51,6 +53,13 @@ fun NavigationTopBar(modifier: Modifier = Modifier, config: TopBarConfig) {
         actions = {
             config.actions.forEach { action ->
                 when (action) {
+                    is TopBarAction.Info -> MInfoButton(onClick = action.onClick, contentDescription = action.contentDescription)
+
+                    is TopBarAction.Settings -> MServerSettingsButton(
+                        onClick = action.onClick,
+                        contentDescription = action.contentDescription
+                    )
+
                     is TopBarAction.Search -> MSearchButton(
                         onClick = action.onClick,
                         contentDescription = action.contentDescription

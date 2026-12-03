@@ -24,4 +24,14 @@ class AudioEffectsDtoTest {
     fun equalizerBandsMapByIndex() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun decibelSnapshotRetainsWholeBandValues() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun legacyGainSnapshotMapsToBoundedWholeDecibels() {
+        throw NotImplementedError()
+    }
 }

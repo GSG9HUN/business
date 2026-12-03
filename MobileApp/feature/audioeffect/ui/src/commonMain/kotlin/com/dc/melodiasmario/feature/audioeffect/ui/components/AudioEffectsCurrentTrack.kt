@@ -32,7 +32,8 @@ internal fun AudioEffectsCurrentTrack(uiState: AudioEffectsUiState, onEvent: (ev
         isPlaying = playback?.isPlaying == true,
         onPlayPause = { onEvent(AudioEffectsEvent.PlayPauseClicked) },
         imageUrl = track?.thumbnailUrl,
-        playPauseEnabled = track != null && uiState.isConnected && !uiState.busy,
+        playPauseEnabled = track != null && uiState.isConnected
+            && !uiState.isLoading && !uiState.isCommandInFlight,
         trailingContent = {
             IconButton(onClick = { onEvent(AudioEffectsEvent.PlayerClicked) }) {
                 Icon(
@@ -56,7 +57,7 @@ private fun AudioEffectsCurrentTrackPreview() {
                 page = 1,
                 pages = 1
             ),
-            busy = false,
+            isLoading = false,
             synchronized = true,
             currentTrack = CurrentTrack(
                 currentTrack = Track(title = "Nightcall", artist = "Kavinsky"),

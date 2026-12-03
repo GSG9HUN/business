@@ -8,6 +8,16 @@ namespace DC_bot.Entities.Playback;
 public class GuildPlaybackStateEntity
 {
 
+    /// <summary>Latest eligible vote count; null before a ready player observation.</summary>
+    public int? SkipVoteCount { get; set; }
+
+    /// <summary>Half-room threshold for the last live voting observation.</summary>
+    public int? SkipVotesRequired { get; set; }
+
+    /// <summary>Timestamp used to expire vote projections after bot interruption.</summary>
+    public DateTimeOffset? SkipVotesUpdatedAtUtc { get; set; }
+
+
     /// <summary>Last authoritative Lavalink filter map; null until explicitly synchronized.</summary>
     public string? AudioEffectsJson { get; set; }
 

@@ -8,6 +8,20 @@ namespace DC_bot.Interface.Service.Persistence.Playback;
 public interface IPlaybackStateRepository
 {
 
+    /// <summary>Projects live votes only while the expected queue item is current; null invalidates the projection.</summary>
+    /// <param name="guildId">Guild whose voting status is published.</param>
+    /// <param name="queueItemId">Expected currently playing queue item.</param>
+    /// <param name="count">Eligible vote count, or null when voting is unavailable.</param>
+    /// <param name="required">Required listener threshold, or null alongside count.</param>
+    /// <param name="cancellationToken">Cancels the database transaction and notification.</param>
+    Task SetSkipVotesAsync(
+        ulong guildId,
+        long queueItemId,
+        int? count,
+        int? required,
+        CancellationToken cancellationToken = default);
+
+
     /// <summary>Publishes an authoritative filter map without changing output volume or playback identity.</summary>
     /// <param name="guildId">The guild owning the player.</param>
     /// <param name="audioEffectsJson">Serialized confirmed filter map, or null to invalidate it.</param>

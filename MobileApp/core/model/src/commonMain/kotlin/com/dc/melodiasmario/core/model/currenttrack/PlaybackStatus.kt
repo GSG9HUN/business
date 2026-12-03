@@ -15,6 +15,8 @@ import com.dc.melodiasmario.core.model.queue.Queue
  * @property isRepeating Is repeating.
  * @property isRepeatingList Is repeating list.
  * @property updatedAtUtc Updated at utc.
+ * @property skipVoteCount Confirmed eligible votes, or null when unavailable.
+ * @property skipVotesRequired Confirmed listener threshold, or null when unavailable.
  * @property volumePercent Last confirmed server output percentage, or null when unavailable.
  */
 data class PlaybackStatus(
@@ -27,7 +29,9 @@ data class PlaybackStatus(
     val isRepeating: Boolean,
     val isRepeatingList: Boolean,
     val updatedAtUtc: String,
-    val volumePercent: Int? = null
+    val volumePercent: Int? = null,
+    val skipVoteCount: Int? = null,
+    val skipVotesRequired: Int? = null
 ) {
     /**
      * Maps this value to current track.
@@ -51,7 +55,9 @@ data class PlaybackStatus(
         isRepeatingList = isRepeatingList,
         repeatMode = toRepeatMode(),
         updatedAtUtc = updatedAtUtc,
-        volumePercent = volumePercent
+        volumePercent = volumePercent,
+        skipVoteCount = skipVoteCount,
+        skipVotesRequired = skipVotesRequired
     )
 
     private fun toRepeatMode(): RepeatMode = when {

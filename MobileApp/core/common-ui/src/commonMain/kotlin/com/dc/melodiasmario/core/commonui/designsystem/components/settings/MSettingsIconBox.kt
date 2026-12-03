@@ -10,16 +10,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 
 /**
  * Renders settings icon box from the supplied parameters and forwards interaction callbacks.
+ * @param iconTint Semantic color of the leading settings icon; defaults preserve existing callers.
  */
 @Composable
 fun MSettingsIconBox(
     painter: Painter,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface
 ) {
     Surface(
         modifier = modifier.size(size = 48.dp),
@@ -34,7 +37,7 @@ fun MSettingsIconBox(
                 painter = painter,
                 contentDescription = null,
                 modifier = Modifier.size(size = 24.dp),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = iconTint
             )
         }
     }

@@ -91,4 +91,5 @@
     <string name="currenttrack_favorite_saved">A szám a kedvenceidhez került.</string>
     <string name="currenttrack_favorite_removed">A számot eltávolítottuk a kedvenceidből.</string>
     <string name="currenttrack_favorite_failed">A kedvenc módosítása nem igazolható. Koppints a szívre az állapot frissítéséhez.</string>
+    <string name="currenttrack_skip_votes_progress">Skip-szavazás · %1$d/%2$d</string>
 </resources>

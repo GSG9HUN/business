@@ -4,9 +4,17 @@ Provides guild-context recommendations, personal favorites and provider lyrics i
 
 ## Overview
 
+DiscoverySection is a shared core:model enum used by events, state, use cases, repositories and transport contracts. Only the internal core:network mapper translates it to an HTTP path segment. Header status uses shared prepared MusicStatusUiState, and effect collection is sequential.
+
+DiscoveryEffect separates navigation and feedback into nested Navigation and Message types while retaining one effect stream. The Route handles navigation and maps only Message to non-null toast data.
+
+The header information button opens the shared HTML-style music status sheet; its refresh reads playback and discovery state without replaying a mutation.
+
+The shared header gear opens the independent server settings feature for the current guild. The Autoplay footer also opens server settings for that guild.
+
 DiscoveryViewModel starts from LoadDiscovery in the route's LaunchedEffect and cleans up in onCleared, following the player features: event collection, a dedicated DiscoveryCommandHandler, CommandLock, PlaybackMonitorObserver and PresentationJobHandler. Read requests use runAction with pure state reducers; playback commands use runBotCommand. DiscoveryCommandHandler dispatches to separate add, remove, skip and play/pause methods, following CurrentTrackCommandHandler. All injected data operations are use cases returning Flow<Resource<T>>. Discovery uses shared MText, MTrackRow metadata, MQueueRemoveButton, MRefreshButton, MSettingRow, MLoadingScreen and MErrorScreen. Preview functions live beside the rendered component.
 
-The recommendations list ends with an Autoplay row: a leading sparkle icon, central title and description, and a trailing chevron. This is a visual-only footer; navigation, settings reads and mutations are not connected yet.
+The recommendations and favorites lists end with an Autoplay row: a leading sparkle icon, central title and description, and a trailing chevron. Selecting the row opens server settings.
 
 The recommendations banner explains the captured playback source using its title and optional blurred artwork over theme colors. When provided, the response source URI must match the captured playback source. Older responses without source metadata use the captured source only while playback remains unchanged. Loading shows a placeholder; empty and failed results hide the card. Job ownership checks reject stale responses after navigation or source changes.
 

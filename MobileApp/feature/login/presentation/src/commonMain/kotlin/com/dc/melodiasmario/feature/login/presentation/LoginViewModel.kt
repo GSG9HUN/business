@@ -10,9 +10,9 @@ import com.dc.melodiasmario.core.domain.auth.usecase.StartDiscordLoginUseCase
 import com.dc.melodiasmario.core.domain.login.usecase.CheckApiStatusUseCase
 import com.dc.melodiasmario.core.model.login.ApiConnectionStatus
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
-import com.dc.melodiasmario.feature.login.presentation.LoginEffect.NavigateToGuildSelector
-import com.dc.melodiasmario.feature.login.presentation.LoginEffect.OpenExternalUrl
-import com.dc.melodiasmario.feature.login.presentation.LoginEffect.ShowError
+import com.dc.melodiasmario.feature.login.presentation.LoginEffect.Message.ShowError
+import com.dc.melodiasmario.feature.login.presentation.LoginEffect.Navigation.ExternalUrl
+import com.dc.melodiasmario.feature.login.presentation.LoginEffect.Navigation.GuildSelector
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -179,7 +179,7 @@ class LoginViewModel(
         _uiState.update { currentState ->
             currentState.copy(isLoading = false)
         }
-        _effect.emit(value = OpenExternalUrl(url = authorizeUrl))
+        _effect.emit(value = ExternalUrl(url = authorizeUrl))
     }
 
     private suspend fun authTicketReceivedSuccess() {
@@ -187,7 +187,7 @@ class LoginViewModel(
             currentState.copy(isLoading = false)
         }
         stopStatusPolling()
-        _effect.emit(value = NavigateToGuildSelector)
+        _effect.emit(value = GuildSelector)
     }
 
     private suspend fun setError(error: Throwable) {

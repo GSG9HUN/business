@@ -7,13 +7,9 @@
     <string name="audio_effects_advanced">Haladó hangzás</string>
     <string name="audio_effects_presets">Saját presetek</string>
     <string name="audio_effects_profiles">Hangzásprofil</string>
-    <string name="audio_effects_flat">Eredeti</string>
     <string name="audio_effects_flat_hint">Tiszta, változatlan</string>
-    <string name="audio_effects_bass_light">Bass Light</string>
     <string name="audio_effects_bass_light_hint">Finom mélyek</string>
-    <string name="audio_effects_bass_heavy">Bass Heavy</string>
     <string name="audio_effects_bass_heavy_hint">Erőteljes mélyek</string>
-    <string name="audio_effects_nightcore">Nightcore</string>
     <string name="audio_effects_nightcore_hint">Gyorsabb, fényesebb</string>
     <string name="audio_effects_tuning">Finomhangolás</string>
     <string name="audio_effects_bass">Basszus</string>
@@ -52,13 +48,11 @@
     <string name="audio_effects_next">Következő</string>
     <string name="audio_effects_page">%1$d / %2$d</string>
     <string name="audio_effects_sync">Frissítés a lejátszóból</string>
-    <string name="audio_effects_pending">Lejátszó visszaigazolására várunk…</string>
     <string name="audio_effects_failed">A művelet nem sikerült. Ellenőrizd, hogy a bottal azonos hangcsatornában vagy-e, és az effekt elérhető-e.</string>
     <string name="audio_effects_timeout">Nem érkezett visszaigazolás. Frissíts a lejátszóból az eredmény ellenőrzéséhez.</string>
     <string name="audio_effects_applied">Hangzás frissítve.</string>
     <string name="audio_effects_value">%1$s · %2$s</string>
     <string name="audio_effects_volume_note">A hangerő %1$d% marad visszaállítás után is.</string>
-    <string name="audio_effects_custom">Egyéni</string>
     <string name="audio_effects_player_back">Vissza a lejátszóhoz</string>
     <string name="audio_effects_no_track">Nincs aktuális szám</string>
     <string name="audio_effects_advanced_hint">Equalizer, részletes effektek és saját presetek</string>
@@ -67,7 +61,7 @@
     <string name="audio_effects_advanced_heading">Minden részlet számít.</string>
     <string name="audio_effects_advanced_description">Részletes hangzás és a szerver saját presetjei.</string>
     <string name="audio_effects_advanced_tab">Haladó effektek</string>
-    <string name="audio_effects_eq_caption">15 sáv · szerkesztési előnézet</string>
+    <string name="audio_effects_eq_caption">15 sáv · −12…+12 dB · 1 dB lépésköz</string>
     <string name="audio_effects_eq_scroll">Görgesd vízszintesen a további sávokhoz.</string>
     <string name="audio_effects_filter_default">Alapbeállítás</string>
     <string name="audio_effects_filter_edited">Szerkesztett érték: %1$s</string>
@@ -84,5 +78,14 @@
     <string name="audio_effects_presets_note">A presetek effekteket tárolnak, hangerőt és 24/7 beállítást nem.</string>
     <string name="audio_effects_preset_saved">Preset elmentve.</string>
     <string name="audio_effects_preset_deleted">Preset törölve.</string>
+    <string name="audio_effects_eq_previous">Előző EQ-sávok</string>
+    <string name="audio_effects_eq_next">Következő EQ-sávok</string>
+    <string name="audio_effects_eq_graph">Élő EQ-előnézet</string>
+    <string name="audio_effects_eq_axis_low">25 Hz</string>
+    <string name="audio_effects_eq_axis_middle">630 Hz</string>
+    <string name="audio_effects_eq_axis_high">16 kHz</string>
+    <string name="audio_effects_eq_gain">%1$s dB</string>
+    <string name="audio_effects_eq_frequency">%1$d Hz</string>
+    <string name="audio_effects_eq_scale">−12…+12 dB</string>
     <string name="audio_effects_filter_off">Kikapcsolás</string>
 </resources>

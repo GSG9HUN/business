@@ -106,16 +106,16 @@ class QueueViewModel(
         onTrackPendingCommand = { command ->
             botCommandCoordinator.handleCompletion(
                 command = command,
-                onSucceeded = { _effect.emit(value = QueueEffect.BotCommandSucceeded(commandType = command.type)) },
+                onSucceeded = { _effect.emit(value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type)) },
                 onFailed = { errorKey ->
                     _effect.emit(
-                        value = QueueEffect.BotCommandFailed(
+                        value = QueueEffect.Message.BotCommandFailed(
                             commandType = command.type,
                             errorKey = errorKey
                         )
                     )
                 },
-                onTimedOut = { _effect.emit(value = QueueEffect.BotCommandTimedOut) },
+                onTimedOut = { _effect.emit(value = QueueEffect.Message.BotCommandTimedOut) },
                 onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
             )
         },
@@ -128,7 +128,7 @@ class QueueViewModel(
         searchMusic = searchMusicUseCase::invoke,
         uiState = _uiState,
         effects = _effect,
-        failureEffect = QueueEffect.SearchFailed,
+        failureEffect = QueueEffect.Message.SearchFailed,
         coroutineScope = viewModelScope,
         currentGuildIdProvider = { currentGuildId }
     )
@@ -188,7 +188,7 @@ class QueueViewModel(
             QueueEvent.RefreshClicked -> refreshClicked()
 
             QueueEvent.GuildClicked -> {
-                _effect.emit(value = QueueEffect.NavigateToGuildSelector)
+                _effect.emit(value = QueueEffect.Navigation.GuildSelector)
             }
 
             QueueEvent.AddMusicClicked -> addMusicClicked()

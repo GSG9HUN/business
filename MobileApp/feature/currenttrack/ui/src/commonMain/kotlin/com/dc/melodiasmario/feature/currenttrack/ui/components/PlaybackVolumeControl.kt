@@ -87,14 +87,14 @@ internal fun PlaybackVolumeControl(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             MText(text = volumeLabel, fontSize = 12.sp)
             MText(
-                text = if (previewVolumePercent != null || hasValidVolume) {
-                    stringResource(
-                        resource = Res.string.currenttrack_volume_percent,
-                        formatArgs = arrayOf<Any>(requireNotNull(value = visibleVolumePercent))
-                    )
-                } else {
-                    stringResource(resource = Res.string.currenttrack_volume_unknown_value)
-                },
+                text = visibleVolumePercent.takeIf { previewVolumePercent != null || hasValidVolume }
+                    ?.let { volumePercent ->
+                        stringResource(
+                            resource = Res.string.currenttrack_volume_percent,
+                            formatArgs = arrayOf<Any>(volumePercent)
+                        )
+                    }
+                    ?: stringResource(resource = Res.string.currenttrack_volume_unknown_value),
                 fontSize = 12.sp
             )
         }

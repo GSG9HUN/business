@@ -1,13 +1,28 @@
 # Music
 
-Groups provider definitions used by both bot input resolution and API search.
+Groups shared music provider definitions and SDK-independent audio-filter conversion rules.
 
 ## Overview
+
+EqualizerGainConverter keeps editor bounds, native gain bounds and curve parameters as private named constants. The normalization divisor is derived from the curve base; validation, the requested exponential formula, inverse conversion and rounding behavior are unchanged.
 
 - The Search subfolder defines provider IDs, prefixes, source-manager names, supported URLs, and capability metadata.
 - A provider definition describes naming and supported input. Deployment options and the Lavalink node determine whether that provider is actually available.
 
 ## Subfolders
+
+### Filters/
+
+Defines integer-decibel EQ conversion and versioned filter storage.
+
+**Files:**
+
+- `EqualizerGainConverter.cs`
+- `AudioEffectsStorageCodec.cs`
+
+**Purpose:** Keeps bot writes and API reads consistent while retaining legacy preset compatibility.
+
+---
 
 ### Search/
 

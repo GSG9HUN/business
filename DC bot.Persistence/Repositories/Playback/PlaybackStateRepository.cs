@@ -17,6 +17,53 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
 {
 
     /// <inheritdoc/>
+    public async Task SetSkipVotesAsync(
+        ulong guildId,
+        long queueItemId,
+        int? count,
+        int? required,
+        CancellationToken cancellationToken = default)
+    {
+        if (count.HasValue != required.HasValue || count < 0 || required < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
+                playbackState => playbackState.GuildId == guildId, cancellationToken);
+
+            if (state is null || state.QueueItemId != queueItemId || state.CurrentTrackIdentifier is null)
+            {
+                return;
+            }
+
+            var changed = state.SkipVoteCount != count || state.SkipVotesRequired != required
+                || state.SkipVotesUpdatedAtUtc < DateTimeOffset.UtcNow.AddSeconds(-20);
+            state.SkipVoteCount = count;
+            state.SkipVotesRequired = required;
+            state.SkipVotesUpdatedAtUtc = count.HasValue ? DateTimeOffset.UtcNow : null;
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            if (changed)
+            {
+                await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
+                    dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception operationException)
+        {
+            await TransactionCleanup.TryRollbackAsync(transaction, operationException);
+            throw;
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task SetAudioEffectsAsync(ulong guildId, string? audioEffectsJson, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -130,7 +177,10 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
             state.PositionSeconds,
             state.PositionUpdatedAtUtc,
             state.VolumePercent,
-            state.AudioEffectsJson);
+            state.AudioEffectsJson,
+            state.SkipVoteCount,
+            state.SkipVotesRequired,
+            state.SkipVotesUpdatedAtUtc);
     }
 
     /// <inheritdoc/>
@@ -325,6 +375,9 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
     /// <param name = "queueItemId">The durable queue-item identifier, when a specific item is required.</param>
     private static void ApplyCurrentTrack(GuildPlaybackStateEntity state, string? trackIdentifier, long? queueItemId)
     {
+        state.SkipVoteCount = null;
+        state.SkipVotesRequired = null;
+        state.SkipVotesUpdatedAtUtc = null;
         state.CurrentTrackIdentifier = trackIdentifier;
         state.QueueItemId = queueItemId;
         state.IsPaused = false;

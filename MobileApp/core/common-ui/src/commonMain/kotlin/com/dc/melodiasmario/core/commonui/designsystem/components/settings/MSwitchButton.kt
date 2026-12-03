@@ -20,13 +20,15 @@ import com.dc.melodiasmario.core.commonui.designsystem.theme.MelodiasMarioTheme
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MmSurfacePreviewColor
 
 /**
+ * Respects enabled state for read-only and pending operations.
  * Renders switch button from the supplied parameters and forwards interaction callbacks.
  */
 @Composable
 fun MSwitchButton(
     checked: Boolean,
     onCheckedChange: (checked: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val trackColor = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
 
@@ -34,6 +36,7 @@ fun MSwitchButton(
         modifier = modifier.minimumInteractiveComponentSize()
             .toggleable(
                 value = checked,
+                enabled = enabled,
                 onValueChange = onCheckedChange,
                 role = Role.Switch
             ),

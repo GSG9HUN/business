@@ -4,6 +4,8 @@ Combines persisted current-track, repeat flags, queue metadata, and bot presence
 
 ## Overview
 
+Playback snapshots include nullable SkipVoteCount and SkipVotesRequired only when a current track exists and the bot observation is at most twenty seconds old. REST and realtime share this expiry rule.
+
 `RequesterDisplayNameResolver` supplies the current track requester as a plain display name. It prefers `RequestedByDisplayName`, retains legacy plain names, and resolves old mention IDs through stored user profiles. Unresolved requester labels are null, so raw Discord markup is never shown in the mobile player.
 
 `PlaybackSnapshotService` includes the persisted nullable `VolumePercent` in REST and realtime playback snapshots. Volume updates retain the separate position timestamp, so changing volume does not reset playback progress.

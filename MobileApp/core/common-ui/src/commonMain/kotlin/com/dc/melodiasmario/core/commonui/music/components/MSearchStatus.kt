@@ -33,11 +33,10 @@ fun MSearchStatus(
         providerUnavailable -> {
             val reason = selectedProvider?.unavailableReason
 
-            if (reason != null) {
-                mAddMusicLabels.unavailableReason(reason)
-            } else {
-                mAddMusicLabels.providerUnavailable
+            reason?.let { unavailableReason ->
+                mAddMusicLabels.unavailableReason(unavailableReason)
             }
+                ?: mAddMusicLabels.providerUnavailable
         }
 
         kindUnavailable -> mAddMusicLabels.kindUnavailable

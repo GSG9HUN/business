@@ -27,11 +27,8 @@ class AuthorizedSessionProvider(
                 secureAuthSessionStorage.getSession()
             } ?: throw Exception("No session found")
 
-            val validSession = if (session.isExpiredOrCloseToExpiry()) {
-                authRepository.refreshSession(refreshToken = session.refreshToken)
-            } else {
-                session
-            }
+            val validSession = session.takeUnless { storedSession -> storedSession.isExpiredOrCloseToExpiry() }
+                ?: authRepository.refreshSession(refreshToken = session.refreshToken)
             authSessionMemoryCache.save(session = validSession)
             validSession.accessToken
         }

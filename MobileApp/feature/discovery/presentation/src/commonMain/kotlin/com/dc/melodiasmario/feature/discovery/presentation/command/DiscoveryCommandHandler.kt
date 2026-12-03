@@ -28,7 +28,7 @@ internal class DiscoveryCommandHandler(
     private val currentGuildIdProvider: () -> String?,
     private val currentPlaybackProvider: () -> CurrentPlaybackMonitorState,
     private val ensureCommandActive: suspend () -> Unit,
-    private val onTrackPendingCommand: suspend (command: BotControlCommand, successEffect: DiscoveryEffect) -> Unit,
+    private val onTrackPendingCommand: suspend (command: BotControlCommand, successEffect: DiscoveryEffect.Message) -> Unit,
     private val onFavoritesChanged: () -> Unit
 ) {
 
@@ -51,8 +51,8 @@ internal class DiscoveryCommandHandler(
             .runBotCommand(
                 uiState = uiState,
                 effects = effects,
-                failureEffect = DiscoveryEffect.Failed,
-                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Added) }
+                failureEffect = DiscoveryEffect.Message.Failed,
+                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.Added) }
             )
     }
 
@@ -64,8 +64,8 @@ internal class DiscoveryCommandHandler(
             .runAction(
                 uiState = uiState,
                 effects = effects,
-                successEffect = DiscoveryEffect.Removed,
-                failureEffect = DiscoveryEffect.Failed,
+                successEffect = DiscoveryEffect.Message.Removed,
+                failureEffect = DiscoveryEffect.Message.Failed,
                 afterSuccess = { onFavoritesChanged() }
             )
     }
@@ -83,8 +83,8 @@ internal class DiscoveryCommandHandler(
             .runBotCommand(
                 uiState = uiState,
                 effects = effects,
-                failureEffect = DiscoveryEffect.Failed,
-                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.PlaybackChanged) }
+                failureEffect = DiscoveryEffect.Message.Failed,
+                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged) }
             )
     }
 
@@ -106,8 +106,8 @@ internal class DiscoveryCommandHandler(
             .runBotCommand(
                 uiState = uiState,
                 effects = effects,
-                failureEffect = DiscoveryEffect.Failed,
-                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.PlaybackChanged) }
+                failureEffect = DiscoveryEffect.Message.Failed,
+                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged) }
             )
     }
 
@@ -117,7 +117,7 @@ internal class DiscoveryCommandHandler(
         if (playback.guildId != guildId
             || !playback.isConnected
             || playback.currentTrack?.currentTrack == null) {
-            effects.emit(value = DiscoveryEffect.Failed)
+            effects.emit(value = DiscoveryEffect.Message.Failed)
             return false
         }
 

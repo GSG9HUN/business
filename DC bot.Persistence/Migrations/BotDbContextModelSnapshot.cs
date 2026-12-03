@@ -585,6 +585,18 @@ namespace DC_bot.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("queue_item_id");
 
+                    b.Property<int?>("SkipVoteCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("skip_vote_count");
+
+                    b.Property<int?>("SkipVotesRequired")
+                        .HasColumnType("integer")
+                        .HasColumnName("skip_votes_required");
+
+                    b.Property<DateTimeOffset?>("SkipVotesUpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("skip_votes_updated_at_utc");
+
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")

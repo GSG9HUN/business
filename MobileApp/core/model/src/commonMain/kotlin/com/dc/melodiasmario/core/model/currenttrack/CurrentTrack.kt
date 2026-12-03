@@ -19,6 +19,8 @@ import com.dc.melodiasmario.core.model.guild.BotStatus
  * @property isRepeatingList Is repeating list.
  * @property repeatMode Repeat mode.
  * @property updatedAtUtc Updated at utc.
+ * @property skipVoteCount Confirmed eligible votes, or null when unavailable.
+ * @property skipVotesRequired Confirmed listener threshold, or null when unavailable.
  * @property volumePercent Last confirmed server output percentage, or null when unavailable.
  */
 data class CurrentTrack(
@@ -37,5 +39,7 @@ data class CurrentTrack(
     val isRepeatingList: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.NONE,
     val updatedAtUtc: String = "",
-    val volumePercent: Int? = null
+    val volumePercent: Int? = null,
+    val skipVoteCount: Int? = null,
+    val skipVotesRequired: Int? = null
 )

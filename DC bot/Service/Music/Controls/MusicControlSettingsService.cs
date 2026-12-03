@@ -6,6 +6,7 @@ using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MusicControl;
+using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Service.BotControl;
@@ -28,6 +29,7 @@ namespace DC_bot.Service.Music.Controls;
 /// <param name="leave">Executes the established full leave path.</param>
 /// <param name="localization">Resolves all user-visible text.</param>
 /// <param name="logger">Records background control and notification failures.</param>
+/// <param name="playbackStateRepository">Publishes expiring read-only mobile vote counts.</param>
 /// <param name="notifications">Owns background response styling, delivery and text fallback.</param>
 public sealed class MusicControlSettingsService(
     IGuildMusicControlSettingsRepository settings,
@@ -38,7 +40,8 @@ public sealed class MusicControlSettingsService(
     PersistentVoiceLeaveService leave,
     ILocalizationService localization,
     ILogger<MusicControlSettingsService> logger,
-    ITrackNotificationService notifications)
+    ITrackNotificationService notifications,
+    IPlaybackStateRepository playbackStateRepository)
 {
     private readonly ConcurrentDictionary<ulong, VoteState> _votes = new();
     private readonly ConcurrentDictionary<ulong, (long Generation, DateTimeOffset Since)> _empty = new();
@@ -160,6 +163,7 @@ public sealed class MusicControlSettingsService(
         }
 
         var (count, required) = RegisterVote(session, attempt.Value, humans.Keys, member.Id);
+        await PublishVotesAsync(session, attempt.Value, itemId.Value, humans.Keys, true, cancellationToken);
         return count >= required ? null : PlaybackControlResult.Succeeded(localization.Get(
             session.GuildId, LocalizationKeys.MusicVoteProgress, count, required));
     }
@@ -305,6 +309,15 @@ public sealed class MusicControlSettingsService(
         var config = await guildSettings.GetTwentyFourSevenSettingsAsync(guildId, cancellationToken);
         var humans = await GetListenersAsync(session, cancellationToken);
         var channels = sessions.GetRecoveryChannels(guildId);
+        var attempt = sessions.GetReadyAttemptId(session);
+        var queueItemId = sessions.GetReadyQueueItemId(session);
+        var controls = await settings.GetAsync(guildId, cancellationToken);
+
+        if (attempt.HasValue && queueItemId.HasValue)
+        {
+            await PublishVotesAsync(
+                session, attempt.Value, queueItemId.Value, humans.Keys, controls.VoteSkipEnabled, cancellationToken);
+        }
 
         if (config.IsEnabled || humans.Count > 0)
         {
@@ -430,6 +443,50 @@ public sealed class MusicControlSettingsService(
         return PlaybackControlResult.Information(localization.Get(guildId, LocalizationKeys.MusicStatusDesignBody,
             localization.Get(guildId, "music_connection_" + sessions.GetConnectionPhase(guildId)),
             localization.Get(guildId, healthKey), waiting.Count));
+    }
+
+    /// <summary>Publishes a fresh eligible count without persisting voter identities or reviving a prior attempt.</summary>
+    private async Task PublishVotesAsync(
+        PlaybackSession session,
+        Guid attempt,
+        long queueItemId,
+        IEnumerable<ulong> listeners,
+        bool enabled,
+        CancellationToken cancellationToken)
+    {
+        var humanIds = listeners.ToHashSet();
+
+        await sessions.MutateAsync(session, async () =>
+        {
+            if (sessions.GetReadyAttemptId(session) != attempt)
+            {
+                return false;
+            }
+
+            if (!enabled)
+            {
+                _votes.TryRemove(session.GuildId, out _);
+            }
+
+            var count = 0;
+
+            if (_votes.TryGetValue(session.GuildId, out var votes))
+            {
+                lock (votes.Sync)
+                {
+                    if (votes.Generation == session.Generation && votes.Attempt == attempt)
+                    {
+                        votes.Users.IntersectWith(humanIds);
+                        count = votes.Users.Count;
+                    }
+                }
+            }
+
+            await playbackStateRepository.SetSkipVotesAsync(
+                session.GuildId, queueItemId, enabled ? count : null,
+                enabled ? RequiredVotes(humanIds.Count) : null, cancellationToken);
+            return true;
+        });
     }
 
     /// <summary>Reads human voice participants from the current gateway snapshot; unknown guild state fails closed.</summary>

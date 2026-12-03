@@ -4,7 +4,9 @@ Defines shared records and state values for current playback state, repeat flags
 
 ## Overview
 
-`PlaybackStateRecord.VolumePercent` is an optional nullable final constructor parameter carrying last acknowledged output percentage. Null distinguishes an unobserved player from a confirmed 100% setting.
+PlaybackStateRecord includes optional nullable SkipVoteCount, SkipVotesRequired and SkipVotesUpdatedAtUtc to carry the expiring live-voting projection across processes.
+
+`PlaybackStateRecord.VolumePercent` is an optional nullable constructor parameter carrying last acknowledged output percentage. Null distinguishes an unobserved player from a confirmed 100% setting.
 
 - Persistence maps entities into these values, and application services or API mappers consume them without database-provider dependencies.
 - Keep wire response DTOs in API and tracked entities in DC bot.Persistence. Changing a record affects both repository implementations and their consumers.

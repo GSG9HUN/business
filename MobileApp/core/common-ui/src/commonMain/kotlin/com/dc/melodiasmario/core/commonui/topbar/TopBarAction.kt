@@ -4,6 +4,21 @@ package com.dc.melodiasmario.core.commonui.topbar
  * Provides top bar action for the topbar layer.
  */
 sealed interface TopBarAction {
+
+    /**
+     * Opens a read-only music status panel for the selected guild.
+     * @property onClick Requests status presentation in the owning feature.
+     * @property contentDescription Localized accessibility label.
+     */
+    data class Info(val onClick: () -> Unit, val contentDescription: String) : TopBarAction
+
+    /**
+     * Opens the selected guild's music settings.
+     * @property onClick Requests navigation in the owning feature.
+     * @property contentDescription Localized accessibility label.
+     */
+    data class Settings(val onClick: () -> Unit, val contentDescription: String) : TopBarAction
+
     /**
      * Provides search for the topbar layer.
      *

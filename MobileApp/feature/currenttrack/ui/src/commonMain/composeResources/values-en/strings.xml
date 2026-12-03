@@ -93,4 +93,5 @@
     <string name="currenttrack_favorite_saved">Track saved to your favorites.</string>
     <string name="currenttrack_favorite_removed">Track removed from your favorites.</string>
     <string name="currenttrack_favorite_failed">The favorite change could not be confirmed. Tap the heart to refresh its status.</string>
+    <string name="currenttrack_skip_votes_progress">Skip voting · %1$d/%2$d</string>
 </resources>
