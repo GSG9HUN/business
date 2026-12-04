@@ -1,0 +1,107 @@
+# Isolated migration test stack. Never point it at production data or use a production Discord token.
+# Start the live profile only with a dedicated test bot and test credentials.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: mm_ms_baseline
+      POSTGRES_USER: ms_test
+      POSTGRES_PASSWORD: ${MS_TEST_POSTGRES_PASSWORD:?Set a disposable test password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ms_test -d mm_ms_baseline"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [ms-test]
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.1
+    depends_on:
+      yt-cipher:
+        condition: service_started
+    environment:
+      LAVALINK_SERVER_PASSWORD: ${MS_TEST_LAVALINK_PASSWORD:?Set a disposable Lavalink password}
+      SPOTIFY_CLIENT_ID: ${MS_TEST_SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${MS_TEST_SPOTIFY_CLIENT_SECRET:-}
+      APPLE_MUSIC_API_TOKEN: ${MS_TEST_APPLE_MUSIC_API_TOKEN:-}
+      DEEZER_ARL: ${MS_TEST_DEEZER_ARL:-}
+      YANDEX_MUSIC_ACCESS_TOKEN: ${MS_TEST_YANDEX_MUSIC_ACCESS_TOKEN:-}
+      YOUTUBE_REFRESH_TOKEN: ${MS_TEST_YOUTUBE_REFRESH_TOKEN:-}
+      YT_CIPHER_API_TOKEN: ${MS_TEST_YT_CIPHER_API_TOKEN:-}
+    volumes:
+      - ../lavalink-server/application.yaml:/opt/Lavalink/application.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'wget -qO- --header="Authorization: $$LAVALINK_SERVER_PASSWORD" http://127.0.0.1:2333/version >/dev/null 2>&1 || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [ms-test]
+
+  yt-cipher:
+    image: ghcr.io/kikkia/yt-cipher:master
+    environment:
+      API_TOKEN: ${MS_TEST_YT_CIPHER_API_TOKEN:-}
+      HOST: 0.0.0.0
+      PORT: 8001
+      OVERRIDE_PLAYER_VARIANT: IAS
+    networks: [ms-test]
+
+  discord-api:
+    profiles: [live]
+    build:
+      context: ..
+      dockerfile: API/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ${MS_TEST_ENV_FILE:?Set the absolute path of a dedicated test env file}
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Production
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: mm_ms_baseline
+      POSTGRES_USER: ms_test
+      POSTGRES_PASSWORD: ${MS_TEST_POSTGRES_PASSWORD:?Set a disposable test password}
+      LAVALINK_HOSTNAME: lavalink
+      LAVALINK_PORT: "2333"
+      LAVALINK_PASSWORD: ${MS_TEST_LAVALINK_PASSWORD:?Set a disposable Lavalink password}
+      LAVALINK_SECURED: "false"
+    ports:
+      - "127.0.0.1::8080"
+    networks: [ms-test]
+
+  discord-bot:
+    profiles: [live]
+    build:
+      context: ..
+      dockerfile: DC bot/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      lavalink:
+        condition: service_healthy
+    env_file:
+      - ${MS_TEST_ENV_FILE:?Set the absolute path of a dedicated test env file}
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: mm_ms_baseline
+      POSTGRES_USER: ms_test
+      POSTGRES_PASSWORD: ${MS_TEST_POSTGRES_PASSWORD:?Set a disposable test password}
+      LAVALINK_HOSTNAME: lavalink
+      LAVALINK_PORT: "2333"
+      LAVALINK_PASSWORD: ${MS_TEST_LAVALINK_PASSWORD:?Set a disposable Lavalink password}
+      LAVALINK_SECURED: "false"
+    networks: [ms-test]
+
+volumes:
+  postgres_data:
+
+networks:
+  ms-test:
+    driver: bridge

@@ -1,0 +1,109 @@
+name: Microservices migration checks
+
+on:
+  pull_request:
+    branches:
+      - refactor/microservices
+  push:
+    branches:
+      - refactor/microservices
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ms-migration-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  legacy-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "true"
+      BOT_PREFIX: "!"
+      DISCORD_TOKEN: ci-dummy-token
+      LAVALINK_HOSTNAME: localhost
+      LAVALINK_PASSWORD: ci-dummy-password
+      LAVALINK_PORT: "2333"
+      LAVALINK_SECURED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Protect MobileApp during migration
+        shell: bash
+        run: |
+          baseline=68c8af3da220b56bd0e4b756130e4117939e2f6f
+          git merge-base --is-ancestor "$baseline" HEAD
+          git diff --exit-code "$baseline" HEAD -- MobileApp/
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore "DC bot.sln"
+      - name: Build Debug
+        run: dotnet build "DC bot.sln" --configuration Debug --no-restore
+      - name: Build Release
+        run: dotnet build "DC bot.sln" --configuration Release --no-restore
+      - name: Install EF CLI
+        run: dotnet tool install --global dotnet-ef --version 9.0.10
+      - name: Check legacy EF model
+        run: |
+          "$HOME/.dotnet/tools/dotnet-ef" migrations has-pending-model-changes --project "DC bot.Persistence/DC bot.Persistence.csproj" --startup-project "DC bot.Persistence/DC bot.Persistence.csproj" --no-build
+      - name: Run non-E2E baseline tests
+        run: dotnet test "DC bot tests/DC bot tests.csproj" --configuration Debug --no-build --filter "Category!=E2E" --logger trx --results-directory TestResults
+      - name: Upload baseline TRX
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-baseline-test-results
+          path: TestResults
+          if-no-files-found: warn
+
+  compose-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      MS_TEST_PROJECT: mm-ms-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      MS_TEST_POSTGRES_PASSWORD: ci-fixture-only
+      MS_TEST_LAVALINK_PASSWORD: ci-fixture-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare disposable configuration
+        shell: bash
+        run: |
+          test_env="$RUNNER_TEMP/ms-baseline.env"
+          cat > "$test_env" <<'ENV'
+          DISCORD_TOKEN=ci-dummy-token
+          BOT_PREFIX=!
+          MUSIC_JOIN_DEADLINE=00:00:30
+          MUSIC_LEAVE_DEADLINE=00:00:15
+          ENV
+          echo "MS_TEST_ENV_FILE=$test_env" >> "$GITHUB_ENV"
+      - name: Validate isolated Compose configuration
+        run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live config --quiet
+      - name: Build both legacy images
+        run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live build discord-api discord-bot
+      - name: Start disposable PostgreSQL only
+        run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml up -d --wait --wait-timeout 90 postgres
+      - name: PostgreSQL fixture backup and restore smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose() { docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml "$@"; }
+          compose exec -T postgres psql -v ON_ERROR_STOP=1 -U ms_test -d mm_ms_baseline -c "CREATE TABLE baseline_fixture (id integer PRIMARY KEY, value text NOT NULL); INSERT INTO baseline_fixture VALUES (1, 'baseline');"
+          compose exec -T postgres pg_dump -U ms_test -d mm_ms_baseline -Fc > "$RUNNER_TEMP/ms-fixture.dump"
+          compose exec -T postgres createdb -U ms_test mm_ms_restore
+          compose exec -T postgres pg_restore -U ms_test -d mm_ms_restore --exit-on-error < "$RUNNER_TEMP/ms-fixture.dump"
+          actual="$(compose exec -T postgres psql -v ON_ERROR_STOP=1 -U ms_test -d mm_ms_restore -Atc "SELECT value FROM baseline_fixture WHERE id = 1")"
+          test "$actual" = baseline
+      - name: Remove disposable CI containers and volumes
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${MS_TEST_ENV_FILE:-}" ] && [ -f "$MS_TEST_ENV_FILE" ]; then
+            docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live down --volumes --remove-orphans
+            rm -f "$MS_TEST_ENV_FILE" "$RUNNER_TEMP/ms-fixture.dump"
+          fi
