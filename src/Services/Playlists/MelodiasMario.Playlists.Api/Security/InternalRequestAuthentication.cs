@@ -6,7 +6,17 @@ namespace MelodiasMario.Playlists.Api.Security;
 public static class InternalRequestAuthentication
 {
     public static bool Register(IServiceCollection services, IConfiguration configuration)
-        => InternalAuthentication.Register(services, configuration, "playlists", "mobile-gateway", "playback");
+    {
+        return InternalAuthentication.Register(
+            services,
+            configuration,
+            "playlists",
+            "mobile-gateway",
+            "playback");
+    }
 
-    public static void Map(WebApplication app) => InternalProbeEndpoints.Map(app);
+    public static void Map(WebApplication app)
+    {
+        InternalProbeEndpoints.Map(app);
+    }
 }

@@ -5,34 +5,45 @@ namespace MelodiasMario.ArchitectureTests;
 
 public sealed class ProjectDependencyTests
 {
-    private static readonly string Root = FindRoot();
-    private static readonly string[] Owners = { "Playback", "Playlists", "Discovery", "Identity" };
+    private static readonly string RepositoryRoot = FindRepositoryRoot();
+    private static readonly string[] ServiceOwners = { "Playback", "Playlists", "Discovery", "Identity" };
 
     [Fact]
     public void EveryServiceHasItsOwnProjects()
     {
-        foreach (var owner in Owners)
+        foreach (var owner in ServiceOwners)
         {
-            foreach (var layer in new[] { "Core", "Contracts", "Persistence", "Infrastructure", owner == "Playback" ? "Host" : "Api" })
+            foreach (var layer in GetServiceLayers(owner))
             {
                 var name = $"MelodiasMario.{owner}.{layer}";
-                var path = Path.Combine(Root, "src", "Services", owner, name, name + ".csproj");
+                var path = Path.Combine(RepositoryRoot, "src", "Services", owner, name, $"{name}.csproj");
+
                 Assert.True(File.Exists(path), $"Missing service project: {path}");
             }
         }
 
-        Assert.True(File.Exists(Path.Combine(Root, "src", "Gateways", "MelodiasMario.MobileGateway",
-            "MelodiasMario.MobileGateway.csproj")));
+        var gatewayProject = Path.Combine(
+            RepositoryRoot,
+            "src",
+            "Gateways",
+            "MelodiasMario.MobileGateway",
+            "MelodiasMario.MobileGateway.csproj");
+
+        Assert.True(File.Exists(gatewayProject));
     }
 
     [Fact]
     public void AllProductionProjectsAreInTheMigrationSolution()
     {
-        var solution = File.ReadAllText(Path.Combine(Root, "MelodiasMario.sln")).Replace('\\', '/');
-        foreach (var project in ProductionProjects())
+        var solutionPath = Path.Combine(RepositoryRoot, "MelodiasMario.sln");
+        var solution = File.ReadAllText(solutionPath).Replace('\\', '/');
+
+        foreach (var project in GetProductionProjects())
         {
-            var relativePath = Path.GetRelativePath(Root, project).Replace('\\', '/');
-            Assert.True(solution.Contains("\"" + relativePath + "\"", StringComparison.Ordinal),
+            var relativePath = Path.GetRelativePath(RepositoryRoot, project).Replace('\\', '/');
+
+            Assert.True(
+                solution.Contains("\"" + relativePath + "\"", StringComparison.Ordinal),
                 $"Project missing from MelodiasMario.sln: {relativePath}");
         }
     }
@@ -40,38 +51,53 @@ public sealed class ProjectDependencyTests
     [Fact]
     public void CoreAndContractsDoNotReferenceTechnologyOrOtherProjects()
     {
-        foreach (var project in ProductionProjects())
+        foreach (var project in GetProductionProjects())
         {
-            var (_, layer) = Describe(project);
+            var (_, layer) = DescribeProject(project);
+
             if (layer is not ("Core" or "Contracts"))
+            {
                 continue;
+            }
 
             var xml = XDocument.Load(project);
+
             Assert.Equal("Microsoft.NET.Sdk", (string?)xml.Root?.Attribute("Sdk"));
-            foreach (var item in xml.Descendants().Where(x => x.Name.LocalName is
-                         "ProjectReference" or "PackageReference" or "FrameworkReference" or "Reference" or "Import"))
-                Assert.Fail($"Unexpected dependency in isolated {layer} project {project}: {item}");
+
+            var dependencies = xml.Descendants()
+                .Where(element => element.Name.LocalName is
+                    "ProjectReference" or "PackageReference" or "FrameworkReference" or "Reference" or "Import");
+
+            foreach (var dependency in dependencies)
+            {
+                Assert.Fail($"Unexpected dependency in isolated {layer} project {project}: {dependency}");
+            }
         }
     }
 
     [Fact]
     public void ReferencesRespectServiceOwnership()
     {
-        var known = ProductionProjects().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var project in known)
+        var knownProjects = GetProductionProjects().ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var project in knownProjects)
         {
-            var (owner, layer) = Describe(project);
-            foreach (var reference in XDocument.Load(project).Descendants().Where(x => x.Name.LocalName == "ProjectReference"))
+            var (owner, layer) = DescribeProject(project);
+            var projectReferences = XDocument.Load(project).Descendants()
+                .Where(element => element.Name.LocalName == "ProjectReference");
+
+            foreach (var reference in projectReferences)
             {
-                var include = (string?)reference.Attribute("Include");
-                Assert.False(string.IsNullOrWhiteSpace(include), $"ProjectReference must use an explicit path: {project}");
-                Assert.DoesNotContain("$(", include!);
-                Assert.DoesNotContain(";", include!);
-                var target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(project)!,
-                    include!.Replace('\\', Path.DirectorySeparatorChar)));
-                Assert.True(known.Contains(target), $"Reference outside new service graph: {project} -> {target}");
-                var (targetOwner, targetLayer) = Describe(target);
-                Assert.True(IsAllowed(owner, layer, targetOwner, targetLayer),
+                var target = ResolveProjectReference(project, reference);
+
+                Assert.True(
+                    knownProjects.Contains(target),
+                    $"Reference outside new service graph: {project} -> {target}");
+
+                var (targetOwner, targetLayer) = DescribeProject(target);
+
+                Assert.True(
+                    IsAllowed(owner, layer, targetOwner, targetLayer),
                     $"Forbidden dependency: {project} -> {target}");
             }
         }
@@ -90,17 +116,35 @@ public sealed class ProjectDependencyTests
     [InlineData("Playback", "Persistence", "InternalHttp", "Technical", false)]
     [InlineData("Playback", "Host", "InternalHttp", "Technical", true)]
     [InlineData("InternalHttp", "Technical", "Identity", "Contracts", false)]
-    public void DependencyPolicyExamples(string owner, string layer, string targetOwner, string targetLayer, bool expected)
-        => Assert.Equal(expected, IsAllowed(owner, layer, targetOwner, targetLayer));
+    public void DependencyPolicyExamples(
+        string owner,
+        string layer,
+        string targetOwner,
+        string targetLayer,
+        bool expected)
+    {
+        var actual = IsAllowed(owner, layer, targetOwner, targetLayer);
+
+        Assert.Equal(expected, actual);
+    }
 
     private static bool IsAllowed(string owner, string layer, string targetOwner, string targetLayer)
     {
         if (layer is "Core" or "Contracts" or "Technical")
+        {
             return false;
+        }
+
         if (targetLayer == "Technical")
+        {
             return layer is "Gateway" or "Host" or "Api" or "Infrastructure";
+        }
+
         if (layer == "Gateway" || owner != targetOwner)
-            return targetLayer == "Contracts" && layer is "Gateway" or "Host" or "Api" or "Infrastructure";
+        {
+            return targetLayer == "Contracts"
+                && (layer is "Gateway" or "Host" or "Api" or "Infrastructure");
+        }
 
         return layer switch
         {
@@ -111,40 +155,89 @@ public sealed class ProjectDependencyTests
         };
     }
 
-    private static (string Owner, string Layer) Describe(string project)
+    private static string ResolveProjectReference(string project, XElement reference)
     {
-        var parts = Path.GetRelativePath(Root, project).Split(Path.DirectorySeparatorChar);
-        if (parts.Length == 4 && parts[0] == "src" && parts[1] == "Gateways"
+        var include = (string?)reference.Attribute("Include");
+
+        Assert.False(string.IsNullOrWhiteSpace(include), $"ProjectReference must use an explicit path: {project}");
+        Assert.DoesNotContain("$(", include!);
+        Assert.DoesNotContain(";", include!);
+
+        var directory = Path.GetDirectoryName(project)!;
+        var relativePath = include!.Replace('\\', Path.DirectorySeparatorChar);
+
+        return Path.GetFullPath(Path.Combine(directory, relativePath));
+    }
+
+    private static (string Owner, string Layer) DescribeProject(string project)
+    {
+        var relativePath = Path.GetRelativePath(RepositoryRoot, project);
+        var parts = relativePath.Split(Path.DirectorySeparatorChar);
+
+        if (parts.Length == 4
+            && parts[0] == "src"
+            && parts[1] == "Gateways"
             && parts[2] == "MelodiasMario.MobileGateway"
             && parts[3] == "MelodiasMario.MobileGateway.csproj")
+        {
             return ("MobileGateway", "Gateway");
+        }
 
-        if (parts.Length == 4 && parts[0] == "src" && parts[1] == "BuildingBlocks"
+        if (parts.Length == 4
+            && parts[0] == "src"
+            && parts[1] == "BuildingBlocks"
             && parts[2] == "MelodiasMario.InternalHttp"
             && parts[3] == "MelodiasMario.InternalHttp.csproj")
+        {
             return ("InternalHttp", "Technical");
+        }
 
-        Assert.True(parts.Length == 5 && parts[0] == "src" && parts[1] == "Services",
+        Assert.True(
+            parts.Length == 5 && parts[0] == "src" && parts[1] == "Services",
             $"Unexpected project layout: {project}");
+
         var owner = parts[2];
-        Assert.Contains(owner, Owners);
+        var projectName = parts[3];
         var prefix = $"MelodiasMario.{owner}.";
-        Assert.StartsWith(prefix, parts[3]);
-        var layer = parts[3][prefix.Length..];
-        Assert.Contains(layer, new[] { "Core", "Contracts", "Infrastructure", "Persistence", owner == "Playback" ? "Host" : "Api" });
-        Assert.Equal(parts[3] + ".csproj", parts[4]);
+
+        Assert.Contains(owner, ServiceOwners);
+        Assert.StartsWith(prefix, projectName);
+
+        var layer = projectName[prefix.Length..];
+
+        Assert.Contains(layer, GetServiceLayers(owner));
+        Assert.Equal($"{projectName}.csproj", parts[4]);
+
         return (owner, layer);
     }
 
-    private static IEnumerable<string> ProductionProjects()
-        => Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.csproj", SearchOption.AllDirectories)
-            .Select(Path.GetFullPath);
-
-    private static string FindRoot()
+    private static string[] GetServiceLayers(string owner)
     {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "MelodiasMario.sln")))
-                return dir.FullName;
+        var hostLayer = owner == "Playback" ? "Host" : "Api";
+
+        return new[] { "Core", "Contracts", "Persistence", "Infrastructure", hostLayer };
+    }
+
+    private static IEnumerable<string> GetProductionProjects()
+    {
+        var sourceDirectory = Path.Combine(RepositoryRoot, "src");
+
+        return Directory.EnumerateFiles(sourceDirectory, "*.csproj", SearchOption.AllDirectories)
+            .Select(Path.GetFullPath);
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "MelodiasMario.sln")))
+            {
+                return directory.FullName;
+            }
+        }
+
         throw new InvalidOperationException("Run the architecture tests from a repository checkout.");
     }
 }

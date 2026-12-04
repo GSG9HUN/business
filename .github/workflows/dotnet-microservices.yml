@@ -126,6 +126,10 @@ jobs:
           global-json-file: global.json
       - name: Restore migration solution
         run: dotnet restore MelodiasMario.sln
+      - name: Verify C# formatting
+        run: dotnet format whitespace MelodiasMario.sln --no-restore --verify-no-changes
+      - name: Verify required C# braces
+        run: dotnet format style MelodiasMario.sln --no-restore --verify-no-changes --diagnostics IDE0011 --severity warn
       - name: Build migration solution Debug
         run: dotnet build MelodiasMario.sln --configuration Debug --no-restore
       - name: Build migration solution Release

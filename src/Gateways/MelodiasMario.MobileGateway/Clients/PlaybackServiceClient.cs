@@ -2,7 +2,10 @@ using MelodiasMario.InternalHttp.Clients;
 
 namespace MelodiasMario.MobileGateway.Clients;
 
-public sealed class PlaybackServiceClient(HttpClient http, InternalClientSettings settings)
-    : InternalProbeClient(http, settings)
+public sealed class PlaybackServiceClient : InternalProbeClient
 {
+    public PlaybackServiceClient(HttpClient httpClient, InternalClientSettings settings)
+        : base(httpClient, settings)
+    {
+    }
 }

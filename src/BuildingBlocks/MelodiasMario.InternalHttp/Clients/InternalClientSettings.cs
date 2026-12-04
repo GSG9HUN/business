@@ -1,8 +1,11 @@
-using Microsoft.Extensions.Configuration;
 using MelodiasMario.InternalHttp.Security;
+using Microsoft.Extensions.Configuration;
 
 namespace MelodiasMario.InternalHttp.Clients;
 
+/// <summary>
+/// Holds the configured destination origin and its dedicated internal signing credential.
+/// </summary>
 public sealed class InternalClientSettings
 {
     private InternalClientSettings(Uri baseAddress, string caller, string audience, byte[] key)
@@ -14,21 +17,40 @@ public sealed class InternalClientSettings
     }
 
     public Uri BaseAddress { get; }
+
     internal string Caller { get; }
     internal string Audience { get; }
     internal byte[] Key { get; }
 
-    public static InternalClientSettings Read(IConfiguration configuration, string caller, string audience)
+    public static InternalClientSettings Read(
+        IConfiguration configuration,
+        string caller,
+        string audience)
     {
         var section = configuration.GetSection($"InternalClients:{audience}");
-        if (!Uri.TryCreate(section["BaseAddress"], UriKind.Absolute, out var address)
-            || (address.Scheme != Uri.UriSchemeHttps
-                && !(address.Scheme == Uri.UriSchemeHttp && configuration.GetValue<bool>("InternalClients:AllowInsecureHttp")))
-            || string.IsNullOrEmpty(address.Host) || address.UserInfo.Length != 0
-            || address.AbsolutePath != "/" || address.Query.Length != 0 || address.Fragment.Length != 0)
-            throw new InvalidOperationException($"Invalid service origin at {section.Path}:BaseAddress.");
 
-        return new InternalClientSettings(address, caller, audience,
-            InternalTokenIssuer.ReadKey(section["Key"], $"{section.Path}:Key"));
+        if (!Uri.TryCreate(section["BaseAddress"], UriKind.Absolute, out var address)
+            || !IsAllowedOrigin(address, configuration))
+        {
+            throw new InvalidOperationException($"Invalid service origin at {section.Path}:BaseAddress.");
+        }
+
+        var key = InternalTokenIssuer.ReadKey(section["Key"], $"{section.Path}:Key");
+
+        return new InternalClientSettings(address, caller, audience, key);
+    }
+
+    private static bool IsAllowedOrigin(Uri address, IConfiguration configuration)
+    {
+        var isAllowedScheme = address.Scheme == Uri.UriSchemeHttps
+            || (address.Scheme == Uri.UriSchemeHttp
+                && configuration.GetValue<bool>("InternalClients:AllowInsecureHttp"));
+
+        return isAllowedScheme
+            && !string.IsNullOrEmpty(address.Host)
+            && address.UserInfo.Length == 0
+            && address.AbsolutePath == "/"
+            && address.Query.Length == 0
+            && address.Fragment.Length == 0;
     }
 }

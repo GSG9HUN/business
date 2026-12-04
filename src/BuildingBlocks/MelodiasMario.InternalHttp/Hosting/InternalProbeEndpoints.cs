@@ -1,14 +1,18 @@
 using System.Security.Claims;
+using MelodiasMario.InternalHttp.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using MelodiasMario.InternalHttp.Security;
 
 namespace MelodiasMario.InternalHttp.Hosting;
 
-/// <summary>Non-business connectivity probes. A matching guild claim is not a resource access check.</summary>
+/// <summary>
+/// Maps non-business connectivity probes. A matching guild claim is not a resource access check.
+/// </summary>
 public static class InternalProbeEndpoints
 {
+    private const string CorrelationHeader = "X-Correlation-Id";
+
     public static void Map(WebApplication app)
     {
         app.Use(async (context, next) =>
@@ -19,23 +23,47 @@ public static class InternalProbeEndpoints
                 return;
             }
 
-            var supplied = context.Request.Headers["X-Correlation-Id"];
-            var id = supplied.Count == 1 && Guid.TryParseExact(supplied[0], "N", out var parsed)
-                ? parsed.ToString("N") : Guid.NewGuid().ToString("N");
-            context.Response.Headers["X-Correlation-Id"] = id;
-            using var scope = app.Logger.BeginScope("InternalCorrelationId={CorrelationId}", id);
+            var correlationId = GetCorrelationId(context);
+            context.Response.Headers[CorrelationHeader] = correlationId;
+
+            using var scope = app.Logger.BeginScope("InternalCorrelationId={CorrelationId}", correlationId);
+
             await next(context);
-            app.Logger.LogInformation("Internal request completed with status {StatusCode}", context.Response.StatusCode);
+
+            app.Logger.LogInformation(
+                "Internal request completed with status {StatusCode}",
+                context.Response.StatusCode);
         });
+
         app.UseAuthentication();
         app.UseAuthorization();
+
         app.MapGet("/internal/v1/probe", () => Results.NoContent())
             .RequireAuthorization(InternalAuthentication.Policy);
+
         app.MapGet("/internal/v1/probe/guilds/{guildId}", ProbeGuild)
             .RequireAuthorization(InternalAuthentication.Policy);
     }
 
+    private static string GetCorrelationId(HttpContext context)
+    {
+        var supplied = context.Request.Headers[CorrelationHeader];
+
+        if (supplied.Count == 1 && Guid.TryParseExact(supplied[0], "N", out var parsed))
+        {
+            return parsed.ToString("N");
+        }
+
+        return Guid.NewGuid().ToString("N");
+    }
+
     private static IResult ProbeGuild(ulong guildId, ClaimsPrincipal caller)
-        => InternalAuthentication.HasDelegatedGuild(caller, guildId)
-            ? Results.NoContent() : Results.StatusCode(StatusCodes.Status403Forbidden);
+    {
+        if (!InternalAuthentication.HasDelegatedGuild(caller, guildId))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        return Results.NoContent();
+    }
 }
