@@ -18,6 +18,7 @@
     <ItemGroup>
       <ProjectReference Include="..\DC bot.Contracts\DC bot.Contracts.csproj" />
       <ProjectReference Include="..\DC bot.Persistence\DC bot.Persistence.csproj" />
+      <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Infrastructure/MelodiasMario.Identity.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>

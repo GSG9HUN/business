@@ -138,6 +138,8 @@ jobs:
         run: dotnet test tests/Architecture/MelodiasMario.ArchitectureTests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/Architecture
       - name: Internal authentication and HTTP integration tests
         run: dotnet test tests/InternalHttp/MelodiasMario.InternalHttp.IntegrationTests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/InternalHttp
+      - name: Identity authentication tests
+        run: dotnet test tests/Identity/MelodiasMario.Identity.Tests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/Identity
       - name: Upload architecture test results
         if: always()
         uses: actions/upload-artifact@v4

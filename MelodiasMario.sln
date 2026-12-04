@@ -66,12 +66,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.InternalHttp"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.InternalHttp.IntegrationTests", "tests\InternalHttp\MelodiasMario.InternalHttp.IntegrationTests.csproj", "{A164E91C-72CD-4AC1-9B23-000000000020}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Identity.Tests", "tests\Identity\MelodiasMario.Identity.Tests.csproj", "{A164E91C-72CD-4AC1-9B23-000000000021}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A164E91C-72CD-4AC1-9B23-000000000021}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000021}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000021}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000021}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A164E91C-72CD-4AC1-9B23-00000000001F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A164E91C-72CD-4AC1-9B23-00000000001F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A164E91C-72CD-4AC1-9B23-00000000001F}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -170,6 +176,7 @@ Global
 		{A164E91C-72CD-4AC1-9B23-00000000001D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{A164E91C-72CD-4AC1-9B23-000000000021} = {A164E91C-72CD-4AC1-9B23-000000000003}
 		{A164E91C-72CD-4AC1-9B23-00000000001F} = {A164E91C-72CD-4AC1-9B23-00000000001E}
 		{A164E91C-72CD-4AC1-9B23-000000000020} = {A164E91C-72CD-4AC1-9B23-000000000003}
 		{A164E91C-72CD-4AC1-9B23-000000000004} = {A164E91C-72CD-4AC1-9B23-000000000001}
