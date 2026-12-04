@@ -6,12 +6,14 @@ COPY ["src/Services/Playback/MelodiasMario.Playback.Contracts/MelodiasMario.Play
 COPY ["src/Services/Playback/MelodiasMario.Playback.Persistence/MelodiasMario.Playback.Persistence.csproj", "src/Services/Playback/MelodiasMario.Playback.Persistence/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Infrastructure/MelodiasMario.Playback.Infrastructure.csproj", "src/Services/Playback/MelodiasMario.Playback.Infrastructure/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj", "src/Services/Playback/MelodiasMario.Playback.Host/"]
+COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 RUN dotnet restore "src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj"
 COPY ["src/Services/Playback/MelodiasMario.Playback.Core/", "src/Services/Playback/MelodiasMario.Playback.Core/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Contracts/", "src/Services/Playback/MelodiasMario.Playback.Contracts/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Persistence/", "src/Services/Playback/MelodiasMario.Playback.Persistence/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Infrastructure/", "src/Services/Playback/MelodiasMario.Playback.Infrastructure/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Host/", "src/Services/Playback/MelodiasMario.Playback.Host/"]
+COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 RUN dotnet publish "src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final

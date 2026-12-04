@@ -6,12 +6,14 @@ COPY ["src/Services/Discovery/MelodiasMario.Discovery.Contracts/MelodiasMario.Di
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Persistence/MelodiasMario.Discovery.Persistence.csproj", "src/Services/Discovery/MelodiasMario.Discovery.Persistence/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/MelodiasMario.Discovery.Infrastructure.csproj", "src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Api/MelodiasMario.Discovery.Api.csproj", "src/Services/Discovery/MelodiasMario.Discovery.Api/"]
+COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 RUN dotnet restore "src/Services/Discovery/MelodiasMario.Discovery.Api/MelodiasMario.Discovery.Api.csproj"
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Core/", "src/Services/Discovery/MelodiasMario.Discovery.Core/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Contracts/", "src/Services/Discovery/MelodiasMario.Discovery.Contracts/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Persistence/", "src/Services/Discovery/MelodiasMario.Discovery.Persistence/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/", "src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Api/", "src/Services/Discovery/MelodiasMario.Discovery.Api/"]
+COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 RUN dotnet publish "src/Services/Discovery/MelodiasMario.Discovery.Api/MelodiasMario.Discovery.Api.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final

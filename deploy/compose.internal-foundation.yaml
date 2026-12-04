@@ -1,0 +1,55 @@
+# Isolated phase-02 connectivity foundation. No host ports, no database, no live Discord connection.
+# Supply four distinct random base64 keys externally. HTTP is only permitted in this private test network.
+services:
+  playback:
+    build:
+      context: ..
+      dockerfile: src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile
+    environment:
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${MS_INTERNAL_GATEWAY_PLAYBACK_KEY:?Supply a unique test key}
+    networks: [internal-foundation]
+  playlists:
+    build:
+      context: ..
+      dockerfile: src/Services/Playlists/MelodiasMario.Playlists.Api/Dockerfile
+    environment:
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${MS_INTERNAL_GATEWAY_PLAYLISTS_KEY:?Supply a unique test key}
+    networks: [internal-foundation]
+  discovery:
+    build:
+      context: ..
+      dockerfile: src/Services/Discovery/MelodiasMario.Discovery.Api/Dockerfile
+    environment:
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${MS_INTERNAL_GATEWAY_DISCOVERY_KEY:?Supply a unique test key}
+    networks: [internal-foundation]
+  identity:
+    build:
+      context: ..
+      dockerfile: src/Services/Identity/MelodiasMario.Identity.Api/Dockerfile
+    environment:
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${MS_INTERNAL_GATEWAY_IDENTITY_KEY:?Supply a unique test key}
+    networks: [internal-foundation]
+  mobile-gateway:
+    build:
+      context: ..
+      dockerfile: src/Gateways/MelodiasMario.MobileGateway/Dockerfile
+    environment:
+      InternalClients__Enabled: "true"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__playback__BaseAddress: http://playback:8080
+      InternalClients__playback__Key: ${MS_INTERNAL_GATEWAY_PLAYBACK_KEY:?Supply a unique test key}
+      InternalClients__playlists__BaseAddress: http://playlists:8080
+      InternalClients__playlists__Key: ${MS_INTERNAL_GATEWAY_PLAYLISTS_KEY:?Supply a unique test key}
+      InternalClients__discovery__BaseAddress: http://discovery:8080
+      InternalClients__discovery__Key: ${MS_INTERNAL_GATEWAY_DISCOVERY_KEY:?Supply a unique test key}
+      InternalClients__identity__BaseAddress: http://identity:8080
+      InternalClients__identity__Key: ${MS_INTERNAL_GATEWAY_IDENTITY_KEY:?Supply a unique test key}
+    networks: [internal-foundation]
+
+networks:
+  internal-foundation:
+    internal: true
