@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj" />
+    <ProjectReference Include="../MelodiasMario.Playlists.Contracts/MelodiasMario.Playlists.Contracts.csproj" />
+    <ProjectReference Include="../MelodiasMario.Playlists.Persistence/MelodiasMario.Playlists.Persistence.csproj" />
+    <ProjectReference Include="../MelodiasMario.Playlists.Infrastructure/MelodiasMario.Playlists.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
