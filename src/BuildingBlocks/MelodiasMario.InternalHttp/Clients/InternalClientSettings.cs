@@ -16,11 +16,23 @@ public sealed class InternalClientSettings
         Key = key;
     }
 
-    public Uri BaseAddress { get; }
+    public Uri BaseAddress
+    {
+        get;
+    }
 
-    internal string Caller { get; }
-    internal string Audience { get; }
-    internal byte[] Key { get; }
+    internal string Caller
+    {
+        get;
+    }
+    internal string Audience
+    {
+        get;
+    }
+    internal byte[] Key
+    {
+        get;
+    }
 
     public static InternalClientSettings Read(
         IConfiguration configuration,
