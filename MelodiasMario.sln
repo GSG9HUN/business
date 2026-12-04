@@ -1,0 +1,186 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36212.18
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Services", "Services", "{A164E91C-72CD-4AC1-9B23-000000000001}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Gateways", "Gateways", "{A164E91C-72CD-4AC1-9B23-000000000002}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{A164E91C-72CD-4AC1-9B23-000000000003}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Playback", "Playback", "{A164E91C-72CD-4AC1-9B23-000000000004}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Playlists", "Playlists", "{A164E91C-72CD-4AC1-9B23-00000000000A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Discovery", "Discovery", "{A164E91C-72CD-4AC1-9B23-000000000010}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Identity", "Identity", "{A164E91C-72CD-4AC1-9B23-000000000016}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playback.Core", "src\Services\Playback\MelodiasMario.Playback.Core\MelodiasMario.Playback.Core.csproj", "{A164E91C-72CD-4AC1-9B23-000000000005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playback.Contracts", "src\Services\Playback\MelodiasMario.Playback.Contracts\MelodiasMario.Playback.Contracts.csproj", "{A164E91C-72CD-4AC1-9B23-000000000006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playback.Persistence", "src\Services\Playback\MelodiasMario.Playback.Persistence\MelodiasMario.Playback.Persistence.csproj", "{A164E91C-72CD-4AC1-9B23-000000000007}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playback.Infrastructure", "src\Services\Playback\MelodiasMario.Playback.Infrastructure\MelodiasMario.Playback.Infrastructure.csproj", "{A164E91C-72CD-4AC1-9B23-000000000008}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playback.Host", "src\Services\Playback\MelodiasMario.Playback.Host\MelodiasMario.Playback.Host.csproj", "{A164E91C-72CD-4AC1-9B23-000000000009}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playlists.Core", "src\Services\Playlists\MelodiasMario.Playlists.Core\MelodiasMario.Playlists.Core.csproj", "{A164E91C-72CD-4AC1-9B23-00000000000B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playlists.Contracts", "src\Services\Playlists\MelodiasMario.Playlists.Contracts\MelodiasMario.Playlists.Contracts.csproj", "{A164E91C-72CD-4AC1-9B23-00000000000C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playlists.Persistence", "src\Services\Playlists\MelodiasMario.Playlists.Persistence\MelodiasMario.Playlists.Persistence.csproj", "{A164E91C-72CD-4AC1-9B23-00000000000D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playlists.Infrastructure", "src\Services\Playlists\MelodiasMario.Playlists.Infrastructure\MelodiasMario.Playlists.Infrastructure.csproj", "{A164E91C-72CD-4AC1-9B23-00000000000E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Playlists.Api", "src\Services\Playlists\MelodiasMario.Playlists.Api\MelodiasMario.Playlists.Api.csproj", "{A164E91C-72CD-4AC1-9B23-00000000000F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Discovery.Core", "src\Services\Discovery\MelodiasMario.Discovery.Core\MelodiasMario.Discovery.Core.csproj", "{A164E91C-72CD-4AC1-9B23-000000000011}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Discovery.Contracts", "src\Services\Discovery\MelodiasMario.Discovery.Contracts\MelodiasMario.Discovery.Contracts.csproj", "{A164E91C-72CD-4AC1-9B23-000000000012}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Discovery.Persistence", "src\Services\Discovery\MelodiasMario.Discovery.Persistence\MelodiasMario.Discovery.Persistence.csproj", "{A164E91C-72CD-4AC1-9B23-000000000013}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Discovery.Infrastructure", "src\Services\Discovery\MelodiasMario.Discovery.Infrastructure\MelodiasMario.Discovery.Infrastructure.csproj", "{A164E91C-72CD-4AC1-9B23-000000000014}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Discovery.Api", "src\Services\Discovery\MelodiasMario.Discovery.Api\MelodiasMario.Discovery.Api.csproj", "{A164E91C-72CD-4AC1-9B23-000000000015}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Identity.Core", "src\Services\Identity\MelodiasMario.Identity.Core\MelodiasMario.Identity.Core.csproj", "{A164E91C-72CD-4AC1-9B23-000000000017}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Identity.Contracts", "src\Services\Identity\MelodiasMario.Identity.Contracts\MelodiasMario.Identity.Contracts.csproj", "{A164E91C-72CD-4AC1-9B23-000000000018}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Identity.Persistence", "src\Services\Identity\MelodiasMario.Identity.Persistence\MelodiasMario.Identity.Persistence.csproj", "{A164E91C-72CD-4AC1-9B23-000000000019}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Identity.Infrastructure", "src\Services\Identity\MelodiasMario.Identity.Infrastructure\MelodiasMario.Identity.Infrastructure.csproj", "{A164E91C-72CD-4AC1-9B23-00000000001A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.Identity.Api", "src\Services\Identity\MelodiasMario.Identity.Api\MelodiasMario.Identity.Api.csproj", "{A164E91C-72CD-4AC1-9B23-00000000001B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.MobileGateway", "src\Gateways\MelodiasMario.MobileGateway\MelodiasMario.MobileGateway.csproj", "{A164E91C-72CD-4AC1-9B23-00000000001C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MelodiasMario.ArchitectureTests", "tests\Architecture\MelodiasMario.ArchitectureTests.csproj", "{A164E91C-72CD-4AC1-9B23-00000000001D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A164E91C-72CD-4AC1-9B23-000000000005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000005}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000007}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000007}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000007}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000008}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000008}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000008}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000008}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000009}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000009}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000009}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000009}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000000F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000011}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000011}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000011}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000011}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000012}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000012}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000012}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000012}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000013}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000013}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000013}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000013}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000014}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000014}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000014}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000014}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000015}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000015}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000015}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000015}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000017}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000017}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000017}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000017}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000018}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000018}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000018}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000018}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000019}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000019}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000019}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-000000000019}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A164E91C-72CD-4AC1-9B23-00000000001D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A164E91C-72CD-4AC1-9B23-000000000004} = {A164E91C-72CD-4AC1-9B23-000000000001}
+		{A164E91C-72CD-4AC1-9B23-000000000005} = {A164E91C-72CD-4AC1-9B23-000000000004}
+		{A164E91C-72CD-4AC1-9B23-000000000006} = {A164E91C-72CD-4AC1-9B23-000000000004}
+		{A164E91C-72CD-4AC1-9B23-000000000007} = {A164E91C-72CD-4AC1-9B23-000000000004}
+		{A164E91C-72CD-4AC1-9B23-000000000008} = {A164E91C-72CD-4AC1-9B23-000000000004}
+		{A164E91C-72CD-4AC1-9B23-000000000009} = {A164E91C-72CD-4AC1-9B23-000000000004}
+		{A164E91C-72CD-4AC1-9B23-00000000000A} = {A164E91C-72CD-4AC1-9B23-000000000001}
+		{A164E91C-72CD-4AC1-9B23-00000000000B} = {A164E91C-72CD-4AC1-9B23-00000000000A}
+		{A164E91C-72CD-4AC1-9B23-00000000000C} = {A164E91C-72CD-4AC1-9B23-00000000000A}
+		{A164E91C-72CD-4AC1-9B23-00000000000D} = {A164E91C-72CD-4AC1-9B23-00000000000A}
+		{A164E91C-72CD-4AC1-9B23-00000000000E} = {A164E91C-72CD-4AC1-9B23-00000000000A}
+		{A164E91C-72CD-4AC1-9B23-00000000000F} = {A164E91C-72CD-4AC1-9B23-00000000000A}
+		{A164E91C-72CD-4AC1-9B23-000000000010} = {A164E91C-72CD-4AC1-9B23-000000000001}
+		{A164E91C-72CD-4AC1-9B23-000000000011} = {A164E91C-72CD-4AC1-9B23-000000000010}
+		{A164E91C-72CD-4AC1-9B23-000000000012} = {A164E91C-72CD-4AC1-9B23-000000000010}
+		{A164E91C-72CD-4AC1-9B23-000000000013} = {A164E91C-72CD-4AC1-9B23-000000000010}
+		{A164E91C-72CD-4AC1-9B23-000000000014} = {A164E91C-72CD-4AC1-9B23-000000000010}
+		{A164E91C-72CD-4AC1-9B23-000000000015} = {A164E91C-72CD-4AC1-9B23-000000000010}
+		{A164E91C-72CD-4AC1-9B23-000000000016} = {A164E91C-72CD-4AC1-9B23-000000000001}
+		{A164E91C-72CD-4AC1-9B23-000000000017} = {A164E91C-72CD-4AC1-9B23-000000000016}
+		{A164E91C-72CD-4AC1-9B23-000000000018} = {A164E91C-72CD-4AC1-9B23-000000000016}
+		{A164E91C-72CD-4AC1-9B23-000000000019} = {A164E91C-72CD-4AC1-9B23-000000000016}
+		{A164E91C-72CD-4AC1-9B23-00000000001A} = {A164E91C-72CD-4AC1-9B23-000000000016}
+		{A164E91C-72CD-4AC1-9B23-00000000001B} = {A164E91C-72CD-4AC1-9B23-000000000016}
+		{A164E91C-72CD-4AC1-9B23-00000000001C} = {A164E91C-72CD-4AC1-9B23-000000000002}
+		{A164E91C-72CD-4AC1-9B23-00000000001D} = {A164E91C-72CD-4AC1-9B23-000000000003}
+	EndGlobalSection
+EndGlobal

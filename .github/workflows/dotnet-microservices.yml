@@ -107,3 +107,71 @@ jobs:
             docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live down --volumes --remove-orphans
             rm -f "$MS_TEST_ENV_FILE" "$RUNNER_TEMP/ms-fixture.dump"
           fi
+
+  service-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore migration solution
+        run: dotnet restore MelodiasMario.sln
+      - name: Build migration solution Debug
+        run: dotnet build MelodiasMario.sln --configuration Debug --no-restore
+      - name: Build migration solution Release
+        run: dotnet build MelodiasMario.sln --configuration Release --no-restore
+      - name: Enforce service boundaries
+        run: dotnet test tests/Architecture/MelodiasMario.ArchitectureTests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/Architecture
+      - name: Upload architecture test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-architecture-test-results
+          path: TestResults/Architecture
+          if-no-files-found: warn
+
+  skeleton-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: playback
+            dockerfile: src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile
+          - name: playlists
+            dockerfile: src/Services/Playlists/MelodiasMario.Playlists.Api/Dockerfile
+          - name: discovery
+            dockerfile: src/Services/Discovery/MelodiasMario.Discovery.Api/Dockerfile
+          - name: identity
+            dockerfile: src/Services/Identity/MelodiasMario.Identity.Api/Dockerfile
+          - name: mobile-gateway
+            dockerfile: src/Gateways/MelodiasMario.MobileGateway/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build skeleton image
+        run: docker build -f "${{ matrix.dockerfile }}" -t "ms-skeleton:${{ matrix.name }}" .
+      - name: Verify skeleton starts but is not ready
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="ms-skeleton-${{ matrix.name }}"
+          docker run -d --name "$name" -p 127.0.0.1::8080 "ms-skeleton:${{ matrix.name }}"
+          address="$(docker port "$name" 8080/tcp | head -n 1)"
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 2 "http://$address/health/live"; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS --max-time 5 "http://$address/health/live"
+          test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "http://$address/health/ready")" = 503
+          test "$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "http://$address/")" = 404
+      - name: Remove smoke container
+        if: always()
+        shell: bash
+        run: |
+          docker logs "ms-skeleton-${{ matrix.name }}" || true
+          docker rm -f "ms-skeleton-${{ matrix.name }}" || true

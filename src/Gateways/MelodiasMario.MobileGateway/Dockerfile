@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+COPY global.json ./
+COPY ["src/Gateways/MelodiasMario.MobileGateway/MelodiasMario.MobileGateway.csproj", "src/Gateways/MelodiasMario.MobileGateway/"]
+RUN dotnet restore "src/Gateways/MelodiasMario.MobileGateway/MelodiasMario.MobileGateway.csproj"
+COPY ["src/Gateways/MelodiasMario.MobileGateway/", "src/Gateways/MelodiasMario.MobileGateway/"]
+RUN dotnet publish "src/Gateways/MelodiasMario.MobileGateway/MelodiasMario.MobileGateway.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+WORKDIR /app
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+COPY --from=build /app/publish .
+USER app
+ENTRYPOINT ["dotnet", "MelodiasMario.MobileGateway.dll"]

@@ -29,7 +29,7 @@ jobs:
       run: dotnet restore ".\DC bot.sln"
 
     - name: Build ${{ matrix.configuration }}
-      run: dotnet build --configuration ${{ matrix.configuration }} --no-restore
+      run: dotnet build ".\DC bot.sln" --configuration ${{ matrix.configuration }} --no-restore
 
     - name: Test unit (Debug only)
       if: matrix.configuration == 'Debug'
