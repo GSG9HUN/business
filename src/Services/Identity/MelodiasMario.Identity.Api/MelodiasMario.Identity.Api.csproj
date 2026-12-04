@@ -10,4 +10,7 @@
     <ProjectReference Include="../MelodiasMario.Identity.Persistence/MelodiasMario.Identity.Persistence.csproj" />
     <ProjectReference Include="../MelodiasMario.Identity.Infrastructure/MelodiasMario.Identity.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj" />
+  </ItemGroup>
 </Project>

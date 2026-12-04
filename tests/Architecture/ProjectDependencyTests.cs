@@ -86,13 +86,19 @@ public sealed class ProjectDependencyTests
     [InlineData("MobileGateway", "Gateway", "Playback", "Contracts", true)]
     [InlineData("MobileGateway", "Gateway", "Playback", "Host", false)]
     [InlineData("Identity", "Api", "Identity", "Infrastructure", true)]
+    [InlineData("Playback", "Core", "InternalHttp", "Technical", false)]
+    [InlineData("Playback", "Persistence", "InternalHttp", "Technical", false)]
+    [InlineData("Playback", "Host", "InternalHttp", "Technical", true)]
+    [InlineData("InternalHttp", "Technical", "Identity", "Contracts", false)]
     public void DependencyPolicyExamples(string owner, string layer, string targetOwner, string targetLayer, bool expected)
         => Assert.Equal(expected, IsAllowed(owner, layer, targetOwner, targetLayer));
 
     private static bool IsAllowed(string owner, string layer, string targetOwner, string targetLayer)
     {
-        if (layer is "Core" or "Contracts")
+        if (layer is "Core" or "Contracts" or "Technical")
             return false;
+        if (targetLayer == "Technical")
+            return layer is "Gateway" or "Host" or "Api" or "Infrastructure";
         if (layer == "Gateway" || owner != targetOwner)
             return targetLayer == "Contracts" && layer is "Gateway" or "Host" or "Api" or "Infrastructure";
 
@@ -112,6 +118,11 @@ public sealed class ProjectDependencyTests
             && parts[2] == "MelodiasMario.MobileGateway"
             && parts[3] == "MelodiasMario.MobileGateway.csproj")
             return ("MobileGateway", "Gateway");
+
+        if (parts.Length == 4 && parts[0] == "src" && parts[1] == "BuildingBlocks"
+            && parts[2] == "MelodiasMario.InternalHttp"
+            && parts[3] == "MelodiasMario.InternalHttp.csproj")
+            return ("InternalHttp", "Technical");
 
         Assert.True(parts.Length == 5 && parts[0] == "src" && parts[1] == "Services",
             $"Unexpected project layout: {project}");
