@@ -24,17 +24,17 @@ public sealed class ProfileHandlerContractTests
     [Fact]
     public async Task GetMyProfile_UsesStringSnowflakeAndDisplayNameFallback()
     {
-        var users = new Mock<IUserRepository>(MockBehavior.Strict);
+        var userRepository = new Mock<IUserRepository>(MockBehavior.Strict);
         var now = DateTimeOffset.UtcNow;
         var user = new UserProfile(ulong.MaxValue, "fixture", null, "a_hash", now, now);
 
-        users.Setup(item => item.GetUserAsync(ulong.MaxValue, CancellationToken.None))
+        userRepository.Setup(item => item.GetUserAsync(ulong.MaxValue, CancellationToken.None))
             .ReturnsAsync(user);
 
         var context = CreateContext(ulong.MaxValue);
-        var useCase = new GetCurrentUserUseCase(users.Object);
+        var getCurrentUserUseCase = new GetCurrentUserUseCase(userRepository.Object);
 
-        var result = await ProfileHandler.GetMyProfile(context, useCase, CancellationToken.None);
+        var result = await ProfileHandler.GetMyProfile(context, getCurrentUserUseCase, CancellationToken.None);
 
         var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
         var value = Assert.IsAssignableFrom<IValueHttpResult>(result);
@@ -51,20 +51,20 @@ public sealed class ProfileHandlerContractTests
     [Fact]
     public async Task GetProfile_MissingUser_ReturnsNotFoundWithoutCreatingSettings()
     {
-        var users = new Mock<IUserRepository>(MockBehavior.Strict);
-        var settings = new Mock<IProfileSettingsRepository>(MockBehavior.Strict);
+        var userRepository = new Mock<IUserRepository>(MockBehavior.Strict);
+        var profileSettingsRepository = new Mock<IProfileSettingsRepository>(MockBehavior.Strict);
 
-        users.Setup(item => item.GetUserAsync(42, CancellationToken.None))
+        userRepository.Setup(item => item.GetUserAsync(42, CancellationToken.None))
             .ReturnsAsync((UserProfile?)null);
 
-        var useCase = new GetProfileUseCase(users.Object, settings.Object);
+        var getProfileUseCase = new GetProfileUseCase(userRepository.Object, profileSettingsRepository.Object);
 
-        var result = await ProfileHandler.GetProfile(CreateContext(42), useCase, CancellationToken.None);
+        var result = await ProfileHandler.GetProfile(CreateContext(42), getProfileUseCase, CancellationToken.None);
 
         var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
 
         Assert.Equal(404, status.StatusCode);
-        settings.VerifyNoOtherCalls();
+        profileSettingsRepository.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -75,14 +75,14 @@ public sealed class ProfileHandlerContractTests
         string theme,
         string expectedError)
     {
-        var repository = new Mock<IProfileSettingsRepository>(MockBehavior.Strict);
-        var useCase = new UpdateProfileSettingsUseCase(repository.Object);
+        var profileSettingsRepository = new Mock<IProfileSettingsRepository>(MockBehavior.Strict);
+        var updateProfileSettingsUseCase = new UpdateProfileSettingsUseCase(profileSettingsRepository.Object);
         var request = new UpdateProfileSettingsRequest(language, theme, null, null, null);
 
         var result = await ProfileHandler.UpdateSettings(
             CreateContext(42),
             request,
-            useCase,
+            updateProfileSettingsUseCase,
             CancellationToken.None);
 
         var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
@@ -91,7 +91,7 @@ public sealed class ProfileHandlerContractTests
 
         Assert.Equal(400, status.StatusCode);
         Assert.Equal(expectedError, payload.GetProperty("ErrorMessage").GetString());
-        repository.VerifyNoOtherCalls();
+        profileSettingsRepository.VerifyNoOtherCalls();
     }
 
     private static DefaultHttpContext CreateContext(ulong userId)

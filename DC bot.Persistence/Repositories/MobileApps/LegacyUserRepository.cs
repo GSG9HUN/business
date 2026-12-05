@@ -9,18 +9,18 @@ namespace DC_bot.Repositories.MobileApps;
 /// </summary>
 public sealed class LegacyUserRepository : IUserRepository
 {
-    private readonly IMobileAppUserRepository _repository;
+    private readonly IMobileAppUserRepository _mobileAppUserRepository;
 
-    public LegacyUserRepository(IMobileAppUserRepository repository)
+    public LegacyUserRepository(IMobileAppUserRepository mobileAppUserRepository)
     {
-        _repository = repository;
+        _mobileAppUserRepository = mobileAppUserRepository;
     }
 
     public async Task<UserProfile?> GetUserAsync(
         ulong discordUserId,
         CancellationToken cancellationToken)
     {
-        var user = await _repository.GetUserAsync(discordUserId, cancellationToken);
+        var user = await _mobileAppUserRepository.GetUserAsync(discordUserId, cancellationToken);
 
         if (user is null)
         {

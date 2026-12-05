@@ -11,17 +11,17 @@ public sealed class CheckGuildAccessUseCaseTests
     [Fact]
     public async Task ExecuteAsync_MissingMembership_DoesNotCheckPremium()
     {
-        var repository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
+        var guildAccessRepository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
 
-        repository.Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None))
+        guildAccessRepository.Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None))
             .ReturnsAsync(false);
 
-        var useCase = new CheckGuildAccessUseCase(repository.Object);
+        var checkGuildAccessUseCase = new CheckGuildAccessUseCase(guildAccessRepository.Object);
 
-        var result = await useCase.ExecuteAsync(42, 123, CancellationToken.None);
+        var result = await checkGuildAccessUseCase.ExecuteAsync(42, 123, CancellationToken.None);
 
         Assert.Equal(GuildAccessStatus.Forbidden, result);
-        repository.Verify(item => item.IsPremiumAsync(It.IsAny<ulong>(), It.IsAny<CancellationToken>()), Times.Never);
+        guildAccessRepository.Verify(item => item.IsPremiumAsync(It.IsAny<ulong>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
@@ -31,21 +31,21 @@ public sealed class CheckGuildAccessUseCaseTests
         bool isPremium,
         GuildAccessStatus expected)
     {
-        var repository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
+        var guildAccessRepository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
         var sequence = new MockSequence();
 
-        repository.InSequence(sequence)
+        guildAccessRepository.InSequence(sequence)
             .Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None))
             .ReturnsAsync(true);
-        repository.InSequence(sequence)
+        guildAccessRepository.InSequence(sequence)
             .Setup(item => item.IsPremiumAsync(123, CancellationToken.None))
             .ReturnsAsync(isPremium);
 
-        var useCase = new CheckGuildAccessUseCase(repository.Object);
+        var checkGuildAccessUseCase = new CheckGuildAccessUseCase(guildAccessRepository.Object);
 
-        var result = await useCase.ExecuteAsync(42, 123, CancellationToken.None);
+        var result = await checkGuildAccessUseCase.ExecuteAsync(42, 123, CancellationToken.None);
 
         Assert.Equal(expected, result);
-        repository.Verify(item => item.IsPremiumAsync(123, CancellationToken.None), Times.Once);
+        guildAccessRepository.Verify(item => item.IsPremiumAsync(123, CancellationToken.None), Times.Once);
     }
 }

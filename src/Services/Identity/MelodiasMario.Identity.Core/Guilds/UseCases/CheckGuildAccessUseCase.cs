@@ -7,11 +7,11 @@ namespace MelodiasMario.Identity.Core.Guilds.UseCases;
 /// </summary>
 public sealed class CheckGuildAccessUseCase
 {
-    private readonly IGuildAccessRepository _repository;
+    private readonly IGuildAccessRepository _guildAccessRepository;
 
-    public CheckGuildAccessUseCase(IGuildAccessRepository repository)
+    public CheckGuildAccessUseCase(IGuildAccessRepository guildAccessRepository)
     {
-        _repository = repository;
+        _guildAccessRepository = guildAccessRepository;
     }
 
     public async Task<GuildAccessStatus> ExecuteAsync(
@@ -19,7 +19,7 @@ public sealed class CheckGuildAccessUseCase
         ulong guildId,
         CancellationToken cancellationToken)
     {
-        var hasAccess = await _repository.HasGuildAccessAsync(
+        var hasAccess = await _guildAccessRepository.HasGuildAccessAsync(
             discordUserId,
             guildId,
             cancellationToken);
@@ -29,7 +29,7 @@ public sealed class CheckGuildAccessUseCase
             return GuildAccessStatus.Forbidden;
         }
 
-        var isPremium = await _repository.IsPremiumAsync(guildId, cancellationToken);
+        var isPremium = await _guildAccessRepository.IsPremiumAsync(guildId, cancellationToken);
 
         return isPremium ? GuildAccessStatus.Allowed : GuildAccessStatus.PremiumRequired;
     }

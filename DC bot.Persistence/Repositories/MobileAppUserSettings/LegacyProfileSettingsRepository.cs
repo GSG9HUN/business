@@ -10,18 +10,18 @@ namespace DC_bot.Repositories.MobileAppUserSettings;
 /// </summary>
 public sealed class LegacyProfileSettingsRepository : IProfileSettingsRepository
 {
-    private readonly IMobileAppUserSettingsRepository _repository;
+    private readonly IMobileAppUserSettingsRepository _mobileAppUserSettingsRepository;
 
-    public LegacyProfileSettingsRepository(IMobileAppUserSettingsRepository repository)
+    public LegacyProfileSettingsRepository(IMobileAppUserSettingsRepository mobileAppUserSettingsRepository)
     {
-        _repository = repository;
+        _mobileAppUserSettingsRepository = mobileAppUserSettingsRepository;
     }
 
     public async Task<ProfileSettings> GetOrCreateAsync(
         ulong discordUserId,
         CancellationToken cancellationToken)
     {
-        var settings = await _repository.GetOrCreateAsync(discordUserId, cancellationToken);
+        var settings = await _mobileAppUserSettingsRepository.GetOrCreateAsync(discordUserId, cancellationToken);
 
         return Map(settings);
     }
@@ -38,7 +38,7 @@ public sealed class LegacyProfileSettingsRepository : IProfileSettingsRepository
             patch.SoundEffectsEnabled,
             patch.TelemetryEnabled);
 
-        var settings = await _repository.PatchAsync(discordUserId, legacyPatch, cancellationToken);
+        var settings = await _mobileAppUserSettingsRepository.PatchAsync(discordUserId, legacyPatch, cancellationToken);
 
         return Map(settings);
     }

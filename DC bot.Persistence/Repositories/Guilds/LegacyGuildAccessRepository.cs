@@ -11,22 +11,22 @@ namespace DC_bot.Repositories.Guilds;
 /// </summary>
 public sealed class LegacyGuildAccessRepository : IGuildAccessRepository
 {
-    private readonly IMobileAppUserRepository _users;
-    private readonly Func<IGuildDataRepository> _resolveGuilds;
+    private readonly IMobileAppUserRepository _mobileAppUserRepository;
+    private readonly Func<IGuildDataRepository> _resolveGuildDataRepository;
 
     public LegacyGuildAccessRepository(
-        IMobileAppUserRepository users,
-        Func<IGuildDataRepository> resolveGuilds)
+        IMobileAppUserRepository mobileAppUserRepository,
+        Func<IGuildDataRepository> resolveGuildDataRepository)
     {
-        _users = users;
-        _resolveGuilds = resolveGuilds;
+        _mobileAppUserRepository = mobileAppUserRepository;
+        _resolveGuildDataRepository = resolveGuildDataRepository;
     }
 
     public async Task<IReadOnlyList<GuildMembership>> GetGuildsForUserAsync(
         ulong discordUserId,
         CancellationToken cancellationToken)
     {
-        var guilds = await _users.GetGuildsForUserAsync(discordUserId, cancellationToken);
+        var guilds = await _mobileAppUserRepository.GetGuildsForUserAsync(discordUserId, cancellationToken);
 
         return guilds.Select(MapMembership).ToArray();
     }
@@ -36,7 +36,7 @@ public sealed class LegacyGuildAccessRepository : IGuildAccessRepository
         ulong guildId,
         CancellationToken cancellationToken)
     {
-        var guild = await _users.GetGuildForUserAsync(discordUserId, guildId, cancellationToken);
+        var guild = await _mobileAppUserRepository.GetGuildForUserAsync(discordUserId, guildId, cancellationToken);
 
         return guild is null ? null : MapMembership(guild);
     }
@@ -46,13 +46,13 @@ public sealed class LegacyGuildAccessRepository : IGuildAccessRepository
         ulong guildId,
         CancellationToken cancellationToken)
     {
-        return _users.HasGuildAccessAsync(discordUserId, guildId, cancellationToken);
+        return _mobileAppUserRepository.HasGuildAccessAsync(discordUserId, guildId, cancellationToken);
     }
 
     public Task<bool> IsPremiumAsync(ulong guildId, CancellationToken cancellationToken)
     {
         // Legacy callers resolve premium storage only after membership has been accepted.
-        return _resolveGuilds().IsPremiumAsync(guildId, cancellationToken);
+        return _resolveGuildDataRepository().IsPremiumAsync(guildId, cancellationToken);
     }
 
     private static GuildMembership MapMembership(MobileAppUserGuildRecord guild)

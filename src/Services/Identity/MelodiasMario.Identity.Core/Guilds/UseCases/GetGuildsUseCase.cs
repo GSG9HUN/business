@@ -7,17 +7,17 @@ namespace MelodiasMario.Identity.Core.Guilds.UseCases;
 /// </summary>
 public sealed class GetGuildsUseCase
 {
-    private readonly IGuildAccessRepository _repository;
+    private readonly IGuildAccessRepository _guildAccessRepository;
 
-    public GetGuildsUseCase(IGuildAccessRepository repository)
+    public GetGuildsUseCase(IGuildAccessRepository guildAccessRepository)
     {
-        _repository = repository;
+        _guildAccessRepository = guildAccessRepository;
     }
 
     public Task<IReadOnlyList<GuildMembership>> ExecuteAsync(
         ulong discordUserId,
         CancellationToken cancellationToken)
     {
-        return _repository.GetGuildsForUserAsync(discordUserId, cancellationToken);
+        return _guildAccessRepository.GetGuildsForUserAsync(discordUserId, cancellationToken);
     }
 }

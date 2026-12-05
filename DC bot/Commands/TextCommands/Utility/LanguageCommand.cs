@@ -18,26 +18,26 @@ namespace DC_bot.Commands.TextCommands.Utility;
 public class LanguageCommand : ICommand
 {
     private readonly ILogger<LanguageCommand> _logger;
-    private readonly IUserValidationService _userValidation;
+    private readonly IUserValidationService _userValidationService;
     private readonly IResponseBuilder _responseBuilder;
     private readonly ILocalizationService _localizationService;
     private readonly ICommandHelper _commandHelper;
-    private readonly SetGuildLanguageUseCase _useCase;
+    private readonly SetGuildLanguageUseCase _setGuildLanguageUseCase;
 
     public LanguageCommand(
         ILogger<LanguageCommand> logger,
-        IUserValidationService userValidation,
+        IUserValidationService userValidationService,
         IResponseBuilder responseBuilder,
         ILocalizationService localizationService,
         ICommandHelper commandHelper,
-        SetGuildLanguageUseCase useCase)
+        SetGuildLanguageUseCase setGuildLanguageUseCase)
     {
         _logger = logger;
-        _userValidation = userValidation;
+        _userValidationService = userValidationService;
         _responseBuilder = responseBuilder;
         _localizationService = localizationService;
         _commandHelper = commandHelper;
-        _useCase = useCase;
+        _setGuildLanguageUseCase = setGuildLanguageUseCase;
     }
 
     public string Name => CommandNames.Language;
@@ -50,7 +50,7 @@ public class LanguageCommand : ICommand
     {
         _logger.CommandInvoked(Name);
 
-        if (_userValidation.IsBotUser(message))
+        if (_userValidationService.IsBotUser(message))
         {
             return;
         }
@@ -80,7 +80,7 @@ public class LanguageCommand : ICommand
 
         try
         {
-            _useCase.Execute(message.Channel.Guild.Id, normalized);
+            _setGuildLanguageUseCase.Execute(message.Channel.Guild.Id, normalized);
         }
         catch (LocalizationException ex)
         {

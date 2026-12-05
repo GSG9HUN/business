@@ -12,16 +12,16 @@ public sealed class SetGuildLanguageUseCaseTests
     [InlineData(" HU ", "hu")]
     public void Execute_SupportedLanguage_SavesNormalizedCode(string input, string expected)
     {
-        var repository = new Mock<IGuildLanguageRepository>(MockBehavior.Strict);
+        var guildLanguageRepository = new Mock<IGuildLanguageRepository>(MockBehavior.Strict);
 
-        repository.Setup(item => item.SaveLanguage(123, expected));
+        guildLanguageRepository.Setup(item => item.SaveLanguage(123, expected));
 
-        var useCase = new SetGuildLanguageUseCase(repository.Object);
+        var setGuildLanguageUseCase = new SetGuildLanguageUseCase(guildLanguageRepository.Object);
 
-        var result = useCase.Execute(123, input);
+        var result = setGuildLanguageUseCase.Execute(123, input);
 
         Assert.True(result);
-        repository.Verify(item => item.SaveLanguage(123, expected), Times.Once);
+        guildLanguageRepository.Verify(item => item.SaveLanguage(123, expected), Times.Once);
     }
 
     [Theory]
@@ -31,12 +31,12 @@ public sealed class SetGuildLanguageUseCaseTests
     [InlineData("en-US")]
     public void Execute_UnsupportedLanguage_DoesNotSave(string input)
     {
-        var repository = new Mock<IGuildLanguageRepository>(MockBehavior.Strict);
-        var useCase = new SetGuildLanguageUseCase(repository.Object);
+        var guildLanguageRepository = new Mock<IGuildLanguageRepository>(MockBehavior.Strict);
+        var setGuildLanguageUseCase = new SetGuildLanguageUseCase(guildLanguageRepository.Object);
 
-        var result = useCase.Execute(123, input);
+        var result = setGuildLanguageUseCase.Execute(123, input);
 
         Assert.False(result);
-        repository.VerifyNoOtherCalls();
+        guildLanguageRepository.VerifyNoOtherCalls();
     }
 }

@@ -47,9 +47,9 @@ public sealed class GuildLanguageLocalizationTests
         fileSystem.Setup(item => item.WriteAllText(preferencePath, "\"hu\""));
 
         var localization = new LocalizationService(NullLogger<LocalizationService>.Instance, fileSystem.Object);
-        var useCase = new SetGuildLanguageUseCase(new LegacyGuildLanguageRepository(localization));
+        var setGuildLanguageUseCase = new SetGuildLanguageUseCase(new LegacyGuildLanguageRepository(localization));
 
-        var changed = useCase.Execute(123, " HU ");
+        var changed = setGuildLanguageUseCase.Execute(123, " HU ");
         var text = localization.Get(123, "fixture");
 
         Assert.True(changed);

@@ -8,27 +8,27 @@ namespace MelodiasMario.Identity.Core.Profile.UseCases;
 /// </summary>
 public sealed class GetProfileUseCase
 {
-    private readonly IUserRepository _users;
-    private readonly IProfileSettingsRepository _settings;
+    private readonly IUserRepository _userRepository;
+    private readonly IProfileSettingsRepository _profileSettingsRepository;
 
-    public GetProfileUseCase(IUserRepository users, IProfileSettingsRepository settings)
+    public GetProfileUseCase(IUserRepository userRepository, IProfileSettingsRepository profileSettingsRepository)
     {
-        _users = users;
-        _settings = settings;
+        _userRepository = userRepository;
+        _profileSettingsRepository = profileSettingsRepository;
     }
 
     public async Task<ProfileDetails?> ExecuteAsync(
         ulong discordUserId,
         CancellationToken cancellationToken)
     {
-        var user = await _users.GetUserAsync(discordUserId, cancellationToken);
+        var user = await _userRepository.GetUserAsync(discordUserId, cancellationToken);
 
         if (user is null)
         {
             return null;
         }
 
-        var settings = await _settings.GetOrCreateAsync(discordUserId, cancellationToken);
+        var settings = await _profileSettingsRepository.GetOrCreateAsync(discordUserId, cancellationToken);
 
         return new ProfileDetails(user, settings);
     }

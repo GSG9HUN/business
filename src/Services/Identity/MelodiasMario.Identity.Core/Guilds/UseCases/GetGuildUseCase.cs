@@ -7,15 +7,15 @@ namespace MelodiasMario.Identity.Core.Guilds.UseCases;
 /// </summary>
 public sealed class GetGuildUseCase
 {
-    private readonly IGuildAccessRepository _repository;
-    private readonly CheckGuildAccessUseCase _checkGuildAccess;
+    private readonly IGuildAccessRepository _guildAccessRepository;
+    private readonly CheckGuildAccessUseCase _checkGuildAccessUseCase;
 
     public GetGuildUseCase(
-        IGuildAccessRepository repository,
-        CheckGuildAccessUseCase checkGuildAccess)
+        IGuildAccessRepository guildAccessRepository,
+        CheckGuildAccessUseCase checkGuildAccessUseCase)
     {
-        _repository = repository;
-        _checkGuildAccess = checkGuildAccess;
+        _guildAccessRepository = guildAccessRepository;
+        _checkGuildAccessUseCase = checkGuildAccessUseCase;
     }
 
     public async Task<GuildLookupResult> ExecuteAsync(
@@ -23,7 +23,7 @@ public sealed class GetGuildUseCase
         ulong guildId,
         CancellationToken cancellationToken)
     {
-        var membership = await _repository.GetGuildForUserAsync(
+        var membership = await _guildAccessRepository.GetGuildForUserAsync(
             discordUserId,
             guildId,
             cancellationToken);
@@ -33,7 +33,7 @@ public sealed class GetGuildUseCase
             return new GuildLookupResult(GuildAccessStatus.NotFound, null);
         }
 
-        var access = await _checkGuildAccess.ExecuteAsync(
+        var access = await _checkGuildAccessUseCase.ExecuteAsync(
             discordUserId,
             guildId,
             cancellationToken);

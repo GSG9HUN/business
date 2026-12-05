@@ -18,24 +18,24 @@ public sealed class GuildHandlerContractTests
     [Fact]
     public async Task Guilds_ReturnsAllMembershipsWithDefaultBotStatus()
     {
-        var repository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
-        var botStatus = new Mock<IGuildBotStatusRepository>(MockBehavior.Strict);
+        var guildAccessRepository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
+        var guildBotStatusRepository = new Mock<IGuildBotStatusRepository>(MockBehavior.Strict);
         IReadOnlyList<GuildMembership> guilds = new[]
         {
             new GuildMembership(123, "first", "a_icon", 8, false, DateTimeOffset.UtcNow),
             new GuildMembership(456, "second", null, 0, false, DateTimeOffset.UtcNow)
         };
 
-        repository.Setup(item => item.GetGuildsForUserAsync(42, CancellationToken.None))
+        guildAccessRepository.Setup(item => item.GetGuildsForUserAsync(42, CancellationToken.None))
             .ReturnsAsync(guilds);
-        botStatus.Setup(item => item.GetByGuildIdsAsync(
+        guildBotStatusRepository.Setup(item => item.GetByGuildIdsAsync(
             It.Is<IReadOnlyCollection<ulong>>(ids => ids.SequenceEqual(new ulong[] { 123, 456 })),
             CancellationToken.None))
             .ReturnsAsync(new Dictionary<ulong, GuildBotStatusRecord>());
 
-        var useCase = new GetGuildsUseCase(repository.Object);
+        var getGuildsUseCase = new GetGuildsUseCase(guildAccessRepository.Object);
 
-        var result = await GuildHandler.Guilds(CreateContext(), useCase, botStatus.Object, CancellationToken.None);
+        var result = await GuildHandler.Guilds(CreateContext(), getGuildsUseCase, guildBotStatusRepository.Object, CancellationToken.None);
 
         var value = Assert.IsAssignableFrom<IValueHttpResult>(result);
         var response = Assert.IsType<List<GuildSummaryResponse>>(value.Value);
@@ -51,27 +51,27 @@ public sealed class GuildHandlerContractTests
     [Fact]
     public async Task Guild_InactivePremium_DoesNotReadBotStatus()
     {
-        var repository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
-        var botStatus = new Mock<IGuildBotStatusRepository>(MockBehavior.Strict);
+        var guildAccessRepository = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
+        var guildBotStatusRepository = new Mock<IGuildBotStatusRepository>(MockBehavior.Strict);
         var guild = new GuildMembership(123, "fixture", null, 0, false, DateTimeOffset.UtcNow);
 
-        repository.Setup(item => item.GetGuildForUserAsync(42, 123, CancellationToken.None))
+        guildAccessRepository.Setup(item => item.GetGuildForUserAsync(42, 123, CancellationToken.None))
             .ReturnsAsync(guild);
-        repository.Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None))
+        guildAccessRepository.Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None))
             .ReturnsAsync(true);
-        repository.Setup(item => item.IsPremiumAsync(123, CancellationToken.None))
+        guildAccessRepository.Setup(item => item.IsPremiumAsync(123, CancellationToken.None))
             .ReturnsAsync(false);
 
-        var useCase = new GetGuildUseCase(repository.Object, new CheckGuildAccessUseCase(repository.Object));
+        var getGuildUseCase = new GetGuildUseCase(guildAccessRepository.Object, new CheckGuildAccessUseCase(guildAccessRepository.Object));
         var context = CreateContext();
 
-        var result = await GuildHandler.Guild(context, useCase, botStatus.Object, CancellationToken.None);
+        var result = await GuildHandler.Guild(context, getGuildUseCase, guildBotStatusRepository.Object, CancellationToken.None);
 
         var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
 
         Assert.Equal(403, status.StatusCode);
         Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
-        botStatus.VerifyNoOtherCalls();
+        guildBotStatusRepository.VerifyNoOtherCalls();
     }
 
     private static DefaultHttpContext CreateContext()

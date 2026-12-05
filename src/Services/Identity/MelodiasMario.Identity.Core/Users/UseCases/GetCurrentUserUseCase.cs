@@ -7,15 +7,15 @@ namespace MelodiasMario.Identity.Core.Users.UseCases;
 /// </summary>
 public sealed class GetCurrentUserUseCase
 {
-    private readonly IUserRepository _repository;
+    private readonly IUserRepository _userRepository;
 
-    public GetCurrentUserUseCase(IUserRepository repository)
+    public GetCurrentUserUseCase(IUserRepository userRepository)
     {
-        _repository = repository;
+        _userRepository = userRepository;
     }
 
     public Task<UserProfile?> ExecuteAsync(ulong discordUserId, CancellationToken cancellationToken)
     {
-        return _repository.GetUserAsync(discordUserId, cancellationToken);
+        return _userRepository.GetUserAsync(discordUserId, cancellationToken);
     }
 }

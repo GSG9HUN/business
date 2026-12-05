@@ -13,18 +13,18 @@ public sealed class GetCurrentUserUseCaseTests
     [InlineData(false)]
     public async Task ExecuteAsync_ReadsOnlyRequestedUser(bool exists)
     {
-        var repository = new Mock<IUserRepository>(MockBehavior.Strict);
+        var userRepository = new Mock<IUserRepository>(MockBehavior.Strict);
         var now = DateTimeOffset.UtcNow;
         var user = exists ? new UserProfile(42, "fixture", null, null, now, now) : null;
 
-        repository.Setup(item => item.GetUserAsync(42, CancellationToken.None))
+        userRepository.Setup(item => item.GetUserAsync(42, CancellationToken.None))
             .ReturnsAsync(user);
 
-        var useCase = new GetCurrentUserUseCase(repository.Object);
+        var getCurrentUserUseCase = new GetCurrentUserUseCase(userRepository.Object);
 
-        var result = await useCase.ExecuteAsync(42, CancellationToken.None);
+        var result = await getCurrentUserUseCase.ExecuteAsync(42, CancellationToken.None);
 
         Assert.Equal(user, result);
-        repository.Verify(item => item.GetUserAsync(42, CancellationToken.None), Times.Once);
+        userRepository.Verify(item => item.GetUserAsync(42, CancellationToken.None), Times.Once);
     }
 }

@@ -18,7 +18,7 @@ public static class ProfileHandler
 {
     public static async Task<IResult> GetMyProfile(
         HttpContext httpContext,
-        GetCurrentUserUseCase useCase,
+        GetCurrentUserUseCase getCurrentUserUseCase,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -26,7 +26,7 @@ public static class ProfileHandler
             return Unauthorized();
         }
 
-        var user = await useCase.ExecuteAsync(discordUserId, cancellationToken);
+        var user = await getCurrentUserUseCase.ExecuteAsync(discordUserId, cancellationToken);
 
         if (user is null)
         {
@@ -38,7 +38,7 @@ public static class ProfileHandler
 
     public static async Task<IResult> GetProfile(
         HttpContext httpContext,
-        GetProfileUseCase useCase,
+        GetProfileUseCase getProfileUseCase,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -46,7 +46,7 @@ public static class ProfileHandler
             return Unauthorized();
         }
 
-        var profile = await useCase.ExecuteAsync(discordUserId, cancellationToken);
+        var profile = await getProfileUseCase.ExecuteAsync(discordUserId, cancellationToken);
 
         if (profile is null)
         {
@@ -61,7 +61,7 @@ public static class ProfileHandler
     public static async Task<IResult> UpdateSettings(
         HttpContext httpContext,
         UpdateProfileSettingsRequest request,
-        UpdateProfileSettingsUseCase useCase,
+        UpdateProfileSettingsUseCase updateProfileSettingsUseCase,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -76,7 +76,7 @@ public static class ProfileHandler
             request.SoundEffectsEnabled,
             request.TelemetryEnabled);
 
-        var result = await useCase.ExecuteAsync(discordUserId, patch, cancellationToken);
+        var result = await updateProfileSettingsUseCase.ExecuteAsync(discordUserId, patch, cancellationToken);
 
         switch (result.Status)
         {

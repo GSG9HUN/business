@@ -8,15 +8,15 @@ namespace DC_bot.Service.Localization;
 /// </summary>
 public sealed class LegacyGuildLanguageRepository : IGuildLanguageRepository
 {
-    private readonly ILocalizationService _localization;
+    private readonly ILocalizationService _localizationService;
 
-    public LegacyGuildLanguageRepository(ILocalizationService localization)
+    public LegacyGuildLanguageRepository(ILocalizationService localizationService)
     {
-        _localization = localization;
+        _localizationService = localizationService;
     }
 
     public void SaveLanguage(ulong guildId, string language)
     {
-        _localization.SaveLanguage(guildId, language);
+        _localizationService.SaveLanguage(guildId, language);
     }
 }

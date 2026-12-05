@@ -5,11 +5,11 @@ namespace MelodiasMario.Identity.Core.Language.UseCases;
 /// </summary>
 public sealed class SetGuildLanguageUseCase
 {
-    private readonly IGuildLanguageRepository _repository;
+    private readonly IGuildLanguageRepository _guildLanguageRepository;
 
-    public SetGuildLanguageUseCase(IGuildLanguageRepository repository)
+    public SetGuildLanguageUseCase(IGuildLanguageRepository guildLanguageRepository)
     {
-        _repository = repository;
+        _guildLanguageRepository = guildLanguageRepository;
     }
 
     public bool Execute(ulong guildId, string language)
@@ -19,7 +19,7 @@ public sealed class SetGuildLanguageUseCase
             return false;
         }
 
-        _repository.SaveLanguage(guildId, normalized);
+        _guildLanguageRepository.SaveLanguage(guildId, normalized);
 
         return true;
     }

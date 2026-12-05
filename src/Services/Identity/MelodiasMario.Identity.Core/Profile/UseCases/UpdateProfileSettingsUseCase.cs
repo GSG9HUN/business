@@ -8,11 +8,11 @@ namespace MelodiasMario.Identity.Core.Profile.UseCases;
 /// </summary>
 public sealed class UpdateProfileSettingsUseCase
 {
-    private readonly IProfileSettingsRepository _repository;
+    private readonly IProfileSettingsRepository _profileSettingsRepository;
 
-    public UpdateProfileSettingsUseCase(IProfileSettingsRepository repository)
+    public UpdateProfileSettingsUseCase(IProfileSettingsRepository profileSettingsRepository)
     {
-        _repository = repository;
+        _profileSettingsRepository = profileSettingsRepository;
     }
 
     public async Task<ProfileSettingsUpdateResult> ExecuteAsync(
@@ -41,7 +41,7 @@ public sealed class UpdateProfileSettingsUseCase
             Theme = theme
         };
 
-        var settings = await _repository.PatchAsync(
+        var settings = await _profileSettingsRepository.PatchAsync(
             discordUserId,
             normalizedPatch,
             cancellationToken);

@@ -14,8 +14,8 @@ public static class GuildHandler
 {
     public static async Task<IResult> Guilds(
         HttpContext httpContext,
-        GetGuildsUseCase useCase,
-        IGuildBotStatusRepository botStatusRepository,
+        GetGuildsUseCase getGuildsUseCase,
+        IGuildBotStatusRepository guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -24,9 +24,9 @@ public static class GuildHandler
                 ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
         }
 
-        var guilds = await useCase.ExecuteAsync(discordUserId, cancellationToken);
+        var guilds = await getGuildsUseCase.ExecuteAsync(discordUserId, cancellationToken);
         var guildIds = guilds.Select(guild => guild.GuildId).ToArray();
-        var botStatuses = await botStatusRepository.GetByGuildIdsAsync(guildIds, cancellationToken);
+        var botStatuses = await guildBotStatusRepository.GetByGuildIdsAsync(guildIds, cancellationToken);
 
         var response = guilds.Select(guild =>
             GuildResponseMapper.MapGuild(guild, botStatuses.GetValueOrDefault(guild.GuildId)))
@@ -37,8 +37,8 @@ public static class GuildHandler
 
     public static async Task<IResult> Guild(
         HttpContext httpContext,
-        GetGuildUseCase useCase,
-        IGuildBotStatusRepository botStatusRepository,
+        GetGuildUseCase getGuildUseCase,
+        IGuildBotStatusRepository guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -48,7 +48,7 @@ public static class GuildHandler
         }
 
         var guildId = (ulong)httpContext.Items["guildId"]!;
-        var result = await useCase.ExecuteAsync(discordUserId, guildId, cancellationToken);
+        var result = await getGuildUseCase.ExecuteAsync(discordUserId, guildId, cancellationToken);
         var error = ApiUserContext.ToGuildAccessError(httpContext, result.Status);
 
         if (error is not null)
@@ -59,7 +59,7 @@ public static class GuildHandler
         var membership = result.Membership
             ?? throw new InvalidOperationException("Allowed guild lookup did not return a membership.");
 
-        var botStatuses = await botStatusRepository.GetByGuildIdsAsync(
+        var botStatuses = await guildBotStatusRepository.GetByGuildIdsAsync(
             new[] { guildId },
             cancellationToken);
 

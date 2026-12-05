@@ -43,11 +43,11 @@ public sealed class ProfileSettingsOwnershipIntegrationTests
 
         await dbContext.SaveChangesAsync();
 
-        var repository = new LegacyProfileSettingsRepository(
+        var profileSettingsRepository = new LegacyProfileSettingsRepository(
             new MobileAppUserSettingsRepository(factory.Object));
 
-        var defaults = await repository.GetOrCreateAsync(userId, CancellationToken.None);
-        var otherDefaults = await repository.GetOrCreateAsync(otherUserId, CancellationToken.None);
+        var defaults = await profileSettingsRepository.GetOrCreateAsync(userId, CancellationToken.None);
+        var otherDefaults = await profileSettingsRepository.GetOrCreateAsync(otherUserId, CancellationToken.None);
 
         Assert.Equal("en", defaults.LanguageCode);
         Assert.Equal("system", defaults.Theme);
@@ -55,21 +55,21 @@ public sealed class ProfileSettingsOwnershipIntegrationTests
         Assert.True(defaults.SoundEffectsEnabled);
         Assert.False(defaults.TelemetryEnabled);
 
-        var useCase = new UpdateProfileSettingsUseCase(repository);
+        var updateProfileSettingsUseCase = new UpdateProfileSettingsUseCase(profileSettingsRepository);
 
-        var initial = await useCase.ExecuteAsync(
+        var initial = await updateProfileSettingsUseCase.ExecuteAsync(
             userId,
             new ProfileSettingsPatch("hu", "dark", false, null, true),
             CancellationToken.None);
 
         Assert.Equal(ProfileSettingsUpdateStatus.Success, initial.Status);
 
-        var result = await useCase.ExecuteAsync(
+        var result = await updateProfileSettingsUseCase.ExecuteAsync(
             userId,
             new ProfileSettingsPatch(null, " LIGHT ", null, false, null),
             CancellationToken.None);
 
-        var other = await repository.GetOrCreateAsync(otherUserId, CancellationToken.None);
+        var other = await profileSettingsRepository.GetOrCreateAsync(otherUserId, CancellationToken.None);
 
         Assert.Equal(ProfileSettingsUpdateStatus.Success, result.Status);
         Assert.NotNull(result.Settings);

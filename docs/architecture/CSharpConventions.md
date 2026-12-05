@@ -13,6 +13,28 @@ Applies to all new C# sources in src/ and tests/. Preserve the existing legacy c
 - Put each command's Use Case in its own file. Share genuine business logic without copying it. Keep Core independent of transport, persistence and host SDKs.
 - XML documentation for public contracts and non-obvious guarantees; comments explain intent or invariants, not every line. Preserve cancellation, status codes, security boundaries and transaction behavior in refactoring.
 
+## Descriptive dependency and parameter names
+
+- Name injected dependencies after their responsibility or interface, without the leading interface I. For example, `IGuildAccessRepository guildAccessRepository` is assigned to `_guildAccessRepository`, not `repository` or `_repository`.
+- Name use-case dependencies and local instances after the actual operation, including the `UseCase` suffix: `GetGuildsUseCase getGuildsUseCase`, `SetGuildLanguageUseCase _setGuildLanguageUseCase`. Do not use bare `useCase` or `_useCase`.
+- Apply the same rule to services, clients, stores, factories, handlers, validators, options, callbacks, parameters and locals wherever a specific name improves clarity. Prefer `localizationService`, `profileSettingsRepository` and `resolveGuildDataRepository` over generic `service`, `repository` or `resolve`. If multiple dependencies have the same type, distinguish their roles (e.g. `sourcePlaylistRepository`, `destinationPlaylistRepository`).
+- Keep constructor parameters and private fields aligned: camelCase parameter, matching _camelCase field. Do not rename external wire properties or break existing named-argument callers merely for style.
+- Apply this convention in production code and tests, including mocks and use-case instances. Ordinary short locals such as `user`, `guildId`, `settings` or `result` remain fine when their meaning is obvious. Do not mechanically lengthen every identifier.
+- Review descriptive naming on every refactoring PR. The formatter verifies syntax/layout, not semantic naming quality.
+
+Example:
+
+```csharp
+private readonly IGuildAccessRepository _guildAccessRepository;
+
+public GetGuildsUseCase(IGuildAccessRepository guildAccessRepository)
+{
+    _guildAccessRepository = guildAccessRepository;
+}
+```
+
+A handler receiving this dependency should use `GetGuildsUseCase getGuildsUseCase` and call `getGuildsUseCase.ExecuteAsync(...)`.
+
 ## Tests
 
 - Arrange / act / assert with blank lines and clear variable names; descriptive method names stating scenario and outcome.
@@ -31,4 +53,4 @@ dotnet build MelodiasMario.sln --configuration Debug --no-restore
 
 The migration CI enforces whitespace and required braces on the new solution. Naming, feature ownership, complexity and appropriate documentation still require review; the formatter cannot guarantee readable design. If formatting fails, run the formatter without --verify-no-changes, inspect the diff, and rerun tests. Do not apply a solution-wide formatter to the legacy solution or change behavior simply to satisfy a style rule.
 
-This cleanup covers C# files introduced by phases 00–02. Phase 00 had no C# source changes. The existing enum InternalCallStatus already follows these conventions. No runtime, data or API behavior is intended to change.
+These conventions apply to every remaining migration phase. Keep naming-only changes free of runtime, data or API behavior changes.

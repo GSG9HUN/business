@@ -31,12 +31,12 @@ internal static class ApiUserContext
         }
 
         // Compatibility for callers still accepting the original membership repository.
-        var repository = new LegacyGuildAccessRepository(
+        var guildAccessRepository = new LegacyGuildAccessRepository(
             userRepository,
             () => httpContext.RequestServices.GetRequiredService<IGuildDataRepository>());
 
-        var checkAccess = new CheckGuildAccessUseCase(repository);
-        var access = await checkAccess.ExecuteAsync(discordUserId, guildId, cancellationToken);
+        var checkGuildAccessUseCase = new CheckGuildAccessUseCase(guildAccessRepository);
+        var access = await checkGuildAccessUseCase.ExecuteAsync(discordUserId, guildId, cancellationToken);
 
         return (discordUserId, ToGuildAccessError(httpContext, access));
     }
