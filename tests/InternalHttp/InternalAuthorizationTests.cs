@@ -125,11 +125,11 @@ public sealed class InternalAuthorizationTests
             })
             .Build();
 
-        var settings = InternalClientSettings.Read(configuration, GatewayCaller, "playback");
-        var client = new PlaybackServiceClient(httpClient, settings);
+        var internalClientSettings = InternalClientSettings.Read(configuration, GatewayCaller, "playback");
+        var playbackServiceClient = new PlaybackServiceClient(httpClient, internalClientSettings);
 
-        var probeResult = await client.ProbeAsync();
-        var guildResult = await client.ProbeGuildAsync(new InternalActor(42, 123));
+        var probeResult = await playbackServiceClient.ProbeAsync();
+        var guildResult = await playbackServiceClient.ProbeGuildAsync(new InternalActor(42, 123));
 
         Assert.Equal(InternalCallStatus.Success, probeResult);
         Assert.Equal(InternalCallStatus.Success, guildResult);

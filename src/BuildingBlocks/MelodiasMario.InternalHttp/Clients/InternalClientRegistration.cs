@@ -32,14 +32,14 @@ public static class InternalClientRegistration
         IConfiguration configuration,
         string caller,
         string audience,
-        Func<HttpClient, InternalClientSettings, TClient> factory)
+        Func<HttpClient, InternalClientSettings, TClient> createProbeClient)
         where TClient : InternalProbeClient
     {
-        var settings = InternalClientSettings.Read(configuration, caller, audience);
+        var internalClientSettings = InternalClientSettings.Read(configuration, caller, audience);
 
         services.AddHttpClient(typeof(TClient).FullName!, client =>
             {
-                client.BaseAddress = settings.BaseAddress;
+                client.BaseAddress = internalClientSettings.BaseAddress;
                 client.Timeout = RequestTimeout;
             })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
@@ -49,6 +49,6 @@ public static class InternalClientRegistration
                 ConnectTimeout = ConnectionTimeout
             })
             .RedactLoggedHeaders(_ => true)
-            .AddTypedClient<TClient>((httpClient, _) => factory(httpClient, settings));
+            .AddTypedClient<TClient>((httpClient, _) => createProbeClient(httpClient, internalClientSettings));
     }
 }

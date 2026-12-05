@@ -15,17 +15,17 @@ namespace MelodiasMario.Identity.Infrastructure.Authentication;
 public sealed class AppTokenService : ITokenService
 {
     private static readonly JwtSecurityTokenHandler TokenHandler = new();
-    private readonly IOptions<AppAuthOptions> _options;
+    private readonly IOptions<AppAuthOptions> _appAuthOptions;
 
-    public AppTokenService(IOptions<AppAuthOptions> options)
+    public AppTokenService(IOptions<AppAuthOptions> appAuthOptions)
     {
-        _options = options;
+        _appAuthOptions = appAuthOptions;
     }
 
     public string CreateAccessToken(Guid sessionId, ulong discordUserId)
     {
-        var options = _options.Value;
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey));
+        var appAuthOptions = _appAuthOptions.Value;
+        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(appAuthOptions.SigningKey));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
         var claims = new[]
         {
@@ -35,8 +35,8 @@ public sealed class AppTokenService : ITokenService
         };
 
         var token = new JwtSecurityToken(
-            issuer: options.Issuer,
-            audience: options.Audience,
+            issuer: appAuthOptions.Issuer,
+            audience: appAuthOptions.Audience,
             claims: claims,
             expires: DateTime.UtcNow.AddSeconds(AuthSession.AccessTokenLifetimeSeconds),
             signingCredentials: credentials);

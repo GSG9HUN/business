@@ -25,27 +25,27 @@ internal static class InternalClientsRegistration
             configuration,
             Caller,
             "playback",
-            (httpClient, settings) => new PlaybackServiceClient(httpClient, settings));
+            (httpClient, internalClientSettings) => new PlaybackServiceClient(httpClient, internalClientSettings));
 
         InternalClientRegistration.AddProbeClient<PlaylistsServiceClient>(
             services,
             configuration,
             Caller,
             "playlists",
-            (httpClient, settings) => new PlaylistsServiceClient(httpClient, settings));
+            (httpClient, internalClientSettings) => new PlaylistsServiceClient(httpClient, internalClientSettings));
 
         InternalClientRegistration.AddProbeClient<DiscoveryServiceClient>(
             services,
             configuration,
             Caller,
             "discovery",
-            (httpClient, settings) => new DiscoveryServiceClient(httpClient, settings));
+            (httpClient, internalClientSettings) => new DiscoveryServiceClient(httpClient, internalClientSettings));
 
         InternalClientRegistration.AddProbeClient<IdentityServiceClient>(
             services,
             configuration,
             Caller,
             "identity",
-            (httpClient, settings) => new IdentityServiceClient(httpClient, settings));
+            (httpClient, internalClientSettings) => new IdentityServiceClient(httpClient, internalClientSettings));
     }
 }

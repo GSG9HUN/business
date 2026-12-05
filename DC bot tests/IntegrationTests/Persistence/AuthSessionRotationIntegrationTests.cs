@@ -24,16 +24,16 @@ public sealed class AuthSessionRotationIntegrationTests
 
         await postgres.StartAsync();
 
-        var options = new DbContextOptionsBuilder<BotDbContext>()
+        var dbContextOptions = new DbContextOptionsBuilder<BotDbContext>()
             .UseNpgsql(postgres.GetConnectionString())
             .Options;
 
-        var factory = new Mock<IDbContextFactory<BotDbContext>>();
+        var dbContextFactory = new Mock<IDbContextFactory<BotDbContext>>();
 
-        factory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new BotDbContext(options));
+        dbContextFactory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new BotDbContext(dbContextOptions));
 
-        await using var dbContext = new BotDbContext(options);
+        await using var dbContext = new BotDbContext(dbContextOptions);
 
         await dbContext.Database.EnsureCreatedAsync();
 
@@ -47,20 +47,20 @@ public sealed class AuthSessionRotationIntegrationTests
 
         await dbContext.SaveChangesAsync();
 
-        var repository = new LegacyAuthSessionRepository(new MobileAppSessionRepository(factory.Object));
+        var authSessionRepository = new LegacyAuthSessionRepository(new MobileAppSessionRepository(dbContextFactory.Object));
         var sessionId = Guid.NewGuid();
         var expiration = DateTimeOffset.UtcNow.AddDays(30);
 
-        await repository.CreateAsync(sessionId, userId, "old-hash", expiration, CancellationToken.None);
+        await authSessionRepository.CreateAsync(sessionId, userId, "old-hash", expiration, CancellationToken.None);
 
-        var firstRotation = repository.RotateRefreshTokenAsync(
+        var firstRotation = authSessionRepository.RotateRefreshTokenAsync(
             sessionId,
             "old-hash",
             "first-hash",
             expiration,
             CancellationToken.None);
 
-        var secondRotation = repository.RotateRefreshTokenAsync(
+        var secondRotation = authSessionRepository.RotateRefreshTokenAsync(
             sessionId,
             "old-hash",
             "second-hash",
@@ -69,25 +69,25 @@ public sealed class AuthSessionRotationIntegrationTests
 
         var results = await Task.WhenAll(firstRotation, secondRotation);
 
-        Assert.Single(results.Where(result => result));
+        Assert.Single(results, result => result);
 
         var winningHash = results[0] ? "first-hash" : "second-hash";
         var losingHash = results[0] ? "second-hash" : "first-hash";
-        var storedSession = await repository.GetByRefreshTokenHashAsync(winningHash, CancellationToken.None);
+        var storedSession = await authSessionRepository.GetByRefreshTokenHashAsync(winningHash, CancellationToken.None);
 
         Assert.NotNull(storedSession);
         Assert.Equal(sessionId, storedSession.SessionId);
         Assert.Equal(userId, storedSession.DiscordUserId);
-        Assert.Null(await repository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None));
-        Assert.Null(await repository.GetByRefreshTokenHashAsync(losingHash, CancellationToken.None));
+        Assert.Null(await authSessionRepository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None));
+        Assert.Null(await authSessionRepository.GetByRefreshTokenHashAsync(losingHash, CancellationToken.None));
 
-        await repository.RevokeAsync(sessionId, CancellationToken.None);
+        await authSessionRepository.RevokeAsync(sessionId, CancellationToken.None);
 
-        var revokedSession = await repository.GetByRefreshTokenHashAsync(winningHash, CancellationToken.None);
+        var revokedSession = await authSessionRepository.GetByRefreshTokenHashAsync(winningHash, CancellationToken.None);
 
         Assert.NotNull(revokedSession);
         Assert.NotNull(revokedSession.RevokedAtUtc);
-        Assert.False(await repository.RotateRefreshTokenAsync(
+        Assert.False(await authSessionRepository.RotateRefreshTokenAsync(
             sessionId,
             winningHash,
             "after-revocation",

@@ -13,18 +13,18 @@ public sealed class AppTokenServiceTests
     [Fact]
     public void CreateAccessToken_PreservesPublicSignatureClaimsAndLifetime()
     {
-        var options = new AppAuthOptions
+        var appAuthOptions = new AppAuthOptions
         {
             Issuer = "fixture-issuer",
             Audience = "fixture-audience",
             SigningKey = "fixture-only-signing-key-with-at-least-32-bytes"
         };
 
-        var service = new AppTokenService(Options.Create(options));
+        var appTokenService = new AppTokenService(Options.Create(appAuthOptions));
         var sessionId = Guid.NewGuid();
         var now = DateTime.UtcNow;
 
-        var token = service.CreateAccessToken(sessionId, 42);
+        var token = appTokenService.CreateAccessToken(sessionId, 42);
 
         var handler = new JwtSecurityTokenHandler
         {
@@ -33,9 +33,9 @@ public sealed class AppTokenServiceTests
 
         var principal = handler.ValidateToken(token, new TokenValidationParameters
         {
-            ValidIssuer = options.Issuer,
-            ValidAudience = options.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.SigningKey)),
+            ValidIssuer = appAuthOptions.Issuer,
+            ValidAudience = appAuthOptions.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(appAuthOptions.SigningKey)),
             ValidateIssuerSigningKey = true,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
@@ -50,13 +50,13 @@ public sealed class AppTokenServiceTests
     [Fact]
     public void CreateRefreshToken_Uses64RandomBytesAndSha256Hash()
     {
-        var service = new AppTokenService(Options.Create(new AppAuthOptions()));
+        var appTokenService = new AppTokenService(Options.Create(new AppAuthOptions()));
 
-        var token = service.CreateRefreshToken();
-        var hash = service.HashRefreshToken(token);
+        var token = appTokenService.CreateRefreshToken();
+        var hash = appTokenService.HashRefreshToken(token);
 
         Assert.Equal(64, Convert.FromBase64String(token).Length);
-        Assert.NotEqual(token, service.CreateRefreshToken());
+        Assert.NotEqual(token, appTokenService.CreateRefreshToken());
         Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))), hash);
     }
 }

@@ -9,16 +9,16 @@ public sealed class OAuthStateStoreTests
     [Fact]
     public async Task Consume_ConcurrentCallbacks_OnlyOneSucceeds()
     {
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        var store = new OAuthStateStore(cache);
-        var state = store.Create();
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var oauthStateStore = new OAuthStateStore(memoryCache);
+        var state = oauthStateStore.Create();
 
         var tasks = Enumerable.Range(0, 32)
-            .Select(_ => Task.Run(() => store.Consume(state)));
+            .Select(_ => Task.Run(() => oauthStateStore.Consume(state)));
 
         var results = await Task.WhenAll(tasks);
 
-        Assert.Single(results.Where(result => result));
-        Assert.False(store.Consume(state));
+        Assert.Single(results, result => result);
+        Assert.False(oauthStateStore.Consume(state));
     }
 }

@@ -10,19 +10,19 @@ namespace MelodiasMario.Identity.Infrastructure.Authentication;
 /// </summary>
 public sealed class OAuthStateStore : IOAuthStateStore
 {
-    private readonly IMemoryCache _cache;
+    private readonly IMemoryCache _memoryCache;
     private readonly object _consumeLock = new();
 
-    public OAuthStateStore(IMemoryCache cache)
+    public OAuthStateStore(IMemoryCache memoryCache)
     {
-        _cache = cache;
+        _memoryCache = memoryCache;
     }
 
     public string Create()
     {
         var state = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
-        _cache.Set(GetKey(state), true, TimeSpan.FromMinutes(5));
+        _memoryCache.Set(GetKey(state), true, TimeSpan.FromMinutes(5));
 
         return state;
     }
@@ -33,12 +33,12 @@ public sealed class OAuthStateStore : IOAuthStateStore
 
         lock (_consumeLock)
         {
-            if (!_cache.TryGetValue(key, out _))
+            if (!_memoryCache.TryGetValue(key, out _))
             {
                 return false;
             }
 
-            _cache.Remove(key);
+            _memoryCache.Remove(key);
 
             return true;
         }

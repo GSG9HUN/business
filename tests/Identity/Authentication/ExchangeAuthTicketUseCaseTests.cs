@@ -11,40 +11,40 @@ public sealed class ExchangeAuthTicketUseCaseTests
     [Fact]
     public async Task ExecuteAsync_InvalidTicket_DoesNotCreateSession()
     {
-        var tickets = new Mock<IAuthTicketStore>(MockBehavior.Strict);
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var authTicketStore = new Mock<IAuthTicketStore>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
         ulong userId = 0;
 
-        tickets.Setup(store => store.Consume("invalid", out userId)).Returns(false);
+        authTicketStore.Setup(store => store.Consume("invalid", out userId)).Returns(false);
 
-        var useCase = new ExchangeAuthTicketUseCase(tickets.Object, tokens.Object, sessions.Object);
+        var exchangeAuthTicketUseCase = new ExchangeAuthTicketUseCase(authTicketStore.Object, tokenService.Object, authSessionRepository.Object);
 
-        var session = await useCase.ExecuteAsync("invalid", CancellationToken.None);
+        var session = await exchangeAuthTicketUseCase.ExecuteAsync("invalid", CancellationToken.None);
 
         Assert.Null(session);
-        sessions.VerifyNoOtherCalls();
-        tokens.VerifyNoOtherCalls();
+        authSessionRepository.VerifyNoOtherCalls();
+        tokenService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ExecuteAsync_ValidTicket_PersistsHashBeforeIssuingAccessToken()
     {
-        var tickets = new Mock<IAuthTicketStore>(MockBehavior.Strict);
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var authTicketStore = new Mock<IAuthTicketStore>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
 
         ulong userId = 42;
         var now = DateTimeOffset.UtcNow;
         Guid createdSessionId = Guid.Empty;
 
-        tickets.Setup(store => store.Consume("ticket", out userId)).Returns(true);
+        authTicketStore.Setup(store => store.Consume("ticket", out userId)).Returns(true);
 
         var sequence = new MockSequence();
 
-        tokens.InSequence(sequence).Setup(service => service.CreateRefreshToken()).Returns("refresh");
-        tokens.InSequence(sequence).Setup(service => service.HashRefreshToken("refresh")).Returns("hash");
-        sessions.InSequence(sequence)
+        tokenService.InSequence(sequence).Setup(service => service.CreateRefreshToken()).Returns("refresh");
+        tokenService.InSequence(sequence).Setup(service => service.HashRefreshToken("refresh")).Returns("hash");
+        authSessionRepository.InSequence(sequence)
             .Setup(repository => repository.CreateAsync(
                 It.IsAny<Guid>(),
                 userId,
@@ -58,13 +58,13 @@ public sealed class ExchangeAuthTicketUseCaseTests
                     Assert.InRange(expiration, now.AddDays(30), DateTimeOffset.UtcNow.AddDays(30));
                 })
             .Returns(Task.CompletedTask);
-        tokens.InSequence(sequence)
+        tokenService.InSequence(sequence)
             .Setup(service => service.CreateAccessToken(It.IsAny<Guid>(), userId))
             .Returns("access");
 
-        var useCase = new ExchangeAuthTicketUseCase(tickets.Object, tokens.Object, sessions.Object);
+        var exchangeAuthTicketUseCase = new ExchangeAuthTicketUseCase(authTicketStore.Object, tokenService.Object, authSessionRepository.Object);
 
-        var session = await useCase.ExecuteAsync("ticket", CancellationToken.None);
+        var session = await exchangeAuthTicketUseCase.ExecuteAsync("ticket", CancellationToken.None);
 
         Assert.NotNull(session);
         Assert.NotEqual(Guid.Empty, createdSessionId);
@@ -76,6 +76,6 @@ public sealed class ExchangeAuthTicketUseCaseTests
             now.AddSeconds(900).ToUnixTimeMilliseconds(),
             DateTimeOffset.UtcNow.AddSeconds(900).ToUnixTimeMilliseconds());
 
-        tokens.Verify(service => service.CreateAccessToken(createdSessionId, userId), Times.Once);
+        tokenService.Verify(service => service.CreateAccessToken(createdSessionId, userId), Times.Once);
     }
 }

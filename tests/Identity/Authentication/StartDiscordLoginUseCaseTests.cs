@@ -10,18 +10,18 @@ public sealed class StartDiscordLoginUseCaseTests
     [Fact]
     public void Execute_UsesNewStateInAuthorizationUrl()
     {
-        var stateStore = new Mock<IOAuthStateStore>(MockBehavior.Strict);
-        var oauth = new Mock<IDiscordOAuthProvider>(MockBehavior.Strict);
+        var oauthStateStore = new Mock<IOAuthStateStore>(MockBehavior.Strict);
+        var discordOAuthProvider = new Mock<IDiscordOAuthProvider>(MockBehavior.Strict);
 
-        stateStore.Setup(store => store.Create()).Returns("state");
-        oauth.Setup(provider => provider.CreateAuthorizeUrl("state")).Returns("https://example.invalid/authorize");
+        oauthStateStore.Setup(store => store.Create()).Returns("state");
+        discordOAuthProvider.Setup(provider => provider.CreateAuthorizeUrl("state")).Returns("https://example.invalid/authorize");
 
-        var useCase = new StartDiscordLoginUseCase(stateStore.Object, oauth.Object);
+        var startDiscordLoginUseCase = new StartDiscordLoginUseCase(oauthStateStore.Object, discordOAuthProvider.Object);
 
-        var url = useCase.Execute();
+        var url = startDiscordLoginUseCase.Execute();
 
         Assert.Equal("https://example.invalid/authorize", url);
-        stateStore.Verify(store => store.Create(), Times.Once);
-        oauth.Verify(provider => provider.CreateAuthorizeUrl("state"), Times.Once);
+        oauthStateStore.Verify(store => store.Create(), Times.Once);
+        discordOAuthProvider.Verify(provider => provider.CreateAuthorizeUrl("state"), Times.Once);
     }
 }

@@ -18,18 +18,18 @@ public sealed class AuthHandlerContractTests
     [Fact]
     public async Task Exchange_InvalidTicket_ReturnsUnauthorized()
     {
-        var tickets = new Mock<IAuthTicketStore>(MockBehavior.Strict);
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var authTicketStore = new Mock<IAuthTicketStore>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
         ulong userId = 0;
 
-        tickets.Setup(store => store.Consume("invalid", out userId)).Returns(false);
+        authTicketStore.Setup(store => store.Consume("invalid", out userId)).Returns(false);
 
-        var useCase = new ExchangeAuthTicketUseCase(tickets.Object, tokens.Object, sessions.Object);
+        var exchangeAuthTicketUseCase = new ExchangeAuthTicketUseCase(authTicketStore.Object, tokenService.Object, authSessionRepository.Object);
 
         var result = await AuthHandler.Exchange(
             new ExchangeRequest("invalid"),
-            useCase,
+            exchangeAuthTicketUseCase,
             CancellationToken.None);
 
         Assert.IsType<UnauthorizedHttpResult>(result);
@@ -38,27 +38,27 @@ public sealed class AuthHandlerContractTests
     [Fact]
     public async Task Exchange_ValidTicket_ReturnsExistingResponseType()
     {
-        var tickets = new Mock<IAuthTicketStore>(MockBehavior.Strict);
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var authTicketStore = new Mock<IAuthTicketStore>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
         ulong userId = 42;
 
-        tickets.Setup(store => store.Consume("ticket", out userId)).Returns(true);
-        tokens.Setup(service => service.CreateRefreshToken()).Returns("refresh");
-        tokens.Setup(service => service.HashRefreshToken("refresh")).Returns("hash");
-        tokens.Setup(service => service.CreateAccessToken(It.IsAny<Guid>(), userId)).Returns("access");
-        sessions.Setup(repository => repository.CreateAsync(
+        authTicketStore.Setup(store => store.Consume("ticket", out userId)).Returns(true);
+        tokenService.Setup(service => service.CreateRefreshToken()).Returns("refresh");
+        tokenService.Setup(service => service.HashRefreshToken("refresh")).Returns("hash");
+        tokenService.Setup(service => service.CreateAccessToken(It.IsAny<Guid>(), userId)).Returns("access");
+        authSessionRepository.Setup(repository => repository.CreateAsync(
             It.IsAny<Guid>(),
             userId,
             "hash",
             It.IsAny<DateTimeOffset>(),
             CancellationToken.None)).Returns(Task.CompletedTask);
 
-        var useCase = new ExchangeAuthTicketUseCase(tickets.Object, tokens.Object, sessions.Object);
+        var exchangeAuthTicketUseCase = new ExchangeAuthTicketUseCase(authTicketStore.Object, tokenService.Object, authSessionRepository.Object);
 
         var result = await AuthHandler.Exchange(
             new ExchangeRequest("ticket"),
-            useCase,
+            exchangeAuthTicketUseCase,
             CancellationToken.None);
 
         var status = Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);

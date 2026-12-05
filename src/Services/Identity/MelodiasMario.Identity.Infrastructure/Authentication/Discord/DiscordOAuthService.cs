@@ -14,18 +14,18 @@ public sealed class DiscordOAuthService : IDiscordOAuthProvider
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _httpClient;
-    private readonly IOptions<DiscordOAuthOptions> _options;
+    private readonly IOptions<DiscordOAuthOptions> _discordOAuthOptions;
 
-    public DiscordOAuthService(HttpClient httpClient, IOptions<DiscordOAuthOptions> options)
+    public DiscordOAuthService(HttpClient httpClient, IOptions<DiscordOAuthOptions> discordOAuthOptions)
     {
         _httpClient = httpClient;
-        _options = options;
+        _discordOAuthOptions = discordOAuthOptions;
     }
 
     public string CreateAuthorizeUrl(string state)
     {
-        var options = _options.Value;
-        var redirectUri = Uri.EscapeDataString(options.RedirectUri);
+        var discordOAuthOptions = _discordOAuthOptions.Value;
+        var redirectUri = Uri.EscapeDataString(discordOAuthOptions.RedirectUri);
         var scope = Uri.EscapeDataString("identify guilds");
         var encodedState = Uri.EscapeDataString(state);
 
@@ -73,14 +73,14 @@ public sealed class DiscordOAuthService : IDiscordOAuthProvider
         string code,
         CancellationToken cancellationToken)
     {
-        var options = _options.Value;
+        var discordOAuthOptions = _discordOAuthOptions.Value;
         var body = new Dictionary<string, string>
         {
-            ["client_id"] = options.ClientId,
-            ["client_secret"] = options.ClientSecret,
+            ["client_id"] = discordOAuthOptions.ClientId,
+            ["client_secret"] = discordOAuthOptions.ClientSecret,
             ["grant_type"] = "authorization_code",
             ["code"] = code,
-            ["redirect_uri"] = options.RedirectUri
+            ["redirect_uri"] = discordOAuthOptions.RedirectUri
         };
 
         using var content = new FormUrlEncodedContent(body);

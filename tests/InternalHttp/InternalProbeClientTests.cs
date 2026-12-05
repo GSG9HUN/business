@@ -34,9 +34,9 @@ public sealed class InternalProbeClientTests
             return Task.FromResult(new HttpResponseMessage(status));
         }));
 
-        var client = new PlaybackServiceClient(httpClient, CreateSettings());
+        var playbackServiceClient = new PlaybackServiceClient(httpClient, CreateInternalClientSettings());
 
-        var actual = await client.ProbeGuildAsync(new InternalActor(42, 123));
+        var actual = await playbackServiceClient.ProbeGuildAsync(new InternalActor(42, 123));
 
         Assert.Equal(expected, actual);
         Assert.Equal(1, calls);
@@ -48,9 +48,9 @@ public sealed class InternalProbeClientTests
         using var httpClient = new HttpClient(new StubHttpMessageHandler((_, _) =>
             Task.FromException<HttpResponseMessage>(new TaskCanceledException("timeout"))));
 
-        var client = new PlaybackServiceClient(httpClient, CreateSettings());
+        var playbackServiceClient = new PlaybackServiceClient(httpClient, CreateInternalClientSettings());
 
-        var result = await client.ProbeAsync();
+        var result = await playbackServiceClient.ProbeAsync();
 
         Assert.Equal(InternalCallStatus.Timeout, result);
     }
@@ -61,13 +61,13 @@ public sealed class InternalProbeClientTests
         using var httpClient = new HttpClient(new StubHttpMessageHandler((_, _) =>
             Task.FromException<HttpResponseMessage>(new TaskCanceledException("timeout"))));
 
-        var client = new PlaybackServiceClient(httpClient, CreateSettings());
+        var playbackServiceClient = new PlaybackServiceClient(httpClient, CreateInternalClientSettings());
 
         using var cancellationSource = new CancellationTokenSource();
 
         cancellationSource.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.ProbeAsync(cancellationSource.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => playbackServiceClient.ProbeAsync(cancellationSource.Token));
     }
 
     [Fact]
@@ -76,9 +76,9 @@ public sealed class InternalProbeClientTests
         using var httpClient = new HttpClient(new StubHttpMessageHandler((_, _) =>
             Task.FromException<HttpResponseMessage>(new HttpRequestException("unavailable"))));
 
-        var client = new PlaybackServiceClient(httpClient, CreateSettings());
+        var playbackServiceClient = new PlaybackServiceClient(httpClient, CreateInternalClientSettings());
 
-        var result = await client.ProbeAsync();
+        var result = await playbackServiceClient.ProbeAsync();
 
         Assert.Equal(InternalCallStatus.Unavailable, result);
     }
@@ -90,7 +90,7 @@ public sealed class InternalProbeClientTests
     [InlineData("https://playback.local/?query=1")]
     public void ReadSettings_RejectsUnsafeOrigins(string url)
     {
-        Assert.Throws<InvalidOperationException>(() => CreateSettings(url));
+        Assert.Throws<InvalidOperationException>(() => CreateInternalClientSettings(url));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class InternalProbeClientTests
             InternalClientRegistration.EnsureDistinctKeys(configuration, "playback", "identity"));
     }
 
-    private static InternalClientSettings CreateSettings(string origin = "https://playback.local")
+    private static InternalClientSettings CreateInternalClientSettings(string origin = "https://playback.local")
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>

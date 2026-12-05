@@ -9,11 +9,11 @@ namespace DC_bot.Repositories.MobileApps;
 /// </summary>
 public sealed class LegacyAuthSessionRepository : IAuthSessionRepository
 {
-    private readonly IMobileAppSessionRepository _repository;
+    private readonly IMobileAppSessionRepository _mobileAppSessionRepository;
 
-    public LegacyAuthSessionRepository(IMobileAppSessionRepository repository)
+    public LegacyAuthSessionRepository(IMobileAppSessionRepository mobileAppSessionRepository)
     {
-        _repository = repository;
+        _mobileAppSessionRepository = mobileAppSessionRepository;
     }
 
     public Task CreateAsync(
@@ -23,7 +23,7 @@ public sealed class LegacyAuthSessionRepository : IAuthSessionRepository
         DateTimeOffset expiresAtUtc,
         CancellationToken cancellationToken)
     {
-        return _repository.CreateAsync(
+        return _mobileAppSessionRepository.CreateAsync(
             sessionId,
             discordUserId,
             refreshTokenHash,
@@ -35,7 +35,7 @@ public sealed class LegacyAuthSessionRepository : IAuthSessionRepository
         string refreshTokenHash,
         CancellationToken cancellationToken)
     {
-        var session = await _repository.GetByRefreshTokenHashAsync(refreshTokenHash, cancellationToken);
+        var session = await _mobileAppSessionRepository.GetByRefreshTokenHashAsync(refreshTokenHash, cancellationToken);
 
         if (session is null)
         {
@@ -56,7 +56,7 @@ public sealed class LegacyAuthSessionRepository : IAuthSessionRepository
         DateTimeOffset expiresAtUtc,
         CancellationToken cancellationToken)
     {
-        return _repository.RotateRefreshTokenAsync(
+        return _mobileAppSessionRepository.RotateRefreshTokenAsync(
             sessionId,
             currentRefreshTokenHash,
             newRefreshTokenHash,
@@ -66,6 +66,6 @@ public sealed class LegacyAuthSessionRepository : IAuthSessionRepository
 
     public Task RevokeAsync(Guid sessionId, CancellationToken cancellationToken)
     {
-        return _repository.RevokeAsync(sessionId, cancellationToken);
+        return _mobileAppSessionRepository.RevokeAsync(sessionId, cancellationToken);
     }
 }

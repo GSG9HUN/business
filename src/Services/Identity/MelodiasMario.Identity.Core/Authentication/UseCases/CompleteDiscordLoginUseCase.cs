@@ -5,21 +5,21 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// </summary>
 public sealed class CompleteDiscordLoginUseCase
 {
-    private readonly IOAuthStateStore _stateStore;
-    private readonly IDiscordOAuthProvider _oauthProvider;
-    private readonly ILoginUserRepository _userRepository;
-    private readonly IAuthTicketStore _ticketStore;
+    private readonly IOAuthStateStore _oauthStateStore;
+    private readonly IDiscordOAuthProvider _discordOAuthProvider;
+    private readonly ILoginUserRepository _loginUserRepository;
+    private readonly IAuthTicketStore _authTicketStore;
 
     public CompleteDiscordLoginUseCase(
-        IOAuthStateStore stateStore,
-        IDiscordOAuthProvider oauthProvider,
-        ILoginUserRepository userRepository,
-        IAuthTicketStore ticketStore)
+        IOAuthStateStore oauthStateStore,
+        IDiscordOAuthProvider discordOAuthProvider,
+        ILoginUserRepository loginUserRepository,
+        IAuthTicketStore authTicketStore)
     {
-        _stateStore = stateStore;
-        _oauthProvider = oauthProvider;
-        _userRepository = userRepository;
-        _ticketStore = ticketStore;
+        _oauthStateStore = oauthStateStore;
+        _discordOAuthProvider = discordOAuthProvider;
+        _loginUserRepository = loginUserRepository;
+        _authTicketStore = authTicketStore;
     }
 
     public async Task<string?> ExecuteAsync(
@@ -27,15 +27,15 @@ public sealed class CompleteDiscordLoginUseCase
         string state,
         CancellationToken cancellationToken)
     {
-        if (!_stateStore.Consume(state))
+        if (!_oauthStateStore.Consume(state))
         {
             return null;
         }
 
-        var identity = await _oauthProvider.GetIdentityAsync(code, cancellationToken);
+        var identity = await _discordOAuthProvider.GetIdentityAsync(code, cancellationToken);
 
-        await _userRepository.SynchronizeAsync(identity, cancellationToken);
+        await _loginUserRepository.SynchronizeAsync(identity, cancellationToken);
 
-        return _ticketStore.Create(identity.User.DiscordUserId);
+        return _authTicketStore.Create(identity.User.DiscordUserId);
     }
 }

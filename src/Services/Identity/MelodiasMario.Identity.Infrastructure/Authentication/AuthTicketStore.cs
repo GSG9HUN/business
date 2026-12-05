@@ -10,19 +10,19 @@ namespace MelodiasMario.Identity.Infrastructure.Authentication;
 /// </summary>
 public sealed class AuthTicketStore : IAuthTicketStore
 {
-    private readonly IMemoryCache _cache;
+    private readonly IMemoryCache _memoryCache;
     private readonly object _consumeLock = new();
 
-    public AuthTicketStore(IMemoryCache cache)
+    public AuthTicketStore(IMemoryCache memoryCache)
     {
-        _cache = cache;
+        _memoryCache = memoryCache;
     }
 
     public string Create(ulong discordUserId)
     {
         var ticket = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
-        _cache.Set(GetKey(ticket), discordUserId, TimeSpan.FromMinutes(2));
+        _memoryCache.Set(GetKey(ticket), discordUserId, TimeSpan.FromMinutes(2));
 
         return ticket;
     }
@@ -33,14 +33,14 @@ public sealed class AuthTicketStore : IAuthTicketStore
 
         lock (_consumeLock)
         {
-            if (!_cache.TryGetValue(key, out discordUserId))
+            if (!_memoryCache.TryGetValue(key, out discordUserId))
             {
                 discordUserId = 0;
 
                 return false;
             }
 
-            _cache.Remove(key);
+            _memoryCache.Remove(key);
 
             return true;
         }

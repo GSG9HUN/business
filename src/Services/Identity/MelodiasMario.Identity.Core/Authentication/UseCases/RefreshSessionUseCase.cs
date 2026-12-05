@@ -8,18 +8,18 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 public sealed class RefreshSessionUseCase
 {
     private readonly ITokenService _tokenService;
-    private readonly IAuthSessionRepository _sessionRepository;
+    private readonly IAuthSessionRepository _authSessionRepository;
 
-    public RefreshSessionUseCase(ITokenService tokenService, IAuthSessionRepository sessionRepository)
+    public RefreshSessionUseCase(ITokenService tokenService, IAuthSessionRepository authSessionRepository)
     {
         _tokenService = tokenService;
-        _sessionRepository = sessionRepository;
+        _authSessionRepository = authSessionRepository;
     }
 
     public async Task<AuthSession?> ExecuteAsync(string refreshToken, CancellationToken cancellationToken)
     {
         var currentHash = _tokenService.HashRefreshToken(refreshToken);
-        var session = await _sessionRepository.GetByRefreshTokenHashAsync(currentHash, cancellationToken);
+        var session = await _authSessionRepository.GetByRefreshTokenHashAsync(currentHash, cancellationToken);
 
         if (session is null
             || session.RevokedAtUtc is not null
@@ -34,7 +34,7 @@ public sealed class RefreshSessionUseCase
         var expiresAtMillis = DateTimeOffset.UtcNow.AddSeconds(AuthSession.AccessTokenLifetimeSeconds)
             .ToUnixTimeMilliseconds();
 
-        var rotated = await _sessionRepository.RotateRefreshTokenAsync(
+        var rotated = await _authSessionRepository.RotateRefreshTokenAsync(
             session.SessionId,
             currentHash,
             newHash,
