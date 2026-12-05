@@ -27,6 +27,7 @@ using DC_bot.Service.Music.Presentation;
 using DC_bot.Service.Music.Queue;
 using DC_bot.Service.Music.Repeat;
 using DC_bot.Service.Music.Tracks;
+using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DC_bot.Startup.DependencyInjection;
@@ -93,12 +94,11 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<DiscordPlaybackRecoveryService>()
             .AddSingleton<PlaylistTrackLoader>()
             .AddSingleton<PlaylistTrackDisplayMapper>()
-            .AddSingleton(provider => new PlaylistQueryService(provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(), provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>(), provider.GetRequiredService<PlaylistTrackDisplayMapper>(), provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>()))
+            .AddSingleton(provider => new PlaylistQueryService(provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(), provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>(), provider.GetRequiredService<PlaylistTrackDisplayMapper>(), provider.GetRequiredService<GetPlaylistsUseCase>(), provider.GetRequiredService<GetPlaylistDetailUseCase>(), provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>()))
             .AddSingleton(provider => new PlaylistMutationService(
                 provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(),
-                provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<PlaylistOptions>>().Value,
-                provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>(),
-                provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Guilds.IGuildDataRepository>()))
+                provider.GetRequiredService<CreatePlaylistUseCase>(),
+                provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>()))
             .AddSingleton(provider => new PlaylistTrackMutationService(
                 provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(),
                 provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>(),

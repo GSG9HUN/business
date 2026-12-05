@@ -23,6 +23,8 @@ using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Repositories.Queue;
 using DC_bot.Repositories.Status;
+using MelodiasMario.Playlists.Core.Playlists.UseCases;
+using OwnerPlaylistRepository = MelodiasMario.Playlists.Core.Playlists.IPlaylistRepository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -55,6 +57,10 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<IQueueRepository>(provider => new QueueRepository(provider.GetRequiredService<IDbContextFactory<BotDbContext>>(), provider.GetRequiredService<QueueClaimService>(), provider.GetRequiredService<QueueBatchRepository>()))
             .AddSingleton<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<IPlaylistTrackRepository, PlaylistTrackRepository>()
+            .AddSingleton<OwnerPlaylistRepository, LegacyPlaylistRepository>()
+            .AddSingleton<CreatePlaylistUseCase>()
+            .AddSingleton<GetPlaylistsUseCase>()
+            .AddSingleton<GetPlaylistDetailUseCase>()
             .AddSingleton<IRepeatListRepository, RepeatListRepository>()
             .AddSingleton<IDbStatusCheck, DbStatusCheck>()
             .AddSingleton<IMobileAppUserRepository, MobileAppUserRepository>()

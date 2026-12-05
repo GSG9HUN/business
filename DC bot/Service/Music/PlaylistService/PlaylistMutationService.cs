@@ -1,9 +1,9 @@
-using DC_bot.Configuration;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
 using DC_bot.Interface.Service.Persistence.Exceptions;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Validation;
+using MelodiasMario.Playlists.Core.Playlists.Models;
+using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.PlaylistService;
@@ -12,14 +12,12 @@ namespace DC_bot.Service.Music.PlaylistService;
 /// Creates, deletes, and renames guild playlists while enforcing naming and ownership rules.
 /// </summary>
 /// <param name="playlistRepository">The playlist repository dependency used by this boundary.</param>
-/// <param name="options">The options supplied for this operation.</param>
-/// <param name="guildDataRepository">Checks active guild premium entitlement.</param>
+/// <param name="createPlaylistUseCase">Creates playlists through the common owner workflow.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 internal sealed class PlaylistMutationService(
     IPlaylistRepository playlistRepository,
-    PlaylistOptions options,
-    ILogger<PlaylistService> logger,
-    IGuildDataRepository guildDataRepository)
+    CreatePlaylistUseCase createPlaylistUseCase,
+    ILogger<PlaylistService> logger)
 {
 
     /// <summary>
@@ -145,77 +143,35 @@ internal sealed class PlaylistMutationService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!PlaylistNameValidator.TryNormalize(playlistName, out playlistName))
-        {
-            return CreatePlaylistResult.InvalidPlaylistName;
-        }
-
         try
         {
-            var exists = await playlistRepository.ExistsAsync(guildId, playlistName, cancellationToken: cancellationToken);
+            var result = await createPlaylistUseCase.ExecuteAsync(guildId, playlistName, cancellationToken);
 
-            if (exists)
+            switch (result.Status)
             {
-                logger.LogWarning("Playlist {PlaylistName} already exists for guild {GuildId}", playlistName, guildId);
-                return CreatePlaylistResult.PlaylistAlreadyExists;
+                case PlaylistCreationStatus.Created:
+                    logger.LogInformation("Created new playlist {PlaylistName} for guild {GuildId}", result.PlaylistName, guildId);
+                    return CreatePlaylistResult.Created;
+                case PlaylistCreationStatus.InvalidName:
+                    return CreatePlaylistResult.InvalidPlaylistName;
+                case PlaylistCreationStatus.AlreadyExists:
+                    logger.LogWarning("Playlist {PlaylistName} already exists for guild {GuildId}", result.PlaylistName, guildId);
+                    return CreatePlaylistResult.PlaylistAlreadyExists;
+                case PlaylistCreationStatus.LimitReached:
+                    logger.LogWarning("Playlist limit reached for guild {GuildId}", guildId);
+                    return CreatePlaylistResult.PlaylistLimitReached;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(result.Status));
             }
-
-            if (await IsPlaylistLimitReachedAsync(guildId, cancellationToken))
-            {
-                var maxPlaylists = Math.Max(1, options.MaxPlaylistsPerGuild);
-                logger.LogWarning("Playlist limit reached for guild {GuildId}. MaxPlaylistsPerGuild: {MaxPlaylistsPerGuild}", guildId, maxPlaylists);
-                return CreatePlaylistResult.PlaylistLimitReached;
-            }
-
-            var playlistId = await playlistRepository.CreateSnapshotAsync(
-                guildId,
-                playlistName,
-                [],
-                options.MaxPlaylistsPerGuild,
-                options.MaxTracksPerPlaylist,
-                cancellationToken);
-
-            if (playlistId is null)
-            {
-                return CreatePlaylistResult.PlaylistLimitReached;
-            }
-
-            logger.LogInformation("Created new playlist {PlaylistName} for guild {GuildId}", playlistName, guildId);
-            return CreatePlaylistResult.Created;
         }
-        catch (UniqueConstraintConflictException ex)
-        {
-            logger.LogWarning(ex, "Playlist {PlaylistName} already exists for guild {GuildId}", playlistName, guildId);
-            return CreatePlaylistResult.PlaylistAlreadyExists;
-        }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            logger.LogError(ex, "Failed to create playlist {PlaylistName} for guild {GuildId}", playlistName, guildId);
+            logger.LogError(exception, "Failed to create playlist {PlaylistName} for guild {GuildId}", playlistName, guildId);
             return CreatePlaylistResult.UnknownError;
         }
-    }
-
-    /// <summary>
-    /// Checks the guild&apos;s playlist count against the configured limit.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    private async Task<bool> IsPlaylistLimitReachedAsync(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (await guildDataRepository.IsPremiumAsync(guildId, cancellationToken))
-        {
-            return false;
-        }
-
-        var maxPlaylists = Math.Max(1, options.MaxPlaylistsPerGuild);
-        var playlists = await playlistRepository.GetByGuildAsync(guildId, cancellationToken: cancellationToken);
-        return playlists.Count >= maxPlaylists;
     }
 }
