@@ -7,4 +7,8 @@
         <RootNamespace>DC_bot</RootNamespace>
     </PropertyGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj" />
+    </ItemGroup>
+
 </Project>

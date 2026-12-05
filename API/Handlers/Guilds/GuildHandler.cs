@@ -2,90 +2,67 @@ using API.Errors;
 using API.Mapping;
 using API.Results;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.MobileApps;
+using MelodiasMario.Identity.Core.Guilds.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Guilds;
 
 /// <summary>
-/// Builds guild HTTP responses from the authenticated user&apos;s memberships and bot status.
+/// Maps Identity memberships and Playback bot presence to the existing public guild responses.
 /// </summary>
 public static class GuildHandler
 {
-
-    /// <summary>
-    /// Returns the authenticated user&apos;s guilds with their persisted bot presence.
-    /// </summary>
-    /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="repository">The injected persistence contract used by this operation.</param>
-    /// <param name="botStatusRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
-    /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> Guilds(
         HttpContext httpContext,
-        IMobileAppUserRepository repository,
-        IGuildBotStatusRepository botStatusRepository,
+        GetGuildsUseCase getGuildsUseCase,
+        IGuildBotStatusRepository guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
-        ApiResult<object> result;
-
-        if (
-            !ApiUserContext.TryGetDiscordUserId(
-            httpContext,
-            out var discordUserId))
+        if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
         {
-            result = ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user.");
-            return DomainToHttpMapper.ToHttpResult(result);
+            return DomainToHttpMapper.ToHttpResult(
+                ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
         }
 
-        var guilds = await repository.GetGuildsForUserAsync(discordUserId, cancellationToken);
-        var botStatuses = await botStatusRepository.GetByGuildIdsAsync(guilds.Select(guild => guild.GuildId)
-            .ToArray(), cancellationToken);
-        var response = guilds.Select(guild => GuildResponseMapper.MapGuild(guild, botStatuses.GetValueOrDefault(guild.GuildId)))
+        var guilds = await getGuildsUseCase.ExecuteAsync(discordUserId, cancellationToken);
+        var guildIds = guilds.Select(guild => guild.GuildId).ToArray();
+        var botStatuses = await guildBotStatusRepository.GetByGuildIdsAsync(guildIds, cancellationToken);
+
+        var response = guilds.Select(guild =>
+            GuildResponseMapper.MapGuild(guild, botStatuses.GetValueOrDefault(guild.GuildId)))
             .ToList();
-        result = ApiResult<object>.Ok(response);
-        return DomainToHttpMapper.ToHttpResult(result);
+
+        return DomainToHttpMapper.ToHttpResult(ApiResult<object>.Ok(response));
     }
 
-    /// <summary>
-    /// Returns a single guild visible to the authenticated user or an HTTP access error.
-    /// </summary>
-    /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="repository">The injected persistence contract used by this operation.</param>
-    /// <param name="botStatusRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
-    /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> Guild(
         HttpContext httpContext,
-        IMobileAppUserRepository repository,
-        IGuildBotStatusRepository botStatusRepository,
+        GetGuildUseCase getGuildUseCase,
+        IGuildBotStatusRepository guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
-        if (
-            !ApiUserContext.TryGetDiscordUserId(
-            httpContext,
-            out var discordUserId))
+        if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
         {
-            return DomainToHttpMapper.ToHttpResult(ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
+            return DomainToHttpMapper.ToHttpResult(
+                ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
         }
 
         var guildId = (ulong)httpContext.Items["guildId"]!;
-        var guild = await repository.GetGuildForUserAsync(discordUserId, guildId, cancellationToken);
+        var result = await getGuildUseCase.ExecuteAsync(discordUserId, guildId, cancellationToken);
+        var error = ApiUserContext.ToGuildAccessError(httpContext, result.Status);
 
-        if (guild is null)
+        if (error is not null)
         {
-            return HttpResults.NotFound(new { ErrorMessage = "Guild not found." });
+            return error;
         }
 
-        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(
-            httpContext, repository, guildId, cancellationToken);
+        var membership = result.Membership
+            ?? throw new InvalidOperationException("Allowed guild lookup did not return a membership.");
 
-        if (accessError is not null)
-        {
-            return accessError;
-        }
+        var botStatuses = await guildBotStatusRepository.GetByGuildIdsAsync(
+            new[] { guildId },
+            cancellationToken);
 
-        var botStatuses = await botStatusRepository.GetByGuildIdsAsync([guildId], cancellationToken);
-        return HttpResults.Ok(GuildResponseMapper.MapGuild(guild, botStatuses.GetValueOrDefault(guildId)));
+        return HttpResults.Ok(GuildResponseMapper.MapGuild(membership, botStatuses.GetValueOrDefault(guildId)));
     }
 }

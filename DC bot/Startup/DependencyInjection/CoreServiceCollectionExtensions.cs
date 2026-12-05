@@ -11,6 +11,9 @@ using DC_bot.IO;
 using DC_bot.Service;
 using DC_bot.Service.BotControl;
 using DC_bot.Service.Core;
+using DC_bot.Service.Localization;
+using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Core.Language.UseCases;
 using DC_bot.Service.Presentation;
 using DC_bot.Service.ReactionHandler;
 using DC_bot.Wrapper.Discord;
@@ -59,6 +62,8 @@ public static class CoreServiceCollectionExtensions
             .AddSingleton<ICommandHelper, CommandValidationService>()
             .AddSingleton<IValidationService, ValidationService>()
             .AddSingleton<IUserValidationService, ValidationService>()
-            .AddSingleton<ILocalizationService, LocalizationService>();
+            .AddSingleton<ILocalizationService, LocalizationService>()
+            .AddSingleton<IGuildLanguageRepository, LegacyGuildLanguageRepository>()
+            .AddSingleton<SetGuildLanguageUseCase>();
     }
 }
