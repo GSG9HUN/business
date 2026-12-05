@@ -30,7 +30,7 @@ public sealed class DiscordOAuthService : IDiscordOAuthProvider
         var encodedState = Uri.EscapeDataString(state);
 
         return "https://discord.com/oauth2/authorize"
-            + $"?client_id={options.ClientId}"
+            + $"?client_id={discordOAuthOptions.ClientId}"
             + $"&redirect_uri={redirectUri}"
             + "&response_type=code"
             + $"&scope={scope}"
