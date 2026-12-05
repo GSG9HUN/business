@@ -6,11 +6,13 @@ using API.Realtime.Publishing;
 using API.Realtime.Publishing.Interface;
 using API.Realtime.Snapshots;
 using API.Realtime.Snapshots.Interface;
-using API.Services.Auth;
 using API.Services.MusicSearch;
 using API.Snapshots.Playback;
 using API.Snapshots.Playback.Interface;
 using DC_bot.DependencyInjection;
+using DC_bot.Repositories.MobileApps;
+using MelodiasMario.Identity.Core.Authentication;
+using MelodiasMario.Identity.Infrastructure.Authentication;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -43,7 +45,9 @@ var postgresConnectionString =
 builder.Services.AddOpenApi();
 builder.Services.AddPersistenceServices(postgresConnectionString);
 builder.Services.AddOptions<DC_bot.Configuration.PlaylistOptions>();
-builder.Services.AddMemoryCache();
+builder.Services.AddIdentityAuthentication();
+builder.Services.AddScoped<IAuthSessionRepository, LegacyAuthSessionRepository>();
+builder.Services.AddScoped<ILoginUserRepository, LegacyLoginUserRepository>();
 builder.Services.AddMusicSearch(builder.Configuration);
 builder.Services.AddOptions<AppAuthOptions>()
     .Bind(builder.Configuration.GetSection("AppAuth"))
@@ -60,19 +64,15 @@ builder.Services.AddOptions<DiscordOAuthOptions>()
     .ValidateOnStart();
 
 builder.Services.AddScoped<API.Services.Playback.RequesterDisplayNameResolver>();
-builder.Services.AddHttpClient<DiscordOAuthService>();
 builder.Services.AddHttpClient<API.Services.GuildSettings.DiscordGuildSettingsClient>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
 });
-builder.Services.AddSingleton<AppTokenService>()
-    .AddSingleton<OAuthStateStore>()
-    .AddScoped<IRealtimeSnapshotProvider, RealtimeSnapshotProvider>()
+builder.Services.AddScoped<IRealtimeSnapshotProvider, RealtimeSnapshotProvider>()
     .AddScoped<IBotControlRealtimePublisher, BotControlRealtimePublisher>()
     .AddScoped<IGuildRealtimePublisher, GuildRealtimePublisher>()
     .AddScoped<IPlaybackSnapshotService, PlaybackSnapshotService>()
     .AddSingleton(Options.Create(new PostgresRealtimeOptions(postgresConnectionString)))
-    .AddSingleton<AuthTicketStore>()
     .AddHostedService<MobileRealtimePostgresListener>();
 
 var jwtKey = builder.Configuration["AppAuth:SigningKey"]
