@@ -24,22 +24,22 @@ public sealed class GuildOwnershipIntegrationTests
 
         await postgres.StartAsync();
 
-        var options = new DbContextOptionsBuilder<BotDbContext>()
+        var dbContextOptions = new DbContextOptionsBuilder<BotDbContext>()
             .UseNpgsql(postgres.GetConnectionString())
             .Options;
 
-        var factory = new Mock<IDbContextFactory<BotDbContext>>();
+        var dbContextFactory = new Mock<IDbContextFactory<BotDbContext>>();
 
-        factory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new BotDbContext(options));
+        dbContextFactory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new BotDbContext(dbContextOptions));
 
-        await using var dbContext = new BotDbContext(options);
+        await using var dbContext = new BotDbContext(dbContextOptions);
 
         await dbContext.Database.EnsureCreatedAsync();
 
-        var repository = new GuildDataRepository(factory.Object);
+        var guildDataRepository = new GuildDataRepository(dbContextFactory.Object);
 
-        await repository.EnsureGuildExistsAsync(guildId);
+        await guildDataRepository.EnsureGuildExistsAsync(guildId);
 
         var playlist = new PlaylistEntity
         {
@@ -68,6 +68,6 @@ public sealed class GuildOwnershipIntegrationTests
 
         Assert.False(await dbContext.Playlists.AnyAsync());
         Assert.False(await dbContext.PlaylistTracks.AnyAsync());
-        Assert.False(await repository.IsPremiumAsync(guildId));
+        Assert.False(await guildDataRepository.IsPremiumAsync(guildId));
     }
 }

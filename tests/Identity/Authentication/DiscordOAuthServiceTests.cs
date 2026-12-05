@@ -10,19 +10,19 @@ public sealed class DiscordOAuthServiceTests
     [Fact]
     public async Task GetIdentityAsync_MapsDiscordSnowflakesAndStringPermissions()
     {
-        using var handler = new DiscordOAuthTestHandler();
-        using var httpClient = new HttpClient(handler);
+        using var discordOAuthTestHandler = new DiscordOAuthTestHandler();
+        using var httpClient = new HttpClient(discordOAuthTestHandler);
 
-        var options = Options.Create(new DiscordOAuthOptions
+        var discordOAuthOptions = Options.Create(new DiscordOAuthOptions
         {
             ClientId = "fixture-id",
             ClientSecret = "fixture-secret",
             RedirectUri = "https://example.invalid/callback"
         });
 
-        var service = new DiscordOAuthService(httpClient, options);
+        var discordOAuthService = new DiscordOAuthService(httpClient, discordOAuthOptions);
 
-        var identity = await service.GetIdentityAsync("fixture-code", CancellationToken.None);
+        var identity = await discordOAuthService.GetIdentityAsync("fixture-code", CancellationToken.None);
 
         Assert.Equal(18446744073709551615UL, identity.User.DiscordUserId);
         Assert.Equal("fixture-user", identity.User.Username);
@@ -32,6 +32,6 @@ public sealed class DiscordOAuthServiceTests
         Assert.Equal(123UL, guild.GuildId);
         Assert.Equal(8UL, guild.Permissions);
         Assert.True(guild.IsOwner);
-        Assert.Equal(3, handler.RequestCount);
+        Assert.Equal(3, discordOAuthTestHandler.RequestCount);
     }
 }

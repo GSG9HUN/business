@@ -5,19 +5,19 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// </summary>
 public sealed class StartDiscordLoginUseCase
 {
-    private readonly IOAuthStateStore _stateStore;
-    private readonly IDiscordOAuthProvider _oauthProvider;
+    private readonly IOAuthStateStore _oauthStateStore;
+    private readonly IDiscordOAuthProvider _discordOAuthProvider;
 
-    public StartDiscordLoginUseCase(IOAuthStateStore stateStore, IDiscordOAuthProvider oauthProvider)
+    public StartDiscordLoginUseCase(IOAuthStateStore oauthStateStore, IDiscordOAuthProvider discordOAuthProvider)
     {
-        _stateStore = stateStore;
-        _oauthProvider = oauthProvider;
+        _oauthStateStore = oauthStateStore;
+        _discordOAuthProvider = discordOAuthProvider;
     }
 
     public string Execute()
     {
-        var state = _stateStore.Create();
+        var state = _oauthStateStore.Create();
 
-        return _oauthProvider.CreateAuthorizeUrl(state);
+        return _discordOAuthProvider.CreateAuthorizeUrl(state);
     }
 }

@@ -24,16 +24,16 @@ public sealed class ProfileSettingsOwnershipIntegrationTests
 
         await postgres.StartAsync();
 
-        var options = new DbContextOptionsBuilder<BotDbContext>()
+        var dbContextOptions = new DbContextOptionsBuilder<BotDbContext>()
             .UseNpgsql(postgres.GetConnectionString())
             .Options;
 
-        var factory = new Mock<IDbContextFactory<BotDbContext>>();
+        var dbContextFactory = new Mock<IDbContextFactory<BotDbContext>>();
 
-        factory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new BotDbContext(options));
+        dbContextFactory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new BotDbContext(dbContextOptions));
 
-        await using var dbContext = new BotDbContext(options);
+        await using var dbContext = new BotDbContext(dbContextOptions);
 
         await dbContext.Database.EnsureCreatedAsync();
 
@@ -44,9 +44,13 @@ public sealed class ProfileSettingsOwnershipIntegrationTests
         await dbContext.SaveChangesAsync();
 
         var profileSettingsRepository = new LegacyProfileSettingsRepository(
-            new MobileAppUserSettingsRepository(factory.Object));
+            new MobileAppUserSettingsRepository(dbContextFactory.Object));
 
         var defaults = await profileSettingsRepository.GetOrCreateAsync(userId, CancellationToken.None);
+        await profileSettingsRepository.GetOrCreateAsync(otherUserId, CancellationToken.None);
+
+        // Read the persisted value before the update so PostgreSQL timestamp precision
+        // is the same on both sides of the comparison.
         var otherDefaults = await profileSettingsRepository.GetOrCreateAsync(otherUserId, CancellationToken.None);
 
         Assert.Equal("en", defaults.LanguageCode);

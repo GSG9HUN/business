@@ -16,9 +16,9 @@ namespace API.Handlers.Auth;
 /// </summary>
 public static class AuthHandler
 {
-    public static Task<IResult> DiscordStart(StartDiscordLoginUseCase useCase)
+    public static Task<IResult> DiscordStart(StartDiscordLoginUseCase startDiscordLoginUseCase)
     {
-        var authorizeUrl = useCase.Execute();
+        var authorizeUrl = startDiscordLoginUseCase.Execute();
         var result = ApiResult<object>.Ok(new { AuthorizeUrl = authorizeUrl });
 
         return Task.FromResult(DomainToHttpMapper.ToHttpResult(result));
@@ -27,11 +27,11 @@ public static class AuthHandler
     public static async Task<IResult> DiscordCallback(
         string code,
         string state,
-        CompleteDiscordLoginUseCase useCase,
-        IOptions<DiscordOAuthOptions> options,
+        CompleteDiscordLoginUseCase completeDiscordLoginUseCase,
+        IOptions<DiscordOAuthOptions> discordOAuthOptions,
         CancellationToken cancellationToken)
     {
-        var ticket = await useCase.ExecuteAsync(code, state, cancellationToken);
+        var ticket = await completeDiscordLoginUseCase.ExecuteAsync(code, state, cancellationToken);
 
         if (ticket is null)
         {
@@ -40,37 +40,37 @@ public static class AuthHandler
             return DomainToHttpMapper.ToHttpResult(result);
         }
 
-        var redirectUri = options.Value.AndroidRedirectUri;
+        var redirectUri = discordOAuthOptions.Value.AndroidRedirectUri;
 
         return HttpResults.Redirect($"{redirectUri}?ticket={Uri.EscapeDataString(ticket)}");
     }
 
     public static async Task<IResult> Exchange(
         ExchangeRequest request,
-        ExchangeAuthTicketUseCase useCase,
+        ExchangeAuthTicketUseCase exchangeAuthTicketUseCase,
         CancellationToken cancellationToken)
     {
-        var session = await useCase.ExecuteAsync(request.Ticket, cancellationToken);
+        var session = await exchangeAuthTicketUseCase.ExecuteAsync(request.Ticket, cancellationToken);
 
         return ToSessionResult(session);
     }
 
     public static async Task<IResult> Refresh(
         RefreshRequest request,
-        RefreshSessionUseCase useCase,
+        RefreshSessionUseCase refreshSessionUseCase,
         CancellationToken cancellationToken)
     {
-        var session = await useCase.ExecuteAsync(request.RefreshToken, cancellationToken);
+        var session = await refreshSessionUseCase.ExecuteAsync(request.RefreshToken, cancellationToken);
 
         return ToSessionResult(session);
     }
 
     public static async Task<IResult> Logout(
         RefreshRequest request,
-        LogoutUseCase useCase,
+        LogoutUseCase logoutUseCase,
         CancellationToken cancellationToken)
     {
-        await useCase.ExecuteAsync(request.RefreshToken, cancellationToken);
+        await logoutUseCase.ExecuteAsync(request.RefreshToken, cancellationToken);
 
         return HttpResults.NoContent();
     }

@@ -7,23 +7,23 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// </summary>
 public sealed class ExchangeAuthTicketUseCase
 {
-    private readonly IAuthTicketStore _ticketStore;
+    private readonly IAuthTicketStore _authTicketStore;
     private readonly ITokenService _tokenService;
-    private readonly IAuthSessionRepository _sessionRepository;
+    private readonly IAuthSessionRepository _authSessionRepository;
 
     public ExchangeAuthTicketUseCase(
-        IAuthTicketStore ticketStore,
+        IAuthTicketStore authTicketStore,
         ITokenService tokenService,
-        IAuthSessionRepository sessionRepository)
+        IAuthSessionRepository authSessionRepository)
     {
-        _ticketStore = ticketStore;
+        _authTicketStore = authTicketStore;
         _tokenService = tokenService;
-        _sessionRepository = sessionRepository;
+        _authSessionRepository = authSessionRepository;
     }
 
     public async Task<AuthSession?> ExecuteAsync(string ticket, CancellationToken cancellationToken)
     {
-        if (!_ticketStore.Consume(ticket, out var discordUserId))
+        if (!_authTicketStore.Consume(ticket, out var discordUserId))
         {
             return null;
         }
@@ -35,7 +35,7 @@ public sealed class ExchangeAuthTicketUseCase
         var expiresAtMillis = DateTimeOffset.UtcNow.AddSeconds(AuthSession.AccessTokenLifetimeSeconds)
             .ToUnixTimeMilliseconds();
 
-        await _sessionRepository.CreateAsync(
+        await _authSessionRepository.CreateAsync(
             sessionId,
             discordUserId,
             refreshTokenHash,

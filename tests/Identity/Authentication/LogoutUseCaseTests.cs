@@ -13,29 +13,29 @@ public sealed class LogoutUseCaseTests
     [InlineData(false)]
     public async Task ExecuteAsync_RevokesOnlyExistingSession(bool exists)
     {
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
         var sessionId = Guid.NewGuid();
 
         var storedSession = exists
             ? new StoredAuthSession(sessionId, 42, DateTimeOffset.UtcNow.AddDays(1), null)
             : null;
 
-        tokens.Setup(service => service.HashRefreshToken("refresh")).Returns("hash");
-        sessions.Setup(repository => repository.GetByRefreshTokenHashAsync("hash", CancellationToken.None))
+        tokenService.Setup(service => service.HashRefreshToken("refresh")).Returns("hash");
+        authSessionRepository.Setup(repository => repository.GetByRefreshTokenHashAsync("hash", CancellationToken.None))
             .ReturnsAsync(storedSession);
 
         if (exists)
         {
-            sessions.Setup(repository => repository.RevokeAsync(sessionId, CancellationToken.None))
+            authSessionRepository.Setup(repository => repository.RevokeAsync(sessionId, CancellationToken.None))
                 .Returns(Task.CompletedTask);
         }
 
-        var useCase = new LogoutUseCase(tokens.Object, sessions.Object);
+        var logoutUseCase = new LogoutUseCase(tokenService.Object, authSessionRepository.Object);
 
-        await useCase.ExecuteAsync("refresh", CancellationToken.None);
+        await logoutUseCase.ExecuteAsync("refresh", CancellationToken.None);
 
-        sessions.Verify(
+        authSessionRepository.Verify(
             repository => repository.RevokeAsync(sessionId, CancellationToken.None),
             exists ? Times.Once() : Times.Never());
     }

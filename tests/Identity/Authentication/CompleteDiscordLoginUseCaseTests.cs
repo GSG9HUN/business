@@ -11,34 +11,34 @@ public sealed class CompleteDiscordLoginUseCaseTests
     [Fact]
     public async Task ExecuteAsync_InvalidState_DoesNotContactDiscordOrIssueTicket()
     {
-        var stateStore = new Mock<IOAuthStateStore>(MockBehavior.Strict);
-        var oauth = new Mock<IDiscordOAuthProvider>(MockBehavior.Strict);
-        var users = new Mock<ILoginUserRepository>(MockBehavior.Strict);
-        var tickets = new Mock<IAuthTicketStore>(MockBehavior.Strict);
+        var oauthStateStore = new Mock<IOAuthStateStore>(MockBehavior.Strict);
+        var discordOAuthProvider = new Mock<IDiscordOAuthProvider>(MockBehavior.Strict);
+        var loginUserRepository = new Mock<ILoginUserRepository>(MockBehavior.Strict);
+        var authTicketStore = new Mock<IAuthTicketStore>(MockBehavior.Strict);
 
-        stateStore.Setup(store => store.Consume("invalid")).Returns(false);
+        oauthStateStore.Setup(store => store.Consume("invalid")).Returns(false);
 
-        var useCase = new CompleteDiscordLoginUseCase(
-            stateStore.Object,
-            oauth.Object,
-            users.Object,
-            tickets.Object);
+        var completeDiscordLoginUseCase = new CompleteDiscordLoginUseCase(
+            oauthStateStore.Object,
+            discordOAuthProvider.Object,
+            loginUserRepository.Object,
+            authTicketStore.Object);
 
-        var ticket = await useCase.ExecuteAsync("code", "invalid", CancellationToken.None);
+        var ticket = await completeDiscordLoginUseCase.ExecuteAsync("code", "invalid", CancellationToken.None);
 
         Assert.Null(ticket);
-        oauth.VerifyNoOtherCalls();
-        users.VerifyNoOtherCalls();
-        tickets.VerifyNoOtherCalls();
+        discordOAuthProvider.VerifyNoOtherCalls();
+        loginUserRepository.VerifyNoOtherCalls();
+        authTicketStore.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ExecuteAsync_ValidIdentity_SynchronizesBeforeIssuingTicket()
     {
-        var stateStore = new Mock<IOAuthStateStore>(MockBehavior.Strict);
-        var oauth = new Mock<IDiscordOAuthProvider>(MockBehavior.Strict);
-        var users = new Mock<ILoginUserRepository>(MockBehavior.Strict);
-        var tickets = new Mock<IAuthTicketStore>(MockBehavior.Strict);
+        var oauthStateStore = new Mock<IOAuthStateStore>(MockBehavior.Strict);
+        var discordOAuthProvider = new Mock<IDiscordOAuthProvider>(MockBehavior.Strict);
+        var loginUserRepository = new Mock<ILoginUserRepository>(MockBehavior.Strict);
+        var authTicketStore = new Mock<IAuthTicketStore>(MockBehavior.Strict);
 
         var identity = new DiscordLoginIdentity(
             new DiscordLoginUser(42, "fixture", null, null),
@@ -46,25 +46,25 @@ public sealed class CompleteDiscordLoginUseCaseTests
 
         var sequence = new MockSequence();
 
-        stateStore.InSequence(sequence).Setup(store => store.Consume("state")).Returns(true);
-        oauth.InSequence(sequence)
+        oauthStateStore.InSequence(sequence).Setup(store => store.Consume("state")).Returns(true);
+        discordOAuthProvider.InSequence(sequence)
             .Setup(provider => provider.GetIdentityAsync("code", CancellationToken.None))
             .ReturnsAsync(identity);
-        users.InSequence(sequence)
+        loginUserRepository.InSequence(sequence)
             .Setup(repository => repository.SynchronizeAsync(identity, CancellationToken.None))
             .Returns(Task.CompletedTask);
-        tickets.InSequence(sequence).Setup(store => store.Create(42)).Returns("ticket");
+        authTicketStore.InSequence(sequence).Setup(store => store.Create(42)).Returns("ticket");
 
-        var useCase = new CompleteDiscordLoginUseCase(
-            stateStore.Object,
-            oauth.Object,
-            users.Object,
-            tickets.Object);
+        var completeDiscordLoginUseCase = new CompleteDiscordLoginUseCase(
+            oauthStateStore.Object,
+            discordOAuthProvider.Object,
+            loginUserRepository.Object,
+            authTicketStore.Object);
 
-        var ticket = await useCase.ExecuteAsync("code", "state", CancellationToken.None);
+        var ticket = await completeDiscordLoginUseCase.ExecuteAsync("code", "state", CancellationToken.None);
 
         Assert.Equal("ticket", ticket);
-        users.Verify(repository => repository.SynchronizeAsync(identity, CancellationToken.None), Times.Once);
-        tickets.Verify(store => store.Create(42), Times.Once);
+        loginUserRepository.Verify(repository => repository.SynchronizeAsync(identity, CancellationToken.None), Times.Once);
+        authTicketStore.Verify(store => store.Create(42), Times.Once);
     }
 }

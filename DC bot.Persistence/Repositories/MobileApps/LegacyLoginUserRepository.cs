@@ -11,15 +11,15 @@ namespace DC_bot.Repositories.MobileApps;
 /// </summary>
 public sealed class LegacyLoginUserRepository : ILoginUserRepository
 {
-    private readonly IMobileAppUserRepository _userRepository;
-    private readonly IMobileAppUserSettingsRepository _settingsRepository;
+    private readonly IMobileAppUserRepository _mobileAppUserRepository;
+    private readonly IMobileAppUserSettingsRepository _mobileAppUserSettingsRepository;
 
     public LegacyLoginUserRepository(
-        IMobileAppUserRepository userRepository,
-        IMobileAppUserSettingsRepository settingsRepository)
+        IMobileAppUserRepository mobileAppUserRepository,
+        IMobileAppUserSettingsRepository mobileAppUserSettingsRepository)
     {
-        _userRepository = userRepository;
-        _settingsRepository = settingsRepository;
+        _mobileAppUserRepository = mobileAppUserRepository;
+        _mobileAppUserSettingsRepository = mobileAppUserSettingsRepository;
     }
 
     public async Task SynchronizeAsync(DiscordLoginIdentity identity, CancellationToken cancellationToken)
@@ -31,8 +31,8 @@ public sealed class LegacyLoginUserRepository : ILoginUserRepository
             user.GlobalName,
             user.Avatar);
 
-        await _userRepository.UpsertUserAsync(userRecord, cancellationToken);
-        await _settingsRepository.EnsureExistsAsync(user.DiscordUserId, cancellationToken);
+        await _mobileAppUserRepository.UpsertUserAsync(userRecord, cancellationToken);
+        await _mobileAppUserSettingsRepository.EnsureExistsAsync(user.DiscordUserId, cancellationToken);
 
         var guildRecords = identity.Guilds.Select(guild => new MobileAppUserGuildUpsertRecord(
             guild.GuildId,
@@ -42,6 +42,6 @@ public sealed class LegacyLoginUserRepository : ILoginUserRepository
             guild.IsOwner))
             .ToList();
 
-        await _userRepository.SyncUserGuildsAsync(user.DiscordUserId, guildRecords, cancellationToken);
+        await _mobileAppUserRepository.SyncUserGuildsAsync(user.DiscordUserId, guildRecords, cancellationToken);
     }
 }

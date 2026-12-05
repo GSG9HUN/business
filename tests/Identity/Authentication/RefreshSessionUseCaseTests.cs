@@ -14,8 +14,8 @@ public sealed class RefreshSessionUseCaseTests
     [InlineData("revoked")]
     public async Task ExecuteAsync_InactiveSession_DoesNotRotateOrIssueToken(string scenario)
     {
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
         var now = DateTimeOffset.UtcNow;
 
         StoredAuthSession? storedSession = scenario switch
@@ -26,19 +26,19 @@ public sealed class RefreshSessionUseCaseTests
             _ => throw new ArgumentOutOfRangeException(nameof(scenario))
         };
 
-        tokens.Setup(service => service.HashRefreshToken("refresh")).Returns("old-hash");
-        sessions.Setup(repository => repository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None))
+        tokenService.Setup(service => service.HashRefreshToken("refresh")).Returns("old-hash");
+        authSessionRepository.Setup(repository => repository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None))
             .ReturnsAsync(storedSession);
 
-        var useCase = new RefreshSessionUseCase(tokens.Object, sessions.Object);
+        var refreshSessionUseCase = new RefreshSessionUseCase(tokenService.Object, authSessionRepository.Object);
 
-        var result = await useCase.ExecuteAsync("refresh", CancellationToken.None);
+        var result = await refreshSessionUseCase.ExecuteAsync("refresh", CancellationToken.None);
 
         Assert.Null(result);
-        tokens.Verify(service => service.HashRefreshToken("refresh"), Times.Once);
-        sessions.Verify(repository => repository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None), Times.Once);
-        tokens.VerifyNoOtherCalls();
-        sessions.VerifyNoOtherCalls();
+        tokenService.Verify(service => service.HashRefreshToken("refresh"), Times.Once);
+        authSessionRepository.Verify(repository => repository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None), Times.Once);
+        tokenService.VerifyNoOtherCalls();
+        authSessionRepository.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -46,18 +46,18 @@ public sealed class RefreshSessionUseCaseTests
     [InlineData(false)]
     public async Task ExecuteAsync_IssuesTokensOnlyAfterSuccessfulConditionalRotation(bool rotationSucceeds)
     {
-        var tokens = new Mock<ITokenService>(MockBehavior.Strict);
-        var sessions = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
+        var tokenService = new Mock<ITokenService>(MockBehavior.Strict);
+        var authSessionRepository = new Mock<IAuthSessionRepository>(MockBehavior.Strict);
         var storedSession = new StoredAuthSession(Guid.NewGuid(), 42, DateTimeOffset.UtcNow.AddDays(1), null);
         var sequence = new MockSequence();
 
-        tokens.InSequence(sequence).Setup(service => service.HashRefreshToken("refresh")).Returns("old-hash");
-        sessions.InSequence(sequence)
+        tokenService.InSequence(sequence).Setup(service => service.HashRefreshToken("refresh")).Returns("old-hash");
+        authSessionRepository.InSequence(sequence)
             .Setup(repository => repository.GetByRefreshTokenHashAsync("old-hash", CancellationToken.None))
             .ReturnsAsync(storedSession);
-        tokens.InSequence(sequence).Setup(service => service.CreateRefreshToken()).Returns("new-refresh");
-        tokens.InSequence(sequence).Setup(service => service.HashRefreshToken("new-refresh")).Returns("new-hash");
-        sessions.InSequence(sequence)
+        tokenService.InSequence(sequence).Setup(service => service.CreateRefreshToken()).Returns("new-refresh");
+        tokenService.InSequence(sequence).Setup(service => service.HashRefreshToken("new-refresh")).Returns("new-hash");
+        authSessionRepository.InSequence(sequence)
             .Setup(repository => repository.RotateRefreshTokenAsync(
                 storedSession.SessionId,
                 "old-hash",
@@ -68,14 +68,14 @@ public sealed class RefreshSessionUseCaseTests
 
         if (rotationSucceeds)
         {
-            tokens.InSequence(sequence)
+            tokenService.InSequence(sequence)
                 .Setup(service => service.CreateAccessToken(storedSession.SessionId, storedSession.DiscordUserId))
                 .Returns("access");
         }
 
-        var useCase = new RefreshSessionUseCase(tokens.Object, sessions.Object);
+        var refreshSessionUseCase = new RefreshSessionUseCase(tokenService.Object, authSessionRepository.Object);
 
-        var result = await useCase.ExecuteAsync("refresh", CancellationToken.None);
+        var result = await refreshSessionUseCase.ExecuteAsync("refresh", CancellationToken.None);
 
         if (rotationSucceeds)
         {
@@ -89,14 +89,14 @@ public sealed class RefreshSessionUseCaseTests
             Assert.Null(result);
         }
 
-        sessions.Verify(repository => repository.RotateRefreshTokenAsync(
+        authSessionRepository.Verify(repository => repository.RotateRefreshTokenAsync(
             storedSession.SessionId,
             "old-hash",
             "new-hash",
             It.IsAny<DateTimeOffset>(),
             CancellationToken.None), Times.Once);
 
-        tokens.Verify(
+        tokenService.Verify(
             service => service.CreateAccessToken(storedSession.SessionId, storedSession.DiscordUserId),
             rotationSucceeds ? Times.Once() : Times.Never());
     }

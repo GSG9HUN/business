@@ -12,12 +12,12 @@ namespace MelodiasMario.InternalHttp.Clients;
 public abstract class InternalProbeClient
 {
     private readonly HttpClient _httpClient;
-    private readonly InternalClientSettings _settings;
+    private readonly InternalClientSettings _internalClientSettings;
 
-    protected InternalProbeClient(HttpClient httpClient, InternalClientSettings settings)
+    protected InternalProbeClient(HttpClient httpClient, InternalClientSettings internalClientSettings)
     {
         _httpClient = httpClient;
-        _settings = settings;
+        _internalClientSettings = internalClientSettings;
     }
 
     public Task<InternalCallStatus> ProbeAsync(CancellationToken cancellationToken = default)
@@ -44,8 +44,8 @@ public abstract class InternalProbeClient
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var address = new Uri(_settings.BaseAddress, path);
-        var token = InternalTokenIssuer.Create(_settings.Caller, _settings.Audience, _settings.Key, actor);
+        var address = new Uri(_internalClientSettings.BaseAddress, path);
+        var token = InternalTokenIssuer.Create(_internalClientSettings.Caller, _internalClientSettings.Audience, _internalClientSettings.Key, actor);
         var correlationId = Activity.Current?.TraceId.ToString() ?? Guid.NewGuid().ToString("N");
 
         using var request = new HttpRequestMessage(HttpMethod.Get, address);
