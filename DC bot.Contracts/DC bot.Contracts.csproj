@@ -9,6 +9,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj" />
+        <ProjectReference Include="../src/Services/Playlists/MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj" />
     </ItemGroup>
 
 </Project>

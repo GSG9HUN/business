@@ -3,7 +3,6 @@ using API.Mapping;
 using API.Requests.Playlists;
 using API.Responses.Playlists;
 using DC_bot.BotControl;
-using DC_bot.Configuration;
 using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.Exceptions;
@@ -11,7 +10,9 @@ using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Validation;
-using Microsoft.Extensions.Options;
+using DC_bot.Repositories.Playlists;
+using MelodiasMario.Playlists.Core.Playlists.Models;
+using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Playlists;
@@ -26,140 +27,128 @@ public static class PlaylistHandlers
     /// Lists authorized guild playlists with track counts and decoded total durations.
     /// </summary>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistTrackRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="mobileAppUserRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistsUseCase">Reads the owner playlist list and ordered track metadata.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> ListAsync(
         HttpContext httpContext,
-        IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
-        IPlaylistTrackRepository playlistTrackRepository,
+        IMobileAppUserRepository mobileAppUserRepository,
+        GetPlaylistsUseCase getPlaylistsUseCase,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
-        var(_, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, userRepository, guildId, cancellationToken);
+        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(
+            httpContext, mobileAppUserRepository, guildId, cancellationToken);
 
         if (accessError is not null)
         {
             return accessError;
         }
 
-        var playlists = await playlistRepository.GetByGuildAsync(guildId, cancellationToken);
-        var playlistIds = playlists.Select(playlist => playlist.Id)
-            .ToList();
-        var tracksByPlaylistId = (await playlistTrackRepository.GetByPlaylistIdsOrderedAsync(playlistIds, cancellationToken)).GroupBy(track => track.PlaylistId)
+        var playlists = await getPlaylistsUseCase.ExecuteAsync(guildId, cancellationToken);
+        var playlistIds = playlists.Select(playlist => playlist.Id).ToArray();
+        var storedTracks = await getPlaylistsUseCase.GetTracksAsync(playlistIds, cancellationToken);
+
+        var tracksByPlaylistId = storedTracks
+            .Select(LegacyPlaylistRepository.ToLegacyTrack)
+            .GroupBy(track => track.PlaylistId)
             .ToDictionary(group => group.Key, group => group.ToList());
+
         var response = new List<PlaylistSummaryResponse>(playlists.Count);
 
         foreach (var playlist in playlists)
         {
             tracksByPlaylistId.TryGetValue(playlist.Id, out var tracks);
+
             response.Add(new PlaylistSummaryResponse(
                 playlist.Id.ToString(),
                 playlist.Name,
                 playlist.TrackCount,
                 TrackResponseMapper.SumDurations(tracks ?? []),
                 playlist.ArtworkUri ?? TrackResponseMapper.FindPlaylistArtworkUri(tracks ?? [])));
-
         }
 
         return HttpResults.Ok(response);
     }
 
     /// <summary>
-    /// Returns the authorized playlist&apos;s ordered, decodable track details.
+    /// Returns authorized ordered playlist details, keeping decoding at the HTTP boundary.
     /// </summary>
-    /// <param name="playlistId">The playlist id value for this operation.</param>
-    /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistTrackRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
-    /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> GetAsync(
         long playlistId,
         HttpContext httpContext,
-        IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
-        IPlaylistTrackRepository playlistTrackRepository,
+        IMobileAppUserRepository mobileAppUserRepository,
+        GetPlaylistDetailUseCase getPlaylistDetailUseCase,
         CancellationToken cancellationToken)
     {
-        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        if (playlistId <= 0)
+        {
+            return HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist id." });
+        }
+
+        var playlist = await getPlaylistDetailUseCase.FindByIdAsync(playlistId, cancellationToken);
+
+        if (playlist is null)
+        {
+            return HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." });
+        }
+
+        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(
+            httpContext, mobileAppUserRepository, playlist.GuildId, cancellationToken);
 
         if (accessError is not null)
         {
             return accessError;
         }
 
-        var tracks = await playlistTrackRepository.GetByPlaylistIdOrderedAsync(playlist!.Id, cancellationToken);
+        var result = await getPlaylistDetailUseCase.ExecuteAsync(playlist, cancellationToken);
+        var tracks = result.Tracks.Select(LegacyPlaylistRepository.ToLegacyTrack).ToArray();
+
         return HttpResults.Ok(MapDetail(playlist, tracks));
     }
 
     /// <summary>
-    /// Normalizes a playlist name and creates an empty guild playlist, returning conflicts for duplicates.
+    /// Creates an empty playlist after authorizing the guild, preserving the public conflict responses.
     /// </summary>
-    /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="request">The client request to validate and process.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistOptions">The shared saved-playlist limits applied during creation.</param>
-    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
-    /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> CreateAsync(
         HttpContext httpContext,
         CreatePlaylistRequest request,
-        IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
-        IOptions<PlaylistOptions> playlistOptions,
+        IMobileAppUserRepository mobileAppUserRepository,
+        CreatePlaylistUseCase createPlaylistUseCase,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
-        var(_, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, userRepository, guildId, cancellationToken);
+        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(
+            httpContext, mobileAppUserRepository, guildId, cancellationToken);
 
         if (accessError is not null)
         {
             return accessError;
         }
 
-        if (
-            !PlaylistNameValidator.TryNormalize(
-            request.GetPlaylistName(),
-            out var playlistName))
-        {
-            return HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist name." });
-        }
-
-        if (
-            await playlistRepository.ExistsAsync(
+        var result = await createPlaylistUseCase.ExecuteAsync(
             guildId,
-            playlistName,
-            cancellationToken))
-        {
-            return HttpResults.Conflict(new { ErrorMessage = $"Playlist '{playlistName}' already exists." });
-        }
+            request.GetPlaylistName(),
+            cancellationToken);
 
-        try
+        switch (result.Status)
         {
-            var playlistId = await playlistRepository.CreateSnapshotAsync(
-                guildId, playlistName, [], playlistOptions.Value.MaxPlaylistsPerGuild,
-                playlistOptions.Value.MaxTracksPerPlaylist, cancellationToken);
-
-            if (playlistId is null)
-            {
+            case PlaylistCreationStatus.InvalidName:
+                return HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist name." });
+            case PlaylistCreationStatus.AlreadyExists:
+                return HttpResults.Conflict(new { ErrorMessage = $"Playlist '{result.PlaylistName}' already exists." });
+            case PlaylistCreationStatus.LimitReached:
                 return HttpResults.Conflict(new { ErrorMessage = "Playlist limit reached.", ErrorCode = "PlaylistLimitReached" });
-            }
+            case PlaylistCreationStatus.Created:
+                var playlistId = result.PlaylistId
+                    ?? throw new InvalidOperationException("Created playlist did not return an ID.");
 
-            return HttpResults.Created(
-                $"/api/playlists/{playlistId}",
-                new PlaylistSummaryResponse(playlistId.Value.ToString(), playlistName, 0, 0));
-
-
-        }
-        catch (UniqueConstraintConflictException)
-        {
-            return HttpResults.Conflict(new { ErrorMessage = $"Playlist '{playlistName}' already exists." });
+                return HttpResults.Created(
+                    $"/api/playlists/{playlistId}",
+                    new PlaylistSummaryResponse(playlistId.ToString(), result.PlaylistName, 0, 0));
+            default:
+                throw new ArgumentOutOfRangeException(nameof(result.Status));
         }
     }
 
@@ -471,7 +460,7 @@ public static class PlaylistHandlers
     /// <param name="playlist">The playlist value for this operation.</param>
     /// <param name="tracks">The tracks value for this operation.</param>
     /// <returns>The computed map detail result.</returns>
-    private static PlaylistDetailResponse MapDetail(PlaylistRecord playlist, IReadOnlyList<PlaylistTrackRecord> tracks)
+    private static PlaylistDetailResponse MapDetail(PlaylistMetadata playlist, IReadOnlyList<PlaylistTrackRecord> tracks)
     {
         var responseTracks = tracks.Select(TrackResponseMapper.TryMapPlaylistTrack)
             .Where(track => track is not null)

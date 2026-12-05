@@ -1,6 +1,9 @@
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
 using DC_bot.Interface.Service.Persistence.Playlists;
+using DC_bot.Repositories.Playlists;
 using DC_bot.Validation;
+using MelodiasMario.Playlists.Core.Playlists.Models;
+using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.PlaylistService;
@@ -11,11 +14,15 @@ namespace DC_bot.Service.Music.PlaylistService;
 /// <param name="playlistRepository">The playlist repository dependency used by this boundary.</param>
 /// <param name="playlistTrackRepository">The playlist track repository dependency used by this boundary.</param>
 /// <param name="trackDisplayMapper">The track display mapper supplied for this operation.</param>
+/// <param name="getPlaylistsUseCase">Reads the owner's guild playlist list.</param>
+/// <param name="getPlaylistDetailUseCase">Reads the owner's ordered playlist contents.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 internal sealed class PlaylistQueryService(
     IPlaylistRepository playlistRepository,
     IPlaylistTrackRepository playlistTrackRepository,
     PlaylistTrackDisplayMapper trackDisplayMapper,
+    GetPlaylistsUseCase getPlaylistsUseCase,
+    GetPlaylistDetailUseCase getPlaylistDetailUseCase,
     ILogger<PlaylistService> logger)
 {
 
@@ -80,7 +87,7 @@ internal sealed class PlaylistQueryService(
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            var playlists = await playlistRepository.GetByGuildAsync(guildId, cancellationToken: cancellationToken);
+            var playlists = await getPlaylistsUseCase.ExecuteAsync(guildId, cancellationToken);
 
             if (playlists.Count == 0)
             {
@@ -116,46 +123,45 @@ internal sealed class PlaylistQueryService(
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!PlaylistNameValidator.TryNormalize(playlistName, out playlistName))
-        {
-            return new ViewPlaylistResult(ViewPlaylistStatus.InvalidPlaylistName, playlistName, []);
-        }
-
         try
         {
-            var playlist = await playlistRepository.GetByGuildAndNameAsync(guildId, playlistName, cancellationToken: cancellationToken);
+            var result = await getPlaylistDetailUseCase.ExecuteAsync(guildId, playlistName, cancellationToken);
 
-            if (playlist is null)
+            if (result.Status == PlaylistDetailStatus.InvalidName)
             {
-                logger.LogInformation("Playlist {PlaylistName} was not found for guild {GuildId}", playlistName, guildId);
-                return new ViewPlaylistResult(ViewPlaylistStatus.PlaylistDoesNotExist, playlistName, []);
+                return new ViewPlaylistResult(ViewPlaylistStatus.InvalidPlaylistName, result.PlaylistName, []);
             }
 
-            var tracks = await playlistTrackRepository.GetByPlaylistIdOrderedAsync(playlist.Id, cancellationToken: cancellationToken);
-
-            if (tracks.Count == 0)
+            if (result.Status == PlaylistDetailStatus.NotFound)
             {
-                logger.LogInformation("Playlist {PlaylistName} is empty for guild {GuildId}", playlistName, guildId);
-                return new ViewPlaylistResult(ViewPlaylistStatus.EmptyPlaylist, playlist.Name, []);
+                logger.LogInformation("Playlist {PlaylistName} was not found for guild {GuildId}", result.PlaylistName, guildId);
+                return new ViewPlaylistResult(ViewPlaylistStatus.PlaylistDoesNotExist, result.PlaylistName, []);
             }
 
-            var viewTracks = trackDisplayMapper.MapDisplayTracks(tracks, playlistName, guildId);
+            if (result.Tracks.Count == 0)
+            {
+                logger.LogInformation("Playlist {PlaylistName} is empty for guild {GuildId}", result.PlaylistName, guildId);
+                return new ViewPlaylistResult(ViewPlaylistStatus.EmptyPlaylist, result.PlaylistName, []);
+            }
+
+            var storedTracks = result.Tracks.Select(LegacyPlaylistRepository.ToLegacyTrack).ToArray();
+            var viewTracks = trackDisplayMapper.MapDisplayTracks(storedTracks, result.PlaylistName, guildId);
 
             if (viewTracks.Count == 0)
             {
-                logger.LogWarning("Playlist {PlaylistName} for guild {GuildId} has no displayable tracks", playlistName, guildId);
-                return new ViewPlaylistResult(ViewPlaylistStatus.UnknownError, playlist.Name, []);
+                logger.LogWarning("Playlist {PlaylistName} for guild {GuildId} has no displayable tracks", result.PlaylistName, guildId);
+                return new ViewPlaylistResult(ViewPlaylistStatus.UnknownError, result.PlaylistName, []);
             }
 
-            return new ViewPlaylistResult(ViewPlaylistStatus.Viewed, playlist.Name, viewTracks);
+            return new ViewPlaylistResult(ViewPlaylistStatus.Viewed, result.PlaylistName, viewTracks);
         }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            logger.LogError(ex, "Failed to view playlist {PlaylistName} for guild {GuildId}", playlistName, guildId);
+            logger.LogError(exception, "Failed to view playlist {PlaylistName} for guild {GuildId}", playlistName, guildId);
             return new ViewPlaylistResult(ViewPlaylistStatus.UnknownError, playlistName, []);
         }
     }
