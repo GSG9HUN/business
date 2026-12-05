@@ -138,7 +138,7 @@ jobs:
         run: dotnet test tests/Architecture/MelodiasMario.ArchitectureTests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/Architecture
       - name: Internal authentication and HTTP integration tests
         run: dotnet test tests/InternalHttp/MelodiasMario.InternalHttp.IntegrationTests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/InternalHttp
-      - name: Identity authentication tests
+      - name: Identity use-case and persistence tests
         run: dotnet test tests/Identity/MelodiasMario.Identity.Tests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/Identity
       - name: Upload architecture test results
         if: always()
@@ -147,6 +147,14 @@ jobs:
           name: ms-architecture-test-results
           path: TestResults/
           if-no-files-found: warn
+
+  identity-database-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse Identity data migration on a disposable PostgreSQL cluster
+        run: bash deploy/migrations/identity/rehearse-fixture.sh
 
   skeleton-images:
     runs-on: ubuntu-latest
