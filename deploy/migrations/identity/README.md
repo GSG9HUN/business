@@ -1,0 +1,21 @@
+# Identity database preparation (06A)
+
+These scripts are for isolated rehearsals only until the cutover gates are approved. Do not execute against production, even if a script accepts the database name. Use a sanitized restored copy, dedicated disposable PostgreSQL, a migration owner, and a restricted separate runtime login. No password, data export or refresh token hashes belong in Git, Actions logs or artifacts.
+
+## Baseline and privileges
+
+Provision `identity_db` with its own migration owner (not the runtime user), and a login named `identity_runtime` with a unique secret and no role memberships, superuser, create-role, create-database, replication or bypass-RLS privileges. Provision credentials outside Git. Run `001_initial_schema.sql` as the owner. It fails on an existing baseline or wrong DB; it records version 1 atomically. Use explicit reviewed subsequent numbered migrations. This initial baseline is versioned SQL, not an EF-generated snapshot; reconcile/approve the final EF migration approach before activation.
+
+Run `grant_runtime.sql` as the migration owner. Runtime gets DML on the seven owner tables, sequence usage and read-only migration history. It cannot create objects or migrate. The role also must be denied CONNECT on every non-owner database, including the legacy DB; PostgreSQL grants PUBLIC connect by default, so configure this explicitly in the cluster and grant access to existing authorized roles before revoking PUBLIC. Do not run broad cluster-wide revokes on a live server. Review existing explicit grants and role memberships. The migration script does not change other databases or roles.
+
+## Rehearsal
+
+1. Prepare a private source export directory with restrictive permissions (e.g. umask 077). Source: a sanitized, restored legacy database. Freeze its writes; record migration history and source SHA.
+2. Run `psql -X -v ON_ERROR_STOP=1 -f /absolute/path/export_owner_data.sql` from that directory using an explicitly selected source connection (no passwords on the command line). The six CSV files are a consistent ordered read-only snapshot.
+3. Create empty target identity_db, apply baseline as owner, then run `import_owner_data.sql` in the same private directory against the target. Import checks emptiness, locks tables, preserves IDs/hash/timestamps, enforces FKs and resets the audit identity sequence. It is intentionally not an overwrite/delta script.
+4. Back up the deployed guildFiles/localization directory separately. Each file should be a JSON string containing en or hu. Review all file names/IDs/contents; generate `guild_language_preferences.csv` in the supplied example format from the sanitized backup. Missing files mean English fallback; malformed/unknown guilds are reviewed, not silently mapped. Run `import_guild_language.sql` against the offline target. It is idempotent for identical rows; a changed preference updates the timestamp. No actual file or cache import is performed by application startup.
+5. Export the target six tables from a separate private directory with the same export script. Compare row counts, SHA-256 of each ordered CSV and per-row differences, without printing sensitive contents. Verify the language import separately, validate constraints/sequence and compare with pg_catalog and source migration history. If any mismatch, stop and investigate. Do not copy data back over active writes.
+6. Verify real repositories with a separate runtime login, and that it cannot connect to non-owner DBs or execute DDL. Back up/restore the target and repeat validation. Review the migration logs without secrets.
+7. Do not activate the new Identity host until the legacy consumers have switched to authenticated owner clients or explicitly bounded projections. After new writes, rollback requires freezing both writers, exporting/reconciling new changes and validating them before switching; Git revert alone is not data rollback.
+
+There is no production deployment or automatic migration in this change. Source exports contain refresh hashes and private identity metadata even when not plaintext tokens. Use only a sanctioned sanitized source, encrypted storage and restricted access, then securely dispose of temporary exports under the applicable retention policy.
