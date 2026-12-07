@@ -19,8 +19,7 @@ internal static class GuildAccessEndpoints
         CheckGuildAccessUseCase checkGuildAccessUseCase,
         CancellationToken cancellationToken)
     {
-        if (!InternalAuthentication.HasDelegatedGuild(caller, guildId)
-            || !ulong.TryParse(caller.FindFirst(InternalTokenIssuer.ActorClaim)?.Value, out var discordUserId))
+        if (!InternalAuthentication.TryGetDelegatedActor(caller, guildId, out var discordUserId))
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
