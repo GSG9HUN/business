@@ -1,36 +1,37 @@
 using System.Text;
 using API.Endpoints;
-using API.Realtime;
 using API.Realtime.Listening;
-using API.Realtime.Publishing;
 using API.Realtime.Publishing.Interface;
-using API.Realtime.Snapshots;
+using API.Realtime.Publishing;
 using API.Realtime.Snapshots.Interface;
+using API.Realtime.Snapshots;
+using API.Realtime;
 using API.Services.Identity;
 using API.Services.MusicSearch;
-using API.Snapshots.Playback;
 using API.Snapshots.Playback.Interface;
+using API.Snapshots.Playback;
 using DC_bot.DependencyInjection;
 using DC_bot.Repositories.MobileApps;
+using DotNetEnv;
 using MelodiasMario.Identity.Core.Authentication;
 using MelodiasMario.Identity.Infrastructure.Authentication;
-using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 LoadDotEnv();
 
 var builder = WebApplication.CreateBuilder(args);
+var identityOwnerEnabled = builder.Configuration.GetValue<bool>("IdentityOwner:Enabled");
 
 builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["AppAuth:SigningKey"] = GetRequiredEnvironmentVariable("APP_AUTH_SIGNING_KEY"),
     ["AppAuth:Issuer"] = GetRequiredEnvironmentVariable("APP_AUTH_ISSUER"),
     ["AppAuth:Audience"] = GetRequiredEnvironmentVariable("APP_AUTH_AUDIENCE"),
-    ["DiscordOAuth:ClientId"] = GetRequiredEnvironmentVariable("DISCORD_OAUTH_CLIENT_ID"),
-    ["DiscordOAuth:ClientSecret"] = GetRequiredEnvironmentVariable("DISCORD_OAUTH_CLIENT_SECRET"),
-    ["DiscordOAuth:RedirectUri"] = GetRequiredEnvironmentVariable("DISCORD_OAUTH_REDIRECT_URI"),
+    ["DiscordOAuth:ClientId"] = identityOwnerEnabled ? null : GetRequiredEnvironmentVariable("DISCORD_OAUTH_CLIENT_ID"),
+    ["DiscordOAuth:ClientSecret"] = identityOwnerEnabled ? null : GetRequiredEnvironmentVariable("DISCORD_OAUTH_CLIENT_SECRET"),
+    ["DiscordOAuth:RedirectUri"] = identityOwnerEnabled ? null : GetRequiredEnvironmentVariable("DISCORD_OAUTH_REDIRECT_URI"),
     ["DiscordOAuth:AndroidRedirectUri"] = GetRequiredEnvironmentVariable("DISCORD_OAUTH_ANDROID_REDIRECT_URI")
 });
 
@@ -46,10 +47,16 @@ var postgresConnectionString =
 builder.Services.AddOpenApi();
 builder.Services.AddPersistenceServices(postgresConnectionString);
 builder.Services.AddOptions<DC_bot.Configuration.PlaylistOptions>();
-builder.Services.AddIdentityAuthentication();
-builder.Services.AddIdentityProfile();
-builder.Services.AddScoped<IAuthSessionRepository, LegacyAuthSessionRepository>();
-builder.Services.AddScoped<ILoginUserRepository, LegacyLoginUserRepository>();
+
+if (!identityOwnerEnabled)
+{
+    builder.Services.AddIdentityAuthentication();
+    builder.Services.AddIdentityProfile();
+    builder.Services.AddScoped<IAuthSessionRepository, LegacyAuthSessionRepository>();
+    builder.Services.AddScoped<ILoginUserRepository, LegacyLoginUserRepository>();
+}
+
+builder.Services.AddIdentityRouting(builder.Configuration);
 builder.Services.AddMusicSearch(builder.Configuration);
 builder.Services.AddOptions<AppAuthOptions>()
     .Bind(builder.Configuration.GetSection("AppAuth"))
@@ -59,10 +66,10 @@ builder.Services.AddOptions<AppAuthOptions>()
     .ValidateOnStart();
 builder.Services.AddOptions<DiscordOAuthOptions>()
     .Bind(builder.Configuration.GetSection("DiscordOAuth"))
-    .Validate(options => !string.IsNullOrWhiteSpace(options.ClientId)
-        && !string.IsNullOrWhiteSpace(options.ClientSecret)
-        && !string.IsNullOrWhiteSpace(options.RedirectUri)
-        && !string.IsNullOrWhiteSpace(options.AndroidRedirectUri), "DiscordOAuth settings are required.")
+    .Validate(options => !string.IsNullOrWhiteSpace(options.AndroidRedirectUri)
+        && (identityOwnerEnabled || (!string.IsNullOrWhiteSpace(options.ClientId)
+            && !string.IsNullOrWhiteSpace(options.ClientSecret)
+            && !string.IsNullOrWhiteSpace(options.RedirectUri))), "DiscordOAuth settings are required.")
     .ValidateOnStart();
 
 builder.Services.AddScoped<API.Services.Playback.RequesterDisplayNameResolver>();
@@ -125,6 +132,20 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+
+app.Use(async (httpContext, next) =>
+{
+    try
+    {
+        await next(httpContext);
+    }
+    catch (IdentityUnavailableException error) when (!httpContext.Response.HasStarted)
+    {
+        httpContext.Response.Clear();
+        httpContext.Response.Headers.CacheControl = "no-store";
+        httpContext.Response.StatusCode = error.StatusCode;
+    }
+});
 
 app.UseHttpsRedirection();
 app.UseAuthentication();

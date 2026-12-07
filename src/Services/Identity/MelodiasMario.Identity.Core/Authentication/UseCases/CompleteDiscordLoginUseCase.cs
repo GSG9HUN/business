@@ -3,7 +3,7 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// <summary>
 /// Validates state, synchronizes the authenticated identity and issues a one-time login ticket.
 /// </summary>
-public sealed class CompleteDiscordLoginUseCase
+public sealed class CompleteDiscordLoginUseCase : ICompleteDiscordLoginUseCase
 {
     private readonly IOAuthStateStore _oauthStateStore;
     private readonly IDiscordOAuthProvider _discordOAuthProvider;

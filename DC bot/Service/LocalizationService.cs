@@ -18,6 +18,7 @@ public class LocalizationService : ILocalizationService
     private readonly IFileSystem _fileSystem;
     private readonly Dictionary<ulong, Dictionary<string, string>> _guildTranslations = new();
     private readonly ILogger<LocalizationService> _logger;
+    private readonly bool _usesIdentityOwner;
     private readonly object _syncRoot = new();
     private Dictionary<string, string>? _defaultTranslations;
 
@@ -26,11 +27,12 @@ public class LocalizationService : ILocalizationService
     /// </summary>
     /// <param name="logger">The structured logger used at this operation boundary.</param>
     /// <param name="fileSystem">The file system dependency used by this boundary.</param>
-    public LocalizationService(ILogger<LocalizationService> logger, IFileSystem fileSystem)
+    public LocalizationService(ILogger<LocalizationService> logger, IFileSystem fileSystem, bool usesIdentityOwner = false)
     {
+        _usesIdentityOwner = usesIdentityOwner;
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
 
-        if (!_fileSystem.DirectoryExists(LocalizationDirectory))
+        if (!_usesIdentityOwner && !_fileSystem.DirectoryExists(LocalizationDirectory))
         {
             _fileSystem.CreateDirectory(LocalizationDirectory);
         }
@@ -77,6 +79,11 @@ public class LocalizationService : ILocalizationService
 
         var translations = LoadTranslations(language);
         SetGuildTranslations(guildId, language, translations);
+    }
+
+    internal void ApplyOwnerLanguage(ulong guildId, string language)
+    {
+        SetGuildTranslations(guildId, language, LoadTranslations(language));
     }
 
     /// <summary>
@@ -189,6 +196,11 @@ public class LocalizationService : ILocalizationService
             {
                 return translations;
             }
+        }
+
+        if (_usesIdentityOwner)
+        {
+            return GetDefaultTranslations();
         }
 
         LoadLanguage(guildId);

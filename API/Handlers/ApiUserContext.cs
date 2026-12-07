@@ -30,10 +30,19 @@ internal static class ApiUserContext
             return (0, HttpResults.Unauthorized());
         }
 
+        var configuredAccessCheck = httpContext.RequestServices?.GetService<ICheckGuildAccessUseCase>();
+
+        if (configuredAccessCheck is not null)
+        {
+            var decision = await configuredAccessCheck.ExecuteAsync(discordUserId, guildId, cancellationToken);
+
+            return (discordUserId, ToGuildAccessError(httpContext, decision));
+        }
+
         // Compatibility for callers still accepting the original membership repository.
         var guildAccessRepository = new LegacyGuildAccessRepository(
             userRepository,
-            () => httpContext.RequestServices.GetRequiredService<IGuildDataRepository>());
+            () => httpContext.RequestServices!.GetRequiredService<IGuildDataRepository>());
 
         var checkGuildAccessUseCase = new CheckGuildAccessUseCase(guildAccessRepository);
         var access = await checkGuildAccessUseCase.ExecuteAsync(discordUserId, guildId, cancellationToken);

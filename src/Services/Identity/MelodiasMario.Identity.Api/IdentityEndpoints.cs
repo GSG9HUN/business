@@ -1,0 +1,219 @@
+using System.Globalization;
+using MelodiasMario.Identity.Contracts;
+using MelodiasMario.Identity.Core.Authentication.Models;
+using MelodiasMario.Identity.Core.Authentication.UseCases;
+using MelodiasMario.Identity.Core.Guilds.Models;
+using MelodiasMario.Identity.Core.Guilds.UseCases;
+using MelodiasMario.Identity.Core.Profile.Models;
+using MelodiasMario.Identity.Core.Profile.UseCases;
+using MelodiasMario.Identity.Core.Users.Models;
+using MelodiasMario.Identity.Core.Users.UseCases;
+using MelodiasMario.Identity.Persistence;
+using MelodiasMario.InternalHttp.Security;
+
+namespace MelodiasMario.Identity.Api;
+
+/// <summary>Private operations for the authenticated mobile gateway. Identity derives IDs only from signed claims.</summary>
+public static class IdentityEndpoints
+{
+    public static void MapIdentityEndpoints(this WebApplication app)
+    {
+        app.MapPlaybackGuildEndpoints();
+
+        app.MapPost("/internal/v1/identity/projection", async (
+            HttpContext httpContext,
+            LegacyProjectionReader legacyProjectionReader,
+            CancellationToken cancellationToken) =>
+        {
+            httpContext.Response.Headers.CacheControl = "no-store";
+            var caller = httpContext.User;
+
+            if (caller.FindFirst("iss")?.Value != "legacy-projection"
+                || caller.HasClaim(claim => claim.Type is "sub" or "actor_id" or "guild_id"))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            var snapshot = await legacyProjectionReader.ReadAsync(cancellationToken);
+
+            return Results.Content(snapshot, "application/json");
+        }).RequireAuthorization(InternalAuthentication.Policy);
+
+        var ownerRoutes = app.MapGroup("/internal/v1/identity")
+            .RequireAuthorization(InternalAuthentication.Policy)
+            .AddEndpointFilter(async (context, next) =>
+            {
+                var httpContext = context.HttpContext;
+                httpContext.Response.Headers.CacheControl = "no-store";
+                var issuers = httpContext.User.FindAll("iss").ToArray();
+
+                if (issuers.Length != 1 || issuers[0].Value != "mobile-gateway")
+                {
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                }
+
+                return await next(context);
+            });
+
+        var serviceRoutes = ScopedRoutes(ownerRoutes, false, false);
+        var userRoutes = ScopedRoutes(ownerRoutes, true, false);
+        var guildRoutes = ScopedRoutes(ownerRoutes, true, true);
+
+        serviceRoutes.MapPost("/auth/start", async (
+            StartDiscordLoginUseCase startDiscordLoginUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await startDiscordLoginUseCase.ExecuteAsync(cancellationToken);
+
+            return new IdentityReply<string>(result);
+        });
+
+        serviceRoutes.MapPost("/auth/callback", async (
+            LoginCallback request,
+            CompleteDiscordLoginUseCase completeDiscordLoginUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await completeDiscordLoginUseCase.ExecuteAsync(request.Code, request.State, cancellationToken);
+
+            return new IdentityReply<string?>(result);
+        });
+
+        serviceRoutes.MapPost("/auth/exchange", async (
+            SessionCredential request,
+            ExchangeAuthTicketUseCase exchangeAuthTicketUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await exchangeAuthTicketUseCase.ExecuteAsync(request.Value, cancellationToken);
+
+            return new IdentityReply<AuthSession?>(result);
+        });
+
+        serviceRoutes.MapPost("/auth/refresh", async (
+            SessionCredential request,
+            RefreshSessionUseCase refreshSessionUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await refreshSessionUseCase.ExecuteAsync(request.Value, cancellationToken);
+
+            return new IdentityReply<AuthSession?>(result);
+        });
+
+        serviceRoutes.MapPost("/auth/logout", async (
+            SessionCredential request,
+            LogoutUseCase logoutUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            await logoutUseCase.ExecuteAsync(request.Value, cancellationToken);
+
+            return new IdentityReply<bool>(true);
+        });
+
+        userRoutes.MapPost("/me", async (
+            HttpContext httpContext,
+            GetCurrentUserUseCase getCurrentUserUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await getCurrentUserUseCase.ExecuteAsync(UserId(httpContext), cancellationToken);
+
+            return new IdentityReply<UserProfile?>(result);
+        });
+
+        userRoutes.MapPost("/profile", async (
+            HttpContext httpContext,
+            GetProfileUseCase getProfileUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await getProfileUseCase.ExecuteAsync(UserId(httpContext), cancellationToken);
+
+            return new IdentityReply<ProfileDetails?>(result);
+        });
+
+        userRoutes.MapPost("/settings", async (
+            HttpContext httpContext,
+            ProfileSettingsPatch request,
+            UpdateProfileSettingsUseCase updateProfileSettingsUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await updateProfileSettingsUseCase.ExecuteAsync(UserId(httpContext), request, cancellationToken);
+
+            return new IdentityReply<ProfileSettingsUpdateResult>(result);
+        });
+
+        userRoutes.MapPost("/guilds", async (
+            HttpContext httpContext,
+            GetGuildsUseCase getGuildsUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await getGuildsUseCase.ExecuteAsync(UserId(httpContext), cancellationToken);
+
+            return new IdentityReply<IReadOnlyList<GuildMembership>>(result);
+        });
+
+        guildRoutes.MapPost("/guilds/detail", async (
+            HttpContext httpContext,
+            GetGuildUseCase getGuildUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await getGuildUseCase.ExecuteAsync(UserId(httpContext), GuildId(httpContext), cancellationToken);
+
+            return new IdentityReply<GuildLookupResult>(result);
+        });
+
+        guildRoutes.MapPost("/guilds/access", async (
+            HttpContext httpContext,
+            CheckGuildAccessUseCase checkGuildAccessUseCase,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await checkGuildAccessUseCase.ExecuteAsync(UserId(httpContext), GuildId(httpContext), cancellationToken);
+
+            return new IdentityReply<GuildAccessStatus>(result);
+        });
+    }
+
+    private static RouteGroupBuilder ScopedRoutes(RouteGroupBuilder ownerRoutes, bool requiresUser, bool requiresGuild)
+    {
+        var routes = ownerRoutes.MapGroup("");
+        routes.AddEndpointFilter(async (context, next) =>
+        {
+            var httpContext = context.HttpContext;
+            var caller = httpContext.User;
+            var subjects = caller.FindAll("sub").ToArray();
+            var hasGuildClaims = caller.HasClaim(claim => claim.Type is "actor_id" or "guild_id");
+            var validScope = requiresGuild
+                ? subjects.Length == 0 && InternalAuthentication.HasDelegatedGuild(caller, GuildId(httpContext))
+                : !hasGuildClaims && (requiresUser
+                    ? subjects.Length == 1 && UserId(httpContext) != 0
+                    : subjects.Length == 0);
+
+            if (!validScope)
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            return await next(context);
+        });
+
+        return routes;
+    }
+
+    private static ulong UserId(HttpContext httpContext)
+    {
+        var actorId = ReadId(httpContext, "actor_id");
+
+        return actorId != 0
+            ? actorId
+            : ReadId(httpContext, "sub");
+    }
+
+    private static ulong GuildId(HttpContext httpContext)
+    {
+        return ReadId(httpContext, "guild_id");
+    }
+
+    private static ulong ReadId(HttpContext httpContext, string claimType)
+    {
+        var value = httpContext.User.FindFirst(claimType)?.Value;
+
+        return ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
+    }
+}

@@ -1,0 +1,42 @@
+# Overlay for compose.microservices.yaml, disposable data and test credentials only.
+# Supply an already migrated identity_db reachable by the owner on the test network.
+services:
+  identity:
+    build:
+      context: ..
+      dockerfile: src/Services/Identity/MelodiasMario.Identity.Api/Dockerfile
+    networks: [ms-test]
+    environment:
+      IdentityOwner__Enabled: "true"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${MS_IDENTITY_GATEWAY_KEY:?Supply gateway key}
+      InternalAuth__Callers__legacy-projection: ${MS_IDENTITY_PROJECTION_KEY:?Supply projection key}
+      InternalAuth__Callers__playback: ${MS_IDENTITY_PLAYBACK_KEY:?Supply playback key}
+      ConnectionStrings__Identity: ${MS_IDENTITY_CONNECTION:?Supply restricted identity_runtime connection}
+      AppAuth__SigningKey: ${APP_AUTH_SIGNING_KEY:?Supply test signing key}
+      AppAuth__Issuer: ${APP_AUTH_ISSUER:?Supply test issuer}
+      AppAuth__Audience: ${APP_AUTH_AUDIENCE:?Supply test audience}
+      DiscordOAuth__ClientId: ${DISCORD_OAUTH_CLIENT_ID:?Supply test client ID}
+      DiscordOAuth__ClientSecret: ${DISCORD_OAUTH_CLIENT_SECRET:?Supply test client secret}
+      DiscordOAuth__RedirectUri: ${DISCORD_OAUTH_REDIRECT_URI:?Supply callback URI}
+  discord-api:
+    depends_on:
+      identity:
+        condition: service_started
+    environment:
+      IdentityOwner__Enabled: "true"
+      IdentityOwner__ReplaceLegacyMemberships: "true"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: http://identity:8080
+      InternalClients__identity__Key: ${MS_IDENTITY_GATEWAY_KEY:?Supply gateway key}
+      InternalClients__projection__BaseAddress: http://identity:8080
+      InternalClients__projection__Key: ${MS_IDENTITY_PROJECTION_KEY:?Supply projection key}
+  discord-bot:
+    depends_on:
+      identity:
+        condition: service_started
+    environment:
+      IdentityOwner__Enabled: "true"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: http://identity:8080
+      InternalClients__identity__Key: ${MS_IDENTITY_PLAYBACK_KEY:?Supply playback key}

@@ -2,6 +2,8 @@ using System.Security.Claims;
 using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using Microsoft.AspNetCore.Authorization;
+using MelodiasMario.Identity.Core.Guilds.Models;
+using MelodiasMario.Identity.Core.Guilds.UseCases;
 using Microsoft.AspNetCore.SignalR;
 
 namespace API.Realtime;
@@ -14,11 +16,13 @@ namespace API.Realtime;
 /// <param name="guildDataRepository">Checks active premium before guild subscriptions.</param>
 /// <param name="logger">The logger for lifecycle and failure diagnostics.</param>
 [Authorize]
+/// <param name="checkGuildAccessUseCase">Rechecks current Identity membership and entitlement.</param>
 public sealed class MobileUpdatesHub(
     IMobileAppUserRepository mobileAppUserRepository,
     IMobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
     ILogger<MobileUpdatesHub> logger,
-    IGuildDataRepository guildDataRepository) : Hub
+    IGuildDataRepository guildDataRepository,
+    ICheckGuildAccessUseCase? checkGuildAccessUseCase = null) : Hub
 {
 
     /// <summary>
@@ -79,7 +83,12 @@ public sealed class MobileUpdatesHub(
         }
 
         logger.LogInformation("Mobile realtime guild join requested. ConnectionId: {ConnectionId}, UserId: {UserId}, GuildId: {GuildId}", Context.ConnectionId, userId, parsedGuildId);
-        var hasAccess = await mobileAppUserRepository.HasGuildAccessAsync(userId, parsedGuildId, Context.ConnectionAborted);
+        var decision = checkGuildAccessUseCase is null
+            ? (GuildAccessStatus?)null
+            : await checkGuildAccessUseCase.ExecuteAsync(userId, parsedGuildId, Context.ConnectionAborted);
+        var hasAccess = decision.HasValue
+            ? decision is GuildAccessStatus.Allowed or GuildAccessStatus.PremiumRequired
+            : await mobileAppUserRepository.HasGuildAccessAsync(userId, parsedGuildId, Context.ConnectionAborted);
 
         if (!hasAccess)
         {
@@ -87,13 +96,17 @@ public sealed class MobileUpdatesHub(
             throw new HubException("Guild access denied.");
         }
 
-        if (!await guildDataRepository.IsPremiumAsync(parsedGuildId, Context.ConnectionAborted))
+        var isPremium = decision.HasValue
+            ? decision == GuildAccessStatus.Allowed
+            : await guildDataRepository.IsPremiumAsync(parsedGuildId, Context.ConnectionAborted);
+
+        if (!isPremium)
         {
             throw new HubException("PremiumRequired: not premium member");
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, MobileUpdateGroups.UserGuild(parsedGuildId, userId), Context.ConnectionAborted);
         await mobileRealtimeMembershipRepository.UpsertGuildMembershipAsync(Context.ConnectionId, userId, parsedGuildId, Context.ConnectionAborted);
+        await Groups.AddToGroupAsync(Context.ConnectionId, MobileUpdateGroups.UserGuild(parsedGuildId, userId), Context.ConnectionAborted);
         logger.LogInformation("Mobile realtime guild join accepted. ConnectionId: {ConnectionId}, UserId: {UserId}, GuildId: {GuildId}", Context.ConnectionId, userId, parsedGuildId);
     }
 

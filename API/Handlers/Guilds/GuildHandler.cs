@@ -14,7 +14,7 @@ public static class GuildHandler
 {
     public static async Task<IResult> Guilds(
         HttpContext httpContext,
-        GetGuildsUseCase getGuildsUseCase,
+        IGetGuildsUseCase getGuildsUseCase,
         IGuildBotStatusRepository guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
@@ -37,7 +37,7 @@ public static class GuildHandler
 
     public static async Task<IResult> Guild(
         HttpContext httpContext,
-        GetGuildUseCase getGuildUseCase,
+        IGetGuildUseCase getGuildUseCase,
         IGuildBotStatusRepository guildBotStatusRepository,
         CancellationToken cancellationToken)
     {

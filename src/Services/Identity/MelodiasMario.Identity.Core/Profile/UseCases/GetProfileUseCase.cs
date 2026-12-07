@@ -6,7 +6,7 @@ namespace MelodiasMario.Identity.Core.Profile.UseCases;
 /// <summary>
 /// Reads the user's identity and creates default settings only if the user exists.
 /// </summary>
-public sealed class GetProfileUseCase
+public sealed class GetProfileUseCase : IGetProfileUseCase
 {
     private readonly IUserRepository _userRepository;
     private readonly IProfileSettingsRepository _profileSettingsRepository;
