@@ -102,6 +102,46 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.Single(otherGuildPlaylists);
     }
 
+    [Fact]
+    public async Task CreatePlaylist_SerializationFailureAtCommit_RetriesAndPersistsExactlyOnce()
+    {
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgresContainer.StartAsync();
+
+        var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
+        var guildDataRepository = new GuildDataRepository(dbContextFactory);
+        await guildDataRepository.EnsureGuildExistsAsync(123);
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+
+        // A deferred trigger runs at COMMIT. Sequence advances survive rollback,
+        // making only the first commit fail independently of task scheduling.
+        await dbContext.Database.ExecuteSqlRawAsync("""
+            CREATE SEQUENCE playlist_commit_attempt;
+            CREATE FUNCTION reject_first_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF nextval('playlist_commit_attempt') = 1 THEN
+                    RAISE EXCEPTION 'Synthetic serialization failure' USING ERRCODE = '40001';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+            CREATE CONSTRAINT TRIGGER reject_first_playlist_commit
+                AFTER INSERT ON playlists DEFERRABLE INITIALLY DEFERRED
+                FOR EACH ROW EXECUTE FUNCTION reject_first_commit();
+            """);
+
+        var playlistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 1);
+        var createPlaylistUseCase = new CreatePlaylistUseCase(playlistRepository);
+        var getPlaylistsUseCase = new GetPlaylistsUseCase(playlistRepository);
+
+        var result = await createPlaylistUseCase.ExecuteAsync(123, "Retry", CancellationToken.None);
+
+        Assert.Equal(PlaylistCreationStatus.Created, result.Status);
+        var playlist = Assert.Single(await getPlaylistsUseCase.ExecuteAsync(123, CancellationToken.None));
+        Assert.Equal(result.PlaylistId, playlist.Id);
+        Assert.Equal("Retry", playlist.Name);
+    }
+
     private static async Task<IDbContextFactory<BotDbContext>> CreateDatabaseAsync(string connectionString)
     {
         var dbContextOptions = new DbContextOptionsBuilder<BotDbContext>()

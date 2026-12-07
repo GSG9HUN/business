@@ -18,7 +18,7 @@ public static class ProfileHandler
 {
     public static async Task<IResult> GetMyProfile(
         HttpContext httpContext,
-        GetCurrentUserUseCase getCurrentUserUseCase,
+        IGetCurrentUserUseCase getCurrentUserUseCase,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -38,7 +38,7 @@ public static class ProfileHandler
 
     public static async Task<IResult> GetProfile(
         HttpContext httpContext,
-        GetProfileUseCase getProfileUseCase,
+        IGetProfileUseCase getProfileUseCase,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -61,7 +61,7 @@ public static class ProfileHandler
     public static async Task<IResult> UpdateSettings(
         HttpContext httpContext,
         UpdateProfileSettingsRequest request,
-        UpdateProfileSettingsUseCase updateProfileSettingsUseCase,
+        IUpdateProfileSettingsUseCase updateProfileSettingsUseCase,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))

@@ -88,9 +88,9 @@ internal static class PostgreSqlConcurrencyHelper
     }
 
     /// <summary>
-    /// Runs the database callback in a fresh serializable transaction per attempt, retrying recognized conflicts only after successful owned rollback.
+    /// Runs the database callback in a fresh serializable transaction per attempt, retrying recognized conflicts only after confirmed rollback.
     /// </summary>
-    /// <remarks>The callback may run more than once with a fresh context. Keep external network or playback side effects outside this callback. Rollback uses an independent deadline; failed rollback prevents another attempt and remains attached to the original exception.</remarks>
+    /// <remarks>The callback may run more than once with a fresh context. Keep external network or playback side effects outside this callback. Rollback uses an independent deadline; failed explicit rollback prevents another attempt and remains attached to the original exception.</remarks>
     /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
     /// <param name = "operation">The database callback; transaction retry may invoke it again with a fresh context.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
@@ -115,13 +115,28 @@ internal static class PostgreSqlConcurrencyHelper
         {
             await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
             await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            var committing = false;
+
             try
             {
                 var result = await operation(dbContext, cancellationToken);
+                committing = true;
                 await transaction.CommitAsync(cancellationToken);
                 return result;
             }
-            catch (Exception exception)when (IsRetriable(exception) && attempt < maxAttempts)
+            catch (PostgresException serializationFailure) when (committing
+                && serializationFailure.SqlState == PostgresErrorCodes.SerializationFailure)
+            {
+                // PostgreSQL aborted COMMIT. Npgsql has already completed the transaction,
+                // so a second rollback would mask the retry. Never infer this from a transport error.
+                if (attempt == maxAttempts)
+                {
+                    throw;
+                }
+
+                await Task.Delay(TimeSpan.FromMilliseconds(25 * attempt), cancellationToken);
+            }
+            catch (Exception exception) when (IsRetriable(exception) && attempt < maxAttempts)
             {
                 if (!await TransactionCleanup.TryRollbackAsync(transaction, exception))
                 {
@@ -141,9 +156,9 @@ internal static class PostgreSqlConcurrencyHelper
     }
 
     /// <summary>
-    /// Runs the database callback in a fresh serializable transaction per attempt, retrying recognized conflicts only after successful owned rollback.
+    /// Runs the database callback in a fresh serializable transaction per attempt, retrying recognized conflicts only after confirmed rollback.
     /// </summary>
-    /// <remarks>The callback may run more than once with a fresh context. Keep external network or playback side effects outside this callback. Rollback uses an independent deadline; failed rollback prevents another attempt and remains attached to the original exception.</remarks>
+    /// <remarks>The callback may run more than once with a fresh context. Keep external network or playback side effects outside this callback. Rollback uses an independent deadline; failed explicit rollback prevents another attempt and remains attached to the original exception.</remarks>
     /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
     /// <param name = "operation">The database callback; transaction retry may invoke it again with a fresh context.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>

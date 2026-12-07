@@ -3,6 +3,7 @@ using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Logging;
+using DC_bot.Service.Localization;
 using DC_bot.Service.Music.Controls;
 using DC_bot.Service.Music.Lifecycle.Recovery;
 using DSharpPlus;
@@ -29,7 +30,8 @@ public class DiscordClientEventHandler(
     ILavaLinkService lavaLinkService,
     DiscordPlaybackRecoveryService gatewayRecovery,
     IGuildBotStatusRepository guildBotStatusRepository,
-    MusicControlSettingsService musicControls)
+    MusicControlSettingsService musicControls,
+    IdentityLanguageClient? identityLanguageClient = null)
 {
     private readonly DiscordConnectionEventLogger _connectionEventLogger = new(logger);
     private readonly DiscordVoiceEventLogger _voiceEventLogger = new(logger);
@@ -127,7 +129,15 @@ public class DiscordClientEventHandler(
         {
             logger.DiscordClientGuildAvailable(e.Guild.Name);
             await guildDataRepository.EnsureGuildExistsAsync(e.Guild.Id, CancellationToken.None);
-            localizationService.LoadLanguage(e.Guild.Id);
+            if (identityLanguageClient is null)
+            {
+                localizationService.LoadLanguage(e.Guild.Id);
+            }
+            else
+            {
+                await identityLanguageClient.LoadAsync(e.Guild.Id, CancellationToken.None);
+            }
+
             await lavaLinkService.Init(e.Guild.Id, default);
         });
     }

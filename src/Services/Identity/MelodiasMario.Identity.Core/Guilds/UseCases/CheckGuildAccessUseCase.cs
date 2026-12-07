@@ -5,7 +5,7 @@ namespace MelodiasMario.Identity.Core.Guilds.UseCases;
 /// <summary>
 /// Checks stored membership before checking the guild's active premium entitlement.
 /// </summary>
-public sealed class CheckGuildAccessUseCase
+public sealed class CheckGuildAccessUseCase : ICheckGuildAccessUseCase
 {
     private readonly IGuildAccessRepository _guildAccessRepository;
 

@@ -5,7 +5,7 @@ namespace MelodiasMario.Identity.Core.Guilds.UseCases;
 /// <summary>
 /// Lists the user's visible guilds without imposing a premium filter.
 /// </summary>
-public sealed class GetGuildsUseCase
+public sealed class GetGuildsUseCase : IGetGuildsUseCase
 {
     private readonly IGuildAccessRepository _guildAccessRepository;
 

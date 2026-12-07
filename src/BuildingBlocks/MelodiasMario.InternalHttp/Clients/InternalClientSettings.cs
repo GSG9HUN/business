@@ -34,12 +34,19 @@ public sealed class InternalClientSettings
         get;
     }
 
+    /// <summary>Signs a service, user-only or guild-scoped request without exposing the destination key.</summary>
+    public string CreateToken(InternalActor? actor = null, ulong? subject = null)
+    {
+        return InternalTokenIssuer.Create(Caller, Audience, Key, actor, subject);
+    }
+
     public static InternalClientSettings Read(
         IConfiguration configuration,
         string caller,
-        string audience)
+        string audience,
+        string? configurationName = null)
     {
-        var section = configuration.GetSection($"InternalClients:{audience}");
+        var section = configuration.GetSection($"InternalClients:{configurationName ?? audience}");
 
         if (!Uri.TryCreate(section["BaseAddress"], UriKind.Absolute, out var address)
             || !IsAllowedOrigin(address, configuration))

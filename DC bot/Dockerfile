@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/runtime:9.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
 WORKDIR /app
 
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:9.0 AS build
@@ -10,6 +10,8 @@ COPY ["DC bot.Persistence/DC bot.Persistence.csproj", "DC bot.Persistence/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj", "src/Services/Identity/MelodiasMario.Identity.Core/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj", "src/Services/Playback/MelodiasMario.Playback.Core/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Core/"]
+COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
+COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 RUN dotnet restore "DC bot/DC bot.csproj"
 COPY . .
 WORKDIR "/src/DC bot"

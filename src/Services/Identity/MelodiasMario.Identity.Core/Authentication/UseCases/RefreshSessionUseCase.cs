@@ -5,7 +5,7 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// <summary>
 /// Rotates the stored refresh token before issuing new access and refresh tokens.
 /// </summary>
-public sealed class RefreshSessionUseCase
+public sealed class RefreshSessionUseCase : IRefreshSessionUseCase
 {
     private readonly ITokenService _tokenService;
     private readonly IAuthSessionRepository _authSessionRepository;

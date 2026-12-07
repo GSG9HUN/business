@@ -5,7 +5,7 @@ namespace MelodiasMario.Identity.Core.Guilds.UseCases;
 /// <summary>
 /// Resolves a visible guild, then applies the same membership and premium gate as other operations.
 /// </summary>
-public sealed class GetGuildUseCase
+public sealed class GetGuildUseCase : IGetGuildUseCase
 {
     private readonly IGuildAccessRepository _guildAccessRepository;
     private readonly CheckGuildAccessUseCase _checkGuildAccessUseCase;

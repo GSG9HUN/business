@@ -6,7 +6,7 @@ namespace MelodiasMario.Identity.Core.Profile.UseCases;
 /// <summary>
 /// Validates supplied preferences before applying a partial update.
 /// </summary>
-public sealed class UpdateProfileSettingsUseCase
+public sealed class UpdateProfileSettingsUseCase : IUpdateProfileSettingsUseCase
 {
     private readonly IProfileSettingsRepository _profileSettingsRepository;
 

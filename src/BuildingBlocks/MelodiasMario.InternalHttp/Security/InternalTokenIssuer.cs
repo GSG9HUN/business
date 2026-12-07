@@ -20,7 +20,8 @@ public static class InternalTokenIssuer
         string caller,
         string audience,
         byte[] key,
-        InternalActor? actor = null)
+        InternalActor? actor = null,
+        ulong? subject = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(caller);
         ArgumentException.ThrowIfNullOrWhiteSpace(audience);
@@ -43,6 +44,16 @@ public static class InternalTokenIssuer
             new(JwtRegisteredClaimNames.Iat, issuedAt, ClaimValueTypes.Integer64),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
+
+        if (subject.HasValue)
+        {
+            if (subject == 0 || actor is not null)
+            {
+                throw new ArgumentException("A user-only delegation requires a nonzero subject and no guild actor.");
+            }
+
+            claims.Add(new Claim(JwtRegisteredClaimNames.Sub, subject.Value.ToString(CultureInfo.InvariantCulture)));
+        }
 
         if (actor is not null)
         {

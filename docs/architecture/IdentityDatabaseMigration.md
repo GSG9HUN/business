@@ -1,3 +1,5 @@
+> Phase 06A history. See [the 06B implementation and remaining rollout checks](IdentityOwnerCutover.md) for the current routing and deployment procedure.
+
 # Phase 06A — isolated Identity persistence and migration rehearsal
 
 Base: ffaa50a445c2e7c4a3ec1690f2c9ac295fe3151b, merged PR #105. Its last legacy test run failed on a profile timestamp comparison; PR #106 fixes that fixture and standardizes dependency names. Phase 06A is independent of that naming PR and may be reviewed in parallel, but it does not pass the phase 05 acceptance gate by itself. Re-run both after merging the naming/test correction.

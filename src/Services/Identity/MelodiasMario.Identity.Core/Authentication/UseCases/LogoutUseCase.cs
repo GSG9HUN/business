@@ -3,7 +3,7 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// <summary>
 /// Revokes an existing refresh session. An unknown refresh token is a no-op.
 /// </summary>
-public sealed class LogoutUseCase
+public sealed class LogoutUseCase : ILogoutUseCase
 {
     private readonly ITokenService _tokenService;
     private readonly IAuthSessionRepository _authSessionRepository;

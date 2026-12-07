@@ -5,7 +5,7 @@ namespace MelodiasMario.Identity.Core.Authentication.UseCases;
 /// <summary>
 /// Exchanges a one-time login ticket for a persisted mobile session.
 /// </summary>
-public sealed class ExchangeAuthTicketUseCase
+public sealed class ExchangeAuthTicketUseCase : IExchangeAuthTicketUseCase
 {
     private readonly IAuthTicketStore _authTicketStore;
     private readonly ITokenService _tokenService;

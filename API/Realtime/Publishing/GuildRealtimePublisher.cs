@@ -3,6 +3,8 @@ using API.Realtime.Publishing.Interface;
 using API.Realtime.Snapshots.Interface;
 using DC_bot.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
+using MelodiasMario.Identity.Core.Guilds.Models;
+using MelodiasMario.Identity.Core.Guilds.UseCases;
 using Microsoft.AspNetCore.SignalR;
 
 namespace API.Realtime.Publishing;
@@ -14,11 +16,13 @@ namespace API.Realtime.Publishing;
 /// <param name="snapshotProvider">The injected snapshot provider dependency.</param>
 /// <param name="mobileRealtimeMembershipRepository">The injected persistence contract used by this operation.</param>
 /// <param name="logger">The logger for lifecycle and failure diagnostics.</param>
+/// <param name="checkGuildAccessUseCase">Rechecks current Identity membership and entitlement.</param>
 public sealed class GuildRealtimePublisher(
     IHubContext<MobileUpdatesHub> hubContext,
     IRealtimeSnapshotProvider snapshotProvider,
     IMobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
-    ILogger<GuildRealtimePublisher> logger) : IGuildRealtimePublisher
+    ILogger<GuildRealtimePublisher> logger,
+    ICheckGuildAccessUseCase? checkGuildAccessUseCase = null) : IGuildRealtimePublisher
 {
 
     /// <summary>
@@ -116,6 +120,16 @@ public sealed class GuildRealtimePublisher(
 
         foreach (var userId in subscribedUserIds)
         {
+            if (checkGuildAccessUseCase is not null)
+            {
+                var access = await checkGuildAccessUseCase.ExecuteAsync(userId, guildId, cancellationToken);
+
+                if (access != GuildAccessStatus.Allowed)
+                {
+                    continue;
+                }
+            }
+
             var group = MobileUpdateGroups.UserGuild(guildId, userId);
             await hubContext.Clients.Group(group)
                 .SendAsync(eventName, payload, cancellationToken);

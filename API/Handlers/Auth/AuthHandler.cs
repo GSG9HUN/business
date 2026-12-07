@@ -16,18 +16,20 @@ namespace API.Handlers.Auth;
 /// </summary>
 public static class AuthHandler
 {
-    public static Task<IResult> DiscordStart(StartDiscordLoginUseCase startDiscordLoginUseCase)
+    public static async Task<IResult> DiscordStart(
+        IStartDiscordLoginUseCase startDiscordLoginUseCase,
+        CancellationToken cancellationToken = default)
     {
-        var authorizeUrl = startDiscordLoginUseCase.Execute();
+        var authorizeUrl = await startDiscordLoginUseCase.ExecuteAsync(cancellationToken);
         var result = ApiResult<object>.Ok(new { AuthorizeUrl = authorizeUrl });
 
-        return Task.FromResult(DomainToHttpMapper.ToHttpResult(result));
+        return DomainToHttpMapper.ToHttpResult(result);
     }
 
     public static async Task<IResult> DiscordCallback(
         string code,
         string state,
-        CompleteDiscordLoginUseCase completeDiscordLoginUseCase,
+        ICompleteDiscordLoginUseCase completeDiscordLoginUseCase,
         IOptions<DiscordOAuthOptions> discordOAuthOptions,
         CancellationToken cancellationToken)
     {
@@ -47,7 +49,7 @@ public static class AuthHandler
 
     public static async Task<IResult> Exchange(
         ExchangeRequest request,
-        ExchangeAuthTicketUseCase exchangeAuthTicketUseCase,
+        IExchangeAuthTicketUseCase exchangeAuthTicketUseCase,
         CancellationToken cancellationToken)
     {
         var session = await exchangeAuthTicketUseCase.ExecuteAsync(request.Ticket, cancellationToken);
@@ -57,7 +59,7 @@ public static class AuthHandler
 
     public static async Task<IResult> Refresh(
         RefreshRequest request,
-        RefreshSessionUseCase refreshSessionUseCase,
+        IRefreshSessionUseCase refreshSessionUseCase,
         CancellationToken cancellationToken)
     {
         var session = await refreshSessionUseCase.ExecuteAsync(request.RefreshToken, cancellationToken);
@@ -67,7 +69,7 @@ public static class AuthHandler
 
     public static async Task<IResult> Logout(
         RefreshRequest request,
-        LogoutUseCase logoutUseCase,
+        ILogoutUseCase logoutUseCase,
         CancellationToken cancellationToken)
     {
         await logoutUseCase.ExecuteAsync(request.RefreshToken, cancellationToken);

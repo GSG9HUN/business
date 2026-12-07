@@ -6,6 +6,7 @@ using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
+using DC_bot.Service.Localization;
 using MelodiasMario.Identity.Core.Language;
 using MelodiasMario.Identity.Core.Language.UseCases;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,7 @@ public class LanguageCommand : ICommand
     private readonly IResponseBuilder _responseBuilder;
     private readonly ILocalizationService _localizationService;
     private readonly ICommandHelper _commandHelper;
+    private readonly IdentityLanguageClient? _identityLanguageClient;
     private readonly SetGuildLanguageUseCase _setGuildLanguageUseCase;
 
     public LanguageCommand(
@@ -30,8 +32,10 @@ public class LanguageCommand : ICommand
         IResponseBuilder responseBuilder,
         ILocalizationService localizationService,
         ICommandHelper commandHelper,
-        SetGuildLanguageUseCase setGuildLanguageUseCase)
+        SetGuildLanguageUseCase setGuildLanguageUseCase,
+        IdentityLanguageClient? identityLanguageClient = null)
     {
+        _identityLanguageClient = identityLanguageClient;
         _logger = logger;
         _userValidationService = userValidationService;
         _responseBuilder = responseBuilder;
@@ -80,7 +84,14 @@ public class LanguageCommand : ICommand
 
         try
         {
-            _setGuildLanguageUseCase.Execute(message.Channel.Guild.Id, normalized);
+            if (_identityLanguageClient is null)
+            {
+                _setGuildLanguageUseCase.Execute(message.Channel.Guild.Id, normalized);
+            }
+            else
+            {
+                await _identityLanguageClient.SaveAsync(message.Channel.Guild.Id, message.Author.Id, normalized, default);
+            }
         }
         catch (LocalizationException ex)
         {

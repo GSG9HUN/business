@@ -4,17 +4,36 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMigrationFoundation();
+var ownerEnabled = builder.Configuration.GetValue<bool>("IdentityOwner:Enabled");
 
 var internalEnabled = InternalRequestAuthentication.Register(
     builder.Services,
     builder.Configuration);
+
+if (ownerEnabled)
+{
+    if (!internalEnabled || string.IsNullOrWhiteSpace(builder.Configuration["InternalAuth:Callers:mobile-gateway"]))
+    {
+        throw new InvalidOperationException("Identity requires authenticated mobile-gateway requests.");
+    }
+
+    builder.Services.AddIdentityOwner(builder.Configuration);
+}
+else
+{
+    builder.Services.AddMigrationFoundation();
+}
 
 var app = builder.Build();
 
 if (internalEnabled)
 {
     InternalRequestAuthentication.Map(app);
+}
+
+if (ownerEnabled)
+{
+    app.MapIdentityEndpoints();
 }
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
