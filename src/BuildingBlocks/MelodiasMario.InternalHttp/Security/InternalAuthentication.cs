@@ -63,6 +63,16 @@ public static class InternalAuthentication
             && tokenGuild == guildId;
     }
 
+    /// <summary>
+    /// Resolves the signed actor only when the requested guild matches the delegation.
+    /// </summary>
+    public static bool TryGetDelegatedActor(ClaimsPrincipal caller, ulong guildId, out ulong discordUserId)
+    {
+        discordUserId = 0;
+        return HasDelegatedGuild(caller, guildId)
+            && TrySingleId(caller, InternalTokenIssuer.ActorClaim, out discordUserId);
+    }
+
     private static Dictionary<string, SecurityKey> ReadSigningKeys(
         IConfiguration configuration,
         string audience,
