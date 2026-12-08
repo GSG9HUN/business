@@ -1,6 +1,6 @@
 using MelodiasMario.Playback.Host;
-using MelodiasMario.Playback.Infrastructure.Clients;
 using MelodiasMario.Playback.Host.Security;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
