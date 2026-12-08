@@ -16,7 +16,7 @@ public sealed class DeletePlaylistUseCaseTests
             .ReturnsAsync((PlaylistMetadata?)null);
         var deletePlaylistUseCase = new DeletePlaylistUseCase(playlistRepository.Object);
 
-        var status = await deletePlaylistUseCase.ExecuteAsync(123, " Mix ", CancellationToken.None);
+        var status = await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, " Mix "), CancellationToken.None);
 
         Assert.Equal(PlaylistMutationStatus.NotFound, status);
     }
@@ -29,6 +29,6 @@ public sealed class DeletePlaylistUseCaseTests
         var cancellationToken = new CancellationToken(true);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            deletePlaylistUseCase.ExecuteAsync(new PlaylistMutationTarget(123, 17), cancellationToken));
+            deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(new PlaylistMutationTarget(123, 17)), cancellationToken));
     }
 }

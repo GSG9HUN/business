@@ -164,21 +164,21 @@ public sealed class PlaylistSnapshotTransactionTests
         var wrongGuild = new PlaylistMutationTarget(456, firstId.Value);
 
         Assert.Equal(PlaylistMutationStatus.TargetChanged,
-            await deletePlaylistUseCase.ExecuteAsync(wrongGuild, CancellationToken.None));
+            await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(wrongGuild), CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.TargetChanged,
             await setPlaylistArtworkUseCase.ExecuteAsync(wrongGuild, null, CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.Updated,
-            await renamePlaylistUseCase.ExecuteAsync(123, " Mix ", " New ", CancellationToken.None));
+            await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, " Mix "), " New ", CancellationToken.None));
         await playlistRepository.CreatePlaylistAsync(123, "Mix");
 
         Assert.Equal(PlaylistMutationStatus.AlreadyExists,
-            await renamePlaylistUseCase.ExecuteAsync(123, "New", "Mix", CancellationToken.None));
+            await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, "New"), "Mix", CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.AlreadyExists,
             await ownerPlaylistRepository.RenameAsync(new PlaylistMutationTarget(123, firstId.Value), "Mix", CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.TargetChanged,
-            await deletePlaylistUseCase.ExecuteAsync(original, CancellationToken.None));
+            await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(original), CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.Updated,
-            await deletePlaylistUseCase.ExecuteAsync(123, "New", CancellationToken.None));
+            await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, "New"), CancellationToken.None));
 
         Assert.True(await playlistRepository.ExistsAsync(123, "Mix", CancellationToken.None));
         Assert.Empty(await ownerPlaylistRepository.GetTracksAsync(firstId.Value, CancellationToken.None));

@@ -22,16 +22,4 @@ public sealed class GetPlaylistsUseCase
 
         return _playlistRepository.GetByGuildAsync(guildId, cancellationToken);
     }
-
-    /// <summary>
-    /// Reads tracks for an already-authorized list without decoding playback SDK data.
-    /// </summary>
-    public Task<IReadOnlyList<PlaylistTrack>> GetTracksAsync(
-        IReadOnlyCollection<long> playlistIds,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        return _playlistRepository.GetTracksForPlaylistsAsync(playlistIds, cancellationToken);
-    }
 }

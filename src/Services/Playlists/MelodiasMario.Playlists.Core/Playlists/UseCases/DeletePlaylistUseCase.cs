@@ -13,32 +13,17 @@ public sealed class DeletePlaylistUseCase
     }
 
     public async Task<PlaylistMutationStatus> ExecuteAsync(
-        ulong guildId,
-        string? currentName,
+        PlaylistReference<PlaylistMutationTarget> request,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!PlaylistName.TryNormalize(currentName, out var normalizedName))
-        {
-            return PlaylistMutationStatus.InvalidName;
-        }
-
-        var target = await PlaylistMutationLookup.FindAsync(_playlistRepository, guildId, normalizedName, cancellationToken);
+        var (target, error) = await PlaylistMutationLookup.FindAsync(_playlistRepository, request, cancellationToken);
 
         if (target is null)
         {
-            return PlaylistMutationStatus.NotFound;
+            return error;
         }
-
-        return await ExecuteAsync(target, cancellationToken);
-    }
-
-    public async Task<PlaylistMutationStatus> ExecuteAsync(
-        PlaylistMutationTarget target,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
 
         var deleted = await _playlistRepository.DeleteAsync(target, cancellationToken);
 

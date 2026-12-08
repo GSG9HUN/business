@@ -13,31 +13,7 @@ public sealed class RenamePlaylistUseCase
     }
 
     public async Task<PlaylistMutationStatus> ExecuteAsync(
-        ulong guildId,
-        string? currentName,
-        string? newName,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!PlaylistName.TryNormalize(currentName, out var normalizedName)
-            || !PlaylistName.TryNormalize(newName, out var normalizedNewName))
-        {
-            return PlaylistMutationStatus.InvalidName;
-        }
-
-        var target = await PlaylistMutationLookup.FindAsync(_playlistRepository, guildId, normalizedName, cancellationToken);
-
-        if (target is null)
-        {
-            return PlaylistMutationStatus.NotFound;
-        }
-
-        return await RenameAsync(target, normalizedNewName, cancellationToken);
-    }
-
-    public async Task<PlaylistMutationStatus> ExecuteAsync(
-        PlaylistMutationTarget target,
+        PlaylistReference<PlaylistMutationTarget> request,
         string? newName,
         CancellationToken cancellationToken)
     {
@@ -46,6 +22,13 @@ public sealed class RenamePlaylistUseCase
         if (!PlaylistName.TryNormalize(newName, out var normalizedName))
         {
             return PlaylistMutationStatus.InvalidName;
+        }
+
+        var (target, error) = await PlaylistMutationLookup.FindAsync(_playlistRepository, request, cancellationToken);
+
+        if (target is null)
+        {
+            return error;
         }
 
         return await RenameAsync(target, normalizedName, cancellationToken);

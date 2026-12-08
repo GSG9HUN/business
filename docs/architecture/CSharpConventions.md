@@ -54,3 +54,13 @@ dotnet build MelodiasMario.sln --configuration Debug --no-restore
 The migration CI enforces whitespace and required braces on the new solution. Naming, feature ownership, complexity and appropriate documentation still require review; the formatter cannot guarantee readable design. If formatting fails, run the formatter without --verify-no-changes, inspect the diff, and rerun tests. Do not apply a solution-wide formatter to the legacy solution or change behavior simply to satisfy a style rule.
 
 These conventions apply to every remaining migration phase. Keep naming-only changes free of runtime, data or API behavior changes.
+
+## Use case entry points
+
+Each use case owns one operation and exposes exactly one public method, `ExecuteAsync`, with a cancellation token. Keep implementation steps private. Extract a shared component when multiple operations need the same rule.
+
+When callers identify the same resource differently, model the alternatives in one request. For example, Playlists accepts a guild and name from Discord or an already authorized target from the API. Resolve the name once and preserve the durable ID through the write. Keep authorization at the host boundary.
+
+Give independent queries their own use cases. Repositories can expose multiple descriptive storage methods such as `GetByIdAsync` and `RenameAsync`. Framework calls inside them keep their SDK names.
+
+Apply this convention to new and migrated operations. The Playlists unit suite checks the public surface of every Playlists Core use case.

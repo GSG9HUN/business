@@ -63,6 +63,8 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<DeletePlaylistUseCase>()
             .AddSingleton<SetPlaylistArtworkUseCase>()
             .AddSingleton<GetPlaylistsUseCase>()
+            .AddSingleton<GetPlaylistMetadataUseCase>()
+            .AddSingleton<GetPlaylistTracksUseCase>()
             .AddSingleton<GetPlaylistDetailUseCase>()
             .AddSingleton<IRepeatListRepository, RepeatListRepository>()
             .AddSingleton<IDbStatusCheck, DbStatusCheck>()

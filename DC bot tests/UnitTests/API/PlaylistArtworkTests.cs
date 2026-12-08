@@ -46,7 +46,7 @@ public sealed class PlaylistArtworkTests
         var getPlaylistDetailUseCase = new GetPlaylistDetailUseCase(playlistRepository.Object);
 
         var result = await PlaylistHandlers.GetAsync(
-            17, context, mobileAppUserRepository.Object, getPlaylistDetailUseCase, CancellationToken.None);
+            17, context, mobileAppUserRepository.Object, new GetPlaylistMetadataUseCase(playlistRepository.Object), getPlaylistDetailUseCase, CancellationToken.None);
 
         var value = Assert.IsAssignableFrom<IValueHttpResult>(result);
         var response = Assert.IsType<PlaylistDetailResponse>(value.Value);
@@ -72,7 +72,7 @@ public sealed class PlaylistArtworkTests
         var getPlaylistDetailUseCase = new GetPlaylistDetailUseCase(playlistRepository.Object);
 
         var result = await PlaylistHandlers.GetAsync(
-            17, CreateContext(), mobileAppUserRepository.Object, getPlaylistDetailUseCase, CancellationToken.None);
+            17, CreateContext(), mobileAppUserRepository.Object, new GetPlaylistMetadataUseCase(playlistRepository.Object), getPlaylistDetailUseCase, CancellationToken.None);
 
         Assert.IsType<ForbidHttpResult>(result);
         playlistRepository.Verify(item => item.GetTracksAsync(

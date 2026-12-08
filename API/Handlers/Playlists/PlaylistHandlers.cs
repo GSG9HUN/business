@@ -27,13 +27,15 @@ public static class PlaylistHandlers
     /// </summary>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="mobileAppUserRepository">Reads the authenticated user membership.</param>
-    /// <param name="getPlaylistsUseCase">Reads the owner playlist list and ordered track metadata.</param>
+    /// <param name="getPlaylistsUseCase">Reads the owner playlist list.</param>
+    /// <param name="getPlaylistTracksUseCase">Reads ordered track metadata.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> ListAsync(
         HttpContext httpContext,
         IMobileAppUserRepository mobileAppUserRepository,
         GetPlaylistsUseCase getPlaylistsUseCase,
+        GetPlaylistTracksUseCase getPlaylistTracksUseCase,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -47,7 +49,7 @@ public static class PlaylistHandlers
 
         var playlists = await getPlaylistsUseCase.ExecuteAsync(guildId, cancellationToken);
         var playlistIds = playlists.Select(playlist => playlist.Id).ToArray();
-        var storedTracks = await getPlaylistsUseCase.GetTracksAsync(playlistIds, cancellationToken);
+        var storedTracks = await getPlaylistTracksUseCase.ExecuteAsync(playlistIds, cancellationToken);
 
         var tracksByPlaylistId = storedTracks
             .Select(LegacyPlaylistRepository.ToLegacyTrack)
@@ -78,6 +80,7 @@ public static class PlaylistHandlers
         long playlistId,
         HttpContext httpContext,
         IMobileAppUserRepository mobileAppUserRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         GetPlaylistDetailUseCase getPlaylistDetailUseCase,
         CancellationToken cancellationToken)
     {
@@ -86,7 +89,7 @@ public static class PlaylistHandlers
             return HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist id." });
         }
 
-        var playlist = await getPlaylistDetailUseCase.FindByIdAsync(playlistId, cancellationToken);
+        var playlist = await getPlaylistMetadataUseCase.ExecuteAsync(playlistId, cancellationToken);
 
         if (playlist is null)
         {
@@ -101,7 +104,7 @@ public static class PlaylistHandlers
             return accessError;
         }
 
-        var result = await getPlaylistDetailUseCase.ExecuteAsync(playlist, cancellationToken);
+        var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.Resolved(playlist), cancellationToken);
         var tracks = result.Tracks.Select(LegacyPlaylistRepository.ToLegacyTrack).ToArray();
 
         return HttpResults.Ok(MapDetail(playlist, tracks));
@@ -216,7 +219,7 @@ public static class PlaylistHandlers
         }
 
         var target = new PlaylistMutationTarget(playlist!.GuildId, playlist.Id);
-        var status = await renamePlaylistUseCase.ExecuteAsync(target, request.NewName, cancellationToken);
+        var status = await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(target), request.NewName, cancellationToken);
 
         return status switch
         {
@@ -254,7 +257,7 @@ public static class PlaylistHandlers
         }
 
         var target = new PlaylistMutationTarget(playlist!.GuildId, playlist.Id);
-        var status = await deletePlaylistUseCase.ExecuteAsync(target, cancellationToken);
+        var status = await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(target), cancellationToken);
 
         return status switch
         {
