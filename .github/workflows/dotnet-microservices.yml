@@ -162,7 +162,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the isolated playlist copy and restart the read-only API
+      - name: Rehearse playlist copy, writes, restart and Identity outage
         run: bash deploy/migrations/playlists/rehearse-fixture.sh
 
   skeleton-images:

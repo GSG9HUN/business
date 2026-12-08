@@ -15,6 +15,18 @@ var internalEnabled = InternalRequestAuthentication.Register(
 
 var verifyCopy = builder.Configuration.GetValue<bool>("PlaylistOwner:VerifyCopy");
 
+var rehearseWrites = builder.Configuration.GetValue<bool>("PlaylistOwner:RehearseWrites");
+
+if (rehearseWrites)
+{
+    if (verifyCopy || !internalEnabled)
+    {
+        throw new InvalidOperationException("Writer rehearsal requires internal authentication and exclusive storage mode.");
+    }
+
+    builder.Services.AddPlaylistWriterRehearsal(builder.Configuration);
+}
+
 if (verifyCopy)
 {
     if (!internalEnabled)
@@ -31,6 +43,11 @@ var app = builder.Build();
 if (internalEnabled)
 {
     InternalRequestAuthentication.Map(app);
+
+    if (rehearseWrites)
+    {
+        app.MapPlaylistWriterRehearsal();
+    }
 
     if (verifyCopy)
     {

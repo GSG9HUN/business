@@ -17,6 +17,23 @@ public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository
         _dbContextFactory = dbContextFactory;
     }
 
+    /// <summary>Read membership and entitlement in one database statement without creating missing guilds.</summary>
+    public async Task<(bool Premium, bool Member, DateTimeOffset? Until)?> ReadPlaylistAccessAsync(
+        ulong guildId, ulong userId, CancellationToken cancellationToken)
+    {
+        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var access = await db.GuildData.AsNoTracking().Where(item => item.GuildId == guildId)
+            .Select(item => new
+            {
+                item.IsPremium,
+                item.PremiumUntilUtc,
+                Member = db.UserGuilds.Any(member => member.GuildId == guildId && member.DiscordUserId == userId)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return access is null ? null : (access.IsPremium, access.Member, access.PremiumUntilUtc);
+    }
+
     public async Task EnsureGuildExistsAsync(
         ulong guildId,
         CancellationToken cancellationToken = default)

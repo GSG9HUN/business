@@ -1,12 +1,25 @@
-# Phase 11A · Isolated Playlists copy
+# Phase 11 · Isolated Playlists copy and writer rehearsal
 
-This is the first part of phase 11, based on PR #113. The existing API and bot remain the only writers. Keep `PlaylistSnapshots__RemoteEnabled` off. The verification host deliberately reports 503 on readiness so it cannot receive production traffic.
+The existing API and bot remain the only production writers. Keep `PlaylistSnapshots__RemoteEnabled` off. The verification host deliberately reports 503 on readiness so it cannot receive production traffic.
 
 ## Disposable rehearsal
 
 Run `bash deploy/migrations/playlists/rehearse-fixture.sh` from the repository root with Docker Compose. It creates a unique project, generates disposable credentials, starts PostgreSQL 16 and the actual Playlists API on a private network, and removes only that project's volumes on exit. No host ports are published. Never run the synthetic fixture or cluster initialization script on a shared server.
 
 The rehearsal checks replay, rollback, stale copies, orphan rejection, large Discord IDs, artwork, duplicate URLs, ordering, unique constraints, local cascading deletion, retained receipts, sequence watermarks and role isolation. A signed Playback probe checks reads, wrong-guild rejection and disabled writes before and after restart.
+
+## Phase 11B writer rehearsal
+
+After the copy checks, the same script stops the verifier and starts the writer and Identity against separate disposable databases. The overlay supplies independent signing keys and restricted logins. The fixture injects a failing track constraint to check transaction rollback, retries concurrent commands, restarts the writer and database, and stops Identity to verify that new writes fail closed. Discard these volumes after testing.
+
+Enable only in the isolated fixture. `PlaylistOwner__RehearseWrites=true` requires internal authentication, the runtime login and an explicit `PlaylistOwner__AdmissionSeconds` of 1–5. It cannot run alongside copy verification in the same process. Readiness stays at 503.
+
+- Both callers sign the actor and guild. Identity checks an existing guild and its premium expiry. Mobile Gateway also needs recorded membership and active premium. Playback is responsible for checking live Discord access before delegation.
+- Under `/internal/v1/guilds/{guildId}/playlists`, callers can list, create, rename, set artwork, remove a track and delete. Only Playback can submit resolved tracks, check append/import outcomes and read or save queue snapshots under the sibling `playlist-snapshots` route.
+- Playback owns provider calls, immutable command payloads, retries and notifications. Reuse the same command ID on retry. A successful append/import records the ID, guild, operation and count atomically with the mutation. A matching guild and operation replay that count even after deletion. Snapshot retries also compare the ordered payload fingerprint.
+- Preflight is advisory. Writes serialize per guild and repeat capacity checks. Admission is request scoped and capped at premium expiry. If it expires while waiting or writing, the transaction rolls back before a fresh Identity call. Unavailable admission returns 503. There is no fallback writer.
+
+The five-second fixture window permits a short delay after revocation. Production still requires an agreed freshness policy and clock assumptions under [entitlement consistency](../../../docs/architecture/EntitlementConsistency.md).
 
 ## Database and access
 
@@ -25,7 +38,7 @@ There is no cross-database guild foreign key. Block export for unknown source gu
 
 ## Remaining phase 11 work and rollback
 
-Implement the remaining catalog, entitlement and track operations, preserve Playback command status ownership, and route the public API and Discord through the owner. Verify unavailable-service behavior for Pause, Skip, Load and Import. These steps are pending.
+Connect Playback, the public API and Discord to the owner, preserving command status ownership and the original mobile authorization context for queued work. Verify unavailable-service behavior for Pause, Skip, Load and Import. These steps are pending.
 
 For the eventual switch, freeze legacy playlist writes, drain durable commands and take the final consistent export. Reconcile all changes since rehearsal, including deletions. Verify parity and copy receipts before granting the restricted `playlist_runtime` login access with `grant_runtime.sql`. Fence the legacy writer before accepting any new writes. Never retry against another database on timeout.
 

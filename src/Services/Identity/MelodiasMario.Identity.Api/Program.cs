@@ -34,6 +34,7 @@ if (internalEnabled)
 if (ownerEnabled)
 {
     app.MapIdentityEndpoints();
+    app.MapPlaylistAccess();
 }
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
