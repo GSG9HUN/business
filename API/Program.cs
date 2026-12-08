@@ -15,6 +15,7 @@ using DC_bot.Repositories.MobileApps;
 using DotNetEnv;
 using MelodiasMario.Identity.Core.Authentication;
 using MelodiasMario.Identity.Infrastructure.Authentication;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -46,6 +47,9 @@ var postgresConnectionString =
 
 builder.Services.AddOpenApi();
 builder.Services.AddPersistenceServices(postgresConnectionString);
+builder.Services.ConfigurePlaylistTransport(builder.Configuration);
+builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.IQueueSnapshotReader, API.Handlers.Playlists.LegacyQueueSnapshotReader>();
+builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.UseCases.CreatePlaylistFromQueueUseCase>();
 builder.Services.AddOptions<DC_bot.Configuration.PlaylistOptions>();
 
 if (!identityOwnerEnabled)

@@ -80,6 +80,7 @@ internal async Task<ListPlaylistsResult> ListPlaylistsAsync(ulong guildId, Cance
 ```csharp
 internal async Task<LoadPlaylistResult> LoadPlaylistAsync(
     ulong guildId,
+    ulong userId,
     string playlistName,
     CancellationToken cancellationToken = default);
 ```
@@ -152,6 +153,7 @@ public async Task<ListPlaylistsResult> ListPlaylistsAsync(ulong guildId, Cancell
 ```csharp
 public async Task<LoadPlaylistResult> LoadPlaylistAsync(
     ulong guildId,
+    ulong userId,
     string playlistName,
     CancellationToken cancellationToken = default);
 ```
@@ -195,11 +197,6 @@ internal List<PlaylistViewTrackDto> MapDisplayTracks(
     ulong guildId);
 ```
 
-- `MapToDto` — Maps persisted playlist ordering and source identity into a response DTO.
-
-```csharp
-internal static PlaylistTrackDto MapToDto(PlaylistTrackRecord track);
-```
 
 **Usage:**
 

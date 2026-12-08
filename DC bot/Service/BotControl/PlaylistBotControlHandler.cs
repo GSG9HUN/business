@@ -1,23 +1,15 @@
 using System.Text.Json;
 using DC_bot.BotControl.Payloads;
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.BotControl.Models;
 using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
 using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Music.Queue.Models;
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
-using DC_bot.Interface.Service.Persistence.Playlists;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Service.Music.PlaylistService;
 using DC_bot.Validation;
+using MelodiasMario.Playback.Core.PlaylistIntegration;
+using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 
 namespace DC_bot.Service.BotControl;
@@ -25,15 +17,9 @@ namespace DC_bot.Service.BotControl;
 /// <summary>Executes queued playlist mutations and loads saved tracks through the playback lifecycle.</summary>
 public sealed class PlaylistBotControlHandler(
     PlaylistTrackMutationService playlistTrackMutationService,
-    IPlaylistRepository playlistRepository,
-    IPlaylistTrackRepository trackRepository,
-    ITrackSerializer trackSerializer,
-    IMusicQueueService queueService,
-    IPlayerConnectionService connectionService,
-    IPlaybackEventHandlerService eventHandlers,
-    ITrackPlaybackService playbackService,
-    IBotControlResultFactory resultFactory,
-    GuildPlaybackSessions sessions)
+    LoadPlaylistUseCase loadPlaylistUseCase,
+    PlaylistPlaybackService playlistPlaybackService,
+    IBotControlResultFactory resultFactory)
 {
 
     /// <summary>Adds a resolved track to the existing playlist identified by the queued request.</summary>
@@ -104,75 +90,33 @@ public sealed class PlaylistBotControlHandler(
             return Failure(command, "InvalidPayload");
         }
 
-        var playlist = await ResolvePlaylistAsync(command, payload.PlaylistId, cancellationToken);
+        if (!long.TryParse(payload.PlaylistId, out var id) || id <= 0)
+        {
+            return Failure(command, "PlaylistNotFound");
+        }
+
+        var playlist = await loadPlaylistUseCase.ExecuteAsync(
+            new PlaylistSelection(command.GuildId, command.UserId, id, null), cancellationToken);
 
         if (playlist is null)
         {
             return Failure(command, "PlaylistNotFound");
         }
 
-        var savedTracks = await trackRepository.GetByPlaylistIdOrderedAsync(playlist.Id, cancellationToken);
-
-        if (savedTracks.Count == 0)
+        if (playlist.Tracks.IsEmpty)
         {
             return Failure(command, "EmptyPlaylist");
         }
 
-        List<QueueTrackToEnqueue> tracks;
+        var outcome = await playlistPlaybackService.EnqueueAsync(command.GuildId, message, voiceChannel,
+            playlist.Tracks.Select(track => track.TrackIdentifier), PlaybackStartReason.QueueNext, null, cancellationToken);
 
-        try
+        if (outcome.Error is not null)
         {
-            tracks = savedTracks.Select(track => new QueueTrackToEnqueue(
-                    trackSerializer.Deserialize(track.TrackIdentifier),
-                    SourceQuery: null, SourceSearchMode: null, RequestedBy: $"<@{message.Author.Id}>",
-                    RequestedByDisplayName: message.Author.Username))
-                .ToList();
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            return Failure(command, "InvalidPlaylistTrack");
+            return Failure(command, outcome.Error);
         }
 
-        var joined = await connectionService.TryJoinAndValidateAsync(message, voiceChannel, cancellationToken);
-
-        if (!joined.isValid || joined.connection is null)
-        {
-            return Failure(command, "VoiceConnectionFailed");
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        var session = sessions.Capture(command.GuildId, joined.connection);
-
-        if (session is null)
-        {
-            return Failure(command, "PlaybackSuperseded");
-        }
-
-        try
-        {
-            await sessions.MutateAsync(session, async () =>
-            {
-                await queueService.EnqueueMany(command.GuildId, tracks, cancellationToken);
-                return true;
-            });
-        }
-        catch (PlaybackSessionExpiredException)
-        {
-            return Failure(command, "PlaybackSuperseded");
-        }
-
-        eventHandlers.RegisterPlaybackFinishedHandler(command.GuildId, joined.connection, message.Channel);
-
-        if (joined.connection.CurrentTrack is null)
-        {
-            var result = await playbackService.TryPlayNextTrackAsync(
-                session,
-                message.Channel,
-                cancellationToken: cancellationToken);
-            return CreatePlaybackResult(command, result);
-        }
-
-        return Success(command, "Playlist loaded.");
+        return outcome.Start is null ? Success(command, "Playlist loaded.") : CreatePlaybackResult(command, outcome.Start);
     }
 
     /// <summary>Maps an idle-player start outcome without reporting uncertain playback as confirmed command success.</summary>
@@ -209,21 +153,6 @@ public sealed class PlaylistBotControlHandler(
             _ => "Playlist enqueued, but playback did not start."
         };
         return resultFactory.Failure(command, message, result.Status.ToString(), data, shouldNotifyDiscord: false);
-    }
-
-    /// <summary>Resolves the current playlist name and rejects IDs belonging to another guild.</summary>
-    private async Task<PlaylistRecord?> ResolvePlaylistAsync(
-        BotControlCommandRecord command,
-        string playlistId,
-        CancellationToken cancellationToken)
-    {
-        if (!long.TryParse(playlistId, out var id) || id <= 0)
-        {
-            return null;
-        }
-
-        var playlist = await playlistRepository.GetByIdAsync(id, cancellationToken);
-        return playlist?.GuildId == command.GuildId ? playlist : null;
     }
 
     /// <summary>Returns a terminal command failure without a Discord notification.</summary>

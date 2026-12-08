@@ -14,16 +14,6 @@ internal sealed class PlaylistTrackDisplayMapper(ITrackSerializer trackSerialize
 {
 
     /// <summary>
-    /// Maps persisted playlist ordering and source identity into a response DTO.
-    /// </summary>
-    /// <param name="track">The track supplied for this operation.</param>
-    /// <returns>The value produced for the supplied operation context.</returns>
-    internal static PlaylistTrackDto MapToDto(PlaylistTrackRecord track)
-    {
-        return new PlaylistTrackDto(track.OrderNumber, track.Source, track.TrackIdentifier, track.TrackUri);
-    }
-
-    /// <summary>
     /// Restores display metadata and logs stored tracks whose identifiers cannot be parsed.
     /// </summary>
     /// <param name="tracks">The tracks supplied for this operation.</param>

@@ -1,0 +1,70 @@
+using System.Collections.Immutable;
+using System.Security.Claims;
+using MelodiasMario.InternalHttp.Security;
+using MelodiasMario.Playlists.Contracts.CreatePlaylistSnapshot;
+using MelodiasMario.Playlists.Contracts.PlaylistTrackSnapshot;
+using MelodiasMario.Playlists.Core.Playlists.Models;
+using MelodiasMario.Playlists.Core.Playlists.UseCases;
+
+namespace MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
+
+/// <summary>Only Playback can delegate an authorized guild selection to this internal boundary.</summary>
+public static class PlaylistSnapshotEndpoints
+{
+    public static void Map(WebApplication app)
+    {
+        var group = app.MapGroup("/internal/v1/guilds/{guildId}/playlist-snapshots")
+            .RequireAuthorization(InternalAuthentication.Policy);
+
+        group.MapPost("", CreateAsync);
+        group.MapGet("", ReadAsync);
+    }
+
+    private static bool IsPlayback(ClaimsPrincipal caller, ulong guildId)
+    {
+        return caller.HasClaim("iss", "playback") && InternalAuthentication.HasDelegatedGuild(caller, guildId);
+    }
+
+    private static async Task<IResult> CreateAsync(
+        ulong guildId, ClaimsPrincipal caller, CreatePlaylistSnapshotContract request,
+        CreatePlaylistFromSnapshotUseCase createPlaylistFromSnapshotUseCase, CancellationToken cancellationToken)
+    {
+        if (!IsPlayback(caller, guildId) || !ulong.TryParse(caller.FindFirst("actor_id")?.Value, out var userId))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        if (request.Tracks is null || request.Tracks.Any(track => track is null))
+        {
+            return Results.BadRequest(new CreateSnapshotResponse(null, "InvalidQueueSnapshot"));
+        }
+
+        var snapshot = new MelodiasMario.Playlists.Core.Playlists.Models.PlaylistSnapshot(guildId, userId, request.RequestId, request.Name,
+            request.Tracks.Select(track => new SnapshotTrack(track.OccurrenceId, track.Identifier, track.Url)).ToImmutableArray());
+        var result = await createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot, cancellationToken);
+        var response = new CreateSnapshotResponse(result.PlaylistId, result.ErrorCode);
+
+        return result.ErrorCode switch
+        {
+            null => Results.Json(response, statusCode: StatusCodes.Status201Created),
+            "InvalidPlaylistName" or "InvalidQueueSnapshot" => Results.BadRequest(response),
+            _ => Results.Conflict(response)
+        };
+    }
+
+    private static async Task<IResult> ReadAsync(
+        ulong guildId, ClaimsPrincipal caller, long? playlistId, string? name,
+        GetPlaylistSnapshotUseCase getPlaylistSnapshotUseCase, CancellationToken cancellationToken)
+    {
+        if (!IsPlayback(caller, guildId))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var playlist = await getPlaylistSnapshotUseCase.ExecuteAsync(guildId, playlistId, name, cancellationToken);
+
+        return playlist is null ? Results.NotFound() : Results.Ok(new PlaylistTrackSnapshotContract(
+            playlist.GuildId, playlist.PlaylistId, playlist.Name, playlist.Tracks.Select(track =>
+                new StoredTrack(track.OrderNumber, track.Source, track.TrackIdentifier, track.TrackUri)).ToArray()));
+    }
+}

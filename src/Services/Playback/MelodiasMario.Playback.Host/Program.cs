@@ -1,4 +1,5 @@
 using MelodiasMario.Playback.Host;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using MelodiasMario.Playback.Host.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
@@ -9,6 +10,8 @@ builder.Services.AddMigrationFoundation();
 var internalEnabled = InternalRequestAuthentication.Register(
     builder.Services,
     builder.Configuration);
+
+builder.Services.ConfigurePlaylistTransport(builder.Configuration);
 
 var app = builder.Build();
 

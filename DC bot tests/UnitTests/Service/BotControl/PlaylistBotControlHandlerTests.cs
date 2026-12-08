@@ -95,8 +95,7 @@ public sealed class PlaylistBotControlHandlerTests
             new RemovePlaylistTrackUseCase(playlistRepository, _writer.Object),
             NullLogger<PlaylistService>.Instance);
 
-        return new PlaylistBotControlHandler(mutations, null!, null!, null!, null!, null!, null!, null!,
-            new BotControlResultFactory(), null!);
+        return new PlaylistBotControlHandler(mutations, null!, null!, new BotControlResultFactory());
     }
 
     private static BotControlCommandRecord Command(string type, object payload)

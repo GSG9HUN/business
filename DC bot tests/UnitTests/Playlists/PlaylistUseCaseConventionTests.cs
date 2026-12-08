@@ -1,4 +1,5 @@
 using System.Reflection;
+using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 
 namespace DC_bot_tests.UnitTests.Playlists;
@@ -6,10 +7,12 @@ namespace DC_bot_tests.UnitTests.Playlists;
 [Trait("Category", "Unit")]
 public sealed class PlaylistUseCaseConventionTests
 {
-    [Fact]
-    public void EachUseCaseExposesOneCancellableAsyncOperation()
+    [Theory]
+    [InlineData(typeof(GetPlaylistsUseCase))]
+    [InlineData(typeof(LoadPlaylistUseCase))]
+    public void EachUseCaseExposesOneCancellableAsyncOperation(Type example)
     {
-        var types = typeof(GetPlaylistsUseCase).Assembly.GetExportedTypes()
+        var types = example.Assembly.GetExportedTypes()
             .Where(type => type.Name.EndsWith("UseCase", StringComparison.Ordinal));
 
         Assert.NotEmpty(types);
