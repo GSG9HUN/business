@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using DC_bot.BotControl;
 using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using Microsoft.Extensions.Logging;
@@ -70,13 +71,24 @@ public sealed class BotControlWorker(
 
         foreach (var command in startedCommands)
         {
+            if (command.PlaylistSavedCount is not null
+                && command.Type is BotControlCommandTypes.AddSong or BotControlCommandTypes.ImportPlaylist)
+            {
+                var message = command.Type == BotControlCommandTypes.AddSong
+                    ? "Track added to playlist."
+                    : "Playlist imported.";
+                var committed = resultFactory.Success(command, message, shouldNotifyDiscord: false);
+                await commandsRepository.MarkDoneAsync(command.CommandId, committed.ResultJson, cancellationToken);
+                continue;
+            }
+
             var result = resultFactory.Failure(command, "Command was interrupted before completion.", "Interrupted", shouldNotifyDiscord: false);
             await commandsRepository.MarkFailedAsync(command.CommandId, result.Message, result.ResultJson, cancellationToken);
         }
 
         if (startedCommands.Count > 0)
         {
-            logger.LogWarning("Recovered {CommandCount} interrupted bot control commands by marking them failed.", startedCommands.Count);
+            logger.LogWarning("Recovered {CommandCount} interrupted bot control commands.", startedCommands.Count);
         }
     }
 

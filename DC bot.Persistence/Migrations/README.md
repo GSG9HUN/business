@@ -4,6 +4,8 @@ This folder contains EF Core schema migrations, their generated metadata, and th
 
 ## Overview
 
+AddPlaylistCommandReceipt adds nullable `playlist_saved_count` to `bot_control_commands`. Apply before deploying either host. Existing rows remain null. Drain workers before rolling back and retain this column while committed commands may be recovered or replayed.
+
 AddSkipVoteProjection adds nullable skip_vote_count, skip_votes_required and skip_votes_updated_at_utc columns to guild_playback_state. Existing rows start unknown; rollback drops only these projection columns. Migration generation does not update a live database.
 
 `AddAudioEffectsSnapshot` adds nullable JSONB `audio_effects_json` to `guild_playback_state`; rollback drops only that column. Generate/apply using the existing EF commands below. Bot startup also applies pending migrations before Discord connects. Generation does not update a running database or Docker image.

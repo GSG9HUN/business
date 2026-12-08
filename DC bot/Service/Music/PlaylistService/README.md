@@ -241,51 +241,11 @@ var result = await playlistTrackLoader.LoadTracksAsync(trackReference, searchMod
 
 ### PlaylistTrackMutationService
 
-**File:** `DC bot/Service/Music/PlaylistService/PlaylistTrackMutationService.cs`
+Maps Playlists Core outcomes to the existing Discord and BotControl results. Discord addresses a playlist by guild and name. Mobile commands carry a durable ID and a command ID for replay protection.
 
-**Purpose:** Loads and edits playlist tracks while enforcing configured playlist limits.
+### LavalinkPlaylistTrackProvider
 
-**Methods:**
-
-- `AddSongToPlaylistAsync` — Loads a source track and appends it when playlist naming and track limits permit it.
-
-```csharp
-internal async Task<AddSongResult> AddSongToPlaylistAsync(
-    ulong guildId,
-    string playlistName,
-    string songUrl,
-    CancellationToken cancellationToken = default);
-```
-
-- `RemoveSongFromPlaylistAsync` — Removes a numbered track from a guild-owned saved playlist.
-
-```csharp
-internal async Task<RemoveSongResult> RemoveSongFromPlaylistAsync(
-    ulong guildId,
-    string playlistName,
-    int trackNumber,
-    CancellationToken cancellationToken = default);
-```
-
-- `ImportPlaylistAsync` — Loads source tracks into a saved playlist while enforcing names, ownership, and configured limits.
-
-```csharp
-internal async Task<ImportPlaylistResult> ImportPlaylistAsync(
-    ulong guildId,
-    string playlistName,
-    string playlistUrl,
-    CancellationToken cancellationToken = default);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await playlistTrackMutationService.AddSongToPlaylistAsync(guildId, playlistName, songUrl, cancellationToken);
-```
-
----
+Resolves the search mode and serializes the first match for add or the entire ordered result for import. Provider failure or cancellation before materialization leaves storage untouched.
 
 ## Related Components
 

@@ -275,7 +275,7 @@ public static class PlaylistHandlers
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="userRepository">The injected persistence contract used by this operation.</param>
     /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistTrackRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="removePlaylistTrackUseCase">Removes an ordered track from the authorized playlist.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> RemoveTrackAsync(
@@ -284,7 +284,7 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
         IPlaylistRepository playlistRepository,
-        IPlaylistTrackRepository playlistTrackRepository,
+        RemovePlaylistTrackUseCase removePlaylistTrackUseCase,
         CancellationToken cancellationToken)
     {
         var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
@@ -294,19 +294,20 @@ public static class PlaylistHandlers
             return accessError;
         }
 
-        if (trackNumber <= 0)
+        var target = new PlaylistMutationTarget(playlist!.GuildId, playlist.Id);
+        var status = await removePlaylistTrackUseCase.ExecuteAsync(
+            new PlaylistReference<PlaylistMutationTarget>.Resolved(target), trackNumber, cancellationToken);
+
+        if (status == TrackChangeStatus.InvalidTrackNumber)
         {
             return HttpResults.BadRequest(new { ErrorMessage = "Invalid track number." });
         }
 
-        var tracks = await playlistTrackRepository.GetByPlaylistIdOrderedAsync(playlist!.Id, cancellationToken);
-
-        if (tracks.All(track => track.OrderNumber != trackNumber))
+        if (status != TrackChangeStatus.Removed)
         {
             return HttpResults.NotFound(new { ErrorMessage = "Playlist track was not found." });
         }
 
-        await playlistTrackRepository.RemoveTrackAsync(playlist.Id, trackNumber, cancellationToken);
         return HttpResults.NoContent();
     }
 
@@ -337,7 +338,7 @@ public static class PlaylistHandlers
             return accessError;
         }
 
-        if (string.IsNullOrWhiteSpace(request.SongUrl))
+        if (!PlaylistSource.IsValid(request.SongUrl))
         {
             return HttpResults.BadRequest(new { ErrorMessage = "Song URL is required." });
         }
@@ -411,7 +412,7 @@ public static class PlaylistHandlers
             return HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist name." });
         }
 
-        if (string.IsNullOrWhiteSpace(request.Url))
+        if (!PlaylistSource.IsValid(request.Url))
         {
             return HttpResults.BadRequest(new { ErrorMessage = "Playlist URL is required." });
         }

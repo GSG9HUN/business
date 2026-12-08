@@ -58,6 +58,8 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<IPlaylistTrackRepository, PlaylistTrackRepository>()
             .AddSingleton<OwnerPlaylistRepository, LegacyPlaylistRepository>()
+            .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistTrackRepository, PlaylistTrackWriter>()
+            .AddSingleton<RemovePlaylistTrackUseCase>()
             .AddSingleton<CreatePlaylistUseCase>()
             .AddSingleton<RenamePlaylistUseCase>()
             .AddSingleton<DeletePlaylistUseCase>()

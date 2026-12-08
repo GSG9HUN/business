@@ -24,6 +24,8 @@ public class BotControlCommandsConfiguration : IEntityTypeConfiguration<BotContr
             .IsRequired();
         builder.Property(entity => entity.PayloadJson)
             .HasColumnName("payload_json");
+        builder.Property(entity => entity.PlaylistSavedCount)
+            .HasColumnName("playlist_saved_count");
         builder.Property(entity => entity.Status)
             .HasColumnName("status")
             .IsRequired();

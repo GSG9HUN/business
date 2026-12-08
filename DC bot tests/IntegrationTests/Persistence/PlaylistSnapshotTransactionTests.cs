@@ -1,3 +1,5 @@
+using DC_bot.BotControl;
+using DC_bot.Repositories.BotControl;
 using DC_bot.Configuration;
 using DC_bot.Db;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
@@ -183,6 +185,74 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.True(await playlistRepository.ExistsAsync(123, "Mix", CancellationToken.None));
         Assert.Empty(await ownerPlaylistRepository.GetTracksAsync(firstId.Value, CancellationToken.None));
         Assert.Single(await ownerPlaylistRepository.GetTracksAsync(otherId.Value, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TrackWrites_ReplayLimitsAndParallelReorderPreserveTheSnapshot()
+    {
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgresContainer.StartAsync();
+        var factory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
+        var commands = new BotControlCommandsRepository(factory);
+        var writer = new PlaylistTrackWriter(factory, Options.Create(new PlaylistOptions
+        {
+            MaxTracksPerPlaylist = 3,
+            MaxImportedTracks = 2
+        }));
+        var playlists = CreatePlaylistRepository(factory, 5);
+        var ct = CancellationToken.None;
+        var track = new PlaylistTrackInput("test", "same", "https://example.org/song");
+        var import = await commands.EnqueueAsync(123, 42, BotControlCommandTypes.ImportPlaylist, ct);
+        var add = await commands.EnqueueAsync(123, 42, BotControlCommandTypes.AddSong, ct);
+
+        var tooMany = await writer.ImportAsync(123, "Large", [track, track, track], null, ct);
+        Assert.Equal(TrackChangeStatus.TrackLimitExceeded, tooMany.Status);
+        Assert.False(await playlists.ExistsAsync(123, "Large", ct));
+
+        // Force the second insert to fail after the playlist and receipt were staged.
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE playlist_tracks ADD CONSTRAINT reject_fixture CHECK (track_identifier <> 'reject')", ct);
+        await Assert.ThrowsAsync<DbUpdateException>(() => writer.ImportAsync(
+            123, "Mix", [track, track with { TrackIdentifier = "reject" }], import.CommandId, ct));
+        Assert.False(await playlists.ExistsAsync(123, "Mix", ct));
+        Assert.Null((await commands.GetByCommandIdAsync(import.CommandId, ct))!.PlaylistSavedCount);
+
+        var saved = await writer.ImportAsync(123, "Mix", [track, track], import.CommandId, ct);
+        Assert.Equal(new TrackChange(TrackChangeStatus.Saved, 2), saved);
+        Assert.Equal(saved, await writer.ImportAsync(123, "Mix", [track], import.CommandId, ct));
+        Assert.Equal(2, (await commands.GetByCommandIdAsync(import.CommandId, ct))!.PlaylistSavedCount);
+        var playlist = Assert.Single(await playlists.GetByGuildAsync(123, ct));
+        var target = new PlaylistMutationTarget(123, playlist.Id);
+        var wrongGuild = new PlaylistMutationTarget(456, playlist.Id);
+        Assert.Equal(TrackChangeStatus.PlaylistDoesNotExist, (await writer.AppendAsync(wrongGuild, track, null, ct)).Status);
+        Assert.Equal(TrackChangeStatus.PlaylistDoesNotExist, await writer.RemoveAsync(wrongGuild, 1, ct));
+
+        var repeated = await Task.WhenAll(
+            writer.AppendAsync(target, track, add.CommandId, ct),
+            writer.AppendAsync(target, track, add.CommandId, ct));
+        Assert.All(repeated, result => Assert.Equal(TrackChangeStatus.Added, result.Status));
+        Assert.Equal(3, (await playlists.GetTracksAsync(playlist.Id, ct)).Count);
+        Assert.Equal(1, (await commands.GetByCommandIdAsync(add.CommandId, ct))!.PlaylistSavedCount);
+        Assert.Equal(TrackChangeStatus.TrackLimitReached, (await writer.AppendAsync(target, track, null, ct)).Status);
+
+        Assert.Equal(TrackChangeStatus.Removed, await writer.RemoveAsync(target, 2, ct));
+        var attempts = await Task.WhenAll(
+            writer.AppendAsync(target, track, null, ct),
+            writer.AppendAsync(target, track, null, ct));
+        Assert.Single(attempts, result => result.Status == TrackChangeStatus.Added);
+        Assert.Single(attempts, result => result.Status == TrackChangeStatus.TrackLimitReached);
+
+        await new GuildDataRepository(factory).UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddHours(1));
+        var append = writer.AppendAsync(target, track with { TrackIdentifier = "last" }, null, ct);
+        var remove = writer.RemoveAsync(target, 1, ct);
+        await Task.WhenAll(append, remove);
+        Assert.Equal(TrackChangeStatus.Added, (await append).Status);
+        Assert.Equal(TrackChangeStatus.Removed, await remove);
+        var tracks = await playlists.GetTracksAsync(playlist.Id, ct);
+        Assert.Equal(new[] { 1, 2, 3 }, tracks.Select(item => item.OrderNumber));
+        Assert.Equal("last", tracks.Last().TrackIdentifier);
+        Assert.Equal(TrackChangeStatus.SongNotFound, await writer.RemoveAsync(target, 4, ct));
     }
 
     private static async Task<IDbContextFactory<BotDbContext>> CreateDatabaseAsync(string connectionString)

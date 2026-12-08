@@ -1,29 +1,30 @@
 using System.Text.Json;
+using DC_bot.BotControl.Payloads;
+using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.BotControl.Models;
+using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.Music.Events;
 using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Queue.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.BotControl.Payloads;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
+using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+using DC_bot.Interface.Service.Music.Queue.Models;
+using DC_bot.Interface.Service.Music.Queue;
+using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Interface.Service.Persistence.Playlists;
+using DC_bot.Service.Music.Lifecycle.Sessions;
+using DC_bot.Service.Music.PlaylistService;
 using DC_bot.Validation;
-using DC_bot.Exceptions.Music;
+using MelodiasMario.Playlists.Core.Playlists.Models;
 
 namespace DC_bot.Service.BotControl;
 
 /// <summary>Executes queued playlist mutations and loads saved tracks through the playback lifecycle.</summary>
 public sealed class PlaylistBotControlHandler(
-    IPlaylistService playlistService,
+    PlaylistTrackMutationService playlistTrackMutationService,
     IPlaylistRepository playlistRepository,
     IPlaylistTrackRepository trackRepository,
     ITrackSerializer trackSerializer,
@@ -43,20 +44,25 @@ public sealed class PlaylistBotControlHandler(
         cancellationToken.ThrowIfCancellationRequested();
         var payload = Parse<PlaylistTrackCommandPayload>(command.PayloadJson);
 
-        if (payload is null || string.IsNullOrWhiteSpace(payload.SongUrl))
+        if (payload is null || !PlaylistSource.IsValid(payload.SongUrl))
         {
             return Failure(command, "InvalidPayload");
         }
 
-        var playlist = await ResolvePlaylistAsync(command, payload.PlaylistId, cancellationToken);
-
-        if (playlist is null)
+        if (!long.TryParse(payload.PlaylistId, out var playlistId) || playlistId <= 0)
         {
             return Failure(command, "PlaylistNotFound");
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        var result = await playlistService.AddSongToPlaylistAsync(command.GuildId, playlist.Name, payload.SongUrl.Trim(), cancellationToken);
+        var target = new PlaylistMutationTarget(command.GuildId, playlistId);
+        var result = await playlistTrackMutationService.AddAsync(
+            new PlaylistReference<PlaylistMutationTarget>.Resolved(target), payload.SongUrl, command.CommandId, cancellationToken);
+
+        if (result == AddSongResult.PlaylistDoesNotExist)
+        {
+            return Failure(command, "PlaylistNotFound");
+        }
+
         return result == AddSongResult.Added
             ? Success(command, "Track added to playlist.")
             : Failure(command, result.ToString());
@@ -72,12 +78,12 @@ public sealed class PlaylistBotControlHandler(
 
         if (payload is null
             || !PlaylistNameValidator.TryNormalize(payload.Name, out var name)
-            || string.IsNullOrWhiteSpace(payload.Url))
+            || !PlaylistSource.IsValid(payload.Url))
         {
             return Failure(command, "InvalidPayload");
         }
 
-        var result = await playlistService.ImportPlaylistAsync(command.GuildId, name, payload.Url.Trim(), cancellationToken);
+        var result = await playlistTrackMutationService.ImportPlaylistAsync(command.GuildId, name, payload.Url.Trim(), cancellationToken, command.CommandId);
         return result == ImportPlaylistResult.Saved
             ? Success(command, "Playlist imported.")
             : Failure(command, result.ToString());
