@@ -1,7 +1,4 @@
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Persistence.Exceptions;
-using DC_bot.Interface.Service.Persistence.Playlists;
-using DC_bot.Validation;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.Logging;
@@ -11,11 +8,13 @@ namespace DC_bot.Service.Music.PlaylistService;
 /// <summary>
 /// Creates, deletes, and renames guild playlists while enforcing naming and ownership rules.
 /// </summary>
-/// <param name="playlistRepository">The playlist repository dependency used by this boundary.</param>
+/// <param name="renamePlaylistUseCase">Renames the resolved guild playlist.</param>
+/// <param name="deletePlaylistUseCase">Deletes the resolved guild playlist.</param>
 /// <param name="createPlaylistUseCase">Creates playlists through the common owner workflow.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 internal sealed class PlaylistMutationService(
-    IPlaylistRepository playlistRepository,
+    RenamePlaylistUseCase renamePlaylistUseCase,
+    DeletePlaylistUseCase deletePlaylistUseCase,
     CreatePlaylistUseCase createPlaylistUseCase,
     ILogger<PlaylistService> logger)
 {
@@ -32,27 +31,19 @@ internal sealed class PlaylistMutationService(
         string playlistName,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!PlaylistNameValidator.TryNormalize(playlistName, out playlistName))
-        {
-            return DeletePlaylistResult.InvalidPlaylistName;
-        }
-
         try
         {
-            var playlist = await playlistRepository.GetByGuildAndNameAsync(guildId, playlistName, cancellationToken: cancellationToken);
+            var status = await deletePlaylistUseCase.ExecuteAsync(guildId, playlistName, cancellationToken);
 
-            if (playlist is null)
+            return status switch
             {
-                logger.LogInformation("Playlist {PlaylistName} was not found for guild {GuildId}", playlistName, guildId);
-                return DeletePlaylistResult.DoesNotExist;
-            }
-
-            var deleted = await playlistRepository.DeleteByGuildAndNameAsync(guildId, playlistName, cancellationToken: cancellationToken);
-            return deleted ? DeletePlaylistResult.Deleted : DeletePlaylistResult.UnknownError;
+                PlaylistMutationStatus.Updated => DeletePlaylistResult.Deleted,
+                PlaylistMutationStatus.InvalidName => DeletePlaylistResult.InvalidPlaylistName,
+                PlaylistMutationStatus.NotFound => DeletePlaylistResult.DoesNotExist,
+                _ => DeletePlaylistResult.UnknownError
+            };
         }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
@@ -77,48 +68,20 @@ internal sealed class PlaylistMutationService(
         string newName,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!PlaylistNameValidator.TryNormalize(currentName, out currentName)
-            || !PlaylistNameValidator.TryNormalize(newName, out newName))
-        {
-            return RenamePlaylistResult.InvalidPlaylistName;
-        }
-
         try
         {
-            var playlist = await playlistRepository.GetByGuildAndNameAsync(guildId, currentName, cancellationToken: cancellationToken);
+            var status = await renamePlaylistUseCase.ExecuteAsync(guildId, currentName, newName, cancellationToken);
 
-            if (playlist is null)
+            return status switch
             {
-                logger.LogInformation("Playlist {PlaylistName} was not found for guild {GuildId}", currentName, guildId);
-                return RenamePlaylistResult.PlaylistDoesNotExist;
-            }
-
-            var newNameExists = await playlistRepository.ExistsAsync(guildId, newName, cancellationToken: cancellationToken);
-
-            if (newNameExists)
-            {
-                logger.LogWarning("Playlist {PlaylistName} already exists for guild {GuildId}", newName, guildId);
-                return RenamePlaylistResult.PlaylistAlreadyExists;
-            }
-
-            var renamed = await playlistRepository.RenameAsync(guildId, currentName, newName, cancellationToken: cancellationToken);
-
-            if (!renamed)
-            {
-                return RenamePlaylistResult.UnknownError;
-            }
-
-            logger.LogInformation("Renamed playlist {CurrentName} to {NewName} for guild {GuildId}", currentName, newName, guildId);
-            return RenamePlaylistResult.Renamed;
+                PlaylistMutationStatus.Updated => RenamePlaylistResult.Renamed,
+                PlaylistMutationStatus.InvalidName => RenamePlaylistResult.InvalidPlaylistName,
+                PlaylistMutationStatus.NotFound => RenamePlaylistResult.PlaylistDoesNotExist,
+                PlaylistMutationStatus.AlreadyExists => RenamePlaylistResult.PlaylistAlreadyExists,
+                _ => RenamePlaylistResult.UnknownError
+            };
         }
-        catch (UniqueConstraintConflictException ex)
-        {
-            logger.LogWarning(ex, "Playlist {PlaylistName} already exists for guild {GuildId}", newName, guildId);
-            return RenamePlaylistResult.PlaylistAlreadyExists;
-        }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }

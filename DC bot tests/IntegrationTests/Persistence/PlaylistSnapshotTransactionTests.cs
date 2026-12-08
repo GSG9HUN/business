@@ -1,5 +1,6 @@
 using DC_bot.Configuration;
 using DC_bot.Db;
+using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Repositories.Guilds;
 using DC_bot.Repositories.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
@@ -140,6 +141,48 @@ public sealed class PlaylistSnapshotTransactionTests
         var playlist = Assert.Single(await getPlaylistsUseCase.ExecuteAsync(123, CancellationToken.None));
         Assert.Equal(result.PlaylistId, playlist.Id);
         Assert.Equal("Retry", playlist.Name);
+    }
+
+    [Fact]
+    public async Task CatalogChanges_RespectGuildNameAndTrackOwnership()
+    {
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgresContainer.StartAsync();
+
+        var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
+        var playlistRepository = new PlaylistRepository(dbContextFactory);
+        var ownerPlaylistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 5);
+        var renamePlaylistUseCase = new RenamePlaylistUseCase(ownerPlaylistRepository);
+        var deletePlaylistUseCase = new DeletePlaylistUseCase(ownerPlaylistRepository);
+        var setPlaylistArtworkUseCase = new SetPlaylistArtworkUseCase(ownerPlaylistRepository);
+        var track = new PlaylistTrackCreateRecord("test", "track", "https://example.invalid/track");
+        var firstId = await playlistRepository.CreateSnapshotAsync(123, "Mix", [track], 5, 5, CancellationToken.None);
+        var otherId = await playlistRepository.CreateSnapshotAsync(456, "Mix", [track], 5, 5, CancellationToken.None);
+        Assert.NotNull(firstId);
+        Assert.NotNull(otherId);
+        var original = new PlaylistMutationTarget(123, firstId.Value, "Mix");
+        var wrongGuild = new PlaylistMutationTarget(456, firstId.Value);
+
+        Assert.Equal(PlaylistMutationStatus.TargetChanged,
+            await deletePlaylistUseCase.ExecuteAsync(wrongGuild, CancellationToken.None));
+        Assert.Equal(PlaylistMutationStatus.TargetChanged,
+            await setPlaylistArtworkUseCase.ExecuteAsync(wrongGuild, null, CancellationToken.None));
+        Assert.Equal(PlaylistMutationStatus.Updated,
+            await renamePlaylistUseCase.ExecuteAsync(123, " Mix ", " New ", CancellationToken.None));
+        await playlistRepository.CreatePlaylistAsync(123, "Mix");
+
+        Assert.Equal(PlaylistMutationStatus.AlreadyExists,
+            await renamePlaylistUseCase.ExecuteAsync(123, "New", "Mix", CancellationToken.None));
+        Assert.Equal(PlaylistMutationStatus.AlreadyExists,
+            await ownerPlaylistRepository.RenameAsync(new PlaylistMutationTarget(123, firstId.Value), "Mix", CancellationToken.None));
+        Assert.Equal(PlaylistMutationStatus.TargetChanged,
+            await deletePlaylistUseCase.ExecuteAsync(original, CancellationToken.None));
+        Assert.Equal(PlaylistMutationStatus.Updated,
+            await deletePlaylistUseCase.ExecuteAsync(123, "New", CancellationToken.None));
+
+        Assert.True(await playlistRepository.ExistsAsync(123, "Mix", CancellationToken.None));
+        Assert.Empty(await ownerPlaylistRepository.GetTracksAsync(firstId.Value, CancellationToken.None));
+        Assert.Single(await ownerPlaylistRepository.GetTracksAsync(otherId.Value, CancellationToken.None));
     }
 
     private static async Task<IDbContextFactory<BotDbContext>> CreateDatabaseAsync(string connectionString)
