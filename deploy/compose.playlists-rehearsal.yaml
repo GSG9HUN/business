@@ -1,0 +1,45 @@
+# Standalone disposable copy verification. No published ports or production routes.
+services:
+  playlist-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: playlist_db
+      POSTGRES_PASSWORD: ${PLAYLIST_ADMIN_PASSWORD:?Supply a disposable admin password}
+      PLAYLIST_VERIFY_PASSWORD: ${PLAYLIST_VERIFY_PASSWORD:?Supply a disposable verifier password}
+    volumes:
+      - ./migrations/playlists:/migration:ro
+      - ./migrations/playlists/init-rehearsal.sh:/docker-entrypoint-initdb.d/10-playlists.sh:ro
+      - playlist-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d playlist_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [playlist-private]
+  playlists:
+    build:
+      context: ..
+      dockerfile: src/Services/Playlists/MelodiasMario.Playlists.Api/Dockerfile
+    depends_on:
+      playlist-db:
+        condition: service_healthy
+    environment:
+      PlaylistOwner__VerifyCopy: "true"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__playback: ${PLAYLIST_PLAYBACK_KEY:?Supply a dedicated rehearsal key}
+      ConnectionStrings__Playlists: "Host=playlist-db;Database=playlist_db;Username=playlist_verifier;Password=${PLAYLIST_VERIFY_PASSWORD}"
+    networks: [playlist-private]
+  probe:
+    image: python:3.13-alpine
+    profiles: [verify]
+    environment:
+      PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?Supply a dedicated rehearsal key}
+    volumes:
+      - ./migrations/playlists/probe.py:/probe.py:ro
+    command: ["python", "/probe.py", "http://playlists:8080"]
+    networks: [playlist-private]
+volumes:
+  playlist-data:
+networks:
+  playlist-private:
+    internal: true

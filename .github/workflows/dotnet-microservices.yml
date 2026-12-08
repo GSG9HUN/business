@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - refactor/microservices
+      - 'refactor/ms-*'
   push:
     branches:
       - refactor/microservices
@@ -155,6 +156,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rehearse Identity data migration on a disposable PostgreSQL cluster
         run: bash deploy/migrations/identity/rehearse-fixture.sh
+
+  playlist-database-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the isolated playlist copy and restart the read-only API
+        run: bash deploy/migrations/playlists/rehearse-fixture.sh
 
   skeleton-images:
     runs-on: ubuntu-latest

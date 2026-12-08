@@ -11,12 +11,16 @@ namespace MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
 /// <summary>Only Playback can delegate an authorized guild selection to this internal boundary.</summary>
 public static class PlaylistSnapshotEndpoints
 {
-    public static void Map(WebApplication app)
+    public static void Map(WebApplication app, bool allowWrites)
     {
         var group = app.MapGroup("/internal/v1/guilds/{guildId}/playlist-snapshots")
             .RequireAuthorization(InternalAuthentication.Policy);
 
-        group.MapPost("", CreateAsync);
+        if (allowWrites)
+        {
+            group.MapPost("", CreateAsync);
+        }
+
         group.MapGet("", ReadAsync);
     }
 

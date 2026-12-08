@@ -83,7 +83,28 @@ public sealed class PlaylistSnapshotEndpointTests
         Assert.Equal(0, repository.Reads);
     }
 
-    private static async Task<WebApplication> StartAsync(SnapshotRepository repository)
+    [Fact]
+    public async Task RehearsalExposesOnlyAuthenticatedReads()
+    {
+        var repository = new SnapshotRepository();
+        await using var app = await StartAsync(repository, allowWrites: false);
+        using var client = app.GetTestClient();
+        const string path = "/internal/v1/guilds/123/playlist-snapshots";
+
+        using var anonymous = await client.GetAsync(path + "?playlistId=17");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        var token = InternalTokenIssuer.Create("playback", "playlists", Key, new InternalActor(42, 123));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var read = await client.GetAsync(path + "?playlistId=17");
+        using var write = await client.PostAsync(path, null);
+
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, write.StatusCode);
+        Assert.Empty(repository.Writes);
+    }
+
+    private static async Task<WebApplication> StartAsync(SnapshotRepository repository, bool allowWrites = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -96,12 +117,13 @@ public sealed class PlaylistSnapshotEndpointTests
             ["InternalClients:playlists:Key"] = Convert.ToBase64String(Key)
         });
         InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
+        builder.Services.AddSingleton<IPlaylistSnapshotReader>(repository);
         builder.Services.AddSingleton<IPlaylistSnapshotRepository>(repository);
         builder.Services.AddScoped<CreatePlaylistFromSnapshotUseCase>();
         builder.Services.AddScoped<GetPlaylistSnapshotUseCase>();
         var app = builder.Build();
         InternalRequestAuthentication.Map(app);
-        PlaylistSnapshotEndpoints.Map(app);
+        PlaylistSnapshotEndpoints.Map(app, allowWrites);
         await app.StartAsync();
         return app;
     }
