@@ -50,22 +50,8 @@ public async Task<IReadOnlyList<PlaylistSummaryRecord>> GetByGuildAsync(
 public async Task<PlaylistRecord?> GetByIdAsync(long playlistId, CancellationToken cancellationToken = default);
 ```
 
-- `DeleteByGuildAndNameAsync` — Deletes only the playlist matching both guild identity and stored name.
-
-```csharp
-public async Task<bool> DeleteByGuildAndNameAsync(
-    ulong guildId,
-    string playlistName,
-    CancellationToken cancellationToken = default);
-```
-
-- `DeleteByIdAsync` — Deletes the playlist with the specified durable identifier and reports whether a row was removed.
-
-```csharp
-public async Task<bool> DeleteByIdAsync(long playlistId, CancellationToken cancellationToken = default);
-```
-
-**Additional methods:** `ExistsAsync`, `RenameAsync`, `RenameByIdAsync`. See the source and its XML contracts for the complete parameter lists.
+- `DeleteAsync`, `RenameAsync` and `SetArtworkAsync` match the owning guild and durable ID in the write. Discord name lookups also require the original name to match. Deleting a playlist cascades to its own tracks.
+- `ExistsAsync` checks name availability within the guild. The database unique constraint resolves competing writes.
 
 **Usage:**
 

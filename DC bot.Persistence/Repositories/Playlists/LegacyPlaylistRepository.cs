@@ -27,6 +27,38 @@ public sealed class LegacyPlaylistRepository : OwnerPlaylistRepository
         _playlistOptions = playlistOptions;
     }
 
+    public Task<bool> DeleteAsync(PlaylistMutationTarget target, CancellationToken cancellationToken)
+    {
+        return _playlistRepository.DeleteAsync(target.GuildId, target.PlaylistId, target.ExpectedName, cancellationToken);
+    }
+
+    public async Task<PlaylistMutationStatus> RenameAsync(
+        PlaylistMutationTarget target,
+        string newName,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var renamed = await _playlistRepository.RenameAsync(
+                target.GuildId, target.PlaylistId, target.ExpectedName, newName, cancellationToken);
+
+            return renamed ? PlaylistMutationStatus.Updated : PlaylistMutationStatus.TargetChanged;
+        }
+        catch (UniqueConstraintConflictException)
+        {
+            return PlaylistMutationStatus.AlreadyExists;
+        }
+    }
+
+    public Task<bool> SetArtworkAsync(
+        PlaylistMutationTarget target,
+        string? artworkUri,
+        CancellationToken cancellationToken)
+    {
+        return _playlistRepository.SetArtworkAsync(
+            target.GuildId, target.PlaylistId, target.ExpectedName, artworkUri, cancellationToken);
+    }
+
     public Task<bool> ExistsAsync(
         ulong guildId,
         string playlistName,

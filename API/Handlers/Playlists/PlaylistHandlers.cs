@@ -5,12 +5,11 @@ using API.Responses.Playlists;
 using DC_bot.BotControl;
 using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Exceptions;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Interface.Service.Persistence.Playlists;
-using DC_bot.Validation;
 using DC_bot.Repositories.Playlists;
+using DC_bot.Validation;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
@@ -153,13 +152,14 @@ public static class PlaylistHandlers
     }
 
     /// <summary>
-    /// Renames an authorized playlist after name validation, mapping uniqueness conflicts to HTTP Conflict.
+    /// Sets or clears the custom cover of an authorized playlist.
     /// </summary>
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="request">The client request to validate and process.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="userRepository">The injected persistence contract used by this operation.</param>
     /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="setPlaylistArtworkUseCase">Applies the authorized catalog change.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> SetArtworkAsync(
@@ -168,6 +168,7 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
         IPlaylistRepository playlistRepository,
+        SetPlaylistArtworkUseCase setPlaylistArtworkUseCase,
         CancellationToken cancellationToken)
     {
         var (playlist, accessError) = await RequirePlaylistAccessAsync(
@@ -182,22 +183,19 @@ public static class PlaylistHandlers
             return accessError;
         }
 
-        var artworkUri = request.ArtworkUri?.Trim();
+        var target = new PlaylistMutationTarget(playlist!.GuildId, playlist.Id);
+        var status = await setPlaylistArtworkUseCase.ExecuteAsync(target, request.ArtworkUri, cancellationToken);
 
-        if (artworkUri is not null
-            && (artworkUri.Length == 0
-                || artworkUri.Length > 2048
-                || !Uri.TryCreate(artworkUri, UriKind.Absolute, out var uri)
-                || (uri.Scheme != Uri.UriSchemeHttps
-                    && uri.Scheme != Uri.UriSchemeHttp)
-                || string.IsNullOrWhiteSpace(uri.Host)
-                || !string.IsNullOrEmpty(uri.UserInfo)))
+        return status switch
         {
-            return HttpResults.BadRequest(new { ErrorMessage = "Artwork must be an absolute HTTP or HTTPS URL of at most 2048 characters, or null." });
-        }
-
-        var updated = await playlistRepository.SetArtworkAsync(playlist!.Id, artworkUri, cancellationToken);
-        return updated ? HttpResults.NoContent() : HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." });
+            PlaylistMutationStatus.Updated => HttpResults.NoContent(),
+            PlaylistMutationStatus.InvalidArtwork => HttpResults.BadRequest(new
+            {
+                ErrorMessage = "Artwork must be an absolute HTTP or HTTPS URL of at most 2048 characters, or null."
+            }),
+            PlaylistMutationStatus.TargetChanged => HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." }),
+            _ => throw new ArgumentOutOfRangeException(nameof(status))
+        };
     }
 
     /// <summary>Renames an authorized playlist after validating its name and checking guild name uniqueness.</summary>
@@ -207,38 +205,27 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
         IPlaylistRepository playlistRepository,
+        RenamePlaylistUseCase renamePlaylistUseCase,
         CancellationToken cancellationToken)
     {
-        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var (playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
 
         if (accessError is not null)
         {
             return accessError;
         }
 
-        if (!PlaylistNameValidator.TryNormalize(request.NewName, out var newName))
-        {
-            return HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist name." });
-        }
+        var target = new PlaylistMutationTarget(playlist!.GuildId, playlist.Id);
+        var status = await renamePlaylistUseCase.ExecuteAsync(target, request.NewName, cancellationToken);
 
-        if (
-            await playlistRepository.ExistsAsync(
-            playlist!.GuildId,
-            newName,
-            cancellationToken))
+        return status switch
         {
-            return HttpResults.Conflict(new { ErrorMessage = $"Playlist '{newName}' already exists." });
-        }
-
-        try
-        {
-            var renamed = await playlistRepository.RenameByIdAsync(playlist.Id, newName, cancellationToken);
-            return renamed ? HttpResults.NoContent() : HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." });
-        }
-        catch (UniqueConstraintConflictException)
-        {
-            return HttpResults.Conflict(new { ErrorMessage = $"Playlist '{newName}' already exists." });
-        }
+            PlaylistMutationStatus.Updated => HttpResults.NoContent(),
+            PlaylistMutationStatus.InvalidName => HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist name." }),
+            PlaylistMutationStatus.AlreadyExists => HttpResults.Conflict(new { ErrorMessage = $"Playlist '{request.NewName?.Trim()}' already exists." }),
+            PlaylistMutationStatus.TargetChanged => HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." }),
+            _ => throw new ArgumentOutOfRangeException(nameof(status))
+        };
     }
 
     /// <summary>
@@ -248,6 +235,7 @@ public static class PlaylistHandlers
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="userRepository">The injected persistence contract used by this operation.</param>
     /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="deletePlaylistUseCase">Applies the authorized catalog change.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> DeleteAsync(
@@ -255,17 +243,25 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
         IPlaylistRepository playlistRepository,
+        DeletePlaylistUseCase deletePlaylistUseCase,
         CancellationToken cancellationToken)
     {
-        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var (playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
 
         if (accessError is not null)
         {
             return accessError;
         }
 
-        var deleted = await playlistRepository.DeleteByIdAsync(playlist!.Id, cancellationToken);
-        return deleted ? HttpResults.NoContent() : HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." });
+        var target = new PlaylistMutationTarget(playlist!.GuildId, playlist.Id);
+        var status = await deletePlaylistUseCase.ExecuteAsync(target, cancellationToken);
+
+        return status switch
+        {
+            PlaylistMutationStatus.Updated => HttpResults.NoContent(),
+            PlaylistMutationStatus.TargetChanged => HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." }),
+            _ => throw new ArgumentOutOfRangeException(nameof(status))
+        };
     }
 
     /// <summary>

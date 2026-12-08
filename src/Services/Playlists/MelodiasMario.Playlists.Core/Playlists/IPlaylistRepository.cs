@@ -8,6 +8,15 @@ namespace MelodiasMario.Playlists.Core.Playlists;
 /// </summary>
 public interface IPlaylistRepository
 {
+    /// <summary>Apply the guild, ID and optional expected name in the write predicate.</summary>
+    Task<bool> DeleteAsync(PlaylistMutationTarget target, CancellationToken cancellationToken);
+
+    /// <summary>Translate concurrent unique conflicts to AlreadyExists.</summary>
+    Task<PlaylistMutationStatus> RenameAsync(PlaylistMutationTarget target, string newName, CancellationToken cancellationToken);
+
+    /// <summary>Null removes the custom cover without changing tracks.</summary>
+    Task<bool> SetArtworkAsync(PlaylistMutationTarget target, string? artworkUri, CancellationToken cancellationToken);
+
     Task<bool> ExistsAsync(
         ulong guildId,
         string playlistName,

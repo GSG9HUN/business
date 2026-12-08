@@ -18,7 +18,7 @@ public interface IPlaylistRepository
         CancellationToken cancellationToken);
 
     /// <summary>Sets a custom cover or clears it to restore automatic source artwork.</summary>
-    Task<bool> SetArtworkAsync(long playlistId, string? artworkUri, CancellationToken cancellationToken);
+    Task<bool> SetArtworkAsync(ulong guildId, long playlistId, string? expectedName, string? artworkUri, CancellationToken cancellationToken);
 
     /// <summary>
     /// Reads the guild-owned playlist with the requested stored name.
@@ -54,41 +54,11 @@ public interface IPlaylistRepository
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
     Task<bool> ExistsAsync(ulong guildId, string playlistName, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Deletes only the playlist matching both guild identity and stored name.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "playlistName">The stored guild-owned playlist name.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    Task<bool> DeleteByGuildAndNameAsync(ulong guildId, string playlistName, CancellationToken cancellationToken = default);
+    /// <summary>Deletes only the resolved playlist, checking the original name for named commands.</summary>
+    Task<bool> DeleteAsync(ulong guildId, long playlistId, string? expectedName, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Deletes the playlist with the specified durable identifier and reports whether a row was removed.
-    /// </summary>
-    /// <param name = "playlistId">The durable playlist identifier.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    Task<bool> DeleteByIdAsync(long playlistId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Renames the guild-owned playlist and reports whether a matching row was changed.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "currentName">The current name value used by this storage contract.</param>
-    /// <param name = "newName">The new name value used by this storage contract.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    Task<bool> RenameAsync(ulong guildId, string currentName, string newName, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Renames the identified playlist, translating a unique-name conflict into the documented repository conflict.
-    /// </summary>
-    /// <param name = "playlistId">The durable playlist identifier.</param>
-    /// <param name = "newName">The new name value used by this storage contract.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    Task<bool> RenameByIdAsync(long playlistId, string newName, CancellationToken cancellationToken = default);
+    /// <summary>Renames only the resolved playlist, checking the original name for named commands.</summary>
+    Task<bool> RenameAsync(ulong guildId, long playlistId, string? expectedName, string newName, CancellationToken cancellationToken);
 
     /// <summary>
     /// Creates a guild-owned empty playlist and returns its durable identifier, reporting duplicate-name conflicts.

@@ -120,61 +120,38 @@ public class PlaylistRepository(IDbContextFactory<BotDbContext> dbContextFactory
     }
 
     /// <inheritdoc/>
-    public async Task<bool> DeleteByGuildAndNameAsync(
+    public async Task<bool> DeleteAsync(
         ulong guildId,
-        string playlistName,
-        CancellationToken cancellationToken = default)
+        long playlistId,
+        string? expectedName,
+        CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var affectedRows = await dbContext.Playlists.Where(playlist => playlist.GuildId == guildId && playlist.Name == playlistName)
+        var affectedRows = await MatchTarget(dbContext, guildId, playlistId, expectedName)
             .ExecuteDeleteAsync(cancellationToken);
-        return affectedRows > 0;
-    }
 
-    /// <inheritdoc/>
-    public async Task<bool> DeleteByIdAsync(long playlistId, CancellationToken cancellationToken = default)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var affectedRows = await dbContext.Playlists.Where(playlist => playlist.Id == playlistId)
-            .ExecuteDeleteAsync(cancellationToken);
         return affectedRows > 0;
     }
 
     /// <inheritdoc/>
     public async Task<bool> RenameAsync(
         ulong guildId,
-        string currentName,
+        long playlistId,
+        string? expectedName,
         string newName,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         int affectedRows;
+
         try
         {
-            affectedRows = await dbContext.Playlists.Where(playlist => playlist.GuildId == guildId && playlist.Name == currentName)
+            affectedRows = await MatchTarget(dbContext, guildId, playlistId, expectedName)
                 .ExecuteUpdateAsync(setters => setters.SetProperty(playlist => playlist.Name, newName), cancellationToken);
         }
-        catch (Exception exception)when (PostgreSqlConcurrencyHelper.IsUniqueViolation(exception))
+        catch (Exception exception) when (PostgreSqlConcurrencyHelper.IsUniqueViolation(exception))
         {
             throw new UniqueConstraintConflictException($"Playlist '{newName}' already exists for guild '{guildId}'.", exception);
-        }
-
-        return affectedRows > 0;
-    }
-
-    /// <inheritdoc/>
-    public async Task<bool> RenameByIdAsync(long playlistId, string newName, CancellationToken cancellationToken = default)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        int affectedRows;
-        try
-        {
-            affectedRows = await dbContext.Playlists.Where(playlist => playlist.Id == playlistId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(playlist => playlist.Name, newName), cancellationToken);
-        }
-        catch (Exception exception)when (PostgreSqlConcurrencyHelper.IsUniqueViolation(exception))
-        {
-            throw new UniqueConstraintConflictException($"Playlist id '{playlistId}' could not be renamed to '{newName}' because the name already exists for the guild.", exception);
         }
 
         return affectedRows > 0;
@@ -204,14 +181,30 @@ public class PlaylistRepository(IDbContextFactory<BotDbContext> dbContextFactory
     }
 
     /// <inheritdoc />
-    public async Task<bool> SetArtworkAsync(long playlistId, string? artworkUri, CancellationToken cancellationToken)
+    public async Task<bool> SetArtworkAsync(
+        ulong guildId,
+        long playlistId,
+        string? expectedName,
+        string? artworkUri,
+        CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var affectedRows = await dbContext.Playlists.Where(playlist => playlist.Id == playlistId)
+        var affectedRows = await MatchTarget(dbContext, guildId, playlistId, expectedName)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(playlist => playlist.ArtworkUri, artworkUri),
                 cancellationToken);
         return affectedRows > 0;
+    }
+
+    private static IQueryable<PlaylistEntity> MatchTarget(
+        BotDbContext dbContext,
+        ulong guildId,
+        long playlistId,
+        string? expectedName)
+    {
+        return dbContext.Playlists.Where(playlist => playlist.GuildId == guildId
+            && playlist.Id == playlistId
+            && (expectedName == null || playlist.Name == expectedName));
     }
 
     /// <summary>

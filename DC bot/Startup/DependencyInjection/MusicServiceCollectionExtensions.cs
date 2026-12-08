@@ -96,7 +96,8 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<PlaylistTrackDisplayMapper>()
             .AddSingleton(provider => new PlaylistQueryService(provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(), provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>(), provider.GetRequiredService<PlaylistTrackDisplayMapper>(), provider.GetRequiredService<GetPlaylistsUseCase>(), provider.GetRequiredService<GetPlaylistDetailUseCase>(), provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>()))
             .AddSingleton(provider => new PlaylistMutationService(
-                provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(),
+                provider.GetRequiredService<RenamePlaylistUseCase>(),
+                provider.GetRequiredService<DeletePlaylistUseCase>(),
                 provider.GetRequiredService<CreatePlaylistUseCase>(),
                 provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>()))
             .AddSingleton(provider => new PlaylistTrackMutationService(
