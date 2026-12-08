@@ -1,8 +1,8 @@
 using MelodiasMario.Playlists.Api;
 using MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
 using MelodiasMario.Playlists.Api.Security;
-using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
+using MelodiasMario.Playlists.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,12 +13,16 @@ var internalEnabled = InternalRequestAuthentication.Register(
     builder.Services,
     builder.Configuration);
 
-// Do not expose a second writer while the legacy adapter owns storage.
-var snapshotsEnabled = internalEnabled && builder.Services.Any(item => item.ServiceType == typeof(IPlaylistSnapshotRepository));
+var verifyCopy = builder.Configuration.GetValue<bool>("PlaylistOwner:VerifyCopy");
 
-if (snapshotsEnabled)
+if (verifyCopy)
 {
-    builder.Services.AddScoped<CreatePlaylistFromSnapshotUseCase>();
+    if (!internalEnabled)
+    {
+        throw new InvalidOperationException("Playlist verification requires internal authentication.");
+    }
+
+    builder.Services.AddPlaylistVerification(builder.Configuration.GetConnectionString("Playlists"));
     builder.Services.AddScoped<GetPlaylistSnapshotUseCase>();
 }
 
@@ -28,9 +32,9 @@ if (internalEnabled)
 {
     InternalRequestAuthentication.Map(app);
 
-    if (snapshotsEnabled)
+    if (verifyCopy)
     {
-        PlaylistSnapshotEndpoints.Map(app);
+        PlaylistSnapshotEndpoints.Map(app, allowWrites: false);
     }
 }
 

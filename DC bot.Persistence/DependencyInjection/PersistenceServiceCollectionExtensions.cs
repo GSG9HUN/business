@@ -61,6 +61,8 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistTrackRepository, PlaylistTrackWriter>()
             .AddSingleton<RemovePlaylistTrackUseCase>()
             .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistSnapshotRepository, PlaylistSnapshotRepository>()
+            .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistSnapshotReader>(provider =>
+                provider.GetRequiredService<MelodiasMario.Playlists.Core.Playlists.IPlaylistSnapshotRepository>())
             .AddSingleton<CreatePlaylistFromSnapshotUseCase>()
             .AddSingleton<GetPlaylistSnapshotUseCase>()
             .AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.IPlaylistClient, LegacyPlaylistClient>()
