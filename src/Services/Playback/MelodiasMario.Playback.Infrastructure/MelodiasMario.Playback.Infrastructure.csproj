@@ -7,5 +7,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj" />
+        <ProjectReference Include="../../Playlists/MelodiasMario.Playlists.Contracts/MelodiasMario.Playlists.Contracts.csproj" />
+        <ProjectReference Include="../../../BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj" />
     </ItemGroup>
 </Project>

@@ -1,6 +1,8 @@
 using DC_bot.Configuration;
 using DC_bot.DependencyInjection;
 using DC_bot.Startup.DependencyInjection;
+using MelodiasMario.Playback.Infrastructure.Clients;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DC_bot.Startup;
@@ -40,6 +42,7 @@ internal static class BotServiceProviderFactory
             .AddDiscordRuntime(discordToken)
             .AddLavalinkRuntime(lavalinkSettings)
             .AddPersistenceServices(postgresConnectionString)
+            .ConfigurePlaylistTransport(new ConfigurationBuilder().AddEnvironmentVariables().Build())
             .AddCommandServices()
             .AddMusicServices()
             .BuildServiceProvider();

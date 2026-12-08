@@ -15,6 +15,8 @@ COPY ["src/Services/Identity/MelodiasMario.Identity.Infrastructure/MelodiasMario
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Core/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
 COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
+COPY ["src/Services/Playback/MelodiasMario.Playback.Infrastructure/MelodiasMario.Playback.Infrastructure.csproj", "src/Services/Playback/MelodiasMario.Playback.Infrastructure/"]
+COPY ["src/Services/Playlists/MelodiasMario.Playlists.Contracts/MelodiasMario.Playlists.Contracts.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Contracts/"]
 RUN dotnet restore "API/API.csproj"
 
 COPY . .

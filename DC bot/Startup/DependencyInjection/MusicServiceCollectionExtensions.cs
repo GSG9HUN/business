@@ -94,7 +94,8 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<DiscordPlaybackRecoveryService>()
             .AddSingleton<PlaylistTrackLoader>()
             .AddSingleton<PlaylistTrackDisplayMapper>()
-            .AddSingleton(provider => new PlaylistQueryService(provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>(), provider.GetRequiredService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>(), provider.GetRequiredService<PlaylistTrackDisplayMapper>(), provider.GetRequiredService<GetPlaylistsUseCase>(), provider.GetRequiredService<GetPlaylistDetailUseCase>(), provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PlaylistService>>()))
+            .AddSingleton<PlaylistPlaybackService>()
+            .AddSingleton<PlaylistQueryService>()
             .AddSingleton(provider => new PlaylistMutationService(
                 provider.GetRequiredService<RenamePlaylistUseCase>(),
                 provider.GetRequiredService<DeletePlaylistUseCase>(),

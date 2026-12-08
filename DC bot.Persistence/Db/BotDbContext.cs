@@ -137,6 +137,7 @@ public class BotDbContext(DbContextOptions<BotDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new GuildRepeatListItemConfiguration());
         modelBuilder.ApplyConfiguration(new GuildPremiumAuditConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaylistSnapshotReceiptConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistTrackConfiguration());
         modelBuilder.ApplyConfiguration(new BotControlCommandsConfiguration());
         modelBuilder.ApplyConfiguration(new MobileAppUsersConfiguration());

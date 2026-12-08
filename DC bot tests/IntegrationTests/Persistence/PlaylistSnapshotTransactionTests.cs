@@ -255,6 +255,61 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.Equal(TrackChangeStatus.SongNotFound, await writer.RemoveAsync(target, 4, ct));
     }
 
+    [Fact]
+    public async Task QueueSnapshot_ConcurrentReplayAndConflictAreAtomicAndGuildScoped()
+    {
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine").Build();
+        await postgresContainer.StartAsync();
+        var factory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
+        var repository = new PlaylistSnapshotRepository(factory, Options.Create(new PlaylistOptions
+        {
+            MaxPlaylistsPerGuild = 1,
+            MaxTracksPerPlaylist = 2
+        }));
+        var createPlaylistFromSnapshotUseCase = new CreatePlaylistFromSnapshotUseCase(repository);
+        var getPlaylistSnapshotUseCase = new GetPlaylistSnapshotUseCase(repository);
+        var ct = CancellationToken.None;
+        var first = new SnapshotTrack(21, "first", "https://example.org/song");
+        var second = first with { OccurrenceId = 12, Identifier = "second" };
+        var snapshot = new PlaylistSnapshot(123, 42, "key", " Mix ", [first, second]);
+
+        var oversized = await createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot with
+        {
+            Tracks = [first, second, first with { OccurrenceId = 31 }]
+        }, ct);
+        Assert.Equal("TrackLimitExceeded", oversized.ErrorCode);
+
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE playlist_tracks ADD CONSTRAINT reject_snapshot CHECK (track_identifier <> 'reject')", ct);
+        await Assert.ThrowsAsync<DbUpdateException>(() => createPlaylistFromSnapshotUseCase.ExecuteAsync(
+            snapshot with { Tracks = [first, second with { Identifier = "reject" }] }, ct));
+        Assert.Empty(await db.Playlists.ToListAsync(ct));
+
+        var results = await Task.WhenAll(
+            createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot, ct),
+            createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot, ct));
+        Assert.Equal(results[0], results[1]);
+        var id = Assert.IsType<long>(results[0].PlaylistId);
+        Assert.Single(await db.Playlists.ToListAsync(ct));
+        var stored = await getPlaylistSnapshotUseCase.ExecuteAsync(123, id, null, ct);
+        Assert.NotNull(stored);
+        Assert.Equal("Mix", stored.Name);
+        Assert.Equal(new[] { "first", "second" }, stored.Tracks.Select(track => track.TrackIdentifier));
+        Assert.Null(await getPlaylistSnapshotUseCase.ExecuteAsync(456, id, null, ct));
+        Assert.Equal(id, (await getPlaylistSnapshotUseCase.ExecuteAsync(123, null, "Mix", ct))!.PlaylistId);
+
+        var conflict = await createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot with { Tracks = [second, first] }, ct);
+        Assert.Equal("IdempotencyConflict", conflict.ErrorCode);
+        var otherGuild = await createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot with { GuildId = 456 }, ct);
+        Assert.NotNull(otherGuild.PlaylistId);
+        Assert.NotEqual(id, otherGuild.PlaylistId);
+
+        await db.Playlists.Where(item => item.Id == id).ExecuteDeleteAsync(ct);
+        Assert.Equal(results[0], await createPlaylistFromSnapshotUseCase.ExecuteAsync(snapshot, ct));
+        Assert.Null(await getPlaylistSnapshotUseCase.ExecuteAsync(123, id, null, ct));
+    }
+
     private static async Task<IDbContextFactory<BotDbContext>> CreateDatabaseAsync(string connectionString)
     {
         var dbContextOptions = new DbContextOptionsBuilder<BotDbContext>()

@@ -50,16 +50,18 @@ public class PlaylistService : IPlaylistService
     /// Restores a saved playlist&apos;s tracks into a playback-ready load result.
     /// </summary>
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
+    /// <param name="userId">The authorized actor delegated to the playlist owner.</param>
     /// <param name="playlistName">The playlist name supplied for this operation.</param>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
     public async Task<LoadPlaylistResult> LoadPlaylistAsync(
         ulong guildId,
+        ulong userId,
         string playlistName,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return await _queryService.LoadPlaylistAsync(guildId, playlistName, cancellationToken);
+        return await _queryService.LoadPlaylistAsync(guildId, userId, playlistName, cancellationToken);
     }
 
     /// <summary>

@@ -1,7 +1,8 @@
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Validation;
+using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.Logging;
@@ -11,15 +12,13 @@ namespace DC_bot.Service.Music.PlaylistService;
 /// <summary>
 /// Reads saved playlists and restores displayable tracks from persisted records.
 /// </summary>
-/// <param name="playlistRepository">The playlist repository dependency used by this boundary.</param>
-/// <param name="playlistTrackRepository">The playlist track repository dependency used by this boundary.</param>
+/// <param name="loadPlaylistUseCase">Reads the authorized ordered snapshot.</param>
 /// <param name="trackDisplayMapper">The track display mapper supplied for this operation.</param>
 /// <param name="getPlaylistsUseCase">Reads the owner's guild playlist list.</param>
 /// <param name="getPlaylistDetailUseCase">Reads the owner's ordered playlist contents.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 internal sealed class PlaylistQueryService(
-    IPlaylistRepository playlistRepository,
-    IPlaylistTrackRepository playlistTrackRepository,
+    LoadPlaylistUseCase loadPlaylistUseCase,
     PlaylistTrackDisplayMapper trackDisplayMapper,
     GetPlaylistsUseCase getPlaylistsUseCase,
     GetPlaylistDetailUseCase getPlaylistDetailUseCase,
@@ -30,11 +29,13 @@ internal sealed class PlaylistQueryService(
     /// Restores a saved playlist&apos;s tracks into a playback-ready load result.
     /// </summary>
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
+    /// <param name="userId">The authorized actor delegated to the playlist owner.</param>
     /// <param name="playlistName">The playlist name supplied for this operation.</param>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
     internal async Task<LoadPlaylistResult> LoadPlaylistAsync(
         ulong guildId,
+        ulong userId,
         string playlistName,
         CancellationToken cancellationToken = default)
     {
@@ -46,7 +47,8 @@ internal sealed class PlaylistQueryService(
                 return new LoadPlaylistResult(LoadPlaylistStatus.InvalidPlaylistName, null);
             }
 
-            var playlist = await playlistRepository.GetByGuildAndNameAsync(guildId, playlistName, cancellationToken: cancellationToken);
+            var playlist = await loadPlaylistUseCase.ExecuteAsync(
+                new PlaylistSelection(guildId, userId, null, playlistName), cancellationToken);
 
             if (playlist is null)
             {
@@ -54,15 +56,16 @@ internal sealed class PlaylistQueryService(
                 return new LoadPlaylistResult(LoadPlaylistStatus.NotFound, null);
             }
 
-            var tracks = await playlistTrackRepository.GetByPlaylistIdOrderedAsync(playlist.Id, cancellationToken: cancellationToken);
+            var tracks = playlist.Tracks;
 
-            if (tracks.Count == 0)
+            if (tracks.Length == 0)
             {
                 logger.LogInformation("Playlist {PlaylistName} is empty for guild {GuildId}", playlistName, guildId);
                 return new LoadPlaylistResult(LoadPlaylistStatus.EmptyPlaylist, null);
             }
 
-            return new LoadPlaylistResult(LoadPlaylistStatus.Loaded, new PlaylistDto(playlist.Name, tracks.Select(PlaylistTrackDisplayMapper.MapToDto)
+            return new LoadPlaylistResult(LoadPlaylistStatus.Loaded, new PlaylistDto(playlist.Name, tracks.Select(track =>
+                new PlaylistTrackDto(track.OrderNumber, track.Source, track.TrackIdentifier, track.TrackUri))
                 .ToList()));
         }
         catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)

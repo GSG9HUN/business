@@ -1,23 +1,15 @@
 using DC_bot.Constants;
-using DC_bot.Exceptions.Music;
 using DC_bot.Helper;
 using DC_bot.Interface;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Queue.Models;
-using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
+using DC_bot.Service.Music.PlaylistService;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Commands.TextCommands.Playlist;
@@ -30,12 +22,7 @@ namespace DC_bot.Commands.TextCommands.Playlist;
 /// <param name="responseBuilder">The response builder dependency used by this boundary.</param>
 /// <param name="localizationService">The localization service dependency used by this boundary.</param>
 /// <param name="playlistService">The playlist service dependency used by this boundary.</param>
-/// <param name="musicQueueService">The music queue service dependency used by this boundary.</param>
-/// <param name="trackSerializer">The track serializer dependency used by this boundary.</param>
-/// <param name="playerConnectionService">The player connection service dependency used by this boundary.</param>
-/// <param name="playbackEventHandlerService">The playback event handler service dependency used by this boundary.</param>
-/// <param name="trackPlaybackService">The track playback service dependency used by this boundary.</param>
-/// <param name="sessions">The sessions supplied for this operation.</param>
+/// <param name="playlistPlaybackService">Queues the snapshot under the current session.</param>
 /// <param name="commandHelper">The command helper dependency used by this boundary.</param>
 public class LoadPlaylistCommand(
     ILogger<LoadPlaylistCommand> logger,
@@ -43,12 +30,7 @@ public class LoadPlaylistCommand(
     IResponseBuilder responseBuilder,
     ILocalizationService localizationService,
     IPlaylistService playlistService,
-    IMusicQueueService musicQueueService,
-    ITrackSerializer trackSerializer,
-    IPlayerConnectionService playerConnectionService,
-    IPlaybackEventHandlerService playbackEventHandlerService,
-    ITrackPlaybackService trackPlaybackService,
-    GuildPlaybackSessions sessions,
+    PlaylistPlaybackService playlistPlaybackService,
     ICommandHelper commandHelper) : ICommand
 {
 
@@ -84,7 +66,7 @@ public class LoadPlaylistCommand(
         }
 
         var guildId = message.Channel.Guild.Id;
-        var result = await playlistService.LoadPlaylistAsync(guildId, playlistName, default);
+        var result = await playlistService.LoadPlaylistAsync(guildId, message.Author.Id, playlistName, default);
         var safePlaylistName = DiscordTextSanitizer.EscapeMentions((result.Playlist?.Name ?? playlistName).Trim());
         switch (result.Status)
         {
@@ -96,47 +78,31 @@ public class LoadPlaylistCommand(
                     break;
                 }
 
-                var tracks = TryDeserializeTracks(guildId, result.Playlist);
+                var tracks = result.Playlist.Tracks;
+                var outcome = await playlistPlaybackService.EnqueueAsync(
+                    guildId, message, validationResult.Member?.VoiceState?.Channel,
+                    tracks.Select(track => track.TrackIdentifier), PlaybackStartReason.JoinQueue,
+                    async () => await responseBuilder.SendSuccessAsync(message,
+                        LocalizationKeys.LoadPlaylistCommandLoaded, safePlaylistName, tracks.Count), default);
 
-                if (tracks is null)
+                if (outcome.Error == "VoiceConnectionFailed")
+                {
+                    return;
+                }
+
+                if (outcome.Error == "PlaybackSuperseded")
+                {
+                    await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackSuperseded, default);
+                    return;
+                }
+
+                if (outcome.Error is not null)
                 {
                     await responseBuilder.SendErrorAsync(message, LocalizationKeys.LoadPlaylistCommandUnknownError, safePlaylistName);
-                    break;
                 }
-
-                var(connection, _, _, isValid) = await playerConnectionService.TryJoinAndValidateAsync(message, validationResult.Member?.VoiceState?.Channel);
-
-                if (!isValid || connection is null)
+                else if (outcome.Start is not null)
                 {
-                    return;
-                }
-
-                var session = sessions.Capture(guildId, connection);
-
-                if (session is null)
-                {
-                    await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackSuperseded, default);
-                    return;
-                }
-
-                var queueItems = tracks.Select(track => new QueueTrackToEnqueue(track, SourceQuery: null, SourceSearchMode: null, RequestedBy: $"<@{message.Author.Id}>",
-                    RequestedByDisplayName: message.Author.Username))
-                    .ToList();
-                var enqueueSucceeded = await TryEnqueueUnderSessionFenceAsync(session, guildId, queueItems);
-
-                if (!enqueueSucceeded)
-                {
-                    await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackSuperseded, default);
-                    return;
-                }
-
-                playbackEventHandlerService.RegisterPlaybackFinishedHandler(guildId, connection, message.Channel);
-                await responseBuilder.SendSuccessAsync(message, LocalizationKeys.LoadPlaylistCommandLoaded, safePlaylistName, tracks.Count);
-
-                if (connection.CurrentTrack is null)
-                {
-                    var startResult = await trackPlaybackService.TryPlayNextTrackAsync(session, message.Channel, PlaybackStartReason.JoinQueue, default);
-                    await HandlePlaybackStartResultAsync(message, startResult);
+                    await HandlePlaybackStartResultAsync(message, outcome.Start);
                 }
 
                 break;
@@ -201,45 +167,4 @@ public class LoadPlaylistCommand(
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
     /// <param name="tracks">The tracks supplied for this operation.</param>
     /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    private async Task<bool> TryEnqueueUnderSessionFenceAsync(
-        PlaybackSession session,
-        ulong guildId,
-        IReadOnlyCollection<QueueTrackToEnqueue> tracks)
-    {
-        try
-        {
-            await sessions.MutateAsync(session, async () =>
-            {
-                await musicQueueService.EnqueueMany(guildId, tracks, default);
-                return true;
-            });
-            return true;
-        }
-        catch (PlaybackSessionExpiredException)
-        {
-            logger.LogInformation("LoadPlaylist enqueue superseded by newer session. Guild: {GuildId}, Generation: {Generation}", session.GuildId, session.Generation);
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// Restores stored track identifiers while reporting unparseable entries.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="playlist">The playlist supplied for this operation.</param>
-    /// <returns>The value produced for the supplied operation context.</returns>
-    private IReadOnlyList<ILavaLinkTrack>? TryDeserializeTracks(ulong guildId, PlaylistDto playlist)
-    {
-        try
-        {
-            return playlist.Tracks.OrderBy(track => track.OrderNumber)
-                .Select(track => trackSerializer.Deserialize(track.TrackIdentifier))
-                .ToList();
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to deserialize stored tracks while loading playlist {PlaylistName} for guild {GuildId}", playlist.Name, guildId);
-            return null;
-        }
-    }
 }

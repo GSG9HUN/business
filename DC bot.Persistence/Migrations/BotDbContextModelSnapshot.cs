@@ -777,6 +777,36 @@ namespace DC_bot.Persistence.Migrations
                     b.ToTable("playlists", (string)null);
                 });
 
+            modelBuilder.Entity("DC_bot.Entities.Playlists.PlaylistSnapshotReceipt", b =>
+                {
+                    b.Property<decimal>("GuildId")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("guild_id");
+
+                    b.Property<decimal>("UserId")
+                        .HasColumnType("numeric(20,0)")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("request_id");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<long>("PlaylistId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("playlist_id");
+
+                    b.HasKey("GuildId", "UserId", "RequestId");
+
+                    b.ToTable("playlist_snapshot_receipts", (string)null);
+                });
+
             modelBuilder.Entity("DC_bot.Entities.Playlists.PlaylistTrackEntity", b =>
                 {
                     b.Property<long>("Id")
