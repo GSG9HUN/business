@@ -25,4 +25,8 @@ public sealed record BotControlCommandRecord(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? ClaimedAtUtc,
     DateTimeOffset? CompletedAtUtc,
-    string? ResultJson);
+    string? ResultJson)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? PlaylistSavedCount { get; init; }
+}

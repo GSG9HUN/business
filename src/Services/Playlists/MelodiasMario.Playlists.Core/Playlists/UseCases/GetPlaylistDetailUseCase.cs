@@ -16,11 +16,17 @@ public sealed class GetPlaylistDetailUseCase
     }
 
     public async Task<PlaylistDetailResult> ExecuteAsync(
-        ulong guildId,
-        string? playlistName,
+        PlaylistReference<PlaylistMetadata> request,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (request is PlaylistReference<PlaylistMetadata>.Resolved resolved)
+        {
+            return await ReadAsync(resolved.Value, cancellationToken);
+        }
+
+        var (guildId, playlistName) = (PlaylistReference<PlaylistMetadata>.ByName)request;
 
         if (!PlaylistName.TryNormalize(playlistName, out var normalizedName))
         {
@@ -37,25 +43,11 @@ public sealed class GetPlaylistDetailUseCase
             return new PlaylistDetailResult(PlaylistDetailStatus.NotFound, normalizedName, []);
         }
 
-        return await ExecuteAsync(playlist, cancellationToken);
+        return await ReadAsync(playlist, cancellationToken);
     }
 
-    /// <summary>
-    /// Resolves metadata so the caller can authorize its owning guild before reading tracks.
-    /// </summary>
-    public Task<PlaylistMetadata?> FindByIdAsync(long playlistId, CancellationToken cancellationToken)
+    private async Task<PlaylistDetailResult> ReadAsync(PlaylistMetadata authorizedPlaylist, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        return _playlistRepository.GetByIdAsync(playlistId, cancellationToken);
-    }
-
-    public async Task<PlaylistDetailResult> ExecuteAsync(
-        PlaylistMetadata authorizedPlaylist,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var tracks = await _playlistRepository.GetTracksAsync(authorizedPlaylist.Id, cancellationToken);
 
         return new PlaylistDetailResult(PlaylistDetailStatus.Found, authorizedPlaylist.Name, tracks);

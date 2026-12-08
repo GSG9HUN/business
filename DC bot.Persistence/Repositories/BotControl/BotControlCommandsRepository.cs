@@ -229,6 +229,9 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
     /// <returns>The mapped, normalized, or configured value described above.</returns>
     private static BotControlCommandRecord MapToRecord(BotControlCommandEntity entity)
     {
-        return new BotControlCommandRecord(entity.CommandId, entity.GuildId, entity.UserId, entity.Type, entity.Status, entity.PayloadJson, entity.ErrorMessage, entity.CreatedAtUtc, entity.ClaimedAtUtc, entity.CompletedAtUtc, entity.ResultJson);
+        return new BotControlCommandRecord(entity.CommandId, entity.GuildId, entity.UserId, entity.Type, entity.Status, entity.PayloadJson, entity.ErrorMessage, entity.CreatedAtUtc, entity.ClaimedAtUtc, entity.CompletedAtUtc, entity.ResultJson)
+        {
+            PlaylistSavedCount = entity.PlaylistSavedCount
+        };
     }
 }

@@ -60,58 +60,7 @@ var result = await playlistRepository.GetByGuildAndNameAsync(guildId, playlistNa
 
 ### IPlaylistTrackRepository
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Playlists/IPlaylistTrackRepository.cs`
-
-**Purpose:** Defines shared storage operations for playlist track repository, including caller cancellation and immutable result contracts.
-
-**Methods:**
-
-- `GetByPlaylistIdOrderedAsync` — Reads one playlist's tracks in stored order without exposing tracked EF entities.
-
-```csharp
-Task<IReadOnlyList<PlaylistTrackRecord>> GetByPlaylistIdOrderedAsync(
-    long playlistId,
-    CancellationToken cancellationToken = default);
-```
-
-- `GetByPlaylistIdsOrderedAsync` — Reads tracks for the supplied playlists while preserving each playlist's stored order.
-
-```csharp
-Task<IReadOnlyList<PlaylistTrackRecord>> GetByPlaylistIdsOrderedAsync(
-    IReadOnlyCollection<long> playlistIds,
-    CancellationToken cancellationToken = default);
-```
-
-- `AddRangeAsync` — Appends an ordered track collection under serializable retry so concurrent appends receive distinct positions.
-
-```csharp
-Task AddRangeAsync(
-    long playlistId,
-    IReadOnlyCollection<PlaylistTrackCreateRecord> tracks,
-    CancellationToken cancellationToken = default);
-```
-
-- `AddTrackAsync` — Appends one track with its source identity under serializable retry.
-
-```csharp
-Task AddTrackAsync(long playlistId, PlaylistTrackCreateRecord track, CancellationToken cancellationToken = default);
-```
-
-- `RemoveTrackAsync` — Removes the numbered playlist track and compacts remaining positions under serializable retry.
-
-```csharp
-Task RemoveTrackAsync(long playlistId, int orderNumber, CancellationToken cancellationToken = default);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await playlistTrackRepository.GetByPlaylistIdOrderedAsync(playlistId, cancellationToken);
-```
-
----
+This legacy contract reads ordered tracks for one playlist or a batch of IDs. The Playlists Core interface of the same name owns append, import and removal. Its implementation checks limits and replay receipts inside each write transaction.
 
 ## Related Components
 

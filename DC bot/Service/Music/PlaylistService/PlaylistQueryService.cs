@@ -125,7 +125,7 @@ internal sealed class PlaylistQueryService(
 
         try
         {
-            var result = await getPlaylistDetailUseCase.ExecuteAsync(guildId, playlistName, cancellationToken);
+            var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.ByName(guildId, playlistName), cancellationToken);
 
             if (result.Status == PlaylistDetailStatus.InvalidName)
             {

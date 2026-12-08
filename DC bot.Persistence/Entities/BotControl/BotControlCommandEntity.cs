@@ -28,6 +28,9 @@ public class BotControlCommandEntity
     /// </summary>
     public string? PayloadJson { get; set; }
 
+    /// <summary>Committed in the same transaction as a durable playlist write.</summary>
+    public int? PlaylistSavedCount { get; set; }
+
     /// <summary>
     /// The identifier of the user who requested the command.
     /// </summary>

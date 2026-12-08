@@ -49,20 +49,7 @@ public class PlaylistRepository(IDbContextFactory<BotDbContext> dbContextFactory
                         return null;
                     }
 
-                    var playlist = new PlaylistEntity { GuildId = guildId, Name = playlistName };
-                    dbContext.Playlists.Add(playlist);
-                    await dbContext.SaveChangesAsync(ct);
-                    var entities = snapshot.Select((track, index) => new PlaylistTrackEntity
-                    {
-                        PlaylistId = playlist.Id,
-                        OrderNumber = index + 1,
-                        Source = track.Source,
-                        TrackIdentifier = track.TrackIdentifier,
-                        TrackUri = track.TrackUri
-                    });
-                    dbContext.PlaylistTracks.AddRange(entities);
-                    await dbContext.SaveChangesAsync(ct);
-                    return playlist.Id;
+                    return await InsertSnapshotAsync(dbContext, guildId, playlistName, snapshot, ct);
                 },
                 cancellationToken);
         }
@@ -70,6 +57,26 @@ public class PlaylistRepository(IDbContextFactory<BotDbContext> dbContextFactory
         {
             throw new UniqueConstraintConflictException("The playlist name is already in use.", exception);
         }
+    }
+
+    internal static async Task<long> InsertSnapshotAsync(
+        BotDbContext dbContext, ulong guildId, string playlistName,
+        IReadOnlyList<PlaylistTrackCreateRecord> tracks, CancellationToken ct)
+    {
+        var playlist = new PlaylistEntity { GuildId = guildId, Name = playlistName };
+        dbContext.Playlists.Add(playlist);
+        await dbContext.SaveChangesAsync(ct);
+        var entities = tracks.Select((track, index) => new PlaylistTrackEntity
+        {
+            PlaylistId = playlist.Id,
+            OrderNumber = index + 1,
+            Source = track.Source,
+            TrackIdentifier = track.TrackIdentifier,
+            TrackUri = track.TrackUri
+        });
+        dbContext.PlaylistTracks.AddRange(entities);
+        await dbContext.SaveChangesAsync(ct);
+        return playlist.Id;
     }
 
     /// <inheritdoc/>

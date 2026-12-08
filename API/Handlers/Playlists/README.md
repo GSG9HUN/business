@@ -34,84 +34,9 @@ List and detail responses prefer the saved custom `artworkUri`, falling back to 
 
 `GET /api/playlists/{playlistId}` returns a complete playlist resource, including its tracks. The plural `playlists` names the collection; the ID identifies one resource in that collection. The route is unchanged.
 
-```csharp
-public static async Task<IResult> CreateAsync(
-    HttpContext httpContext,
-    CreatePlaylistRequest request,
-    IMobileAppUserRepository userRepository,
-    IPlaylistRepository playlistRepository,
-    CancellationToken cancellationToken);
-```
+List and detail use separate metadata and ordered track queries. Check guild access before fetching track data. Rename, delete, artwork and one-based track removal call the shared Playlists use cases after authorization.
 
-- `GetAsync` — Returns the authorized playlist's ordered, decodable track details.
-
-```csharp
-public static async Task<IResult> GetAsync(
-    long playlistId,
-    HttpContext httpContext,
-    IMobileAppUserRepository userRepository,
-    IPlaylistRepository playlistRepository,
-    IPlaylistTrackRepository playlistTrackRepository,
-    CancellationToken cancellationToken);
-```
-
-- `AddTrackAsync` — Queues a durable bot command to resolve and add a supplied track URL to an authorized playlist.
-
-```csharp
-public static async Task<IResult> AddTrackAsync(
-    long playlistId,
-    AddSongRequest request,
-    HttpContext httpContext,
-    IMobileAppUserRepository userRepository,
-    IPlaylistRepository playlistRepository,
-    IBotControlCommandsRepository commandsRepository,
-    CancellationToken cancellationToken);
-```
-
-- `DeleteAsync` — Deletes a playlist only after confirming guild access.
-
-```csharp
-public static async Task<IResult> DeleteAsync(
-    long playlistId,
-    HttpContext httpContext,
-    IMobileAppUserRepository userRepository,
-    IPlaylistRepository playlistRepository,
-    CancellationToken cancellationToken);
-```
-
-- `ImportAsync` — Validates a playlist import request and queues a durable bot command to resolve its URL.
-
-```csharp
-public static async Task<IResult> ImportAsync(
-    HttpContext httpContext,
-    ImportPlaylistRequest request,
-    IMobileAppUserRepository userRepository,
-    IBotControlCommandsRepository commandsRepository,
-    CancellationToken cancellationToken);
-```
-
-- `ListAsync` — Lists authorized guild playlists with track counts and decoded total durations.
-
-```csharp
-public static async Task<IResult> ListAsync(
-    HttpContext httpContext,
-    IMobileAppUserRepository userRepository,
-    IPlaylistRepository playlistRepository,
-    IPlaylistTrackRepository playlistTrackRepository,
-    CancellationToken cancellationToken);
-```
-
-**Additional methods:** `RenameAsync`, `RemoveTrackAsync`, `LoadAsync`. See the source and its XML contracts for the complete parameter lists.
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await PlaylistHandlers.CreateAsync(httpContext, request, userRepository, playlistRepository, cancellationToken);
-```
-
----
+Add and import validate the source and enqueue the existing durable commands. The accepted response carries the command ID. Playback resolves the provider and stores the result. A repeated delivery of the same command can reuse its committed receipt.
 
 ## Related Components
 

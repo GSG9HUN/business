@@ -33,7 +33,7 @@ internal sealed class PlaylistMutationService(
     {
         try
         {
-            var status = await deletePlaylistUseCase.ExecuteAsync(guildId, playlistName, cancellationToken);
+            var status = await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(guildId, playlistName), cancellationToken);
 
             return status switch
             {
@@ -70,7 +70,7 @@ internal sealed class PlaylistMutationService(
     {
         try
         {
-            var status = await renamePlaylistUseCase.ExecuteAsync(guildId, currentName, newName, cancellationToken);
+            var status = await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(guildId, currentName), newName, cancellationToken);
 
             return status switch
             {

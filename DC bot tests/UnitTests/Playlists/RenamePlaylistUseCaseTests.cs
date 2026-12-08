@@ -20,7 +20,7 @@ public sealed class RenamePlaylistUseCaseTests
             .ReturnsAsync(PlaylistMutationStatus.AlreadyExists);
         var renamePlaylistUseCase = new RenamePlaylistUseCase(playlistRepository.Object);
 
-        var status = await renamePlaylistUseCase.ExecuteAsync(123, " Mix ", " New ", CancellationToken.None);
+        var status = await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, " Mix "), " New ", CancellationToken.None);
 
         Assert.Equal(PlaylistMutationStatus.AlreadyExists, status);
         playlistRepository.VerifyAll();
@@ -32,7 +32,7 @@ public sealed class RenamePlaylistUseCaseTests
         var playlistRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
         var renamePlaylistUseCase = new RenamePlaylistUseCase(playlistRepository.Object);
 
-        var status = await renamePlaylistUseCase.ExecuteAsync(123, "Mix", "bad\nname", CancellationToken.None);
+        var status = await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, "Mix"), "bad\nname", CancellationToken.None);
 
         Assert.Equal(PlaylistMutationStatus.InvalidName, status);
     }

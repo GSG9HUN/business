@@ -14,7 +14,7 @@ public sealed class GetPlaylistDetailUseCaseTests
         var playlistRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
         var getPlaylistDetailUseCase = new GetPlaylistDetailUseCase(playlistRepository.Object);
 
-        var result = await getPlaylistDetailUseCase.ExecuteAsync(123, new string('a', 65), CancellationToken.None);
+        var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.ByName(123, new string('a', 65)), CancellationToken.None);
 
         Assert.Equal(PlaylistDetailStatus.InvalidName, result.Status);
         Assert.Empty(result.Tracks);
@@ -31,7 +31,7 @@ public sealed class GetPlaylistDetailUseCaseTests
 
         var getPlaylistDetailUseCase = new GetPlaylistDetailUseCase(playlistRepository.Object);
 
-        var result = await getPlaylistDetailUseCase.ExecuteAsync(123, " Mix ", CancellationToken.None);
+        var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.ByName(123, " Mix "), CancellationToken.None);
 
         Assert.Equal(PlaylistDetailStatus.NotFound, result.Status);
         Assert.Equal("Mix", result.PlaylistName);
@@ -59,12 +59,12 @@ public sealed class GetPlaylistDetailUseCaseTests
 
         var getPlaylistDetailUseCase = new GetPlaylistDetailUseCase(playlistRepository.Object);
 
-        var byName = await getPlaylistDetailUseCase.ExecuteAsync(123, "Mix", CancellationToken.None);
-        var byId = await getPlaylistDetailUseCase.FindByIdAsync(42, CancellationToken.None);
+        var byName = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.ByName(123, "Mix"), CancellationToken.None);
+        var byId = await new GetPlaylistMetadataUseCase(playlistRepository.Object).ExecuteAsync(42, CancellationToken.None);
 
         Assert.NotNull(byId);
 
-        var details = await getPlaylistDetailUseCase.ExecuteAsync(byId, CancellationToken.None);
+        var details = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.Resolved(byId), CancellationToken.None);
 
         Assert.Equal(PlaylistDetailStatus.Found, byName.Status);
         Assert.Equal(expected, byName.Tracks);
@@ -84,7 +84,7 @@ public sealed class GetPlaylistDetailUseCaseTests
 
         var getPlaylistDetailUseCase = new GetPlaylistDetailUseCase(playlistRepository.Object);
 
-        var result = await getPlaylistDetailUseCase.ExecuteAsync(123, "Mix", CancellationToken.None);
+        var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.ByName(123, "Mix"), CancellationToken.None);
 
         Assert.Equal(PlaylistDetailStatus.Found, result.Status);
         Assert.Empty(result.Tracks);

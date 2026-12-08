@@ -52,6 +52,10 @@ namespace DC_bot.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("payload_json");
 
+                    b.Property<int?>("PlaylistSavedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("playlist_saved_count");
+
                     b.Property<string>("ResultJson")
                         .HasColumnType("text")
                         .HasColumnName("result_json");

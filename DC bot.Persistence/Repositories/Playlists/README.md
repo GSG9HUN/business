@@ -65,60 +65,11 @@ var result = await playlistRepository.GetByGuildAndNameAsync(guildId, playlistNa
 
 ### PlaylistTrackRepository
 
-**File:** `DC bot.Persistence/Repositories/Playlists/PlaylistTrackRepository.cs`
+Reads ordered tracks for one playlist or a batch of authorized IDs.
 
-**Purpose:** Reads and mutates playlist track state using short-lived contexts from the injected EF factory.
+### PlaylistTrackWriter
 
-**Implements / inherits:** `IPlaylistTrackRepository`.
-
-**Methods:**
-
-- `GetByPlaylistIdOrderedAsync` — Reads one playlist's tracks in stored order without exposing tracked EF entities.
-
-```csharp
-public async Task<IReadOnlyList<PlaylistTrackRecord>> GetByPlaylistIdOrderedAsync(
-    long playlistId,
-    CancellationToken cancellationToken = default);
-```
-
-- `GetByPlaylistIdsOrderedAsync` — Reads tracks for the supplied playlists while preserving each playlist's stored order.
-
-```csharp
-public async Task<IReadOnlyList<PlaylistTrackRecord>> GetByPlaylistIdsOrderedAsync(
-    IReadOnlyCollection<long> playlistIds,
-    CancellationToken cancellationToken = default);
-```
-
-- `AddRangeAsync` — Appends an ordered track collection under serializable retry so concurrent appends receive distinct positions.
-
-```csharp
-public async Task AddRangeAsync(
-    long playlistId,
-    IReadOnlyCollection<PlaylistTrackCreateRecord> tracks,
-    CancellationToken cancellationToken = default);
-```
-
-- `AddTrackAsync` — Appends one track with its source identity under serializable retry.
-
-```csharp
-public async Task AddTrackAsync(long playlistId, PlaylistTrackCreateRecord track, CancellationToken cancellationToken = default);
-```
-
-- `RemoveTrackAsync` — Removes the numbered playlist track and compacts remaining positions under serializable retry.
-
-```csharp
-public async Task RemoveTrackAsync(long playlistId, int orderNumber, CancellationToken cancellationToken = default);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await playlistTrackRepository.GetByPlaylistIdOrderedAsync(playlistId, cancellationToken);
-```
-
----
+Implements the Playlists Core track repository. Preflight checks avoid unnecessary provider calls. Serializable writes repeat ownership and limit checks, preserve duplicate songs and store the command receipt atomically. Removal pins the row across retries and uses negative temporary positions before closing the gap.
 
 ## Related Components
 
