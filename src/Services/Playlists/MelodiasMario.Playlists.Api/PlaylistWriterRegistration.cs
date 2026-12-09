@@ -12,7 +12,7 @@ namespace MelodiasMario.Playlists.Api;
 
 internal static class PlaylistWriterRegistration
 {
-    internal static void AddPlaylistWriterRehearsal(this IServiceCollection services, IConfiguration configuration)
+    internal static void AddPlaylistWriterHost(this IServiceCollection services, IConfiguration configuration, bool staging)
     {
         var seconds = configuration.GetValue<int>("PlaylistOwner:AdmissionSeconds");
 
@@ -22,6 +22,29 @@ internal static class PlaylistWriterRegistration
         }
 
         var settings = InternalClientSettings.Read(configuration, "playlists", "identity");
+        if (staging)
+        {
+            foreach (var caller in new[] { "playback", "playback-mobile", "mobile-gateway" })
+            {
+                if (string.IsNullOrWhiteSpace(configuration[$"InternalAuth:Callers:{caller}"]))
+                {
+                    throw new InvalidOperationException($"Missing staging credential for {caller}.");
+                }
+            }
+
+            foreach (var limit in new[] { "MaxPlaylistsPerGuild", "MaxTracksPerPlaylist", "MaxImportedTracks" })
+            {
+                if (configuration.GetValue<int>($"PlaylistOptions:{limit}") < 1)
+                {
+                    throw new InvalidOperationException($"Supply a positive staging limit for {limit}.");
+                }
+            }
+
+            services.AddSingleton(settings);
+            services.AddHealthChecks().AddCheck<PlaylistReadiness>("playlist-owner", tags: ["ready"],
+                timeout: TimeSpan.FromSeconds(5));
+        }
+
         services.AddHttpContextAccessor();
         services.AddHttpClient("playlist-identity", client => client.Timeout = TimeSpan.FromSeconds(3))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
@@ -45,7 +68,7 @@ internal static class PlaylistWriterRegistration
         services.AddScoped<GetPlaylistSnapshotUseCase>();
     }
 
-    internal static void MapPlaylistWriterRehearsal(this WebApplication app)
+    internal static void MapPlaylistWriter(this WebApplication app)
     {
         app.MapGet("/internal/v1/playlists/{id:long}/metadata", PlaylistCatalogEndpoints.ResolveMobileAsync)
             .RequireAuthorization(InternalAuthentication.Policy)

@@ -43,7 +43,8 @@ services:
       playlist-db:
         condition: service_healthy
     environment:
-      PlaylistOwner__RehearseWrites: "true"
+      ASPNETCORE_ENVIRONMENT: Staging
+      PlaylistOwner__StagingWrites: "true"
       PlaylistOwner__AdmissionSeconds: "5"
       PlaylistOptions__MaxTracksPerPlaylist: "2"
       PlaylistOptions__MaxImportedTracks: "2"

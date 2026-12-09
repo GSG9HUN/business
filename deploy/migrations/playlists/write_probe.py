@@ -108,7 +108,21 @@ def replay():
     assert snapshot(data=queue, expected=201)["playlistId"] == snapshot("?name=Queue")["playlistId"]
 
 
-if phase == "outage":
+def health(expected):
+    for path, status in (("live", 200), ("ready", expected)):
+        try:
+            with urllib.request.urlopen(f"{origin}/health/{path}", timeout=8) as response:
+                actual = response.status
+        except urllib.error.HTTPError as error:
+            actual = error.code
+        if actual != status:
+            raise RuntimeError(f"health/{path} returned {actual}, expected {status}")
+
+
+if phase == "missing-grant":
+    health(503)
+elif phase == "outage":
+    health(503)
     call(data=dict(name="Unavailable"), expected=503)
     assert call("/settle", dict(commandId="batch", type="savePlaylist"), guild=456, queued=True)["committed"]
 else:
@@ -120,5 +134,6 @@ else:
             if attempt == 44:
                 raise
             time.sleep(1)
+    health(200)
     {"write": write, "replay": replay}[phase]()
 print(f"Playlist owner {phase} checks passed.")
