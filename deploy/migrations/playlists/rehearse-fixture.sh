@@ -26,7 +26,29 @@ ALTER TABLE playlist_tracks ADD CHECK (track_identifier <> 'reject');
 SQL
 "${compose[@]}" up --build -d --wait identity playlist-writer
 probe() { "${compose[@]}" run --rm --no-deps writer-probe "$1"; }
+# A staging configuration copied to Production must fail before binding a port.
+if output=$(timeout 30s "${compose[@]}" run --rm --no-deps -e ASPNETCORE_ENVIRONMENT=Production playlist-writer 2>&1); then
+    echo 'Staging writes unexpectedly started outside Staging' >&2
+    exit 1
+fi
+grep -q 'Staging writes require the Staging environment' <<<"$output"
 probe write
+inventory() {
+    "${compose[@]}" exec -T -e PGUSER=postgres -e PGPASSWORD="$PLAYLIST_ADMIN_PASSWORD" playlist-db \
+        sh /migration/verify-guilds.sh playlist_db 'host=identity-db dbname=identity_db'
+}
+# The copy contains an unsigned 64-bit guild ID intentionally absent from the initial Identity fixture.
+if inventory; then
+    echo 'Orphaned playlist guild passed verification' >&2
+    exit 1
+fi
+"${compose[@]}" exec -T identity-db psql -X -v ON_ERROR_STOP=1 -U postgres -d identity_db \
+    -c 'INSERT INTO guild_data(guild_id) VALUES (18446744073709551615)'
+inventory
+db() { "${compose[@]}" exec -T playlist-db psql -X -v ON_ERROR_STOP=1 -U postgres -d playlist_db -c "$1"; }
+db 'REVOKE INSERT ON playlist_closed_commands FROM playlist_runtime'
+probe missing-grant
+db 'GRANT INSERT ON playlist_closed_commands TO playlist_runtime'
 "${compose[@]}" restart playlist-db playlist-writer
 "${compose[@]}" up -d --wait playlist-db playlist-writer
 probe replay
@@ -35,3 +57,4 @@ probe replay
 probe outage
 "${compose[@]}" stop playlist-writer
 "${compose[@]}" run --rm --no-deps routing-probe outage
+"${compose[@]}" exec -T -e PGUSER=postgres playlist-db sh /migration/rehearse-rollback.sh

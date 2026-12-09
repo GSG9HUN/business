@@ -7,8 +7,6 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMigrationFoundation();
-
 var internalEnabled = InternalRequestAuthentication.Register(
     builder.Services,
     builder.Configuration);
@@ -17,14 +15,26 @@ var verifyCopy = builder.Configuration.GetValue<bool>("PlaylistOwner:VerifyCopy"
 
 var rehearseWrites = builder.Configuration.GetValue<bool>("PlaylistOwner:RehearseWrites");
 
-if (rehearseWrites)
+var staging = builder.Configuration.GetValue<bool>("PlaylistOwner:StagingWrites");
+
+if (staging && (!builder.Environment.IsStaging() || rehearseWrites))
+{
+    throw new InvalidOperationException("Staging writes require the Staging environment and exclusive storage mode.");
+}
+
+if (!staging)
+{
+    builder.Services.AddMigrationFoundation();
+}
+
+if (rehearseWrites || staging)
 {
     if (verifyCopy || !internalEnabled)
     {
         throw new InvalidOperationException("Writer rehearsal requires internal authentication and exclusive storage mode.");
     }
 
-    builder.Services.AddPlaylistWriterRehearsal(builder.Configuration);
+    builder.Services.AddPlaylistWriterHost(builder.Configuration, staging);
 }
 
 if (verifyCopy)
@@ -44,9 +54,9 @@ if (internalEnabled)
 {
     InternalRequestAuthentication.Map(app);
 
-    if (rehearseWrites)
+    if (rehearseWrites || staging)
     {
-        app.MapPlaylistWriterRehearsal();
+        app.MapPlaylistWriter();
     }
 
     if (verifyCopy)
