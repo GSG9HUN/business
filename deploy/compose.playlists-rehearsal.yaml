@@ -36,6 +36,7 @@ services:
       PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?Supply a dedicated rehearsal key}
     volumes:
       - ./migrations/playlists/probe.py:/probe.py:ro
+      - ./migrations/playlists/signing.py:/signing.py:ro
     command: ["python", "/probe.py", "http://playlists:8080"]
     networks: [playlist-private]
 volumes:

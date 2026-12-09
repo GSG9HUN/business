@@ -7,6 +7,7 @@ COPY ["src/Services/Playlists/MelodiasMario.Playlists.Persistence/MelodiasMario.
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Infrastructure/MelodiasMario.Playlists.Infrastructure.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Infrastructure/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Api/MelodiasMario.Playlists.Api.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Api/"]
 COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
+COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
 RUN dotnet restore "src/Services/Playlists/MelodiasMario.Playlists.Api/MelodiasMario.Playlists.Api.csproj"
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Core/", "src/Services/Playlists/MelodiasMario.Playlists.Core/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Contracts/", "src/Services/Playlists/MelodiasMario.Playlists.Contracts/"]
@@ -14,6 +15,7 @@ COPY ["src/Services/Playlists/MelodiasMario.Playlists.Persistence/", "src/Servic
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Infrastructure/", "src/Services/Playlists/MelodiasMario.Playlists.Infrastructure/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Api/", "src/Services/Playlists/MelodiasMario.Playlists.Api/"]
 COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
+COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
 RUN dotnet publish "src/Services/Playlists/MelodiasMario.Playlists.Api/MelodiasMario.Playlists.Api.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final

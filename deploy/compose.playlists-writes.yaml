@@ -1,0 +1,68 @@
+# Disposable extension of compose.playlists-rehearsal.yaml, with no published ports.
+services:
+  identity-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity_db
+      POSTGRES_PASSWORD: ${PLAYLIST_ADMIN_PASSWORD:?}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?}
+    volumes:
+      - ./migrations/identity:/identity:ro
+      - ./migrations/playlists/init-identity.sh:/docker-entrypoint-initdb.d/10-identity.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d identity_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [playlist-private]
+  identity:
+    build:
+      context: ..
+      dockerfile: src/Services/Identity/MelodiasMario.Identity.Api/Dockerfile
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    environment:
+      IdentityOwner__Enabled: "true"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${IDENTITY_MOBILE_KEY:?}
+      InternalAuth__Callers__playlists: ${IDENTITY_PLAYLIST_KEY:?}
+      ConnectionStrings__Identity: "Host=identity-db;Database=identity_db;Username=identity_runtime;Password=${OWNER_PASSWORD}"
+      AppAuth__SigningKey: ${APP_SIGNING_KEY:?}
+      AppAuth__Issuer: rehearsal
+      AppAuth__Audience: rehearsal
+      DiscordOAuth__ClientId: "123"
+      DiscordOAuth__ClientSecret: rehearsal
+      DiscordOAuth__RedirectUri: https://example.org/callback
+    networks: [playlist-private]
+  playlist-writer:
+    build:
+      context: ..
+      dockerfile: src/Services/Playlists/MelodiasMario.Playlists.Api/Dockerfile
+    depends_on:
+      playlist-db:
+        condition: service_healthy
+    environment:
+      PlaylistOwner__RehearseWrites: "true"
+      PlaylistOwner__AdmissionSeconds: "5"
+      PlaylistOptions__MaxTracksPerPlaylist: "2"
+      PlaylistOptions__MaxImportedTracks: "2"
+      PlaylistOptions__MaxPlaylistsPerGuild: "2"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__playback: ${PLAYLIST_PLAYBACK_KEY:?}
+      InternalAuth__Callers__mobile-gateway: ${PLAYLIST_MOBILE_KEY:?}
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: http://identity:8080
+      InternalClients__identity__Key: ${IDENTITY_PLAYLIST_KEY:?}
+      ConnectionStrings__Playlists: "Host=playlist-db;Database=playlist_db;Username=playlist_runtime;Password=${WRITER_PASSWORD}"
+    networks: [playlist-private]
+  writer-probe:
+    image: python:3.13-alpine
+    profiles: [verify]
+    environment:
+      PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?}
+      PLAYLIST_MOBILE_KEY: ${PLAYLIST_MOBILE_KEY:?}
+    volumes:
+      - ./migrations/playlists:/migration:ro
+    entrypoint: ["python", "/migration/write_probe.py", "http://playlist-writer:8080"]
+    networks: [playlist-private]

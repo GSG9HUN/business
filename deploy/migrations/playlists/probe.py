@@ -1,34 +1,21 @@
 """Verify the disposable copied fixture through the real internal HTTP boundary."""
 import base64
-import hashlib
-import hmac
 import json
 import os
 import sys
 import time
 import urllib.error
 import urllib.request
-import uuid
+
+from signing import token
 
 origin = sys.argv[1]
 guild = "18446744073709551615"
 key = base64.b64decode(os.environ["PLAYLIST_PLAYBACK_KEY"], validate=True)
 
 
-def encode(data):
-    return base64.urlsafe_b64encode(data).rstrip(b"=")
-
-
-def token(actor_guild):
-    now = int(time.time())
-    claims = dict(iss="playback", aud="playlists", actor_id="42", guild_id=actor_guild,
-                  iat=now, nbf=now, exp=now + 60, jti=uuid.uuid4().hex)
-    body = encode(b'{"alg":"HS256","typ":"JWT"}') + b"." + encode(json.dumps(claims).encode())
-    return (body + b"." + encode(hmac.new(key, body, hashlib.sha256).digest())).decode()
-
-
 def check(path, expected, actor_guild=None, method="GET"):
-    headers = {"Authorization": "Bearer " + token(actor_guild)} if actor_guild else {}
+    headers = {"Authorization": "Bearer " + token(actor_guild, key)} if actor_guild else {}
     request = urllib.request.Request(origin + path, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=4) as response:

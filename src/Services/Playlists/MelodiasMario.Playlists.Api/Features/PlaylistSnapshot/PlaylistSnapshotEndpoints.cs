@@ -16,6 +16,11 @@ public static class PlaylistSnapshotEndpoints
         var group = app.MapGroup("/internal/v1/guilds/{guildId}/playlist-snapshots")
             .RequireAuthorization(InternalAuthentication.Policy);
 
+        MapOperations(group, allowWrites);
+    }
+
+    internal static void MapOperations(RouteGroupBuilder group, bool allowWrites)
+    {
         if (allowWrites)
         {
             group.MapPost("", CreateAsync);
