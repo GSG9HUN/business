@@ -26,9 +26,10 @@ internal static class PlaylistWriterRegistration
         services.AddHttpClient("playlist-identity", client => client.Timeout = TimeSpan.FromSeconds(3))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
             .RedactLoggedHeaders(_ => true);
-        services.AddScoped<IPlaylistAdmission>(provider => new IdentityPlaylistAdmission(
+        services.AddScoped(provider => new IdentityPlaylistAdmission(
             provider.GetRequiredService<IHttpContextAccessor>(), provider.GetRequiredService<IHttpClientFactory>(),
             settings, TimeSpan.FromSeconds(seconds)));
+        services.AddScoped<IPlaylistAdmission>(provider => provider.GetRequiredService<IdentityPlaylistAdmission>());
         services.AddSingleton(new PlaylistTrackLimits(
             configuration.GetValue<int>("PlaylistOptions:MaxPlaylistsPerGuild", 5),
             configuration.GetValue<int>("PlaylistOptions:MaxTracksPerPlaylist", 100),
@@ -46,8 +47,18 @@ internal static class PlaylistWriterRegistration
 
     internal static void MapPlaylistWriterRehearsal(this WebApplication app)
     {
+        app.MapGet("/internal/v1/playlists/{id:long}/metadata", PlaylistCatalogEndpoints.ResolveMobileAsync)
+            .RequireAuthorization(InternalAuthentication.Policy)
+            .AddEndpointFilter(HandleFailureAsync);
+
+        // Recovery can only settle an immutable command. It must still work after membership expires.
+        app.MapPost("/internal/v1/guilds/{guildId}/playlists/settle", PlaylistCatalogEndpoints.SettleAsync)
+            .RequireAuthorization(InternalAuthentication.Policy)
+            .AddEndpointFilter(HandleFailureAsync);
+
         var guild = app.MapGroup("/internal/v1/guilds/{guildId}")
             .RequireAuthorization(InternalAuthentication.Policy)
+            .AddEndpointFilter(HandleFailureAsync)
             .AddEndpointFilter(AdmitAsync);
 
         guild.MapCatalog();
@@ -57,17 +68,24 @@ internal static class PlaylistWriterRegistration
     private static async ValueTask<object?> AdmitAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        http.Response.Headers.CacheControl = "no-store";
 
         if (!ulong.TryParse(http.Request.RouteValues["guildId"]?.ToString(), out var guildId))
         {
             return Results.BadRequest();
         }
 
+        var admission = http.RequestServices.GetRequiredService<IPlaylistAdmission>();
+        await admission.GetAsync(guildId, http.RequestAborted);
+        return await next(context);
+    }
+
+    private static async ValueTask<object?> HandleFailureAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+        http.Response.Headers.CacheControl = "no-store";
+
         try
         {
-            var admission = http.RequestServices.GetRequiredService<IPlaylistAdmission>();
-            await admission.GetAsync(guildId, http.RequestAborted);
             return await next(context);
         }
         catch (PlaylistAdmissionException exception)

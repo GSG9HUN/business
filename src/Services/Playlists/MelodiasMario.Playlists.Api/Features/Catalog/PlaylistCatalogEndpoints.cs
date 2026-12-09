@@ -1,3 +1,5 @@
+using MelodiasMario.InternalHttp.Security;
+using MelodiasMario.Playlists.Api.Security;
 using MelodiasMario.Playlists.Contracts.Catalog;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
@@ -8,12 +10,63 @@ namespace MelodiasMario.Playlists.Api.Features.Catalog;
 /// <summary>Accepts materialized provider results. Only Playback dispatches durable operations.</summary>
 internal static class PlaylistCatalogEndpoints
 {
+    internal static async Task<IResult> SettleAsync(ulong guildId, SettleCommandRequest request, HttpContext http,
+        IPlaylistCommandSettlement settlement, CancellationToken ct)
+    {
+        if (!http.User.HasClaim("iss", "playback-mobile") || !InternalAuthentication.HasDelegatedGuild(http.User, guildId))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        if (request.CommandId is null || !ValidCommand(request.CommandId) || request.Type is not ("addSong" or "savePlaylist"))
+        {
+            return Results.BadRequest();
+        }
+
+        return Results.Ok(new SettleCommandReply(await settlement.SettleAsync(guildId, request.CommandId, request.Type, ct)));
+    }
+
+    // Public mobile routes carry only a playlist ID. Resolve ownership here and authorize
+    // the authenticated subject before releasing metadata. Subsequent requests sign that guild.
+    internal static async Task<IResult> ResolveMobileAsync(long id, HttpContext http, IPlaylistRepository playlists,
+        IdentityPlaylistAdmission admission, CancellationToken ct)
+    {
+        var caller = http.User;
+        var subjects = caller.FindAll("sub").ToArray();
+
+        if (!caller.HasClaim("iss", "mobile-gateway") || subjects.Length != 1
+            || caller.HasClaim(claim => claim.Type is "actor_id" or "guild_id")
+            || !ulong.TryParse(subjects[0].Value, out var userId) || userId == 0)
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var playlist = await playlists.GetByIdAsync(id, ct);
+
+        if (playlist is null)
+        {
+            return Results.NotFound();
+        }
+
+        await admission.CheckAsync(playlist.GuildId, userId, true, ct);
+        return Results.Ok(playlist);
+    }
+
     internal static void MapCatalog(this RouteGroupBuilder guild)
     {
         var routes = guild.MapGroup("/playlists");
 
         routes.MapGet("", async (ulong guildId, GetPlaylistsUseCase getPlaylistsUseCase, CancellationToken ct) =>
             Results.Ok(await getPlaylistsUseCase.ExecuteAsync(guildId, ct)));
+
+        routes.MapGet("/metadata", async (ulong guildId, string name, IPlaylistRepository playlists, CancellationToken ct) =>
+        {
+            var item = await playlists.GetByGuildAndNameAsync(guildId, name, ct);
+            return item is null ? Results.NotFound() : Results.Ok(item);
+        });
+
+        routes.MapPost("/tracks/query", async (ulong guildId, long[] ids, IGuildPlaylistTracks tracks, CancellationToken ct) =>
+            Results.Ok(await tracks.ReadAsync(guildId, ids, ct)));
 
         routes.MapPost("", async (ulong guildId, CreatePlaylistRequest request,
             CreatePlaylistUseCase createPlaylistUseCase, CancellationToken ct) =>
@@ -32,7 +85,7 @@ internal static class PlaylistCatalogEndpoints
         routes.MapPut("/{id:long}/artwork", async (ulong guildId, long id, ArtworkRequest request,
             SetPlaylistArtworkUseCase setPlaylistArtworkUseCase, CancellationToken ct) =>
         {
-            var status = await setPlaylistArtworkUseCase.ExecuteAsync(new PlaylistMutationTarget(guildId, id), request.ArtworkUri, ct);
+            var status = await setPlaylistArtworkUseCase.ExecuteAsync(new PlaylistMutationTarget(guildId, id, request.ExpectedName), request.ArtworkUri, ct);
             return Results.Ok(new PlaylistWriteReply(status.ToString()));
         });
 
@@ -52,7 +105,7 @@ internal static class PlaylistCatalogEndpoints
 
         var playback = routes.MapGroup("").AddEndpointFilter(async (context, next) =>
         {
-            if (!context.HttpContext.User.HasClaim("iss", "playback"))
+            if (!context.HttpContext.User.HasClaim("iss", "playback") && !context.HttpContext.User.HasClaim("iss", "playback-mobile"))
             {
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }

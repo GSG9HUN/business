@@ -13,8 +13,6 @@ using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Wrapper.Discord;
-using DSharpPlus;
 
 namespace DC_bot.Service.BotControl;
 
@@ -27,7 +25,7 @@ namespace DC_bot.Service.BotControl;
 /// <param name="lavaLinkService">The lava link service dependency used by this boundary.</param>
 /// <param name="repeatService">The repeat service dependency used by this boundary.</param>
 /// <param name="currentTrackService">The current track service dependency used by this boundary.</param>
-/// <param name="discordClient">The discord client supplied for this operation.</param>
+/// <param name="runtimeResolver">Resolves live Discord adapters for authorized playback commands.</param>
 /// <param name="trackSearchResolverService">The track search resolver service dependency used by this boundary.</param>
 /// <param name="playbackFilterService">Executes validated audio filters through the owned player session.</param>
 /// <param name="guildSettingsHandler">Executes independently authorized guild preference changes.</param>
@@ -39,7 +37,7 @@ public sealed class BotControlCommandDispatcher(
     ILavaLinkService lavaLinkService,
     IRepeatService repeatService,
     ICurrentTrackService currentTrackService,
-    DiscordClient discordClient,
+    IBotControlRuntimeResolver runtimeResolver,
     ITrackSearchResolverService trackSearchResolverService,
     PlaylistBotControlHandler playlistHandler,
     IPlaybackFilterService playbackFilterService,
@@ -164,7 +162,7 @@ public sealed class BotControlCommandDispatcher(
                 "UserNotInVoiceChannel", shouldNotifyDiscord: false);
         }
 
-        var runtime = await TryCreateRuntimeContextAsync(command, context);
+        var runtime = await runtimeResolver.ResolveAsync(command, context, cancellationToken);
 
         if (runtime?.Member.VoiceState?.Channel is not { } voiceChannel)
         {
@@ -234,7 +232,7 @@ public sealed class BotControlCommandDispatcher(
             return botControlResultFactory.Failure(command, "Join a voice channel first.", "UserNotInVoiceChannel", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }
 
-        var runtime = await TryCreateRuntimeContextAsync(command, context, cancellationToken);
+        var runtime = await runtimeResolver.ResolveAsync(command, context, cancellationToken);
 
         if (runtime?.Member.VoiceState?.Channel is not { } voiceChannel)
         {
@@ -388,7 +386,7 @@ public sealed class BotControlCommandDispatcher(
             return botControlResultFactory.Failure(command, "Join a voice channel first.", "UserNotInVoiceChannel", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }
 
-        var runtimeContext = await TryCreateRuntimeContextAsync(command, context, cancellationToken);
+        var runtimeContext = await runtimeResolver.ResolveAsync(command, context, cancellationToken);
 
         if (runtimeContext is null)
         {
@@ -481,61 +479,6 @@ public sealed class BotControlCommandDispatcher(
         var queue = await musicQueueService.GetRepeatableQueue(command.GuildId, cancellationToken);
         var currentTrack = await currentTrackService.GetCurrentTrackAsync(command.GuildId, cancellationToken);
         return botControlResultFactory.Success(command, "Repeat list enabled.", new { currentTrackTitle = currentTrack?.Title, queuedTrackCount = (await musicQueueService.ViewQueue(command.GuildId, cancellationToken)).Count, batchTrackCount = queue.Count }, context.VoiceChannelId, context.TextChannelId, context.CanSendDiscordResponse);
-    }
-
-    /// <summary>
-    /// Resolves Discord adapters needed to execute a mobile command in its selected channels.
-    /// </summary>
-    /// <param name="command">The command supplied for this operation.</param>
-    /// <param name="context">The context supplied for this operation.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    private async Task<BotControlRuntimeContext?> TryCreateRuntimeContextAsync(
-        BotControlCommandRecord command,
-        BotControlExecutionContext context,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (context.TextChannelId is null)
-        {
-            return null;
-        }
-
-        var guild = await BotControlDiscordChannelResolver.TryGetGuildAsync(discordClient, command.GuildId, cancellationToken);
-
-        if (guild is null)
-        {
-            return null;
-        }
-
-        var channel = await BotControlDiscordChannelResolver.TryGetGuildChannelAsync(guild, context.TextChannelId.Value, cancellationToken);
-
-        if (channel is null
-            || !BotControlDiscordChannelResolver.IsMessageCapableChannel(channel))
-        {
-            return null;
-        }
-
-        var member = guild.Members.TryGetValue(command.UserId, out var cachedMember) ? cachedMember : await guild.GetMemberAsync(command.UserId)
-            .WaitAsync(cancellationToken);
-
-        if (context.VoiceChannelId is null)
-        {
-            return null;
-        }
-
-        var voiceChannel = await BotControlDiscordChannelResolver.TryGetGuildChannelAsync(guild, context.VoiceChannelId.Value, cancellationToken);
-
-        if (!BotControlDiscordChannelResolver.IsVoiceCapableChannel(voiceChannel))
-        {
-            return null;
-        }
-
-        var wrappedChannel = new DiscordChannelWrapper(channel, guild: guild);
-        var wrappedMember = new BotControlDiscordMember(member, new DiscordChannelWrapper(voiceChannel!, guild: guild));
-        var message = new BotControlDiscordMessage(wrappedChannel, new DiscordUserWrapper(member));
-        return new BotControlRuntimeContext(message, wrappedMember);
     }
 
     /// <summary>

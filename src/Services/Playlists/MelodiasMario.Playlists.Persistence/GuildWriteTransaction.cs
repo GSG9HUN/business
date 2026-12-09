@@ -8,6 +8,12 @@ namespace MelodiasMario.Playlists.Persistence;
 /// <summary>Serialize only this guild. Refresh expired admission after releasing the lock and rolling back.</summary>
 internal sealed class GuildWriteTransaction(PlaylistDbContext db, IPlaylistAdmission playlistAdmission)
 {
+    internal static Task LockAsync(PlaylistDbContext context, ulong guildId, CancellationToken ct)
+    {
+        var key = unchecked((long)guildId);
+        return context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", ct);
+    }
+
     internal async Task<T> RunAsync<T>(ulong guildId, Func<bool, Task<T>> write, CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < 3; attempt++)
@@ -16,8 +22,7 @@ internal sealed class GuildWriteTransaction(PlaylistDbContext db, IPlaylistAdmis
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(
                 System.Data.IsolationLevel.ReadCommitted, cancellationToken);
-            var key = unchecked((long)guildId);
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", cancellationToken);
+            await LockAsync(db, guildId, cancellationToken);
 
             if (grant.ValidUntilUtc <= DateTimeOffset.UtcNow)
             {

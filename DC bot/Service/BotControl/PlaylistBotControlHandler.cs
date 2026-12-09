@@ -6,10 +6,11 @@ using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using DC_bot.Repositories.Playlists.Remote;
 using DC_bot.Service.Music.PlaylistService;
 using DC_bot.Validation;
-using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 
 namespace DC_bot.Service.BotControl;
@@ -28,6 +29,7 @@ public sealed class PlaylistBotControlHandler(
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        using var delegation = PlaylistDelegation.MobileRequest(command.UserId, command.GuildId);
         var payload = Parse<PlaylistTrackCommandPayload>(command.PayloadJson);
 
         if (payload is null || !PlaylistSource.IsValid(payload.SongUrl))
@@ -60,6 +62,7 @@ public sealed class PlaylistBotControlHandler(
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        using var delegation = PlaylistDelegation.MobileRequest(command.UserId, command.GuildId);
         var payload = Parse<PlaylistImportCommandPayload>(command.PayloadJson);
 
         if (payload is null
@@ -83,6 +86,7 @@ public sealed class PlaylistBotControlHandler(
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        using var delegation = PlaylistDelegation.MobileRequest(command.UserId, command.GuildId);
         var payload = Parse<PlaylistCommandPayload>(command.PayloadJson);
 
         if (payload is null)
@@ -95,8 +99,22 @@ public sealed class PlaylistBotControlHandler(
             return Failure(command, "PlaylistNotFound");
         }
 
-        var playlist = await loadPlaylistUseCase.ExecuteAsync(
-            new PlaylistSelection(command.GuildId, command.UserId, id, null), cancellationToken);
+        OrderedPlaylist? playlist;
+
+        try
+        {
+            playlist = await loadPlaylistUseCase.ExecuteAsync(
+                new PlaylistSelection(command.GuildId, command.UserId, id, null), cancellationToken);
+        }
+        catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            return Failure(command, "Forbidden");
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested
+            && exception is HttpRequestException or OperationCanceledException or InvalidDataException or JsonException)
+        {
+            return Failure(command, "PlaylistUnavailable");
+        }
 
         if (playlist is null)
         {

@@ -4,12 +4,18 @@ BEGIN;
 SET LOCAL lock_timeout = '5s';
 DO $$
 BEGIN
-    IF current_database() <> 'playlist_db' OR (SELECT max(version) FROM playlist_schema_migrations) IS DISTINCT FROM 1 THEN
-        RAISE EXCEPTION 'Expected playlist_db schema version 1';
+    IF current_database() <> 'playlist_db' OR (SELECT max(version) FROM playlist_schema_migrations) IS DISTINCT FROM 2 THEN
+        RAISE EXCEPTION 'Expected playlist_db schema version 2';
     END IF;
 END $$;
 
-LOCK TABLE playlists, playlist_tracks, playlist_snapshot_receipts, playlist_command_receipts IN ACCESS EXCLUSIVE MODE;
+LOCK TABLE playlists, playlist_tracks, playlist_snapshot_receipts, playlist_command_receipts, playlist_closed_commands IN ACCESS EXCLUSIVE MODE;
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM playlist_closed_commands) THEN
+        RAISE EXCEPTION 'Target has already settled remote commands. Reconcile before importing.';
+    END IF;
+END $$;
 CREATE TEMP TABLE incoming_playlists (LIKE playlists INCLUDING INDEXES) ON COMMIT DROP;
 CREATE TEMP TABLE incoming_tracks (LIKE playlist_tracks INCLUDING INDEXES) ON COMMIT DROP;
 CREATE TEMP TABLE incoming_snapshots (LIKE playlist_snapshot_receipts INCLUDING INDEXES) ON COMMIT DROP;

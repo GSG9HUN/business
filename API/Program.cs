@@ -12,10 +12,10 @@ using API.Snapshots.Playback.Interface;
 using API.Snapshots.Playback;
 using DC_bot.DependencyInjection;
 using DC_bot.Repositories.MobileApps;
+using DC_bot.Repositories.Playlists.Remote;
 using DotNetEnv;
 using MelodiasMario.Identity.Core.Authentication;
 using MelodiasMario.Identity.Infrastructure.Authentication;
-using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -47,7 +47,7 @@ var postgresConnectionString =
 
 builder.Services.AddOpenApi();
 builder.Services.AddPersistenceServices(postgresConnectionString);
-builder.Services.ConfigurePlaylistTransport(builder.Configuration);
+builder.Services.ConfigurePlaylistOwner(builder.Configuration, mobileApi: true);
 builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.IQueueSnapshotReader, API.Handlers.Playlists.LegacyQueueSnapshotReader>();
 builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.UseCases.CreatePlaylistFromQueueUseCase>();
 builder.Services.AddOptions<DC_bot.Configuration.PlaylistOptions>();
@@ -166,7 +166,7 @@ api.MapGuildEndpoints()
     .MapPlayerEndpoints()
     .MapPlaybackEndpoints()
     .MapCommandEndpoints()
-    .MapPlaylistEndpoints()
+    .MapPlaylistEndpoints(app.Configuration.GetValue<bool>("PlaylistOwner:RemoteEnabled"))
     .MapStatusEndpoints()
     .MapQueueEndpoints()
     .MapMusicSearchEndpoints()

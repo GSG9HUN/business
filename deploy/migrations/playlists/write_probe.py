@@ -14,12 +14,14 @@ origin, phase = sys.argv[1:]
 
 
 def call(path="", data=None, *, guild=123, signed=None, mobile=False, actor="42",
-         resource="playlists", method=None, expected=200):
-    issuer = "mobile-gateway" if mobile else "playback"
-    key = base64.b64decode(os.environ["PLAYLIST_MOBILE_KEY" if mobile else "PLAYLIST_PLAYBACK_KEY"])
-    headers = {"Authorization": "Bearer " + token(str(signed or guild), key, issuer, actor),
+         resource="playlists", queued=False, subject=False, method=None, expected=200):
+    issuer = "playback-mobile" if queued else "mobile-gateway" if mobile else "playback"
+    key = base64.b64decode(os.environ["PLAYLIST_QUEUED_KEY" if queued else "PLAYLIST_MOBILE_KEY" if mobile else "PLAYLIST_PLAYBACK_KEY"])
+    headers = {"Authorization": "Bearer " + token(None if subject else str(signed or guild), key, issuer, actor),
                "Content-Type": "application/json"}
     url = f"{origin}/internal/v1/guilds/{guild}/{resource}{path}"
+    if subject:
+        url = origin + "/internal/v1/playlists" + path
     request = urllib.request.Request(url, None if data is None else json.dumps(data).encode(), headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
@@ -80,9 +82,26 @@ def write():
     assert len(snapshot("?name=Batch", guild=456)["tracks"]) == 3
     assert call(data=dict(name="Premium"), guild=456, mobile=True)["playlistId"]
     call("/import", batch, expected=409)
+    assert call("/8/metadata", mobile=True, subject=True)["guildId"] == 456
+    call("/8/metadata", mobile=True, subject=True, actor="43", expected=403)
+    call("/8/metadata", queued=True, subject=True, expected=403)
+    call("/import", batch, guild=456, queued=True, actor="43", expected=403)
+    call("/import", batch, guild=789, queued=True, expected=403)
+    assert call("/import", batch, guild=456, queued=True)["savedCount"] == 3
+    saved = snapshot(data=queue, mobile=True, guild=456, expected=201)
+    assert snapshot("?name=Queue", queued=True, guild=456)["playlistId"] == saved["playlistId"]
+    mixed = call("/tracks/query", [first["playlistId"], saved["playlistId"]], guild=456, mobile=True)
+    assert [item["playlistId"] for item in mixed] == [saved["playlistId"]]
+    close = dict(commandId="late", type="savePlaylist")
+    call("/settle", close, guild=456, mobile=True, expected=403)
+    call("/settle", close, guild=456, expected=403)
+    assert not call("/settle", close, guild=456, queued=True)["committed"]
 
 
 def replay():
+    assert call("/settle", dict(commandId="batch", type="savePlaylist"), guild=456, queued=True)["committed"]
+    call("/import", dict(batch, commandId="late", name="Delayed"), guild=456, queued=True, expected=409)
+    snapshot("?name=Delayed", guild=456, expected=404)
     assert call("/1/append-check?commandId=once")["status"] == "Added"
     assert call("/import", batch, guild=456)["savedCount"] == 3
     assert len(snapshot("?name=Batch", guild=456)["tracks"]) == 3
@@ -91,6 +110,7 @@ def replay():
 
 if phase == "outage":
     call(data=dict(name="Unavailable"), expected=503)
+    assert call("/settle", dict(commandId="batch", type="savePlaylist"), guild=456, queued=True)["committed"]
 else:
     for attempt in range(45):
         try:

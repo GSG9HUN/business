@@ -19,11 +19,14 @@ public static class DependencyInjection
 
         services.AddDbContext<PlaylistDbContext>(options => options.UseNpgsql(settings.ConnectionString));
         services.AddScoped<GuildWriteTransaction>();
+        services.AddScoped<IPlaylistCommandSettlement, PlaylistCommandSettlement>();
         services.AddScoped<PlaylistStore>();
         services.AddScoped<PlaylistSnapshotReader>();
         services.AddScoped<IPlaylistSnapshotReader>(provider => provider.GetRequiredService<PlaylistSnapshotReader>());
         services.AddScoped<IPlaylistSnapshotRepository, PlaylistSnapshotRepository>();
-        services.AddScoped<IPlaylistRepository, PlaylistRepository>();
+        services.AddScoped<PlaylistRepository>();
+        services.AddScoped<IPlaylistRepository>(provider => provider.GetRequiredService<PlaylistRepository>());
+        services.AddScoped<IGuildPlaylistTracks>(provider => provider.GetRequiredService<PlaylistRepository>());
         return services.AddScoped<IPlaylistTrackRepository, PlaylistTrackRepository>();
     }
 

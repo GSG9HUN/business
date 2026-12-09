@@ -2,12 +2,12 @@ using System.Text.Json;
 using API.Mapping;
 using API.Requests.Playlists;
 using API.Responses.Playlists;
-using DC_bot.BotControl;
 using DC_bot.BotControl.Payloads;
+using DC_bot.BotControl;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
-using DC_bot.Interface.Service.Persistence.Playlists;
+using DC_bot.Repositories.Playlists.Remote;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Validation;
 using MelodiasMario.Playlists.Core.Playlists.Models;
@@ -39,7 +39,7 @@ public static class PlaylistHandlers
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
-        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(
+        var (authorizedUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(
             httpContext, mobileAppUserRepository, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -49,6 +49,7 @@ public static class PlaylistHandlers
 
         var playlists = await getPlaylistsUseCase.ExecuteAsync(guildId, cancellationToken);
         var playlistIds = playlists.Select(playlist => playlist.Id).ToArray();
+        using var delegation = PlaylistDelegation.MobileRequest(authorizedUserId, guildId);
         var storedTracks = await getPlaylistTracksUseCase.ExecuteAsync(playlistIds, cancellationToken);
 
         var tracksByPlaylistId = storedTracks
@@ -96,7 +97,7 @@ public static class PlaylistHandlers
             return HttpResults.NotFound(new { ErrorMessage = "Playlist was not found." });
         }
 
-        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(
+        var (authorizedUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(
             httpContext, mobileAppUserRepository, playlist.GuildId, cancellationToken);
 
         if (accessError is not null)
@@ -104,6 +105,7 @@ public static class PlaylistHandlers
             return accessError;
         }
 
+        using var delegation = PlaylistDelegation.MobileRequest(authorizedUserId, playlist.GuildId);
         var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.Resolved(playlist), cancellationToken);
         var tracks = result.Tracks.Select(LegacyPlaylistRepository.ToLegacyTrack).ToArray();
 
@@ -160,8 +162,8 @@ public static class PlaylistHandlers
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="request">The client request to validate and process.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistMetadataUseCase">Reads owner metadata before the guild access check.</param>
     /// <param name="setPlaylistArtworkUseCase">Applies the authorized catalog change.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
@@ -170,7 +172,7 @@ public static class PlaylistHandlers
         SetPlaylistArtworkRequest request,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         SetPlaylistArtworkUseCase setPlaylistArtworkUseCase,
         CancellationToken cancellationToken)
     {
@@ -178,7 +180,7 @@ public static class PlaylistHandlers
             playlistId,
             httpContext,
             userRepository,
-            playlistRepository,
+            getPlaylistMetadataUseCase,
             cancellationToken);
 
         if (accessError is not null)
@@ -207,11 +209,11 @@ public static class PlaylistHandlers
         RenamePlaylistRequest request,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         RenamePlaylistUseCase renamePlaylistUseCase,
         CancellationToken cancellationToken)
     {
-        var (playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var (playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
 
         if (accessError is not null)
         {
@@ -236,8 +238,8 @@ public static class PlaylistHandlers
     /// </summary>
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistMetadataUseCase">Reads owner metadata before the guild access check.</param>
     /// <param name="deletePlaylistUseCase">Applies the authorized catalog change.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
@@ -245,11 +247,11 @@ public static class PlaylistHandlers
         long playlistId,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         DeletePlaylistUseCase deletePlaylistUseCase,
         CancellationToken cancellationToken)
     {
-        var (playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var (playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
 
         if (accessError is not null)
         {
@@ -273,8 +275,8 @@ public static class PlaylistHandlers
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="trackNumber">The track number value for this operation.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistMetadataUseCase">Reads owner metadata before the guild access check.</param>
     /// <param name="removePlaylistTrackUseCase">Removes an ordered track from the authorized playlist.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
@@ -283,11 +285,11 @@ public static class PlaylistHandlers
         int trackNumber,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         RemovePlaylistTrackUseCase removePlaylistTrackUseCase,
         CancellationToken cancellationToken)
     {
-        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
 
         if (accessError is not null)
         {
@@ -317,9 +319,9 @@ public static class PlaylistHandlers
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="request">The client request to validate and process.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="commandsRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistMetadataUseCase">Reads owner metadata before the guild access check.</param>
+    /// <param name="commandsRepository">Reads owner metadata before the guild access check.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> AddTrackAsync(
@@ -327,11 +329,11 @@ public static class PlaylistHandlers
         AddSongRequest request,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         IBotControlCommandsRepository commandsRepository,
         CancellationToken cancellationToken)
     {
-        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
 
         if (accessError is not null)
         {
@@ -354,20 +356,20 @@ public static class PlaylistHandlers
     /// </summary>
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="commandsRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistMetadataUseCase">Reads owner metadata before the guild access check.</param>
+    /// <param name="commandsRepository">Reads owner metadata before the guild access check.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> LoadAsync(
         long playlistId,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         IBotControlCommandsRepository commandsRepository,
         CancellationToken cancellationToken)
     {
-        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, playlistRepository, cancellationToken);
+        var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
 
         if (accessError is not null)
         {
@@ -385,8 +387,8 @@ public static class PlaylistHandlers
     /// </summary>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="request">The client request to validate and process.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="commandsRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="commandsRepository">Reads owner metadata before the guild access check.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> ImportAsync(
@@ -427,15 +429,15 @@ public static class PlaylistHandlers
     /// </summary>
     /// <param name="playlistId">The playlist id value for this operation.</param>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
-    /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playlistRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="userRepository">Reads the authenticated user membership.</param>
+    /// <param name="getPlaylistMetadataUseCase">Reads owner metadata before the guild access check.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
-    private static async Task<(PlaylistRecord? Playlist, IResult? Error)> RequirePlaylistAccessAsync(
+    private static async Task<(PlaylistMetadata? Playlist, IResult? Error)> RequirePlaylistAccessAsync(
         long playlistId,
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IPlaylistRepository playlistRepository,
+        GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
         CancellationToken cancellationToken)
     {
         if (playlistId <= 0)
@@ -443,7 +445,7 @@ public static class PlaylistHandlers
             return (null, HttpResults.BadRequest(new { ErrorMessage = "Invalid playlist id." }));
         }
 
-        var playlist = await playlistRepository.GetByIdAsync(playlistId, cancellationToken);
+        var playlist = await getPlaylistMetadataUseCase.ExecuteAsync(playlistId, cancellationToken);
 
         if (playlist is null)
         {

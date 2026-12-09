@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MelodiasMario.Playlists.Persistence;
 
 internal sealed class PlaylistRepository(
-    PlaylistDbContext db, PlaylistStore playlistStore, GuildWriteTransaction transaction) : IPlaylistRepository
+    PlaylistDbContext db, PlaylistStore playlistStore, GuildWriteTransaction transaction) : IPlaylistRepository, IGuildPlaylistTracks
 {
     public Task<bool> DeleteAsync(PlaylistMutationTarget target, CancellationToken ct)
     {
@@ -83,10 +83,19 @@ internal sealed class PlaylistRepository(
 
     public async Task<IReadOnlyList<PlaylistTrack>> GetTracksForPlaylistsAsync(IReadOnlyCollection<long> ids, CancellationToken ct)
     {
-        return await db.Set<PlaylistTrackEntity>().Where(item => ids.Contains(item.PlaylistId))
-            .OrderBy(item => item.PlaylistId).ThenBy(item => item.OrderNumber)
-            .Select(item => new PlaylistTrack(item.Id, item.PlaylistId, item.OrderNumber, item.Source, item.TrackIdentifier, item.TrackUri))
-            .ToListAsync(ct);
+        return await Tracks(db.Set<PlaylistTrackEntity>().Where(item => ids.Contains(item.PlaylistId))).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<PlaylistTrack>> ReadAsync(ulong guildId, IReadOnlyCollection<long> ids, CancellationToken ct)
+    {
+        var owned = db.Set<PlaylistEntity>().Where(item => item.GuildId == guildId && ids.Contains(item.Id)).Select(item => item.Id);
+        return await Tracks(db.Set<PlaylistTrackEntity>().Where(item => owned.Contains(item.PlaylistId))).ToListAsync(ct);
+    }
+
+    private static IQueryable<PlaylistTrack> Tracks(IQueryable<PlaylistTrackEntity> tracks)
+    {
+        return tracks.OrderBy(item => item.PlaylistId).ThenBy(item => item.OrderNumber)
+            .Select(item => new PlaylistTrack(item.Id, item.PlaylistId, item.OrderNumber, item.Source, item.TrackIdentifier, item.TrackUri));
     }
 
     private static IQueryable<PlaylistMetadata> Metadata(IQueryable<PlaylistEntity> playlists)

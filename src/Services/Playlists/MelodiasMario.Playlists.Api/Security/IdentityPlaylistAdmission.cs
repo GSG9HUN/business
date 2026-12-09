@@ -14,6 +14,7 @@ internal sealed class IdentityPlaylistAdmission(
     InternalClientSettings settings,
     TimeSpan admissionLifetime) : IPlaylistAdmission
 {
+    private ulong _userId;
     private PlaylistAdmission? _current;
     private ulong _guildId;
 
@@ -23,14 +24,19 @@ internal sealed class IdentityPlaylistAdmission(
 
         if (caller is null || !InternalAuthentication.HasDelegatedGuild(caller, guildId)
             || !ulong.TryParse(caller.FindFirst("actor_id")?.Value, out var userId)
-            || caller.FindFirst("iss")?.Value is not ("playback" or "mobile-gateway"))
+            || caller.FindFirst("iss")?.Value is not ("playback" or "mobile-gateway" or "playback-mobile"))
         {
             throw new PlaylistAdmissionException(403);
         }
 
+        return await CheckAsync(guildId, userId, !caller.HasClaim("iss", "playback"), cancellationToken);
+    }
+
+    internal async Task<PlaylistAdmission> CheckAsync(ulong guildId, ulong userId, bool requireMembership, CancellationToken cancellationToken)
+    {
         var now = DateTimeOffset.UtcNow;
 
-        if (_current is not null && _guildId == guildId && _current.ValidUntilUtc > now)
+        if (_current is not null && _guildId == guildId && _userId == userId && _current.ValidUntilUtc > now)
         {
             return _current;
         }
@@ -71,12 +77,19 @@ internal sealed class IdentityPlaylistAdmission(
             throw new PlaylistAdmissionException(503);
         }
 
-        if (caller.HasClaim("iss", "mobile-gateway") && (!grant.IsMember || !grant.IsPremium))
+        if (requireMembership && !grant.IsMember)
         {
             throw new PlaylistAdmissionException(403);
         }
 
+        if (requireMembership && !grant.IsPremium)
+        {
+            httpContextAccessor.HttpContext!.Response.Headers["X-Playlist-Denial"] = "PremiumRequired";
+            throw new PlaylistAdmissionException(403);
+        }
+
         _guildId = guildId;
+        _userId = userId;
         _current = new PlaylistAdmission(grant.IsPremium, deadline);
         return _current;
     }

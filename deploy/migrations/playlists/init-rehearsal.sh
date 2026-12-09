@@ -7,6 +7,7 @@ CREATE ROLE playlist_runtime LOGIN;
 REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
 REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
 \i /migration/001_initial_schema.sql
+\i /migration/002_command_closure.sql
 \i /migration/grant_runtime.sql
 \i /migration/grant_verifier.sql
 SQL

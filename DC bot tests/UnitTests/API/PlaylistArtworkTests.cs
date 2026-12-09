@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using LegacyPlaylistRepository = DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository;
 
 namespace DC_bot_tests.UnitTests.API;
 
@@ -84,16 +83,16 @@ public sealed class PlaylistArtworkTests
     [InlineData(true, 403)]
     public async Task DeleteAsync_MissingOrUnauthorizedPlaylistNeverWrites(bool exists, int expectedStatus)
     {
-        var legacyPlaylistRepository = new Mock<LegacyPlaylistRepository>(MockBehavior.Strict);
+        var metadataRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
         var mobileAppUserRepository = new Mock<IMobileAppUserRepository>(MockBehavior.Strict);
         var playlistRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
-        legacyPlaylistRepository.Setup(item => item.GetByIdAsync(17, CancellationToken.None))
-            .ReturnsAsync(exists ? new PlaylistRecord(17, 456, "Private") : null);
+        metadataRepository.Setup(item => item.GetByIdAsync(17, CancellationToken.None))
+            .ReturnsAsync(exists ? new PlaylistMetadata(17, 456, "Private", null) : null);
         mobileAppUserRepository.Setup(item => item.HasGuildAccessAsync(42, 456, CancellationToken.None))
             .ReturnsAsync(false);
 
         var result = await PlaylistHandlers.DeleteAsync(
-            17, CreateContext(), mobileAppUserRepository.Object, legacyPlaylistRepository.Object,
+            17, CreateContext(), mobileAppUserRepository.Object, new GetPlaylistMetadataUseCase(metadataRepository.Object),
             new DeletePlaylistUseCase(playlistRepository.Object), CancellationToken.None);
 
         var status = result is ForbidHttpResult ? 403 : Assert.IsAssignableFrom<IStatusCodeHttpResult>(result).StatusCode;
@@ -104,12 +103,12 @@ public sealed class PlaylistArtworkTests
     [Fact]
     public async Task AuthorizedChanges_PreserveConflictInvalidArtworkAndClearResponses()
     {
-        var legacyPlaylistRepository = new Mock<LegacyPlaylistRepository>(MockBehavior.Strict);
+        var metadataRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
         var mobileAppUserRepository = new Mock<IMobileAppUserRepository>(MockBehavior.Strict);
         var guildDataRepository = new Mock<IGuildDataRepository>(MockBehavior.Strict);
         var playlistRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
-        legacyPlaylistRepository.Setup(item => item.GetByIdAsync(17, CancellationToken.None))
-            .ReturnsAsync(new PlaylistRecord(17, 123, "Mix"));
+        metadataRepository.Setup(item => item.GetByIdAsync(17, CancellationToken.None))
+            .ReturnsAsync(new PlaylistMetadata(17, 123, "Mix", null));
         mobileAppUserRepository.Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None)).ReturnsAsync(true);
         guildDataRepository.Setup(item => item.IsPremiumAsync(123, CancellationToken.None)).ReturnsAsync(true);
         playlistRepository.Setup(item => item.ExistsAsync(123, "Taken", CancellationToken.None)).ReturnsAsync(true);
@@ -123,13 +122,13 @@ public sealed class PlaylistArtworkTests
 
         var duplicate = await PlaylistHandlers.RenameAsync(
             17, new RenamePlaylistRequest(" Taken "), context, mobileAppUserRepository.Object,
-            legacyPlaylistRepository.Object, renamePlaylistUseCase, CancellationToken.None);
+            new GetPlaylistMetadataUseCase(metadataRepository.Object), renamePlaylistUseCase, CancellationToken.None);
         var invalid = await PlaylistHandlers.SetArtworkAsync(
             17, new SetPlaylistArtworkRequest("ftp://example.invalid"), context, mobileAppUserRepository.Object,
-            legacyPlaylistRepository.Object, setPlaylistArtworkUseCase, CancellationToken.None);
+            new GetPlaylistMetadataUseCase(metadataRepository.Object), setPlaylistArtworkUseCase, CancellationToken.None);
         var cleared = await PlaylistHandlers.SetArtworkAsync(
             17, new SetPlaylistArtworkRequest(null), context, mobileAppUserRepository.Object,
-            legacyPlaylistRepository.Object, setPlaylistArtworkUseCase, CancellationToken.None);
+            new GetPlaylistMetadataUseCase(metadataRepository.Object), setPlaylistArtworkUseCase, CancellationToken.None);
 
         Assert.Equal(409, Assert.IsAssignableFrom<IStatusCodeHttpResult>(duplicate).StatusCode);
         Assert.Equal(400, Assert.IsAssignableFrom<IStatusCodeHttpResult>(invalid).StatusCode);

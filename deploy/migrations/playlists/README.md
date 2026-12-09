@@ -1,6 +1,6 @@
 # Phase 11 · Isolated Playlists copy and writer rehearsal
 
-The existing API and bot remain the only production writers. Keep `PlaylistSnapshots__RemoteEnabled` off. The verification host deliberately reports 503 on readiness so it cannot receive production traffic.
+The existing API and bot remain the only production writers. Keep both `PlaylistOwner__RemoteEnabled` and `PlaylistSnapshots__RemoteEnabled` off in production. The verification host deliberately reports 503 on readiness so it cannot receive production traffic.
 
 ## Disposable rehearsal
 
@@ -15,17 +15,39 @@ After the copy checks, the same script stops the verifier and starts the writer 
 Enable only in the isolated fixture. `PlaylistOwner__RehearseWrites=true` requires internal authentication, the runtime login and an explicit `PlaylistOwner__AdmissionSeconds` of 1–5. It cannot run alongside copy verification in the same process. Readiness stays at 503.
 
 - Both callers sign the actor and guild. Identity checks an existing guild and its premium expiry. Mobile Gateway also needs recorded membership and active premium. Playback is responsible for checking live Discord access before delegation.
-- Under `/internal/v1/guilds/{guildId}/playlists`, callers can list, create, rename, set artwork, remove a track and delete. Only Playback can submit resolved tracks, check append/import outcomes and read or save queue snapshots under the sibling `playlist-snapshots` route.
+- Under `/internal/v1/guilds/{guildId}/playlists`, callers can list, create, rename, set artwork, remove a track and delete. Playback submits resolved tracks, checks append/import outcomes and reads ordered snapshots. The mobile API can also save an authorized queue through the sibling `playlist-snapshots` route.
 - Playback owns provider calls, immutable command payloads, retries and notifications. Reuse the same command ID on retry. A successful append/import records the ID, guild, operation and count atomically with the mutation. A matching guild and operation replay that count even after deletion. Snapshot retries also compare the ordered payload fingerprint.
 - Preflight is advisory. Writes serialize per guild and repeat capacity checks. Admission is request scoped and capped at premium expiry. If it expires while waiting or writing, the transaction rolls back before a fresh Identity call. Unavailable admission returns 503. There is no fallback writer.
 
 The five-second fixture window permits a short delay after revocation. Production still requires an agreed freshness policy and clock assumptions under [entitlement consistency](../../../docs/architecture/EntitlementConsistency.md).
 
+## Phase 11C client routing
+
+The public API and Discord bot each select the entire catalog, track and snapshot transport at startup. The default remains local. In a fenced rehearsal set `PlaylistOwner__RemoteEnabled=true` on **both** hosts, leave the older snapshot-only flag off and restart both. Enabling both switches fails startup. Never roll one host independently while accepting writes.
+
+Use the same HTTPS owner origin for every client below. Configure each section under `InternalClients__<section>__BaseAddress` and `InternalClients__<section>__Key`. Match each distinct key to `InternalAuth__Callers__<issuer>` on Playlists. Only the private fixture allows HTTP.
+
+| Host | Section | Signed issuer | Authorization |
+| --- | --- | --- | --- |
+| Public API | `playlists` | `mobile-gateway` | Signed subject for ID lookup, then actor and guild. Identity checks membership and premium. |
+| Bot, live Discord | `playlists` | `playback` | Live Discord validation and Identity guild entitlement. |
+| Bot, queued mobile | `mobile-playlists` | `playback-mobile` | Original command user and guild. Recheck membership and premium at execution. |
+
+The ID-only mobile route resolves ownership inside Playlists before releasing metadata. Batch track reads filter every requested ID by guild. Legacy playlist repositories are removed from remote host registration. Queue capture, provider resolution, voice and public response mapping stay in their existing hosts.
+
+### Lost responses and restart
+
+Playback keeps command status. For an interrupted or unsuccessful mobile add/import, the worker asks Playlists to settle the immutable command ID separately from normal dispatch. Only the queued worker credential may settle. Settlement returns a boolean and exposes no playlist content, so revoking membership or losing Identity does not hide a prior commit.
+
+Under the same guild lock as writes, a receipt confirms success. Otherwise Playlists records a permanent closure and rejects delayed delivery. An unavailable owner leaves the row Started for retry, including across restart. Keep receipts and closures when restoring the owner. Never recycle command IDs. Monitor Started age and settlement warnings. Drain and reconcile all such rows before switching back.
+
+The Compose rehearsal runs the actual .NET adapters with an unreachable legacy database, then stops the owner and checks Load and Import. Worker tests exercise Pause and Skip through the dispatcher with mocked Discord and player dependencies while settlement is blocked. A live voice session still needs staging verification.
+
 ## Database and access
 
 Use a dedicated PostgreSQL cluster or equivalent network and database isolation. Provision an empty UTF-8 `playlist_db` with compatible collation, a separate migration owner and a restricted `playlist_verifier` login. Supply credentials through the deployment secret manager. Deny these roles access to legacy and Identity databases, including inherited PUBLIC access. The production runtime login and its grants are needed only at the later writer switch.
 
-Run `001_initial_schema.sql` once as the migration owner and apply `grant_verifier.sql`. The independent SQL history follows the Identity convention. Never run legacy EF migrations or EnsureCreated here. The verification login can select playlists and tracks only. The API requires internal authentication, the dedicated Playback signing key, `PlaylistOwner__VerifyCopy=true` and `ConnectionStrings__Playlists` pointing to that login. Only signed Playback requests with a matching delegated guild may read. The caller must authorize the user first. No public endpoint is added.
+On a fresh target apply `001_initial_schema.sql` followed by `002_command_closure.sql` as migration owner. On a version 1 target apply only 002. Apply `grant_verifier.sql` for copy checks and refresh `grant_runtime.sql` before writer rehearsal. The offline importer requires version 2 and rejects targets with closed commands. The independent SQL history follows the Identity convention. Never run legacy EF migrations or EnsureCreated here. The verification login can select playlists and tracks only. The API requires internal authentication, the dedicated Playback signing key, `PlaylistOwner__VerifyCopy=true` and `ConnectionStrings__Playlists` pointing to that login. Only signed Playback requests with a matching delegated guild may read. The caller must authorize the user first. No public endpoint is added.
 
 There is no cross-database guild foreign key. Block export for unknown source guilds. Compare distinct guild IDs against the authoritative Identity inventory before any switch. Quarantine mismatches for reconciliation. Deny access after membership or guild removal. Retain inaccessible data until an explicit retention decision. Do not cascade deletion from a missing remote guild. Track deletion still follows local playlist deletion. Snapshot receipts may legitimately reference deleted playlists.
 
@@ -38,7 +60,7 @@ There is no cross-database guild foreign key. Block export for unknown source gu
 
 ## Remaining phase 11 work and rollback
 
-Connect Playback, the public API and Discord to the owner, preserving command status ownership and the original mobile authorization context for queued work. Verify unavailable-service behavior for Pause, Skip, Load and Import. These steps are pending.
+Production activation remains pending. Agree on entitlement freshness, provision production readiness and credentials, verify matching limits, exercise live Discord and mobile flows in staging, and rehearse reverse reconciliation. The rehearsal writer deliberately stays unready.
 
 For the eventual switch, freeze legacy playlist writes, drain durable commands and take the final consistent export. Reconcile all changes since rehearsal, including deletions. Verify parity and copy receipts before granting the restricted `playlist_runtime` login access with `grant_runtime.sql`. Fence the legacy writer before accepting any new writes. Never retry against another database on timeout.
 

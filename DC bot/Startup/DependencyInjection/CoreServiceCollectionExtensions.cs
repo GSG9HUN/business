@@ -63,6 +63,7 @@ public static class CoreServiceCollectionExtensions
             .AddSingleton<IDiscordMessageFactory, DiscordMessageWrapperFactory>()
             .AddSingleton<DiscordClientEventHandler>()
             .AddSingleton<BotService>()
+            .AddSingleton<IBotControlRuntimeResolver, BotControlRuntimeResolver>()
             .AddSingleton<IBotControlCommandDispatcher, BotControlCommandDispatcher>()
             .AddSingleton<PlaylistBotControlHandler>()
             .AddSingleton<GuildSettingsBotControlHandler>()

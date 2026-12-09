@@ -10,6 +10,7 @@
     <ItemGroup>
         <ProjectReference Include="..\DC bot.Contracts\DC bot.Contracts.csproj" />
         <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj" />
+        <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Infrastructure/MelodiasMario.Playback.Infrastructure.csproj" />
         <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj" />
     </ItemGroup>
 
