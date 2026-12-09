@@ -26,6 +26,6 @@ GRANT CONNECT ON DATABASE playlist_db TO playlist_runtime;
 GRANT USAGE ON SCHEMA public TO playlist_runtime;
 GRANT SELECT ON playlist_schema_migrations TO playlist_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON playlists, playlist_tracks TO playlist_runtime;
-GRANT SELECT, INSERT ON playlist_snapshot_receipts, playlist_command_receipts TO playlist_runtime;
+GRANT SELECT, INSERT ON playlist_snapshot_receipts, playlist_command_receipts, playlist_closed_commands TO playlist_runtime;
 GRANT USAGE ON SEQUENCE playlists_id_seq, playlist_tracks_id_seq TO playlist_runtime;
 COMMIT;

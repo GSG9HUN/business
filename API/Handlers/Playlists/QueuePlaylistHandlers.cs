@@ -54,6 +54,11 @@ public static class QueuePlaylistHandlers
         {
             return HttpResults.StatusCode(StatusCodes.Status504GatewayTimeout);
         }
+        catch (HttpRequestException exception) when (exception.StatusCode is System.Net.HttpStatusCode.Forbidden
+            or System.Net.HttpStatusCode.ServiceUnavailable or System.Net.HttpStatusCode.NotFound)
+        {
+            return HttpResults.StatusCode((int)exception.StatusCode.Value);
+        }
         catch (HttpRequestException)
         {
             return HttpResults.StatusCode(StatusCodes.Status502BadGateway);

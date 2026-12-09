@@ -22,6 +22,7 @@ namespace MelodiasMario.InternalHttp.IntegrationTests;
 public sealed class PlaylistSnapshotEndpointTests
 {
     private static readonly byte[] Key = Enumerable.Range(1, 32).Select(value => (byte)value).ToArray();
+    private static readonly byte[] QueuedKey = Enumerable.Range(65, 32).Select(value => (byte)value).ToArray();
     private static readonly byte[] GatewayKey = Enumerable.Range(33, 32).Select(value => (byte)value).ToArray();
 
     [Fact]
@@ -68,6 +69,7 @@ public sealed class PlaylistSnapshotEndpointTests
     }
 
     [Theory]
+    [InlineData("playback-mobile", 123)]
     [InlineData("mobile-gateway", 123)]
     [InlineData("playback", 456)]
     public async Task WrongCallerOrGuildCannotRead(string caller, int guild)
@@ -75,7 +77,7 @@ public sealed class PlaylistSnapshotEndpointTests
         var repository = new SnapshotRepository();
         await using var app = await StartAsync(repository);
         using var client = app.GetTestClient();
-        var token = InternalTokenIssuer.Create(caller, "playlists", caller == "playback" ? Key : GatewayKey,
+        var token = InternalTokenIssuer.Create(caller, "playlists", caller == "playback" ? Key : caller == "playback-mobile" ? QueuedKey : GatewayKey,
             new InternalActor(42, (ulong)guild));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await client.GetAsync("/internal/v1/guilds/123/playlist-snapshots?playlistId=17");
@@ -112,6 +114,7 @@ public sealed class PlaylistSnapshotEndpointTests
         {
             ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:playback"] = Convert.ToBase64String(Key),
+            ["InternalAuth:Callers:playback-mobile"] = Convert.ToBase64String(QueuedKey),
             ["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(GatewayKey),
             ["InternalClients:playlists:BaseAddress"] = "https://localhost",
             ["InternalClients:playlists:Key"] = Convert.ToBase64String(Key)

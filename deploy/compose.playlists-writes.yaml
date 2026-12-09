@@ -49,6 +49,7 @@ services:
       PlaylistOptions__MaxImportedTracks: "2"
       PlaylistOptions__MaxPlaylistsPerGuild: "2"
       InternalAuth__Enabled: "true"
+      InternalAuth__Callers__playback-mobile: ${PLAYLIST_QUEUED_KEY:?}
       InternalAuth__Callers__playback: ${PLAYLIST_PLAYBACK_KEY:?}
       InternalAuth__Callers__mobile-gateway: ${PLAYLIST_MOBILE_KEY:?}
       InternalClients__AllowInsecureHttp: "true"
@@ -60,9 +61,20 @@ services:
     image: python:3.13-alpine
     profiles: [verify]
     environment:
+      PLAYLIST_QUEUED_KEY: ${PLAYLIST_QUEUED_KEY:?}
       PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?}
       PLAYLIST_MOBILE_KEY: ${PLAYLIST_MOBILE_KEY:?}
     volumes:
       - ./migrations/playlists:/migration:ro
     entrypoint: ["python", "/migration/write_probe.py", "http://playlist-writer:8080"]
+    networks: [playlist-private]
+  routing-probe:
+    profiles: [verify]
+    build:
+      context: ..
+      dockerfile: tests/PlaylistRouting/Dockerfile
+    environment:
+      PLAYLIST_QUEUED_KEY: ${PLAYLIST_QUEUED_KEY:?}
+      PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?}
+      PLAYLIST_MOBILE_KEY: ${PLAYLIST_MOBILE_KEY:?}
     networks: [playlist-private]

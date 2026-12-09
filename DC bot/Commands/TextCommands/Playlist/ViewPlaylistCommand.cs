@@ -1,13 +1,14 @@
 using DC_bot.Constants;
 using DC_bot.Helper;
-using DC_bot.Interface;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
 using DC_bot.Interface.Service.Presentation;
+using DC_bot.Interface;
 using DC_bot.Logging;
+using DC_bot.Repositories.Playlists.Remote;
 using DC_bot.Service.Presentation;
 using Microsoft.Extensions.Logging;
 
@@ -64,6 +65,7 @@ public class ViewPlaylistCommand(
         }
 
         var guildId = message.Channel.Guild.Id;
+        using var delegation = PlaylistDelegation.Discord(message.Author?.Id ?? 0, guildId);
         var result = await playlistService.ViewPlaylistAsync(guildId, playlistName, default);
         var safePlaylistName = DiscordTextSanitizer.EscapeMentions(result.PlaylistName.Trim());
         switch (result.Status)

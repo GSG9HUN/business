@@ -150,6 +150,15 @@ internal sealed class PlaylistTrackRepository(
             return null;
         }
 
+        var closed = await db.Database.SqlQuery<bool>(
+            $"SELECT EXISTS (SELECT FROM playlist_closed_commands WHERE guild_id = {(decimal)guildId} AND command_id = {commandId}) AS \"Value\"")
+            .SingleAsync(ct);
+
+        if (closed)
+        {
+            throw new PlaylistAdmissionException(409);
+        }
+
         var receipt = await db.Set<CommandReceipt>().SingleOrDefaultAsync(item => item.CommandId == commandId, ct);
 
         if (receipt is null)

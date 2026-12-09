@@ -12,6 +12,7 @@ public static class InternalRequestAuthentication
             configuration,
             "playlists",
             "mobile-gateway",
+            "playback-mobile",
             "playback");
     }
 

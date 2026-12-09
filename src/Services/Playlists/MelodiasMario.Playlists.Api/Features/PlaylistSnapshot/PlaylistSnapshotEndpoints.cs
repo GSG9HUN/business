@@ -8,13 +8,23 @@ using MelodiasMario.Playlists.Core.Playlists.UseCases;
 
 namespace MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
 
-/// <summary>Only Playback can delegate an authorized guild selection to this internal boundary.</summary>
+/// <summary>Playback reads ordered snapshots. The mobile API can also save an authorized queue.</summary>
 public static class PlaylistSnapshotEndpoints
 {
     public static void Map(WebApplication app, bool allowWrites)
     {
         var group = app.MapGroup("/internal/v1/guilds/{guildId}/playlist-snapshots")
-            .RequireAuthorization(InternalAuthentication.Policy);
+            .RequireAuthorization(InternalAuthentication.Policy)
+            .AddEndpointFilter(async (context, next) =>
+            {
+                // Standalone copy verification has no Identity admission filter.
+                if (!context.HttpContext.User.HasClaim("iss", "playback"))
+                {
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                }
+
+                return await next(context);
+            });
 
         MapOperations(group, allowWrites);
     }
@@ -31,14 +41,16 @@ public static class PlaylistSnapshotEndpoints
 
     private static bool IsPlayback(ClaimsPrincipal caller, ulong guildId)
     {
-        return caller.HasClaim("iss", "playback") && InternalAuthentication.HasDelegatedGuild(caller, guildId);
+        return (caller.HasClaim("iss", "playback") || caller.HasClaim("iss", "playback-mobile")) && InternalAuthentication.HasDelegatedGuild(caller, guildId);
     }
 
     private static async Task<IResult> CreateAsync(
         ulong guildId, ClaimsPrincipal caller, CreatePlaylistSnapshotContract request,
         CreatePlaylistFromSnapshotUseCase createPlaylistFromSnapshotUseCase, CancellationToken cancellationToken)
     {
-        if (!IsPlayback(caller, guildId) || !ulong.TryParse(caller.FindFirst("actor_id")?.Value, out var userId))
+        var mobileSave = caller.HasClaim("iss", "mobile-gateway") && InternalAuthentication.HasDelegatedGuild(caller, guildId);
+
+        if ((!IsPlayback(caller, guildId) && !mobileSave) || !ulong.TryParse(caller.FindFirst("actor_id")?.Value, out var userId))
         {
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }

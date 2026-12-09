@@ -6,6 +6,7 @@ export PLAYLIST_VERIFY_PASSWORD="$(openssl rand -hex 24)"
 export PLAYLIST_PLAYBACK_KEY="$(openssl rand -base64 32)"
 export OWNER_PASSWORD="$(openssl rand -hex 24)" WRITER_PASSWORD="$(openssl rand -hex 24)"
 export IDENTITY_MOBILE_KEY="$(openssl rand -base64 32)" IDENTITY_PLAYLIST_KEY="$(openssl rand -base64 32)"
+export PLAYLIST_QUEUED_KEY="$(openssl rand -base64 32)"
 export APP_SIGNING_KEY="$(openssl rand -hex 32)" PLAYLIST_MOBILE_KEY="$(openssl rand -base64 32)"
 project="playlist-rehearsal-${RANDOM}-$$"
 compose=(docker compose -p "$project" -f compose.playlists-rehearsal.yaml -f compose.playlists-writes.yaml)
@@ -29,5 +30,8 @@ probe write
 "${compose[@]}" restart playlist-db playlist-writer
 "${compose[@]}" up -d --wait playlist-db playlist-writer
 probe replay
+"${compose[@]}" run --build --rm --no-deps routing-probe
 "${compose[@]}" stop identity
 probe outage
+"${compose[@]}" stop playlist-writer
+"${compose[@]}" run --rm --no-deps routing-probe outage

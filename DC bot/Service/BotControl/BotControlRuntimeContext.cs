@@ -7,4 +7,4 @@ namespace DC_bot.Service.BotControl;
 /// </summary>
 /// <param name="Message">The message supplying command context and the response channel.</param>
 /// <param name="Member">The member whose guild and voice context are used by the operation.</param>
-internal sealed record BotControlRuntimeContext(IDiscordMessage Message, IDiscordMember Member);
+public sealed record BotControlRuntimeContext(IDiscordMessage Message, IDiscordMember Member);
