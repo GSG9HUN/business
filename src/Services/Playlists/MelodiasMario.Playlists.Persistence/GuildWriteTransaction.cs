@@ -31,7 +31,7 @@ internal sealed class GuildWriteTransaction(PlaylistDbContext db, IPlaylistAdmis
                 await db.SaveChangesAsync(cancellationToken);
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "playlist_command_receipts_pkey" })
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "playlist_command_receipts_pkey" })
             {
                 // Different guild locks can race for the same globally unique Playback command.
                 throw new PlaylistAdmissionException(409);
