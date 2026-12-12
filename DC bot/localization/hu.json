@@ -216,6 +216,7 @@
   "playback_details_repeat_off":  "kikapcsolva",
   "playback_audio_unsupported":  "Ez a lejátszó nem támogatja a kért hangvezérlést.",
   "playback_wrong_voice_channel":  "A lejátszás módosításához lépj a bot hangcsatornájába.",
+  "playback_control_pending":  "A lejátszó végrehajtotta a módosítást, de az állapot mentését nem sikerült megerősíteni. Ne ismételd meg a parancsot.",
   "playback_audio_outcome_unknown":  "A hangvezérlés eredményét nem sikerült megerősíteni. Ismétlés előtt ellenőrizd az aktuális lejátszási állapotot.",
   "filters_command_description":  "Megjeleníti vagy visszaállítja a hangeffekteket, effektprofilokat alkalmaz, haladó effekteket és közös szerverbeállításokat kezel.",
   "bassboost_command_description":  "Megjeleníti a hangeffekteket, vagy beállítja a basszuskiemelést: off, low, medium vagy high.",

@@ -60,14 +60,12 @@ public class PauseCommand(
 
         var result = await lavaLinkService.PauseAsync(message, validationResult.Member, default);
 
+        await responseBuilder.SendPlaybackResultAsync(message, result);
         if (!result.Success)
         {
-            await responseBuilder.SendValidationErrorAsync(message, result.ErrorCode ?? ValidationErrorKeys.LavalinkError, default);
-
             return;
         }
 
-        await responseBuilder.SendSuccessAsync(message, LocalizationKeys.PauseCommandResponse, result.TrackDisplayName ?? string.Empty);
         logger.CommandExecuted(Name);
     }
 }

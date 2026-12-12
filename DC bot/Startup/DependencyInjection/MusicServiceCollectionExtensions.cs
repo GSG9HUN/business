@@ -27,7 +27,12 @@ using DC_bot.Service.Music.Presentation;
 using DC_bot.Service.Music.Queue;
 using DC_bot.Service.Music.Repeat;
 using DC_bot.Service.Music.Tracks;
+using MelodiasMario.Playback.Core.Lifecycle;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Playback.Internal;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -77,7 +82,20 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<ITrackNotificationService, TrackNotificationService>()
             .AddSingleton<ITrackFormatterService, TrackFormatterService>()
             .AddSingleton<PlayerConnectionRetryPolicy>()
-            .AddSingleton<IPlayerConnectionService, PlayerConnectionService>()
+            .AddSingleton<PlayerConnectionService>()
+            .AddSingleton<IPlayerConnectionService>(provider => provider.GetRequiredService<PlayerConnectionService>())
+            .AddSingleton<IPlaybackSessionValidator>(provider => provider.GetRequiredService<PlayerConnectionService>().Connection)
+            .AddSingleton<IPlaybackControlSessions>(provider => provider.GetRequiredService<GuildPlaybackSessions>().Store)
+            .AddSingleton<IPlaybackControlTransport>(provider =>
+                new LavalinkControlTransport(provider.GetRequiredService<GuildPlaybackSessions>().Players))
+            .AddSingleton<IPlaybackControlPersistence, PlaybackControlPersistence>()
+            .AddSingleton<SessionBoundPlaybackExecutor>()
+            .AddSingleton<GetCurrentTrackUseCase>()
+            .AddSingleton<GetVolumeUseCase>()
+            .AddSingleton<SetVolumeUseCase>()
+            .AddSingleton<PausePlaybackUseCase>()
+            .AddSingleton<ResumePlaybackUseCase>()
+            .AddSingleton<PlaybackControlPresenter>()
             .AddSingleton<ILavalinkNodeConnectionService, LavalinkNodeConnectionService>()
             .AddSingleton<IPlaybackEventHandlerService, PlaybackEventHandlerService>()
             .AddSingleton<IPlaybackControlService, PlaybackControlService>()

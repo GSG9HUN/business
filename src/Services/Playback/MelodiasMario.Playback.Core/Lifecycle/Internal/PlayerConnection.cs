@@ -5,6 +5,7 @@ namespace MelodiasMario.Playback.Core.Lifecycle.Internal;
 
 /// <summary>Publishes a player only after readiness, audio restoration and a final registration check.</summary>
 public sealed class PlayerConnection<TFilters>(PlaybackSessionStore<TFilters> sessions, IPlayerConnection connection)
+    : IPlaybackSessionValidator
     where TFilters : class
 {
     public Task<PlaybackSession> JoinAsync(ulong guildId, ulong channelId, Action<Task> observe,

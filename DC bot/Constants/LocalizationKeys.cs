@@ -957,6 +957,9 @@ public static class LocalizationKeys
     /// <summary>The localization key for playback wrong voice channel.</summary>
     public const string PlaybackWrongVoiceChannel = "playback_wrong_voice_channel";
 
+    /// <summary>Remote control succeeded but its saved state could not be confirmed.</summary>
+    public const string PlaybackControlPending = "playback_control_pending";
+
     /// <summary>The localization key for playback audio outcome unknown.</summary>
     public const string PlaybackAudioOutcomeUnknown = "playback_audio_outcome_unknown";
 
