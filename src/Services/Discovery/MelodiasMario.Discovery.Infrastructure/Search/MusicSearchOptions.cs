@@ -1,4 +1,6 @@
-namespace API.Services.MusicSearch;
+using MelodiasMario.Discovery.Core.Search;
+
+namespace MelodiasMario.Discovery.Infrastructure.Search;
 
 /// <summary>
 /// Configures the Lavalink search endpoint, timeout, result limit, and provider rollout settings.

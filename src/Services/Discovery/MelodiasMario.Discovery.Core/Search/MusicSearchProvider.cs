@@ -1,4 +1,4 @@
-namespace DC_bot.Music.Search;
+namespace MelodiasMario.Discovery.Core.Search;
 
 /// <summary>
 /// Describes a shared search prefix, source name, and provider capability without binding callers to Lavalink.

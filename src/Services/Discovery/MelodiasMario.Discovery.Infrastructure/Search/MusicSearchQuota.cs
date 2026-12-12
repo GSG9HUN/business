@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
+using MelodiasMario.Discovery.Core.Search;
 
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.Discovery.Infrastructure.Search;
 
 /// <summary>
 /// Owns per-provider fixed-window rate limiters for upstream search requests.

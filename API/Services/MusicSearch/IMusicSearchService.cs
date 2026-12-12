@@ -1,4 +1,4 @@
-using API.Responses.MusicSearch;
+using MelodiasMario.Discovery.Core.Search;
 
 namespace API.Services.MusicSearch;
 

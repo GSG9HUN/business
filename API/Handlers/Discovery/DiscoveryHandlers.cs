@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using API.Services.MusicSearch;
 using DC_bot.Interface.Service.Persistence.Discovery;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Playback;
 using Lavalink4NET.Tracks;
-
+using MelodiasMario.Discovery.Core.Search;
+using MelodiasMario.Discovery.Infrastructure.Search;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Discovery;

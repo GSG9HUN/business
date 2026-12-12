@@ -1,4 +1,4 @@
-namespace DC_bot.Music.Search;
+namespace MelodiasMario.Discovery.Core.Search;
 
 /// <summary>
 /// Defines shared provider prefixes and validates concrete content URLs without depending on a playback SDK.
@@ -9,7 +9,20 @@ public static class MusicSearchProviders
     /// <summary>
     /// The complete set of supported music search provider identifiers.
     /// </summary>
-    public static IReadOnlyList<MusicSearchProvider> All { get; } = Array.AsReadOnly(new[] { new MusicSearchProvider("ytsearch", "ytsearch", "youtube", true), new MusicSearchProvider("ytmsearch", "ytmsearch", "youtube", true), new MusicSearchProvider("sptfy", "spsearch", "spotify", true), new MusicSearchProvider("scsearch", "scsearch", "soundcloud", false), new MusicSearchProvider("amsearch", "amsearch", "applemusic", true), new MusicSearchProvider("dzsearch", "dzsearch", "deezer", true), new MusicSearchProvider("ymsearch", "ymsearch", "yandexmusic", false), new MusicSearchProvider("bcsearch", "bcsearch", "bandcamp", false) });
+    public static IReadOnlyList<MusicSearchProvider> All
+    {
+        get;
+    } = Array.AsReadOnly(new[]
+    {
+        new MusicSearchProvider("ytsearch", "ytsearch", "youtube", true),
+        new MusicSearchProvider("ytmsearch", "ytmsearch", "youtube", true),
+        new MusicSearchProvider("sptfy", "spsearch", "spotify", true),
+        new MusicSearchProvider("scsearch", "scsearch", "soundcloud", false),
+        new MusicSearchProvider("amsearch", "amsearch", "applemusic", true),
+        new MusicSearchProvider("dzsearch", "dzsearch", "deezer", true),
+        new MusicSearchProvider("ymsearch", "ymsearch", "yandexmusic", false),
+        new MusicSearchProvider("bcsearch", "bcsearch", "bandcamp", false)
+    });
 
     /// <summary>
     /// Finds a supported music provider by its case-insensitive public prefix.

@@ -1,4 +1,4 @@
-namespace API.Responses.MusicSearch;
+namespace MelodiasMario.Discovery.Core.Search;
 
 /// <summary>
 /// Carries the music search error payload returned to HTTP and mobile clients.
