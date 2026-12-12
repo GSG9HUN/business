@@ -1,5 +1,4 @@
 using System.Globalization;
-using DC_bot.BotControl;
 using DC_bot.Configuration;
 using DC_bot.Constants;
 using DC_bot.Interface.Discord;
@@ -10,7 +9,6 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
@@ -20,7 +18,6 @@ using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Service.Music.Presentation;
 using Lavalink4NET.Events.Players;
-using Lavalink4NET.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
@@ -40,7 +37,6 @@ namespace DC_bot.Service.Music.Playback;
 /// <param name="localizationService">The localization service dependency used by this boundary.</param>
 /// <param name="trackNotificationService">The track notification service dependency used by this boundary.</param>
 /// <param name="playerConnectionService">The player connection service dependency used by this boundary.</param>
-/// <param name="playbackStateRepository">The playback state repository dependency used by this boundary.</param>
 /// <param name="queueRepository">The queue repository dependency used by this boundary.</param>
 /// <param name="persistentVoiceLeaveService">Disables persistent voice before owned cleanup and batch closure.</param>
 /// <param name="lifecycleOptions">The configured typed options consumed by this boundary.</param>
@@ -52,6 +48,10 @@ namespace DC_bot.Service.Music.Playback;
 /// <param name="setVolumeUseCase">Changes the output volume.</param>
 /// <param name="pausePlaybackUseCase">Pauses the active track.</param>
 /// <param name="resumePlaybackUseCase">Resumes the active track.</param>
+/// <param name="seekPlaybackUseCase">Handles the seek command.</param>
+/// <param name="forwardPlaybackUseCase">Handles the forward command.</param>
+/// <param name="rewindPlaybackUseCase">Handles the rewind command.</param>
+/// <param name="restartPlaybackUseCase">Handles the restart command.</param>
 /// <param name="playbackControlPresenter">Localizes control results.</param>
 public class PlaybackControlService(
     IMusicQueueService musicQueueService,
@@ -61,7 +61,6 @@ public class PlaybackControlService(
     ILocalizationService localizationService,
     ITrackNotificationService trackNotificationService,
     IPlayerConnectionService playerConnectionService,
-    IPlaybackStateRepository playbackStateRepository,
     IQueueRepository queueRepository,
     PersistentVoiceLeaveService persistentVoiceLeaveService,
     IOptions<PlaybackLifecycleOptions> lifecycleOptions,
@@ -73,6 +72,10 @@ public class PlaybackControlService(
     SetVolumeUseCase setVolumeUseCase,
     PausePlaybackUseCase pausePlaybackUseCase,
     ResumePlaybackUseCase resumePlaybackUseCase,
+    SeekPlaybackUseCase seekPlaybackUseCase,
+    ForwardPlaybackUseCase forwardPlaybackUseCase,
+    RewindPlaybackUseCase rewindPlaybackUseCase,
+    RestartPlaybackUseCase restartPlaybackUseCase,
     PlaybackControlPresenter playbackControlPresenter) : IPlaybackControlService
 {
 
@@ -107,161 +110,73 @@ public class PlaybackControlService(
     }
 
     /// <inheritdoc />
-    public Task<PlaybackControlResult> SeekAsync(
+    public async Task<PlaybackControlResult> SeekAsync(
         IDiscordMessage message,
         IDiscordMember? member,
         string position,
         CancellationToken cancellationToken = default)
     {
-        return SeekTrackAsync(message, member, position, "seek", 0, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var guildId = message.Channel.Guild.Id;
+        var outcome = await seekPlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member),
+            position, cancellationToken: cancellationToken);
+        return playbackControlPresenter.Position(guildId, CommandNames.Seek, outcome);
     }
 
     /// <inheritdoc />
-    public Task<PlaybackControlResult> SeekAsync(
+    public async Task<PlaybackControlResult> SeekAsync(
         IDiscordMessage message,
         IDiscordMember? member,
         string position,
         Guid expectedPlaybackOperationId,
         CancellationToken cancellationToken = default)
     {
-        return SeekTrackAsync(message, member, position, "seek", 0, cancellationToken, expectedPlaybackOperationId);
-    }
-
-    /// <inheritdoc />
-    public Task<PlaybackControlResult> ForwardAsync(
-        IDiscordMessage message,
-        IDiscordMember? member,
-        string seconds,
-        CancellationToken cancellationToken = default)
-    {
-        return SeekTrackAsync(message, member, seconds, "forward", 1, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task<PlaybackControlResult> RewindAsync(
-        IDiscordMessage message,
-        IDiscordMember? member,
-        string seconds,
-        CancellationToken cancellationToken = default)
-    {
-        return SeekTrackAsync(message, member, seconds, "rewind", -1, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task<PlaybackControlResult> RestartAsync(
-        IDiscordMessage message,
-        IDiscordMember? member,
-        CancellationToken cancellationToken = default)
-    {
-        return SeekTrackAsync(message, member, "0", "restart", 0, cancellationToken);
-    }
-
-    /// <summary>Validates an invariant seek argument and updates position under existing playback ownership.</summary>
-    private Task<PlaybackControlResult> SeekTrackAsync(
-        IDiscordMessage message,
-        IDiscordMember? member,
-        string argument,
-        string operation,
-        int direction,
-        CancellationToken cancellationToken,
-        Guid? expectedPlaybackOperationId = null)
-    {
+        cancellationToken.ThrowIfCancellationRequested();
         var guildId = message.Channel.Guild.Id;
-
-        if (!TryParsePlaybackTime(argument, direction != 0, out var offset))
-        {
-            return Task.FromResult(RejectAudioCommand(guildId, LocalizationKeys.SeekCommandInvalid));
-        }
-
-        return ExecuteAudioCommandAsync(message, member, operation, async (session, reservation) =>
-        {
-            if (sessions.HasPendingFilterChange(session))
-            {
-                return RejectAudioCommand(guildId, LocalizationKeys.FiltersCommandOutcomeUnknown);
-            }
-
-            if (expectedPlaybackOperationId.HasValue
-                && sessions.GetReadyAttemptId(session) != expectedPlaybackOperationId)
-            {
-                return RejectAudioCommand(guildId, ValidationErrorKeys.PlaybackSuperseded);
-            }
-
-            var player = session.Player;
-            var track = player.CurrentTrack;
-
-            if (track is null)
-            {
-                return RejectAudioCommand(guildId, LocalizationKeys.NowPlayingCommandNoTrack);
-            }
-
-            if (!track.IsSeekable
-                || track.IsLiveStream
-                || track.Duration <= TimeSpan.Zero)
-            {
-                return RejectAudioCommand(guildId, LocalizationKeys.SeekCommandUnsupported);
-            }
-
-            var queueItemId = sessions.GetReadyQueueItemId(session);
-
-            if (!queueItemId.HasValue)
-            {
-                return RejectAudioCommand(guildId, ValidationErrorKeys.PlaybackBusy);
-            }
-
-            var requested = direction == 0 ? offset
-                : GetCurrentPosition(player) + TimeSpan.FromTicks(offset.Ticks * direction);
-            var target = requested;
-
-            if (direction == 0 && target >= track.Duration)
-            {
-                return RejectAudioCommand(guildId, LocalizationKeys.SeekCommandOutsideTrack);
-            }
-
-            if (direction != 0)
-            {
-                target = TimeSpan.FromTicks(Math.Clamp(requested.Ticks, 0,
-                    Math.Max(0, track.Duration.Ticks - TimeSpan.TicksPerMillisecond)));
-            }
-
-            var paused = player.State == PlayerState.Paused;
-            await sessions.RunTransportAsync(session, async () =>
-            {
-                ValidateSeekTarget(session, reservation, queueItemId.Value, expectedPlaybackOperationId);
-                await player.SeekAsync(target, cancellationToken);
-                ValidateSeekTarget(session, reservation, queueItemId.Value, expectedPlaybackOperationId);
-                return true;
-            });
-            await sessions.MutateAsync(session, async () =>
-            {
-                ValidateSeekTarget(session, reservation, queueItemId.Value, expectedPlaybackOperationId);
-                await playbackStateRepository.SetPlaybackPositionAsync(
-                    guildId, target, paused, MobileRealtimeEventNames.PlaybackPositionChanged, cancellationToken);
-                return true;
-            });
-            var clamped = target != requested
-                ? localizationService.Get(guildId, LocalizationKeys.SeekCommandClamped)
-                : string.Empty;
-            return PlaybackControlResult.Succeeded(localizationService.Get(guildId, $"{operation}_command_response",
-                $"{track.Author} - {track.Title}", PlaybackControlPresenter.FormatPlaybackTimestamp(target), PlaybackControlPresenter.FormatPlaybackTimestamp(track.Duration), clamped))
-                with { TrackDisplayName = $"{track.Author} - {track.Title}" };
-        }, cancellationToken);
+        var outcome = await seekPlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member),
+            position, expectedPlaybackOperationId, cancellationToken);
+        return playbackControlPresenter.Position(guildId, CommandNames.Seek, outcome);
     }
 
-    /// <summary>Checks current player and queue occurrence ownership before applying or persisting a seek.</summary>
-    private void ValidateSeekTarget(
-        PlaybackSession session,
-        ControlReservation reservation,
-        long queueItemId,
-        Guid? expectedPlaybackOperationId)
+    /// <inheritdoc />
+    public async Task<PlaybackControlResult> ForwardAsync(
+        IDiscordMessage message,
+        IDiscordMember? member,
+        string seconds,
+        CancellationToken cancellationToken = default)
     {
-        sessions.ValidateControl(session, reservation);
+        cancellationToken.ThrowIfCancellationRequested();
+        var guildId = message.Channel.Guild.Id;
+        var outcome = await forwardPlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member),
+            seconds, cancellationToken);
+        return playbackControlPresenter.Position(guildId, CommandNames.Forward, outcome);
+    }
 
-        if (sessions.GetReadyQueueItemId(session) != queueItemId
-            || (expectedPlaybackOperationId.HasValue
-                && sessions.GetReadyAttemptId(session) != expectedPlaybackOperationId))
-        {
-            throw new PlaybackSessionExpiredException();
-        }
+    /// <inheritdoc />
+    public async Task<PlaybackControlResult> RewindAsync(
+        IDiscordMessage message,
+        IDiscordMember? member,
+        string seconds,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var guildId = message.Channel.Guild.Id;
+        var outcome = await rewindPlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member),
+            seconds, cancellationToken);
+        return playbackControlPresenter.Position(guildId, CommandNames.Rewind, outcome);
+    }
+
+    /// <inheritdoc />
+    public async Task<PlaybackControlResult> RestartAsync(
+        IDiscordMessage message,
+        IDiscordMember? member,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var guildId = message.Channel.Guild.Id;
+        var outcome = await restartPlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member),
+            cancellationToken);
+        return playbackControlPresenter.Position(guildId, CommandNames.Restart, outcome);
     }
 
     /// <summary>Runs an audio command in the user's existing voice session under an exclusive reservation.</summary>
@@ -331,42 +246,6 @@ public class PlaybackControlService(
     private PlaybackControlResult RejectAudioCommand(ulong guildId, string key)
     {
         return PlaybackControlResult.Failed(localizationService.Get(guildId, key), key);
-    }
-
-    /// <summary>Parses nonnegative integer seconds or a strict colon-delimited absolute timestamp without overflow.</summary>
-    private static bool TryParsePlaybackTime(string value, bool secondsOnly, out TimeSpan result)
-    {
-        result = TimeSpan.Zero;
-        var parts = value.Split(':');
-
-        if (parts.Length is < 1 or > 3 || (secondsOnly && parts.Length != 1))
-        {
-            return false;
-        }
-
-        long total = 0;
-
-        for (var index = 0; index < parts.Length; index++)
-        {
-            var part = parts[index];
-
-            if (!long.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-                || (index > 0 && number >= 60)
-                || number > int.MaxValue)
-            {
-                return false;
-            }
-
-            total = total * 60 + number;
-
-            if (total > int.MaxValue)
-            {
-                return false;
-            }
-        }
-
-        result = TimeSpan.FromSeconds(total);
-        return true;
     }
 
     /// <summary>
@@ -692,24 +571,6 @@ public class PlaybackControlService(
                 logger.LogError(ex, "Late leave cleanup failed. Guild={GuildId}", guildId);
             }
         }
-    }
-
-    /// <summary>
-    /// Reads the player&apos;s current position for a playback-state update.
-    /// </summary>
-    /// <param name="player">The player supplied for this operation.</param>
-    /// <returns>The value produced for the supplied operation context.</returns>
-    private static TimeSpan GetCurrentPosition(Lavalink4NET.Players.ILavalinkPlayer player)
-    {
-        var position = player.Position?.Position ?? TimeSpan.Zero;
-
-        if (position < TimeSpan.Zero)
-        {
-            return TimeSpan.Zero;
-        }
-
-        var duration = player.CurrentTrack?.Duration ?? TimeSpan.Zero;
-        return duration > TimeSpan.Zero && position > duration ? duration : position;
     }
 
     /// <inheritdoc />

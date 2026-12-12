@@ -173,7 +173,7 @@ var result = await currentTrackService.GetCurrentTrackAsync(guildId, cancellatio
 - NowPlaying and volume queries read the active player without reserving control or loading database state.
 - Pause, resume and volume changes report an acknowledged transport with unconfirmed persistence as a warning. See [Playback control migration](../../../../docs/architecture/PlaybackControlMigration.md).
 - Volume accepts integer 0-200%, with an amplification notice above 100%.
-- Seek/restart retains occurrence identity and pause state; live/non-seekable tracks are rejected.
+- Seek, forward, rewind and restart retain the queue occurrence and pause state. See [position controls](../../../../docs/architecture/PlaybackPositionMigration.md) for stale mobile requests, bounds and persistence outcomes.
 - Skip applies requester, DJ and vote rules; delayed completion cannot target another attempt.
 - Skip-to validates the captured waiting ID/order snapshot. Earlier occurrences are skipped for the current pass while canonical repeat membership is preserved.
 - Leave delegates to `PersistentVoiceLeaveService` and observes cleanup beyond the caller-facing deadline.

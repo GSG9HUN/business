@@ -74,6 +74,28 @@ public sealed class PlaybackControlPresenter(
             LocalizationKeys.VolumeCommandResponse, (int)percent, amplification));
     }
 
+    /// <summary>Preserves the command-specific response and relative boundary notice.</summary>
+    public PlaybackControlResult Position(ulong guildId, string commandName, PlaybackControlOutcome outcome)
+    {
+        if (outcome.Status == PlaybackControlStatus.PersistencePending)
+        {
+            return Pending(guildId, outcome);
+        }
+
+        if (outcome.Status != PlaybackControlStatus.Applied || outcome.Track is not { } track)
+        {
+            return Reject(guildId, outcome);
+        }
+
+        var displayName = DiscordTextSanitizer.EscapeMentions($"{track.Author} - {track.Title}");
+        var clamped = outcome.WasClamped
+            ? localizationService.Get(guildId, LocalizationKeys.SeekCommandClamped)
+            : string.Empty;
+        var response = localizationService.Get(guildId, $"{commandName}_command_response", displayName,
+            FormatPlaybackTimestamp(track.Position), FormatPlaybackTimestamp(track.Duration), clamped);
+        return PlaybackControlResult.Succeeded(response) with { TrackDisplayName = displayName };
+    }
+
     internal static string FormatPlaybackTimestamp(TimeSpan value) =>
         value.TotalHours >= 1
             ? $"{(long)value.TotalHours:D2}:{value.Minutes:D2}:{value.Seconds:D2}"
@@ -100,6 +122,10 @@ public sealed class PlaybackControlPresenter(
             PlaybackControlStatus.Disconnected => ValidationErrorKeys.BotIsNotConnectedError,
             PlaybackControlStatus.WrongVoiceChannel => LocalizationKeys.PlaybackWrongVoiceChannel,
             PlaybackControlStatus.NoTrack => noTrackKey ?? LocalizationKeys.NowPlayingCommandNoTrack,
+            PlaybackControlStatus.InvalidPosition => LocalizationKeys.SeekCommandInvalid,
+            PlaybackControlStatus.PositionOutsideTrack => LocalizationKeys.SeekCommandOutsideTrack,
+            PlaybackControlStatus.TrackNotSeekable => LocalizationKeys.SeekCommandUnsupported,
+            PlaybackControlStatus.FilterChangePending => LocalizationKeys.FiltersCommandOutcomeUnknown,
             PlaybackControlStatus.InvalidVolume => LocalizationKeys.VolumeCommandInvalid,
             PlaybackControlStatus.Unsupported => LocalizationKeys.PlaybackAudioUnsupported,
             PlaybackControlStatus.Busy => ValidationErrorKeys.PlaybackBusy,

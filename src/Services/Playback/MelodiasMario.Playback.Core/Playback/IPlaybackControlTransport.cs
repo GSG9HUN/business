@@ -8,6 +8,7 @@ public interface IPlaybackControlTransport
     ulong GetVoiceChannelId(PlayerHandle player);
     CurrentTrackSnapshot? ReadTrack(PlayerHandle player);
     float GetVolumePercent(PlayerHandle player);
+    ValueTask SeekAsync(PlayerHandle player, TimeSpan position, CancellationToken cancellationToken);
     ValueTask SetPausedAsync(PlayerHandle player, bool paused, CancellationToken cancellationToken);
     Task<bool> TrySetVolumeAsync(PlayerHandle player, float volume, CancellationToken cancellationToken);
 }

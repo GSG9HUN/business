@@ -7,6 +7,10 @@ namespace DC_bot.Service.Music.Playback;
 /// <summary>Maps the confirmed action to the existing playback repository and mobile event contract.</summary>
 public sealed class PlaybackControlPersistence(IPlaybackStateRepository playbackStateRepository) : IPlaybackControlPersistence
 {
+    public Task SaveSeekAsync(ulong guildId, TimeSpan position, bool paused, CancellationToken cancellationToken) =>
+        playbackStateRepository.SetPlaybackPositionAsync(guildId, position, paused,
+            MobileRealtimeEventNames.PlaybackPositionChanged, cancellationToken);
+
     public Task SavePositionAsync(ulong guildId, TimeSpan position, bool paused, CancellationToken cancellationToken) =>
         playbackStateRepository.SetPlaybackPositionAsync(guildId, position, paused,
             paused ? MobileRealtimeEventNames.PlaybackPaused : MobileRealtimeEventNames.PlaybackResumed, cancellationToken);

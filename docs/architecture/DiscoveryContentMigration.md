@@ -20,7 +20,8 @@ Parent integration commit `57f5bc0bd7ac13331b8003d4c8420165d8aa31df` includes ph
 ## Remaining work
 
 - [ ] **14** Follow the [Discovery transfer runbook](../../deploy/migrations/discovery/README.md) on an approved restored staging backup. Exercise real Discord, mobile and provider flows and collect reverse parity evidence before live traffic.
-- [ ] **15–18** Move session ownership, transport, playback controls, seek and effects into Playback. Revisit the three skipped MobileSeek cases in phase 17.
+- [x] **15–17** Extract session ownership, transport, playback controls and [position changes](PlaybackPositionMigration.md). Implement the three MobileSeek scenarios.
+- [ ] **18** Extract audio effects and preset handling.
 - [ ] **19–23** Move queue reads, history, atomic mutations, play/play-next, repeat, track end, skip, voice lifecycle, recovery and autoplay. Replace the legacy snapshot reader with the Playback owner.
 - [ ] **24–26** Finish durable commands, realtime events, Discord presentation and utilities. Rehearse the Playback database switch and single Discord session owner.
 - [ ] **27–28** Complete MobileGateway REST and SignalR routing, compare public contracts, retire legacy adapters and finish release builds, deployments and rollback checks.

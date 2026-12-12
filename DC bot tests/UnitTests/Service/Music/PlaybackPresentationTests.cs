@@ -86,6 +86,38 @@ public sealed class PlaybackPresentationTests
         Assert.DoesNotContain("amplified", current.Message);
     }
 
+    [Theory]
+    [InlineData("en", CommandNames.Seek, "Jumped to **01:03**.")]
+    [InlineData("hu", CommandNames.Seek, "Ugrás a **01:03** időpontra.")]
+    [InlineData("en", CommandNames.Restart, "The current track starts from the beginning.")]
+    [InlineData("hu", CommandNames.Restart, "A jelenlegi szám a legelejéről indul.")]
+    public void AbsolutePositionResponsesRetainLocalizedFormat(string language, string command, string expected)
+    {
+        var presenter = CreatePresenter(language);
+
+        var result = presenter.Position(7, command, new PlaybackControlOutcome(PlaybackControlStatus.Applied, Track));
+
+        Assert.True(result.Success);
+        Assert.Equal(expected, result.Message);
+    }
+
+    [Theory]
+    [InlineData("hu", CommandNames.Forward, "Előretekerve", "a szám határaihoz igazítva")]
+    [InlineData("en", CommandNames.Rewind, "Moved backward", "adjusted to track bounds")]
+    public void RelativePositionResponsesPreserveTitleTimeAndClampNotice(
+        string language, string command, string prefix, string notice)
+    {
+        var presenter = CreatePresenter(language);
+        var outcome = new PlaybackControlOutcome(PlaybackControlStatus.Applied, Track) { WasClamped = true };
+
+        var result = presenter.Position(7, command, outcome);
+
+        Assert.StartsWith(prefix, result.Message);
+        Assert.Contains("01:03 / 01:30:00", result.Message);
+        Assert.Contains(notice, result.Message);
+        Assert.Contains("@\u200Beveryone - Track <@\u200B123>", result.Message, StringComparison.Ordinal);
+    }
+
     private static PlaybackControlPresenter CreatePresenter(string language)
     {
         var fileSystem = new Mock<IFileSystem>();

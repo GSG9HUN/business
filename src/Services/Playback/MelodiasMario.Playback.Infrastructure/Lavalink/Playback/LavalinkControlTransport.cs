@@ -40,7 +40,12 @@ public sealed class LavalinkControlTransport(LavalinkPlayerRegistry players) : I
         }
 
         var snapshot = new CurrentTrackSnapshot(_identities.GetValue(track, static _ => new TrackIdentity()).Id,
-            track.Author, track.Title, position, track.Duration, track.IsLiveStream, connection.Volume * 100f);
+            track.Author, track.Title, position, track.Duration, track.IsLiveStream, connection.Volume * 100f)
+        {
+            IsPaused = connection.State == PlayerState.Paused,
+            IsSeekable = track.IsSeekable
+        };
+
         if (!ReferenceEquals(connection.CurrentTrack, track))
         {
             throw new PlaybackSessionExpiredException();
@@ -48,6 +53,9 @@ public sealed class LavalinkControlTransport(LavalinkPlayerRegistry players) : I
 
         return snapshot;
     }
+
+    public ValueTask SeekAsync(PlayerHandle player, TimeSpan position, CancellationToken cancellationToken) =>
+        players.Resolve(player).SeekAsync(position, cancellationToken);
 
     public ValueTask SetPausedAsync(PlayerHandle player, bool paused, CancellationToken cancellationToken)
     {

@@ -1169,7 +1169,10 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackControlSessions
     /// </summary>
     /// <param name="session">The current generation whose confirmed track is being checkpointed.</param>
     /// <returns>The queue item identity, or null when ownership, readiness, or track correlation no longer matches.</returns>
-    public long? GetReadyQueueItemId(PlaybackSession session)
+    public long? GetReadyQueueItemId(PlaybackSession session) => GetReadyOccurrence(session)?.QueueItemId;
+
+    /// <summary>Captures the attempt and item together while checking the active track under the guild lock.</summary>
+    public PlaybackOccurrence? GetReadyOccurrence(PlaybackSession session)
     {
         var state = Get(session.GuildId);
 
@@ -1186,7 +1189,7 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackControlSessions
                 return null;
             }
 
-            return state.QueueItemId;
+            return new PlaybackOccurrence(state.Attempt.Value, state.QueueItemId);
         }
     }
 

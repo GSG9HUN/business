@@ -7,6 +7,7 @@ using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -34,9 +35,47 @@ public sealed class PlaybackControlAdapterTests
         Assert.Same(sessions.Store, provider.GetRequiredService<IPlaybackControlSessions>());
         Assert.Equal(75f, volume.VolumePercent);
         Assert.Equal(PlaybackControlStatus.NoTrack, track.Status);
+        Assert.NotNull(provider.GetRequiredService<SeekPlaybackUseCase>());
+        Assert.NotNull(provider.GetRequiredService<ForwardPlaybackUseCase>());
+        Assert.NotNull(provider.GetRequiredService<RewindPlaybackUseCase>());
+        Assert.NotNull(provider.GetRequiredService<RestartPlaybackUseCase>());
         Assert.NotNull(provider.GetRequiredService<SetVolumeUseCase>());
         Assert.NotNull(provider.GetRequiredService<PausePlaybackUseCase>());
         Assert.NotNull(provider.GetRequiredService<ResumePlaybackUseCase>());
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SeekTransportUsesBoundPlayerAndForwardsCancellation()
+    {
+        var registry = new LavalinkPlayerRegistry();
+        var player = new Mock<ILavalinkPlayer>(MockBehavior.Strict);
+        var handle = registry.Bind(7, player.Object);
+        var transport = new LavalinkControlTransport(registry);
+        using var source = new CancellationTokenSource();
+        var target = TimeSpan.FromMilliseconds(59999);
+        player.Setup(p => p.SeekAsync(target, source.Token)).Returns(ValueTask.CompletedTask);
+
+        await transport.SeekAsync(handle, target, source.Token);
+
+        player.Verify(p => p.SeekAsync(target, source.Token), Times.Once);
+        player.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SeekAlwaysPublishesPositionChangeInsteadOfPauseOrResume(bool paused)
+    {
+        var repository = new Mock<IPlaybackStateRepository>();
+        var persistence = new PlaybackControlPersistence(repository.Object);
+        using var source = new CancellationTokenSource();
+        var position = TimeSpan.FromMilliseconds(179999);
+
+        await persistence.SaveSeekAsync(7, position, paused, source.Token);
+
+        repository.Verify(r => r.SetPlaybackPositionAsync(7, position, paused,
+            MobileRealtimeEventNames.PlaybackPositionChanged, source.Token), Times.Once);
         repository.VerifyNoOtherCalls();
     }
 
