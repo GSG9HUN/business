@@ -22,18 +22,6 @@ Stores default-disabled vote skip and an optional DJ role independently of 24/7,
 
 ---
 
-### Filters/
-
-Contains the dedicated saved filter preset contracts.
-
-**Files:**
-
-- `IFilterPresetRepository.cs`
-
-**Purpose:** Keep durable guild definitions separate from temporary audio, playlist and queue state.
-
----
-
 ### Discovery/
 
 `IDiscoverySettingsRepository.cs` stores the guild autoplay preference. Discovery Core owns personal preferences and favorites.

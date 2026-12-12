@@ -1,4 +1,5 @@
 using DC_bot.Configuration;
+using DC_bot.Interface.Core;
 using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Music.Discovery;
 using DC_bot.Interface.Service.Music.Events;
@@ -27,10 +28,14 @@ using DC_bot.Service.Music.Presentation;
 using DC_bot.Service.Music.Queue;
 using DC_bot.Service.Music.Repeat;
 using DC_bot.Service.Music.Tracks;
+using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.AudioEffects.Internal;
+using MelodiasMario.Playback.Core.AudioEffects.UseCases;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Infrastructure.Lavalink.AudioEffects;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
@@ -104,6 +109,25 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<ILavalinkNodeConnectionService, LavalinkNodeConnectionService>()
             .AddSingleton<IPlaybackEventHandlerService, PlaybackEventHandlerService>()
             .AddSingleton<IPlaybackControlService, PlaybackControlService>()
+            .AddSingleton(provider => provider.GetRequiredService<GuildPlaybackSessions>().Store)
+            .AddSingleton<IAudioEffectCodec, LavalinkFilterMapper>()
+            .AddSingleton<IAudioEffectsTransport>(provider =>
+            {
+                var validation = provider.GetRequiredService<IValidationService>();
+                return new LavalinkAudioEffectsAdapter(provider.GetRequiredService<GuildPlaybackSessions>().Players,
+                    async (player, token) => (await validation.ValidateConnectionAsync(player, token)).IsValid);
+            })
+            .AddSingleton<AudioEffectsWorkflow>()
+            .AddSingleton<ApplyAudioEffectsUseCase>()
+            .AddSingleton<FiltersUseCase>()
+            .AddSingleton<GetAudioEffectsUseCase>()
+            .AddSingleton<RestoreAudioEffectsUseCase>()
+            .AddSingleton<SaveAudioEffectPresetUseCase>()
+            .AddSingleton<SetBassBoostUseCase>()
+            .AddSingleton<SetKaraokeUseCase>()
+            .AddSingleton<SetPitchUseCase>()
+            .AddSingleton<SetSpeedUseCase>()
+            .AddSingleton<PlaybackFilterPresenter>()
             .AddSingleton<IPlaybackFilterService, PlaybackFilterService>()
             .AddSingleton<IPlaybackRequestService, PlaybackRequestService>()
             .AddSingleton<ITrackPlaybackService, TrackPlaybackService>()

@@ -1,9 +1,9 @@
-using DC_bot.Interface.Service.Persistence.Models.Filters;
+using MelodiasMario.Playback.Core.AudioEffects.Models;
 
-namespace DC_bot.Interface.Service.Persistence.Filters;
+namespace MelodiasMario.Playback.Core.AudioEffects;
 
 /// <summary>Persists shared guild-local presets without depending on runtime players or the bot executable.</summary>
-public interface IFilterPresetRepository
+public interface IAudioEffectPresetRepository
 {
 
     /// <summary>Counts saved items within the requesting owner scope.</summary>

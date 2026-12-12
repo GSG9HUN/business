@@ -4,9 +4,7 @@ This class library defines the shared language used by the Discord bot, mobile A
 
 ## Overview
 
-EqualizerGainConverter keeps editor bounds, native gain bounds and curve parameters as private named constants. The normalization divisor is derived from the curve base; validation, the requested exponential formula, inverse conversion and rounding behavior are unchanged.
-
-Music/Filters provides EqualizerGainConverter and AudioEffectsStorageCodec. They define whole-decibel EQ conversion and dB-tagged JSON storage shared by bot writes and API reads.
+Playback.Core.AudioEffects owns integer-decibel conversion and versioned preset storage. The shared mobile command payload remains here.
 
 The playback repository contract includes an expiring nullable skip-vote count and listener threshold, with expected-queue-item writes and no persisted voter identities.
 

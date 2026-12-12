@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Filters;
+namespace MelodiasMario.Playback.Core.AudioEffects.Models;
 
 /// <summary>Carries a versioned guild-local effect definition without SDK dependencies.</summary>
 /// <param name="Name">The normalized preset name.</param>

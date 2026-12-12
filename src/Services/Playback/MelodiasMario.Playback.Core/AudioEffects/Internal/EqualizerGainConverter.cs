@@ -1,4 +1,4 @@
-namespace DC_bot.Music.Filters;
+namespace MelodiasMario.Playback.Core.AudioEffects.Internal;
 
 /// <summary>Converts the application's integer EQ scale using the requested curve (4^(x/12) - 1) / 3.</summary>
 public static class EqualizerGainConverter

@@ -1,11 +1,10 @@
 using DC_bot.Db;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.Discovery;
-using DC_bot.Interface.Service.Persistence.Filters;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.Guilds;
-using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
 using DC_bot.Interface.Service.Persistence.MobileApps;
+using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
 using DC_bot.Interface.Service.Persistence.MusicControl;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Persistence.Playlists;
@@ -13,16 +12,18 @@ using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Interface.Service.Persistence.Status;
 using DC_bot.Repositories.BotControl;
 using DC_bot.Repositories.Discovery;
-using DC_bot.Repositories.Filters;
 using DC_bot.Repositories.GuildBotStatus;
 using DC_bot.Repositories.Guilds;
-using DC_bot.Repositories.MobileAppUserSettings;
 using DC_bot.Repositories.MobileApps;
+using DC_bot.Repositories.MobileAppUserSettings;
 using DC_bot.Repositories.MusicControl;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Repositories.Queue;
+using DC_bot.Repositories.Shared;
 using DC_bot.Repositories.Status;
+using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Persistence.AudioEffects;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,7 +47,12 @@ public static class PersistenceServiceCollectionExtensions
     public static IServiceCollection AddPersistenceServices(this IServiceCollection services, string postgresConnectionString)
     {
         return services.AddDbContextFactory<BotDbContext>(options => options.UseNpgsql(postgresConnectionString))
-            .AddSingleton<IFilterPresetRepository, FilterPresetRepository>()
+            .AddSingleton<IAudioEffectPresetRepository>(provider =>
+            {
+                var factory = provider.GetRequiredService<IDbContextFactory<BotDbContext>>();
+                return new FilterPresetRepository<BotDbContext>(factory, (operation, token) =>
+                    PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, operation, token));
+            })
             .AddSingleton<IDiscoverySettingsRepository, DiscoverySettingsRepository>()
             .AddSingleton<IGuildMusicControlSettingsRepository, GuildMusicControlSettingsRepository>()
             .AddSingleton<IGuildDataRepository, GuildDataRepository>()

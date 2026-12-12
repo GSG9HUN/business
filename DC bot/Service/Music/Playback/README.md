@@ -8,7 +8,7 @@ Equalizer editing supports explicit advanced eqdb band decibels operations in wh
 
 Custom presets can save the edited draft without an earlier Apply and without changing live audio. Mobile sends the validated setting operations followed by `custom save <name> [overwrite]`; the bot composes a definition from the authoritative snapshot under the existing save reservation, rechecks management/voice permissions, and persists it without committing filters to Lavalink. The dirty draft remains available for a later Apply. The custom-preset page follows the HTML callout/compact-row layout and ends with the create button and muted volume/24-7 exclusion note.
 
-`PlaybackFilterService.ApplyMobileAsync` accepts a single inspection/reset/preset operation or validates a complete basic/advanced settings batch before composing one immutable mutation and making one player commit. Every authoritative filter read persists the full filter JSON under the current session mutation fence and publishes `PlaybackSnapshotChanged`. Individual settings retain unrelated filters; custom presets remain guild-scoped and require live Manage Server permission for save/delete. Output volume is never changed by the editor or effect reset.
+`PlaybackFilterService.ApplyMobileAsync` accepts a single inspection/reset/preset operation or validates a complete basic/advanced settings batch before composing one immutable mutation and making one player commit. Every confirmed filter read persists the full filter JSON under the current session mutation fence and publishes `PlaybackSnapshotChanged`. Individual settings retain unrelated filters; custom presets remain guild-scoped and require live Manage Server permission for save/delete. Output volume is never changed by the editor or effect reset.
 
 Playback requests preserve the Discord requester mention and separately capture the supplied mobile profile name or Discord username. `TrackPlaybackService` carries that name through normal play and play-next queueing without changing session ownership or track selection.
 
@@ -24,21 +24,6 @@ The additive seek overload accepts an expected playback operation ID for mobile 
 - Coordinates filter composition, transport confirmation and state persistence under guild session ownership.
 - Distinguishes rejected, confirmed, pending and superseded operations.
 
-## Subfolders
-
-### Models/
-
-Contains SDK-dependent playback data separated from behavior.
-
-**Files:**
-
-- `PlaybackFilterState.cs`
-- `README.md`
-
-**Purpose:** Retains complete immutable filter snapshots for confirmed, pending, and recovered state.
-
----
-
 ## Classes
 
 ### PlaybackFilterService
@@ -47,9 +32,9 @@ Contains SDK-dependent playback data separated from behavior.
 
 - `PlaybackFilterService.cs`
 
-**Purpose:** Composes complete filter maps and owns capability checks, authoritative reconciliation, acknowledgement tracking, and restoration through existing guild sessions.
+**Purpose:** Adapts Discord and mobile input to Playback.Core.AudioEffects and presents localized results.
 
-Reads node state, synchronizes the SDK cache, composes the complete filter map and reconciles uncertain updates under a control reservation. Individual controls retain unrelated built-in/plugin values; presets replace the map, and reset retains output volume.
+The shared workflow reads node state, synchronizes the SDK cache, composes the complete filter map and reconciles uncertain updates under a control reservation. Individual controls retain unrelated built-in/plugin values; presets replace the map, and reset retains output volume.
 
 Custom definitions are versioned, built-in-only and exclude output percentage; internal gain compensation remains part of effects. Save/overwrite/delete requires Manage Guild. Save/apply requires the bot voice channel; listing needs no player. Overwrite must be explicit. Filter inspection and help return informational results. Applied effects with a position-save failure or a preset caveat return warning metadata without reporting that the applied effects failed. Custom preset listing returns lazy ten-entry guild-scoped pages with totals; Discord adapters present the same navigation used by other list commands.
 

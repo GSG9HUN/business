@@ -1,22 +1,24 @@
-using DC_bot.Db;
 using DC_bot.Entities.Filters;
-using DC_bot.Interface.Service.Persistence.Filters;
-using DC_bot.Interface.Service.Persistence.Models.Filters;
-using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.AudioEffects.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Filters;
+namespace MelodiasMario.Playback.Persistence.AudioEffects;
 
 /// <summary>Stores guild-local presets with serializable conflict handling and explicit overwrite semantics.</summary>
 /// <param name="factory">Creates independent EF contexts.</param>
-public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> factory) : IFilterPresetRepository
+/// <param name="runSerializable">Executes a save using the host’s existing transaction retry policy.</param>
+public sealed class FilterPresetRepository<TContext>(
+    IDbContextFactory<TContext> factory,
+    Func<Func<TContext, CancellationToken, Task<bool>>, CancellationToken, Task<bool>> runSerializable)
+    : IAudioEffectPresetRepository where TContext : DbContext
 {
 
     /// <inheritdoc />
     public async Task<int> CountAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.FilterPresets.CountAsync(item => item.GuildId == guildId, cancellationToken);
+        return await db.Set<FilterPresetEntity>().CountAsync(item => item.GuildId == guildId, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -29,9 +31,9 @@ public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> facto
         bool overwrite,
         CancellationToken cancellationToken = default)
     {
-        return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
+        return runSerializable(async (db, token) =>
         {
-            var item = await db.FilterPresets.SingleOrDefaultAsync(value => value.GuildId == guildId && value.Name == name, token);
+            var item = await db.Set<FilterPresetEntity>().SingleOrDefaultAsync(value => value.GuildId == guildId && value.Name == name, token);
 
             if (item is not null && !overwrite)
             {
@@ -41,7 +43,7 @@ public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> facto
             if (item is null)
             {
                 item = new FilterPresetEntity { GuildId = guildId, Name = name };
-                db.FilterPresets.Add(item);
+                db.Set<FilterPresetEntity>().Add(item);
             }
 
             item.SchemaVersion = schemaVersion;
@@ -57,7 +59,7 @@ public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> facto
     public async Task<FilterPresetRecord?> GetAsync(ulong guildId, string name, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var item = await db.FilterPresets.AsNoTracking()
+        var item = await db.Set<FilterPresetEntity>().AsNoTracking()
             .SingleOrDefaultAsync(value => value.GuildId == guildId && value.Name == name, cancellationToken);
         return item is null ? null : Map(item);
     }
@@ -70,7 +72,7 @@ public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> facto
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var items = await db.FilterPresets.AsNoTracking()
+        var items = await db.Set<FilterPresetEntity>().AsNoTracking()
             .Where(item => item.GuildId == guildId)
             .OrderBy(item => item.Name)
             .Skip(checked((page - 1) * 10))
@@ -84,7 +86,7 @@ public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> facto
     public async Task<bool> DeleteAsync(ulong guildId, string name, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var item = await db.FilterPresets.SingleOrDefaultAsync(
+        var item = await db.Set<FilterPresetEntity>().SingleOrDefaultAsync(
             value => value.GuildId == guildId && value.Name == name, cancellationToken);
 
         if (item is null)
@@ -92,7 +94,7 @@ public sealed class FilterPresetRepository(IDbContextFactory<BotDbContext> facto
             return false;
         }
 
-        db.FilterPresets.Remove(item);
+        db.Set<FilterPresetEntity>().Remove(item);
         await db.SaveChangesAsync(cancellationToken);
         return true;
     }
