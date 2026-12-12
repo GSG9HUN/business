@@ -21,18 +21,6 @@ Carries immutable VoteSkipEnabled and DjRoleId values across the shared persiste
 
 ---
 
-### Filters/
-
-Contains the dedicated saved filter preset contracts.
-
-**Files:**
-
-- `FilterPresetRecord.cs`
-
-**Purpose:** Keep durable guild definitions separate from temporary audio, playlist and queue state.
-
----
-
 ### Discovery/
 
 Discovery Core owns the personal favorite record.

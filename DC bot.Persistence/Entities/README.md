@@ -21,18 +21,6 @@ Represents one guild-owned settings row with VoteSkipEnabled defaulting to false
 
 ---
 
-### Filters/
-
-Contains the dedicated saved filter preset components.
-
-**Files:**
-
-- `FilterPresetEntity.cs`
-
-**Purpose:** Keep durable guild definitions separate from temporary audio, playlist and queue state.
-
----
-
 ### Discovery/
 
 Contains the dedicated music discovery components.

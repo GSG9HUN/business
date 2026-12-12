@@ -1,7 +1,7 @@
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Service.Music.Playback.Models;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Moq;
 
@@ -123,7 +123,7 @@ public sealed class GuildPlaybackSessionsTests
     public async Task FailedCleanupQuarantinesPlayerUntilSuccessfulRetry()
     {
         var session = await JoinAsync();
-        var filters = new PlaybackFilterState(new());
+        var filters = new PlaybackFilterState();
         _sessions.RememberConfirmedVolume(session, 0.4f);
         _sessions.ConfirmFilters(session, filters);
         var result = await _sessions.LeaveAsync(Guild, _ =>

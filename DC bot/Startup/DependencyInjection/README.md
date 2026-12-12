@@ -154,7 +154,7 @@ var result = services.AddBotLogging();
 
 **Purpose:** Registers the music runtime dependencies at the composition root.
 
-Registers playback, filters, discovery, queues and guild controls. Presets use `IFilterPresetRepository`; queue/playlist limits use active premium. `MUSIC_JOIN_DEADLINE` and `MUSIC_LEAVE_DEADLINE` must be positive supported `TimeSpan` values. `BotApplication.RunAsync` explicitly starts the shared persistent-voice maintenance worker.
+Registers playback, filters, discovery, queues and guild controls. Presets use `IAudioEffectPresetRepository`; queue/playlist limits use active premium. `MUSIC_JOIN_DEADLINE` and `MUSIC_LEAVE_DEADLINE` must be positive supported `TimeSpan` values. `BotApplication.RunAsync` explicitly starts the shared persistent-voice maintenance worker.
 
 **Methods:**
 

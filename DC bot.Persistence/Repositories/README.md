@@ -21,18 +21,6 @@ Reads guild-scoped immutable settings and uses tracked field assignments plus Sa
 
 ---
 
-### Filters/
-
-Contains the dedicated saved filter preset components.
-
-**Files:**
-
-- `FilterPresetRepository.cs`
-
-**Purpose:** Keep durable guild definitions separate from temporary audio, playlist and queue state.
-
----
-
 ### Discovery/
 
 Contains the dedicated music discovery components.

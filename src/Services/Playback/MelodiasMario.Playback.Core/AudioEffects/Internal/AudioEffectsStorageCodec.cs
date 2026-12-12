@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace DC_bot.Music.Filters;
+namespace MelodiasMario.Playback.Core.AudioEffects.Internal;
 
 /// <summary>Stores EQ as integer dB while keeping the remaining built-in and plugin filter JSON intact.</summary>
 public static class AudioEffectsStorageCodec

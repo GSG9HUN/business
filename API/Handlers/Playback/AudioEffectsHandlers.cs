@@ -2,12 +2,12 @@ using System.Text.Json;
 using API.Mapping;
 using API.Requests.Playback;
 using DC_bot.BotControl;
-using DC_bot.Music.Filters;
 using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Filters;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Playback;
+using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Playback;
@@ -20,7 +20,7 @@ public static class AudioEffectsHandlers
     public static async Task<IResult> GetAsync(
         HttpContext httpContext,
         IPlaybackStateRepository playbackRepository,
-        IFilterPresetRepository presetRepository,
+        IAudioEffectPresetRepository presetRepository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct,
         int page = 1)
