@@ -1,4 +1,4 @@
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.Discovery.Core.Search;
 
 /// <summary>
 /// Describes a safe search error code, HTTP status, and optional retry delay.

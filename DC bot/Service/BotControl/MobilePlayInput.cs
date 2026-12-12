@@ -1,6 +1,6 @@
 using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Music.Search;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Discovery.Core.Search;
 
 namespace DC_bot.Service.BotControl;
 

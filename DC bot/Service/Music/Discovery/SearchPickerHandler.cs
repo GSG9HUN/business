@@ -6,7 +6,6 @@ using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Discovery;
 using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Persistence.Discovery;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
@@ -15,18 +14,19 @@ using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using Lavalink4NET.Rest.Entities.Tracks;
 using Lavalink4NET.Tracks;
+using MelodiasMario.Playback.Core.Discovery;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.Discovery;
 
 /// <summary>Owns expiring, single-use Discord search menus scoped to user, guild, message and player generation.</summary>
-/// <param name="settings">Persists personal opt-in preferences.</param>
+/// <param name="searchPickerClient">Persists personal opt-in preferences.</param>
 /// <param name="sessions">Validates playback ownership after a delayed selection.</param>
 /// <param name="localization">Formats all menu text through existing catalogs.</param>
 /// <param name="logger">Records failed Discord presentation or interaction acknowledgement.</param>
 /// <param name="responseBuilder">Creates localized embeds through the shared presentation boundary.</param>
 public sealed class SearchPickerHandler(
-    IDiscoverySettingsRepository settings,
+    ISearchPickerClient searchPickerClient,
     GuildPlaybackSessions sessions,
     ILocalizationService localization,
     ILogger<SearchPickerHandler> logger,
@@ -34,7 +34,7 @@ public sealed class SearchPickerHandler(
 {
     private const string Prefix = "music-search:";
     private readonly ConcurrentDictionary<string, PendingChoice> _pending = new();
-    private readonly ConcurrentDictionary<(ulong Guild, ulong User), string> _latest = new();
+    private readonly PickerSelections _selections = new();
 
     /// <summary>Retains one bounded live menu and its completion, without persistent SDK objects.</summary>
     private sealed class PendingChoice
@@ -43,19 +43,19 @@ public sealed class SearchPickerHandler(
         public required PlaybackSession Session;
         public required LavalinkTrack[] Tracks;
         public required DateTimeOffset Expires;
-        public readonly TaskCompletionSource<LavalinkTrack?> Completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public required PickerSelections.Selection Selection;
         public DiscordMessage? Message;
     }
 
     /// <inheritdoc />
     public void CancelPending(ulong guildId, ulong userId)
     {
-        if (_latest.TryRemove((guildId, userId), out var nonce)
-            && _pending.TryGetValue(nonce, out var pending))
-        {
-            pending.Completion.TrySetResult(null);
-        }
+        _selections.Cancel(guildId, userId);
     }
+
+    private static bool IsUnavailable(Exception exception, CancellationToken token) =>
+        !token.IsCancellationRequested && exception is HttpRequestException or OperationCanceledException
+            or System.Text.Json.JsonException or InvalidDataException;
 
     /// <inheritdoc />
     public async Task<PlaybackControlResult> ConfigureAsync(
@@ -71,12 +71,19 @@ public sealed class SearchPickerHandler(
                 LocalizationKeys.DiscoveryInvalid);
         }
 
-        if (value is "on" or "off")
+        bool enabled;
+        try
         {
-            await settings.SetPickerAsync(message.Author.Id, value == "on", token);
+            bool? change = value is "on" or "off" ? value == "on" : null;
+            enabled = await searchPickerClient.ConfigurePickerAsync(message.Author.Id, change, token);
+        }
+        catch (Exception exception) when (IsUnavailable(exception, token))
+        {
+            logger.LogWarning(exception, "Cannot access the search picker preference.");
+            return PlaybackControlResult.Failed(localization.Get(message.Channel.Guild.Id, LocalizationKeys.SearchPickerClosed),
+                LocalizationKeys.SearchPickerClosed);
         }
 
-        var enabled = await settings.GetPickerAsync(message.Author.Id, token);
         return PlaybackControlResult.Succeeded(localization.Get(message.Channel.Guild.Id,
             enabled ? LocalizationKeys.SearchPickerEnabled : LocalizationKeys.SearchPickerDisabled)) with
         {
@@ -94,36 +101,53 @@ public sealed class SearchPickerHandler(
         TrackLoadResult loaded,
         CancellationToken token = default)
     {
-        if (!await settings.GetPickerAsync(message.Author.Id, token))
+        var guildId = session.GuildId;
+        var userId = message.Author.Id;
+        token.ThrowIfCancellationRequested();
+
+        if (!sessions.IsCurrent(session))
+        {
+            return null;
+        }
+
+        // Register before the remote read so an older slow request cannot replace a newer menu.
+        using var selection = _selections.Begin(guildId, userId);
+        bool enabled;
+        try
+        {
+            enabled = await searchPickerClient.ConfigurePickerAsync(userId, null, token);
+        }
+        catch (Exception exception) when (IsUnavailable(exception, token))
+        {
+            logger.LogWarning(exception, "Search picker preference unavailable. Guild={GuildId}", guildId);
+            return null;
+        }
+
+        token.ThrowIfCancellationRequested();
+
+        if (!selection.IsCurrent || !sessions.IsCurrent(session))
+        {
+            return null;
+        }
+
+        if (!enabled)
         {
             return loaded.Track;
         }
 
-        var tracks = loaded.Tracks.Take(5)
-            .ToArray();
+        var tracks = loaded.Tracks.Take(5).ToArray();
 
         if (tracks.Length == 0)
         {
             return null;
         }
 
-        var guildId = session.GuildId;
         var nonce = Guid.NewGuid().ToString("N");
-        var key = (guildId, message.Author.Id);
         var pending = new PendingChoice
         {
-            UserId = message.Author.Id, Session = session, Tracks = tracks,
+            UserId = userId, Session = session, Tracks = tracks, Selection = selection,
             Expires = DateTimeOffset.UtcNow.AddSeconds(45)
         };
-        _latest.AddOrUpdate(key, nonce, (_, old) =>
-        {
-            if (_pending.TryGetValue(old, out var superseded))
-            {
-                superseded.Completion.TrySetResult(null);
-            }
-
-            return nonce;
-        });
         _pending[nonce] = pending;
         var selected = false;
         try
@@ -158,16 +182,9 @@ public sealed class SearchPickerHandler(
 
             token.ThrowIfCancellationRequested();
 
-            if (_latest.GetValueOrDefault(key) != nonce)
-            {
-                pending.Completion.TrySetResult(null);
-            }
+            var index = await selection.WaitAsync(TimeSpan.FromSeconds(45), token);
 
-            var choice = await pending.Completion.Task.WaitAsync(TimeSpan.FromSeconds(45), token);
-
-            if (choice is null
-                || !sessions.IsCurrent(session)
-                || _latest.GetValueOrDefault(key) != nonce)
+            if (index is null || !selection.IsCurrent || !sessions.IsCurrent(session))
             {
                 return null;
             }
@@ -175,13 +192,13 @@ public sealed class SearchPickerHandler(
             var member = await message.Channel.Guild.GetMemberAsync(message.Author.Id)
                 .WaitAsync(token);
 
-            if (member.VoiceState?.Channel?.Id != session.Player.VoiceChannelId)
+            if (!selection.IsCurrent || !sessions.IsCurrent(session) || member.VoiceState?.Channel?.Id != session.Player.VoiceChannelId)
             {
                 return null;
             }
 
             selected = true;
-            return choice;
+            return tracks[index.Value];
         }
         catch (TimeoutException)
         {
@@ -190,8 +207,6 @@ public sealed class SearchPickerHandler(
         finally
         {
             _pending.TryRemove(nonce, out _);
-            ((ICollection<KeyValuePair<(ulong Guild, ulong User), string>>)_latest)
-                .Remove(new(key, nonce));
 
             if (pending.Message is not null)
             {
@@ -232,6 +247,7 @@ public sealed class SearchPickerHandler(
         var nonce = value.Split(':')[0];
 
         if (!_pending.TryGetValue(nonce, out var pending)
+            || !pending.Selection.IsCurrent
             || pending.Expires <= DateTimeOffset.UtcNow
             || args.Guild?.Id != pending.Session.GuildId
             || args.User.Id != pending.UserId
@@ -267,7 +283,7 @@ public sealed class SearchPickerHandler(
             && index >= 0
             && index < pending.Tracks.Length)
         {
-            pending.Completion.TrySetResult(pending.Tracks[index]);
+            pending.Selection.Choose(index);
         }
     }
 

@@ -30,4 +30,10 @@
         <Link>.dockerignore</Link>
       </Content>
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/MelodiasMario.Discovery.Infrastructure.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Contracts/MelodiasMario.Discovery.Contracts.csproj" />
+    </ItemGroup>
 </Project>

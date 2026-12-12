@@ -1,6 +1,6 @@
-using API.Responses.MusicSearch;
 using API.Services.MusicSearch;
 using DC_bot.Interface.Service.Persistence.MobileApps;
+using MelodiasMario.Discovery.Core.Search;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.MusicSearch;

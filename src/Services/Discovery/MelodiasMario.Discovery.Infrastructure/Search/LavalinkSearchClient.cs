@@ -1,8 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using MelodiasMario.Discovery.Core.Search;
 using Microsoft.Extensions.Options;
 
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.Discovery.Infrastructure.Search;
 
 /// <summary>
 /// Sends authenticated, size-limited Lavalink search requests with a caller-linked timeout.

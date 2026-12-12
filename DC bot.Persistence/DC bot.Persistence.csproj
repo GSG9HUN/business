@@ -29,4 +29,7 @@
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
     </ItemGroup>
 
+    <ItemGroup>
+        <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Core/MelodiasMario.Discovery.Core.csproj" />
+    </ItemGroup>
 </Project>

@@ -1,9 +1,8 @@
 using System.Net;
 using System.Text.Json;
-using API.Responses.MusicSearch;
-using DC_bot.Music.Search;
+using MelodiasMario.Discovery.Core.Search;
 
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.Discovery.Infrastructure.Search;
 
 /// <summary>
 /// Validates Lavalink search payloads and maps provider-safe URLs and metadata to music results.
@@ -89,9 +88,13 @@ public static class MusicSearchResultMapper
             var duration = !playlist
                 && !isStream
                 && length is >= 0
-                && length / 1000 <= int.MaxValue ? (int? )(length / 1000) : null;
+                && length / 1000 <= int.MaxValue ? (int?)(length / 1000) : null;
             var enqueue = canEnqueue && canonicalUrl is not null;
-            results.Add(new MusicSearchResultResponse(id, provider.Id, kind, Text(info, playlist ? "name" : "title") ?? "Untitled", Text(metadata, "author"), Artwork(Text(metadata, "artworkUrl")), duration, playlist && count is >= 0 and <= int.MaxValue ? (int? )count : null, canonicalUrl, enqueue, enqueue ? null : canonicalUrl is null ? "CanonicalUrlUnavailable" : "EnqueueUnavailable"));
+            var title = Text(info, playlist ? "name" : "title") ?? "Untitled";
+            var itemCount = playlist && count is >= 0 and <= int.MaxValue ? (int?)count : null;
+            var reason = enqueue ? null : canonicalUrl is null ? "CanonicalUrlUnavailable" : "EnqueueUnavailable";
+            results.Add(new MusicSearchResultResponse(id, provider.Id, kind, title, Text(metadata, "author"),
+                Artwork(Text(metadata, "artworkUrl")), duration, itemCount, canonicalUrl, enqueue, reason));
 
             if (results.Count >= maxResults)
             {

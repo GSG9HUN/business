@@ -1,4 +1,4 @@
-namespace API.Responses.MusicSearch;
+namespace MelodiasMario.Discovery.Core.Search;
 
 /// <summary>
 /// Carries the music search result payload returned to HTTP and mobile clients.

@@ -22,7 +22,11 @@ Implements personal favorite and discovery preference persistence using DbContex
 
 ### DiscoverySettingsRepository
 
-**Purpose:** `GetPickerAsync`/`SetPickerAsync` access personal search preference; `GetAutoplayAsync`/`SetAutoplayAsync` access independent guild autoplay. Missing rows read false; tracked assignments and SaveChangesAsync persist updates.
+Guild autoplay uses `GetAutoplayAsync` and `SetAutoplayAsync`.
+
+### LegacySearchSettingsRepository
+
+The local picker adapter reads and writes personal preferences only while remote picker routing is disabled. Missing rows read false.
 
 ## Related Components
 

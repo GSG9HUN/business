@@ -1,7 +1,6 @@
 using API.Requests.Queue;
-using API.Responses.MusicSearch;
-using API.Services.MusicSearch;
-using DC_bot.Music.Search;
+using MelodiasMario.Discovery.Core.Search;
+using MelodiasMario.Discovery.Infrastructure.Search;
 using Microsoft.Extensions.Options;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 

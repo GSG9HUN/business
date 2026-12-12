@@ -8,4 +8,7 @@
     <ItemGroup>
         <ProjectReference Include="../MelodiasMario.Discovery.Core/MelodiasMario.Discovery.Core.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
 </Project>

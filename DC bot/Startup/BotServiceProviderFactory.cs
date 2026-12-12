@@ -37,12 +37,14 @@ internal static class BotServiceProviderFactory
     {
         postgresConnectionString ??= BotConfigurationLoader.BuildPostgresConnectionString();
         var discordToken = botSettings.Token ?? throw new Exception("DISCORD_TOKEN is not set.");
+        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         return new ServiceCollection().AddBotLogging()
             .AddCoreBotServices(botSettings)
             .AddDiscordRuntime(discordToken)
             .AddLavalinkRuntime(lavalinkSettings)
             .AddPersistenceServices(postgresConnectionString)
-            .ConfigurePlaylistOwner(new ConfigurationBuilder().AddEnvironmentVariables().Build(), mobileApi: false)
+            .ConfigurePlaylistOwner(configuration, mobileApi: false)
+            .AddSearchPicker(configuration)
             .AddCommandServices()
             .AddMusicServices()
             .BuildServiceProvider();
