@@ -216,6 +216,7 @@
   "playback_details_repeat_off":  "off",
   "playback_audio_unsupported":  "This player does not support the requested audio control.",
   "playback_wrong_voice_channel":  "Join the same voice channel as the bot to change playback.",
+  "playback_control_pending":  "The player applied the change, but saving its state could not be confirmed. Do not repeat the command.",
   "playback_audio_outcome_unknown":  "The audio change could not be confirmed. Check the current playback state before repeating the command.",
   "filters_command_description":  "Inspect or reset audio effects, apply presets, configure advanced effects and manage shared server presets.",
   "bassboost_command_description":  "Show audio effects or set bass emphasis: off, low, medium or high.",

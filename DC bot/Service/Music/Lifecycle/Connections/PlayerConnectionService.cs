@@ -64,7 +64,7 @@ public sealed class PlayerConnectionService(
         async (player, token) => (await validationService.ValidateConnectionAsync(player, token)).IsValid,
         filterService.RestoreAsync, playbackCleanupService.CleanupAsync);
 
-    private PlayerConnection<PlaybackFilterState> Connection => new(sessions.Store, _adapter);
+    internal PlayerConnection<PlaybackFilterState> Connection => new(sessions.Store, _adapter);
 
     /// <summary>
     /// Joins or resolves the voice player and waits for readiness within the caller&apos;s join deadline.

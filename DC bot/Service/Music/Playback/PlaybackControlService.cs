@@ -18,10 +18,13 @@ using DC_bot.Service.Music.Controls;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Service.Music.Lifecycle.Sessions;
+using DC_bot.Service.Music.Presentation;
 using Lavalink4NET.Events.Players;
 using Lavalink4NET.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -44,6 +47,12 @@ namespace DC_bot.Service.Music.Playback;
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="musicControls">Applies guild voting and DJ skip policy.</param>
 /// <param name="trackEndedHandlerService">The track ended handler service dependency used by this boundary.</param>
+/// <param name="getCurrentTrackUseCase">Reads the active track.</param>
+/// <param name="getVolumeUseCase">Reads volume without reserving control.</param>
+/// <param name="setVolumeUseCase">Changes the output volume.</param>
+/// <param name="pausePlaybackUseCase">Pauses the active track.</param>
+/// <param name="resumePlaybackUseCase">Resumes the active track.</param>
+/// <param name="playbackControlPresenter">Localizes control results.</param>
 public class PlaybackControlService(
     IMusicQueueService musicQueueService,
     ITrackPlaybackService trackPlaybackService,
@@ -58,118 +67,43 @@ public class PlaybackControlService(
     IOptions<PlaybackLifecycleOptions> lifecycleOptions,
     ILogger<PlaybackControlService> logger,
     ITrackEndedHandlerService trackEndedHandlerService,
-    MusicControlSettingsService musicControls) : IPlaybackControlService
+    MusicControlSettingsService musicControls,
+    GetCurrentTrackUseCase getCurrentTrackUseCase,
+    GetVolumeUseCase getVolumeUseCase,
+    SetVolumeUseCase setVolumeUseCase,
+    PausePlaybackUseCase pausePlaybackUseCase,
+    ResumePlaybackUseCase resumePlaybackUseCase,
+    PlaybackControlPresenter playbackControlPresenter) : IPlaybackControlService
 {
-
-    private const int MaxVolumePercent = 200;
 
     /// <inheritdoc />
     public async Task<PlaybackControlResult> NowPlayingAsync(
         IDiscordMessage message,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         var guildId = message.Channel.Guild.Id;
-        var session = sessions.CaptureCurrent(guildId);
-
-        if (session is null || session.Player.CurrentTrack is not { } track)
-        {
-            return RejectAudioCommand(guildId, LocalizationKeys.NowPlayingCommandNoTrack);
-        }
-
-        try
-        {
-            var queueItemId = sessions.GetReadyQueueItemId(session);
-            var state = await playbackStateRepository.GetOrCreateAsync(guildId, cancellationToken);
-            var item = queueItemId.HasValue
-                ? await queueRepository.GetByIdAsync(queueItemId.Value, cancellationToken)
-                : null;
-
-            if (!sessions.IsCurrent(session)
-                || sessions.GetReadyQueueItemId(session) != queueItemId
-                || !ReferenceEquals(session.Player.CurrentTrack, track))
-            {
-                return RejectAudioCommand(guildId, ValidationErrorKeys.PlaybackSuperseded);
-            }
-
-            var unknown = localizationService.Get(guildId, LocalizationKeys.PlaybackDetailsUnknown);
-            var repeat = state.IsRepeating ? "track" : state.IsRepeatingList ? "list" : "off";
-            var pause = session.Player.State == PlayerState.Paused ? "paused" : "playing";
-            var effects = sessions.HasPendingFilterChange(session)
-                ? localizationService.Get(guildId, LocalizationKeys.FiltersCommandPending)
-                : GetConfiguredEffects(session.Player.Filters);
-            var response = localizationService.Get(guildId, LocalizationKeys.NowPlayingDesignBody,
-                DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(track.Title),
-                DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(track.Author),
-                ((char)96) + FormatPlaybackTimestamp(GetCurrentPosition(session.Player)) + " / "
-                    + (track.IsLiveStream ? localizationService.Get(guildId, LocalizationKeys.PlaybackDetailsLive)
-                        : FormatPlaybackTimestamp(track.Duration)) + ((char)96),
-                (session.Player.Volume * 100f).ToString("0.##", CultureInfo.InvariantCulture));
-            return PlaybackControlResult.Information(response);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            logger.LogWarning(exception, "Could not inspect current playback. Guild={GuildId}", guildId);
-            return RejectAudioCommand(guildId, ValidationErrorKeys.LavalinkError);
-        }
+        var outcome = await getCurrentTrackUseCase.ExecuteAsync(guildId, cancellationToken);
+        return playbackControlPresenter.NowPlaying(guildId, outcome);
     }
 
     /// <inheritdoc />
-    public Task<PlaybackControlResult> VolumeAsync(
+    public async Task<PlaybackControlResult> VolumeAsync(
         IDiscordMessage message,
         IDiscordMember? member,
         string? value,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         var guildId = message.Channel.Guild.Id;
+        var outcome = string.IsNullOrWhiteSpace(value)
+            ? await getVolumeUseCase.ExecuteAsync(guildId, cancellationToken)
+            : await setVolumeUseCase.ExecuteAsync(GetControlTarget(guildId, member), value, cancellationToken);
+        return playbackControlPresenter.Volume(guildId, outcome);
+    }
 
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            var session = sessions.CaptureCurrent(guildId);
-            return Task.FromResult(session is null
-                ? RejectAudioCommand(guildId, ValidationErrorKeys.BotIsNotConnectedError)
-                : PlaybackControlResult.Information(localizationService.Get(guildId, LocalizationKeys.VolumeCommandCurrent,
-                    (session.Player.Volume * 100f).ToString("0.##", CultureInfo.InvariantCulture))));
-        }
-
-        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var percent)
-            || percent < 0
-            || percent > MaxVolumePercent)
-        {
-            return Task.FromResult(RejectAudioCommand(guildId, LocalizationKeys.VolumeCommandInvalid));
-        }
-
-        return ExecuteAudioCommandAsync(message, member, "Volume", async (session, reservation) =>
-        {
-            if (session.Player is not LavalinkPlayer player)
-            {
-                return RejectAudioCommand(guildId, LocalizationKeys.PlaybackAudioUnsupported);
-            }
-
-            await sessions.RunTransportAsync(session, async () =>
-            {
-                sessions.ValidateControl(session, reservation);
-                await player.SetVolumeAsync(percent / 100f, cancellationToken);
-                return true;
-            });
-            await sessions.MutateAsync(session, async () =>
-            {
-                sessions.ValidateControl(session, reservation);
-                sessions.RememberConfirmedVolume(session, percent / 100f);
-                await playbackStateRepository.SetVolumePercentAsync(guildId, percent, cancellationToken);
-                return true;
-            });
-            var amplification = percent > 100
-                ? localizationService.Get(guildId, LocalizationKeys.VolumeCommandAmplified)
-                : string.Empty;
-            return PlaybackControlResult.Succeeded(localizationService.Get(
-                guildId, LocalizationKeys.VolumeCommandResponse, percent, amplification));
-        }, cancellationToken);
+    private static PlaybackControlTarget GetControlTarget(ulong guildId, IDiscordMember? member)
+    {
+        var voice = member?.VoiceState?.Channel;
+        return new PlaybackControlTarget(guildId, voice?.Guild.Id, voice?.Id);
     }
 
     /// <inheritdoc />
@@ -308,7 +242,7 @@ public class PlaybackControlService(
                 ? localizationService.Get(guildId, LocalizationKeys.SeekCommandClamped)
                 : string.Empty;
             return PlaybackControlResult.Succeeded(localizationService.Get(guildId, $"{operation}_command_response",
-                $"{track.Author} - {track.Title}", FormatPlaybackTimestamp(target), FormatPlaybackTimestamp(track.Duration), clamped))
+                $"{track.Author} - {track.Title}", PlaybackControlPresenter.FormatPlaybackTimestamp(target), PlaybackControlPresenter.FormatPlaybackTimestamp(track.Duration), clamped))
                 with { TrackDisplayName = $"{track.Author} - {track.Title}" };
         }, cancellationToken);
     }
@@ -435,35 +369,6 @@ public class PlaybackControlService(
         return true;
     }
 
-    /// <summary>Formats source-track time with hours when needed and without wrapping elapsed minutes.</summary>
-    private static string FormatPlaybackTimestamp(TimeSpan value)
-    {
-        return value.TotalHours >= 1
-            ? $"{(long)value.TotalHours:D2}:{value.Minutes:D2}:{value.Seconds:D2}"
-            : $"{(long)value.TotalMinutes:D2}:{value.Seconds:D2}";
-    }
-
-    /// <summary>Lists configured SDK filter names without modifying their values.</summary>
-    internal static string GetConfiguredEffects(IPlayerFilters filters)
-    {
-        var configured = new (string Name, object? Options)[]
-        {
-            ("channel-mix", filters.ChannelMix),
-            ("distortion", filters.Distortion),
-            ("equalizer", filters.Equalizer),
-            ("karaoke", filters.Karaoke),
-            ("low-pass", filters.LowPass),
-            ("rotation", filters.Rotation),
-            ("timescale", filters.Timescale),
-            ("tremolo", filters.Tremolo),
-            ("vibrato", filters.Vibrato),
-            ("filter-volume", filters.Volume)
-        };
-        return string.Join(", ", configured.Where(filter => filter.Options is not null)
-            .Select(filter => filter.Name));
-    }
-
-
     /// <summary>
     /// Pauses the validated player and persists playback position and pause state.
     /// </summary>
@@ -476,8 +381,9 @@ public class PlaybackControlService(
         IDiscordMember? member,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return await ExecuteSessionBoundControlAsync(message, member, operationName: "Pause", transportOperation: player => player.PauseAsync(cancellationToken: cancellationToken), persistenceOperation: (guildId, player) => playbackStateRepository.SetPlaybackPositionAsync(guildId, GetCurrentPosition(player), true, MobileRealtimeEventNames.PlaybackPaused), noTrackLocalizationKey: LocalizationKeys.PauseCommandError, successLocalizationKey: LocalizationKeys.PauseCommandResponse, noTrackErrorCode: LocalizationKeys.PauseCommandError, cancellationToken: cancellationToken);
+        var guildId = message.Channel.Guild.Id;
+        var outcome = await pausePlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member), cancellationToken);
+        return playbackControlPresenter.PauseState(guildId, outcome, paused: true);
     }
 
     /// <summary>
@@ -492,8 +398,9 @@ public class PlaybackControlService(
         IDiscordMember? member,
         CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return await ExecuteSessionBoundControlAsync(message, member, operationName: "Resume", transportOperation: player => player.ResumeAsync(cancellationToken: cancellationToken), persistenceOperation: (guildId, player) => playbackStateRepository.SetPlaybackPositionAsync(guildId, GetCurrentPosition(player), false, MobileRealtimeEventNames.PlaybackResumed), noTrackLocalizationKey: LocalizationKeys.ResumeCommandError, successLocalizationKey: LocalizationKeys.ResumeCommandResponse, noTrackErrorCode: LocalizationKeys.ResumeCommandError, cancellationToken: cancellationToken);
+        var guildId = message.Channel.Guild.Id;
+        var outcome = await resumePlaybackUseCase.ExecuteAsync(GetControlTarget(guildId, member), cancellationToken);
+        return playbackControlPresenter.PauseState(guildId, outcome, paused: false);
     }
 
     /// <summary>
@@ -633,7 +540,7 @@ public class PlaybackControlService(
             var response = started is null
                 ? localizationService.Get(guildId, LocalizationKeys.SkipCommandResponse)
                 : localizationService.Get(guildId, LocalizationKeys.SkipDesignNext,
-                    DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(started.Title), FormatPlaybackTimestamp(started.Duration));
+                    DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(started.Title), PlaybackControlPresenter.FormatPlaybackTimestamp(started.Duration));
             return PlaybackControlResult.Succeeded(response);
         }
         catch (PlaybackSessionExpiredException)
@@ -803,101 +710,6 @@ public class PlaybackControlService(
 
         var duration = player.CurrentTrack?.Duration ?? TimeSpan.Zero;
         return duration > TimeSpan.Zero && position > duration ? duration : position;
-    }
-
-    /// <summary>
-    /// Applies a player control under a validated session and exclusive reservation.
-    /// </summary>
-    /// <param name="message">The message supplying command context and the response channel.</param>
-    /// <param name="member">The discord member? dependency used by this boundary.</param>
-    /// <param name="operationName">The operation name supplied for this operation.</param>
-    /// <param name="transportOperation">The transport operation supplied for this operation.</param>
-    /// <param name="persistenceOperation">The persistence operation supplied for this operation.</param>
-    /// <param name="noTrackLocalizationKey">The no track localization key supplied for this operation.</param>
-    /// <param name="successLocalizationKey">The success localization key supplied for this operation.</param>
-    /// <param name="noTrackErrorCode">The no track error code supplied for this operation.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    private async Task<PlaybackControlResult> ExecuteSessionBoundControlAsync(
-        IDiscordMessage message,
-        IDiscordMember? member,
-        string operationName,
-        Func<ILavalinkPlayer, ValueTask> transportOperation,
-        Func<ulong, ILavalinkPlayer, Task>? persistenceOperation,
-        string noTrackLocalizationKey,
-        string successLocalizationKey,
-        string noTrackErrorCode,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var(connection, channel, guildId, isValid) = await playerConnectionService.TryGetAndValidateExistingPlayerAsync(message, member?.VoiceState?.Channel, cancellationToken: cancellationToken);
-
-        if (!isValid || connection is null || channel is null)
-        {
-            return PlaybackControlResult.Failed("Could not resolve an active Lavalink player.", ValidationErrorKeys.BotIsNotConnectedError);
-        }
-
-        var session = sessions.Capture(guildId, connection);
-
-        if (session is null)
-        {
-            return PlaybackControlResult.Failed("Playback session expired.", ValidationErrorKeys.PlaybackSuperseded);
-        }
-
-        ControlReservation? reservation = null;
-        try
-        {
-            reservation = sessions.ReserveControl(session, operationName);
-            // Check the track after acquiring the shared reservation.
-
-            var currentTrack = connection.CurrentTrack;
-
-            if (currentTrack is null)
-            {
-                await trackNotificationService.SendValidationAsync(channel, noTrackLocalizationKey, cancellationToken);
-                return PlaybackControlResult.Failed(localizationService.Get(guildId, noTrackLocalizationKey), noTrackErrorCode);
-            }
-
-            var trackDisplayName = $"{currentTrack.Author} - {currentTrack.Title}";
-            await sessions.RunTransportAsync(session, async () =>
-            {
-                await transportOperation(connection);
-                return true;
-            });
-
-            if (persistenceOperation is not null)
-            {
-                await sessions.MutateAsync(session, async () =>
-                {
-                    await persistenceOperation(guildId, connection);
-                    return true;
-                });
-            }
-
-            sessions.ValidateControl(session, reservation);
-            return PlaybackControlResult.Succeeded(localizationService.Get(guildId, successLocalizationKey, trackDisplayName))
-                with { TrackDisplayName = trackDisplayName };
-        }
-        catch (PlaybackSessionExpiredException)
-        {
-            return PlaybackControlResult.Failed("Playback session expired.", ValidationErrorKeys.PlaybackSuperseded);
-        }
-        catch (PlaybackOperationBusyException)
-        {
-            return PlaybackControlResult.Failed("Another playback operation is active.", ValidationErrorKeys.PlaybackBusy);
-        }
-        catch (Exception ex)
-        {
-            logger.LavalinkOperationFailed(ex, operationName);
-            return PlaybackControlResult.Failed("Lavalink operation failed.", ValidationErrorKeys.LavalinkError);
-        }
-        finally
-        {
-            if (reservation is not null)
-            {
-                sessions.ReleaseControl(reservation);
-            }
-        }
     }
 
     /// <inheritdoc />
