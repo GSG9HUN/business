@@ -1,33 +1,33 @@
-using DC_bot.Interface.Service.Persistence.MusicControl;
-using DC_bot.Repositories.MusicControl;
-using DC_bot.Interface.Service.Persistence.Filters;
-using DC_bot.Repositories.Filters;
-using DC_bot.Interface.Service.Persistence.Discovery;
-using DC_bot.Repositories.Discovery;
 using DC_bot.Db;
 using DC_bot.Interface.Service.Persistence.BotControl;
+using DC_bot.Interface.Service.Persistence.Discovery;
+using DC_bot.Interface.Service.Persistence.Filters;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.Guilds;
-using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
+using DC_bot.Interface.Service.Persistence.MobileApps;
+using DC_bot.Interface.Service.Persistence.MusicControl;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Interface.Service.Persistence.Status;
 using DC_bot.Repositories.BotControl;
+using DC_bot.Repositories.Discovery;
+using DC_bot.Repositories.Filters;
 using DC_bot.Repositories.GuildBotStatus;
 using DC_bot.Repositories.Guilds;
-using DC_bot.Repositories.MobileApps;
 using DC_bot.Repositories.MobileAppUserSettings;
+using DC_bot.Repositories.MobileApps;
+using DC_bot.Repositories.MusicControl;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Repositories.Queue;
 using DC_bot.Repositories.Status;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
-using OwnerPlaylistRepository = MelodiasMario.Playlists.Core.Playlists.IPlaylistRepository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OwnerPlaylistRepository = MelodiasMario.Playlists.Core.Playlists.IPlaylistRepository;
 
 namespace DC_bot.DependencyInjection;
 
@@ -47,7 +47,6 @@ public static class PersistenceServiceCollectionExtensions
     {
         return services.AddDbContextFactory<BotDbContext>(options => options.UseNpgsql(postgresConnectionString))
             .AddSingleton<IFilterPresetRepository, FilterPresetRepository>()
-            .AddSingleton<IFavoriteRepository, FavoriteRepository>()
             .AddSingleton<IDiscoverySettingsRepository, DiscoverySettingsRepository>()
             .AddSingleton<IGuildMusicControlSettingsRepository, GuildMusicControlSettingsRepository>()
             .AddSingleton<IGuildDataRepository, GuildDataRepository>()

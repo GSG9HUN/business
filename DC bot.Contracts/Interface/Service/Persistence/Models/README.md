@@ -35,13 +35,7 @@ Contains the dedicated saved filter preset contracts.
 
 ### Discovery/
 
-Contains the dedicated music discovery contracts and data.
-
-**Files:**
-
-- `FavoriteTrackRecord.cs`
-
-**Purpose:** Keep personal favorites and discovery opt-in responsibilities separate from queue, playlist and mobile state.
+Discovery Core owns the personal favorite record.
 
 ---
 

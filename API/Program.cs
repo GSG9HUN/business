@@ -1,21 +1,25 @@
 using System.Text;
 using API.Endpoints;
-using API.Realtime.Listening;
-using API.Realtime.Publishing.Interface;
-using API.Realtime.Publishing;
-using API.Realtime.Snapshots.Interface;
-using API.Realtime.Snapshots;
+using API.Handlers.Discovery;
 using API.Realtime;
+using API.Realtime.Listening;
+using API.Realtime.Publishing;
+using API.Realtime.Publishing.Interface;
+using API.Realtime.Snapshots;
+using API.Realtime.Snapshots.Interface;
 using API.Services.Identity;
 using API.Services.MusicSearch;
-using API.Snapshots.Playback.Interface;
 using API.Snapshots.Playback;
+using API.Snapshots.Playback.Interface;
 using DC_bot.DependencyInjection;
+using DC_bot.Repositories.Discovery;
 using DC_bot.Repositories.MobileApps;
 using DC_bot.Repositories.Playlists.Remote;
 using DotNetEnv;
 using MelodiasMario.Identity.Core.Authentication;
 using MelodiasMario.Identity.Infrastructure.Authentication;
+using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Core.DiscoveryIntegration.UseCases;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -62,6 +66,9 @@ if (!identityOwnerEnabled)
 
 builder.Services.AddIdentityRouting(builder.Configuration);
 builder.Services.AddMusicSearch(builder.Configuration);
+builder.Services.AddDiscoveryContent(builder.Configuration, mobileApi: true);
+builder.Services.AddSingleton<ICurrentTrackReader, LegacyCurrentTrackReader>();
+builder.Services.AddSingleton<SaveCurrentFavoriteUseCase>();
 builder.Services.AddOptions<AppAuthOptions>()
     .Bind(builder.Configuration.GetSection("AppAuth"))
     .Validate(options => !string.IsNullOrWhiteSpace(options.SigningKey)

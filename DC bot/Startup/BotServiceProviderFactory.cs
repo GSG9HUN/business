@@ -1,5 +1,6 @@
 using DC_bot.Configuration;
 using DC_bot.DependencyInjection;
+using DC_bot.Repositories.Discovery;
 using DC_bot.Repositories.Playlists.Remote;
 using DC_bot.Startup.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -45,6 +46,7 @@ internal static class BotServiceProviderFactory
             .AddPersistenceServices(postgresConnectionString)
             .ConfigurePlaylistOwner(configuration, mobileApi: false)
             .AddSearchPicker(configuration)
+            .AddDiscoveryContent(configuration, mobileApi: false)
             .AddCommandServices()
             .AddMusicServices()
             .BuildServiceProvider();

@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Discovery;
+namespace MelodiasMario.Discovery.Core.Favorites.Models;
 
 /// <summary>Carries a user-owned favorite across the storage boundary.</summary>
 /// <param name="Id">The stable favorite identifier.</param>

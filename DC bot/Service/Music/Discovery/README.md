@@ -16,7 +16,7 @@ Implements Discord lyrics, personal favorites, provider recommendations, bounded
 
 ### LyricsService
 
-**Purpose:** Reads the configured LavaLyrics plugin through the authenticated MusicDiscovery HTTP client. This uses the existing node/plugin and configured HTTP pipeline.
+**Purpose:** Captures a playable source and requests lyrics through the Discovery client. Playback owns Discord pagination.
 
 **Methods:** `ExecuteAsync` accepts an optional query and `--page N`; it returns line-aware pages of at most 1,600 characters with Discord navigation metadata. Buttons reuse the loaded text, and `--page N` selects the initial page. A query resolves one track; playlists are rejected. Null text can fall back to provider line objects. Missing/provider failures return a localized unavailable result.
 
@@ -38,7 +38,7 @@ Implements Discord lyrics, personal favorites, provider recommendations, bounded
 
 Favorite playback records the authenticated caller as a canonical Discord mention, allowing requester skip checks to use stable identity rather than a display name. Favorites and opt-in preferences are durable; autoplay history and chain budgets are process-local.
 
-**Methods:** `ExecuteAsync` handles add, list, remove and play. Add without a query captures the current track; a query uses its first single-track result. IDs are stable, duplicate source identities reuse an ID, and list pages contain at most ten entries. `CountAsync` supplies owner-scoped totals; page callbacks clamp the requested page and load only its ten records. Pagination metadata accompanies the ordinary localized message and does not change saved-track capacity.
+**Methods:** `ExecuteAsync` handles add, list, remove and play. Add without a query captures the current track; a query uses its first single-track result. IDs are stable, duplicate source identities reuse an ID, and list pages contain at most ten entries. Discovery supplies owner-scoped totals; page callbacks clamp the requested page and load only its ten records. Pagination metadata accompanies the ordinary localized message and does not change saved-track capacity.
 
 **Usage:**
 
@@ -56,7 +56,7 @@ Favorite playback records the authenticated caller as a canonical Discord mentio
 
 ### RecommendationService
 
-**Purpose:** Provides up to five real source recommendations and optional queue continuation. Spotify seeds use the configured LavaSrc track mix; YouTube seeds use the installed YouTube plugin's radio mix. Other sources first resolve a YouTube seed. Provider failures produce unavailable results, not arbitrary search-result substitutions.
+**Purpose:** Requests candidates from Discovery and filters them against recent and queued tracks. Playback shows up to five results. Automatic lookup has a three-second budget before rechecking the manual queue. Spotify seeds use the configured LavaSrc track mix; YouTube seeds use the installed YouTube plugin's radio mix. Other sources first resolve a YouTube seed. Provider failures produce unavailable results, not arbitrary search-result substitutions.
 
 Recommendations and autoplay status carry informational result metadata; autoplay changes retain success presentation.
 

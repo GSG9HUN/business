@@ -15,12 +15,14 @@ using DC_bot.Wrapper.Lavalink;
 using Lavalink4NET;
 using Lavalink4NET.Rest.Entities.Tracks;
 using Lavalink4NET.Tracks;
+using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.Discovery;
 
 /// <summary>Loads provider radio/mix recommendations and bounds automatic queue continuation.</summary>
-/// <param name="audio">Loads radio/mix sources through the configured Lavalink node.</param>
+/// <param name="audio">Resolves optional seed tracks.</param>
+/// <param name="discoveryClient">Loads radio candidates without queue or player access.</param>
 /// <param name="resolver">Resolves optional recommendation seed queries.</param>
 /// <param name="serializer">Restores persisted source identities.</param>
 /// <param name="settings">Persists the independent opt-in autoplay setting.</param>
@@ -30,6 +32,7 @@ namespace DC_bot.Service.Music.Discovery;
 /// <param name="logger">Records provider failures and unavailable automatic continuation.</param>
 public sealed class RecommendationService(
     IAudioService audio,
+    IDiscoveryClient discoveryClient,
     ITrackSearchResolverService resolver,
     ITrackSerializer serializer,
     IDiscoverySettingsRepository settings,
@@ -112,7 +115,7 @@ public sealed class RecommendationService(
                 return Fail(guildId, LocalizationKeys.DiscoveryNoTrack);
             }
 
-            var choices = await GetRecommendationsAsync(guildId, seed, token);
+            var choices = await GetRecommendationsAsync(guildId, message.Author.Id, seed, token);
 
             if (choices.Count == 0)
             {
@@ -207,7 +210,10 @@ public sealed class RecommendationService(
         try
         {
             var original = serializer.Deserialize(seed.TrackIdentifier).ToLavalinkTrack();
-            var choices = await GetRecommendationsAsync(session.GuildId, original, token);
+            // The track-ended path must return to the manual queue even when the provider stalls.
+            using var lookup = CancellationTokenSource.CreateLinkedTokenSource(token);
+            lookup.CancelAfter(TimeSpan.FromSeconds(3));
+            var choices = await GetRecommendationsAsync(session.GuildId, null, original, lookup.Token);
 
             if (choices.Count == 0)
             {
@@ -273,40 +279,30 @@ public sealed class RecommendationService(
     /// <summary>Loads real source recommendations and excludes the seed, recent history and queued occurrences.</summary>
     private async Task<IReadOnlyList<LavalinkTrack>> GetRecommendationsAsync(
         ulong guildId,
+        ulong? userId,
         LavalinkTrack seed,
         CancellationToken token)
     {
-        string? radio = null;
-
-        if (string.Equals(seed.SourceName, "spotify", StringComparison.OrdinalIgnoreCase))
+        var radioSeed = seed;
+        if (!string.Equals(seed.SourceName, "spotify", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(seed.SourceName, "youtube", StringComparison.OrdinalIgnoreCase))
         {
-            radio = "sprec:mix:track:" + seed.Identifier;
-        }
-        else
-        {
-            var youtube = seed;
-
-            if (!string.Equals(seed.SourceName, "youtube", StringComparison.OrdinalIgnoreCase))
+            var search = await audio.Tracks.LoadTracksAsync(seed.Author + " " + seed.Title,
+                TrackSearchMode.YouTube, cancellationToken: token);
+            if (search.Track is not { } youtube || !string.Equals(youtube.SourceName, "youtube", StringComparison.OrdinalIgnoreCase))
             {
-                var search = await audio.Tracks.LoadTracksAsync(seed.Author + " " + seed.Title,
-                    TrackSearchMode.YouTube, cancellationToken: token);
-                youtube = search.Track;
+                return [];
             }
 
-            if (youtube is not null
-                && string.Equals(youtube.SourceName, "youtube", StringComparison.OrdinalIgnoreCase))
-            {
-                radio = "https://www.youtube.com/watch?v=" + Uri.EscapeDataString(youtube.Identifier)
-                    + "&list=RD" + Uri.EscapeDataString(youtube.Identifier);
-            }
+            radioSeed = youtube;
         }
 
-        if (radio is null)
+        var candidates = await discoveryClient.RecommendAsync(userId, radioSeed.SourceName ?? string.Empty, radioSeed.Identifier, token);
+        if (candidates.Count == 0)
         {
             return [];
         }
 
-        var loaded = await audio.Tracks.LoadTracksAsync(radio, TrackSearchMode.None, cancellationToken: token);
         var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Key(seed), Name(seed) };
         var state = _states.GetOrAdd(guildId, _ => new());
         lock (state.Sync)
@@ -336,8 +332,20 @@ public sealed class RecommendationService(
 
         var result = new List<LavalinkTrack>();
 
-        foreach (var track in loaded.Tracks)
+        foreach (var encoded in candidates)
         {
+            token.ThrowIfCancellationRequested();
+            LavalinkTrack track;
+            try
+            {
+                track = serializer.Deserialize(encoded).ToLavalinkTrack();
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogDebug("Ignored an invalid radio candidate. Guild={GuildId}", guildId);
+                continue;
+            }
+
             if (track.IsLiveStream
                 || excluded.Contains(Key(track))
                 || excluded.Contains(Name(track)))

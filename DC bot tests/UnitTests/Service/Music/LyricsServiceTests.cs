@@ -1,8 +1,56 @@
+using DC_bot.Constants;
+using DC_bot.Interface.Discord;
+using DC_bot.Interface.Service.Localization;
+using DC_bot.Interface.Service.Music.Search;
+using DC_bot.Service.Music.Discovery;
+using DC_bot.Service.Music.Lifecycle.Sessions;
+using DC_bot.Service.Presentation;
+using Lavalink4NET;
+using MelodiasMario.Discovery.Core.Lyrics;
+using MelodiasMario.Discovery.Core.Lyrics.UseCases;
+using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
 namespace DC_bot_tests.UnitTests.Service.Music;
 
-/// <summary>Verifies plugin-based lyrics lookup, unavailable responses and bounded line-based pagination.</summary>
+[Trait("Category", "Unit")]
 public sealed class LyricsServiceTests
 {
+    [Fact]
+    public async Task MissingSeedDoesNotCallProvider()
+    {
+        var lyricsProvider = new Mock<ILyricsProvider>(MockBehavior.Strict);
+        var getLyricsUseCase = new GetLyricsUseCase(lyricsProvider.Object);
 
- 
+        Assert.Null(await getLyricsUseCase.ExecuteAsync(null, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => getLyricsUseCase.ExecuteAsync("track", new CancellationToken(true)));
+        lyricsProvider.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("", LocalizationKeys.DiscoveryNoTrack)]
+    [InlineData("--page 101", LocalizationKeys.DiscoveryInvalid)]
+    public async Task InvalidCommandDoesNotFetchLyrics(string input, string expected)
+    {
+        var discoveryClient = new Mock<IDiscoveryClient>(MockBehavior.Strict);
+        var service = new LyricsService(discoveryClient.Object, Mock.Of<IAudioService>(), Mock.Of<ITrackSearchResolverService>(),
+            new GuildPlaybackSessions(), Mock.Of<ILocalizationService>(), NullLogger<LyricsService>.Instance);
+        var message = new Mock<IDiscordMessage>();
+        message.SetupGet(item => item.Channel.Guild.Id).Returns(123);
+
+        var result = await service.ExecuteAsync(message.Object, input);
+
+        Assert.Equal(expected, result.ErrorCode);
+        discoveryClient.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task LongLyricsUseBoundedDiscordPages()
+    {
+        var request = DiscordPaginationService.FromText("Lyrics", new string('a', 5000), 1);
+        var first = await request.LoadPageAsync(1, default);
+        Assert.True(first.PageCount > 1);
+        Assert.InRange(first.Description.Length, 1, 3500);
+    }
 }

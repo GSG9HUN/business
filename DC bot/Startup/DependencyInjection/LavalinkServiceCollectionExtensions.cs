@@ -1,5 +1,6 @@
 using DC_bot.Configuration;
 using Lavalink4NET.Extensions;
+using MelodiasMario.Discovery.Infrastructure.Search;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DC_bot.Startup.DependencyInjection;
@@ -18,13 +19,14 @@ public static class LavalinkServiceCollectionExtensions
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
     public static IServiceCollection AddLavalinkRuntime(this IServiceCollection services, LavalinkSettings lavalinkSettings)
     {
-        services.AddHttpClient("MusicDiscovery", client =>
+        services.Configure<MusicSearchOptions>(options =>
         {
             var scheme = lavalinkSettings.Secured ? "https" : "http";
-            client.BaseAddress = new Uri($"{scheme}://{lavalinkSettings.Hostname}:{lavalinkSettings.Port}/");
-            client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", lavalinkSettings.Password);
-            client.Timeout = TimeSpan.FromSeconds(15);
+            options.BaseAddress = $"{scheme}://{lavalinkSettings.Hostname}:{lavalinkSettings.Port}/";
+            options.Password = lavalinkSettings.Password;
+            options.TimeoutSeconds = 15;
         });
+        services.AddLavalinkReader();
         return services.ConfigureLavalink(options =>
         {
             var httpScheme = lavalinkSettings.Secured ? "https" : "http";

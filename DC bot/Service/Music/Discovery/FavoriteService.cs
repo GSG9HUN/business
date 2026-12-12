@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using DC_bot.Constants;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
@@ -11,17 +9,17 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Discovery;
 using DC_bot.Interface.Service.Presentation.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Wrapper.Lavalink;
 using Lavalink4NET;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.DiscoveryIntegration;
 
 namespace DC_bot.Service.Music.Discovery;
 
 /// <summary>Manages user-owned favorites while reusing the existing source and playback workflows.</summary>
-/// <param name="repository">Persists owner-scoped favorites.</param>
+/// <param name="discoveryClient">Persists owner-scoped favorites.</param>
 /// <param name="audio">Loads optional single-track source queries.</param>
 /// <param name="resolver">Resolves source search modes.</param>
 /// <param name="serializer">Serializes stable source tracks.</param>
@@ -32,7 +30,7 @@ namespace DC_bot.Service.Music.Discovery;
 /// <param name="recommendations">Resets automatic continuation on a manual request.</param>
 /// <param name="localization">Formats guild-language responses.</param>
 public sealed class FavoriteService(
-    IFavoriteRepository repository,
+    IDiscoveryClient discoveryClient,
     IAudioService audio,
     ITrackSearchResolverService resolver,
     ITrackSerializer serializer,
@@ -49,6 +47,18 @@ public sealed class FavoriteService(
         IDiscordMessage message,
         string arguments,
         CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await RunCommandAsync(message, arguments, cancellationToken);
+        }
+        catch (DiscoveryUnavailableException)
+        {
+            return Fail(message.Channel.Guild.Id, ValidationErrorKeys.LavalinkError);
+        }
+    }
+
+    private async Task<PlaybackControlResult> RunCommandAsync(IDiscordMessage message, string arguments, CancellationToken cancellationToken)
     {
         var guildId = message.Channel.Guild.Id;
         var userId = message.Author.Id;
@@ -69,10 +79,11 @@ public sealed class FavoriteService(
 
             var request = new PaginationRequest(async (number, token) =>
             {
-                var total = await repository.CountAsync(userId, token);
+                var result = await discoveryClient.ListAsync(userId, number, true, token);
+                var total = result.Total;
                 var pages = Math.Max(1, (int)Math.Ceiling(total / 10d));
-                var selected = Math.Clamp(number, 1, pages);
-                var items = await repository.ListAsync(userId, selected, token);
+                var selected = result.Page;
+                var items = result.Items;
                 var lines = string.Join("\n", items.Select(item =>
                     $"**{item.Id}.** {DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(Bound(item.Title))}"));
                 return new PaginationPage(localization.Get(guildId, LocalizationKeys.PaginationFavoritesTitle),
@@ -108,9 +119,9 @@ public sealed class FavoriteService(
                 return Fail(guildId, LocalizationKeys.DiscoveryNoTrack);
             }
 
-            var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(track.SourceName + ":" + track.Identifier)));
-            var item = await repository.AddAsync(userId, key, serializer.Serialize(new LavaLinkTrackWrapper(track)),
-                track.Title, track.Author, cancellationToken);
+            var seed = new TrackSeed(track.SourceName ?? string.Empty, track.Identifier, serializer.Serialize(new LavaLinkTrackWrapper(track)),
+                track.Title, track.Author, track.Uri?.ToString());
+            var item = await discoveryClient.SaveAsync(userId, seed, cancellationToken);
             return PlaybackControlResult.Succeeded(localization.Get(guildId, LocalizationKeys.FavoriteAdded, item.Id, Bound(item.Title))) with
             { ResponseTitleKey = LocalizationKeys.ResponseOutcomeFavoriteAddedTitle };
         }
@@ -123,7 +134,7 @@ public sealed class FavoriteService(
 
         if (operation == "remove")
         {
-            return await repository.RemoveAsync(userId, id, cancellationToken)
+            return await discoveryClient.RemoveAsync(userId, id, cancellationToken)
                 ? PlaybackControlResult.Succeeded(localization.Get(guildId, LocalizationKeys.FavoriteRemoved, id)) with { ResponseTitleKey = LocalizationKeys.ResponseOutcomeFavoriteRemovedTitle }
                 : Fail(guildId, LocalizationKeys.FavoriteMissing);
         }
@@ -133,7 +144,7 @@ public sealed class FavoriteService(
             return Fail(guildId, LocalizationKeys.DiscoveryInvalid);
         }
 
-        var favorite = await repository.GetAsync(userId, id, cancellationToken);
+        var favorite = await discoveryClient.GetAsync(userId, id, cancellationToken);
 
         if (favorite is null)
         {

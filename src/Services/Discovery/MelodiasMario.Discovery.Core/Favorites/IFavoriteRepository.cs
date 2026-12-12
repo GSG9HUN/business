@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Persistence.Models.Discovery;
+using MelodiasMario.Discovery.Core.Favorites.Models;
 
-namespace DC_bot.Interface.Service.Persistence.Discovery;
+namespace MelodiasMario.Discovery.Core.Favorites;
 
 /// <summary>Stores personal favorites with owner-scoped reads and mutations.</summary>
 public interface IFavoriteRepository
