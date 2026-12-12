@@ -4,11 +4,14 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using API.Services.MusicSearch;
+using DC_bot.Repositories.Discovery;
 using DC_bot.Startup.DependencyInjection;
 using MelodiasMario.Discovery.Contracts.Search;
+using MelodiasMario.Discovery.Core.Favorites;
 using MelodiasMario.Discovery.Core.Search;
 using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Playback.Core.Discovery;
+using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +22,21 @@ namespace DC_bot_tests.UnitTests.API;
 [Trait("Category", "Unit")]
 public sealed class DiscoveryRoutingTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RemoteContentHasNoLegacyFavoriteWriter(bool mobileApi)
+    {
+        var configuration = RemoteConfiguration();
+        configuration["DiscoveryContent:RemoteEnabled"] = "true";
+        var services = new ServiceCollection().AddMusicSearch(configuration).AddDiscoveryContent(configuration, mobileApi);
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<TrackDiscoveryClient>(provider.GetRequiredService<IDiscoveryClient>());
+        Assert.Null(provider.GetService<IFavoriteRepository>());
+        Assert.Null(provider.GetService<LavalinkSearchClient>());
+    }
+
     [Fact]
     public void RemotePickerDoesNotRegisterLegacyStorage()
     {

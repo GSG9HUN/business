@@ -32,4 +32,7 @@
     <ItemGroup>
         <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Core/MelodiasMario.Discovery.Core.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/MelodiasMario.Discovery.Infrastructure.csproj" />
+    </ItemGroup>
 </Project>

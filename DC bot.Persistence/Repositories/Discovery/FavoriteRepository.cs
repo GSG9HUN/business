@@ -1,8 +1,8 @@
 using DC_bot.Db;
 using DC_bot.Entities.Discovery;
-using DC_bot.Interface.Service.Persistence.Discovery;
-using DC_bot.Interface.Service.Persistence.Models.Discovery;
 using DC_bot.Repositories.Shared;
+using MelodiasMario.Discovery.Core.Favorites;
+using MelodiasMario.Discovery.Core.Favorites.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Discovery;

@@ -27,4 +27,5 @@ Authorizes discovery HTTP requests before personal storage or configured Lavalin
 
 - [Endpoints](../../Endpoints/README.md) - Route registration.
 - [MusicSearch](../MusicSearch/README.md) - Shared authorization and provider error patterns.
-- `IFavoriteRepository` - Existing bot/mobile personal collection.
+- `ICurrentTrackReader` captures the current source through a temporary read-only Playback adapter.
+- `IDiscoveryClient` runs provider reads and personal favorites locally or through signed requests.

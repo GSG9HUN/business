@@ -36,14 +36,7 @@ Contains the dedicated saved filter preset contracts.
 
 ### Discovery/
 
-Contains the dedicated music discovery contracts and data.
-
-**Files:**
-
-- `IFavoriteRepository.cs`
-- `IDiscoverySettingsRepository.cs`
-
-**Purpose:** Keep personal favorites and discovery opt-in responsibilities separate from queue, playlist and mobile state.
+`IDiscoverySettingsRepository.cs` stores the guild autoplay preference. Discovery Core owns personal preferences and favorites.
 
 ---
 

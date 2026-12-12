@@ -12,6 +12,10 @@ Implements personal favorite and discovery preference persistence using DbContex
 
 ## Repositories
 
+### DiscoveryContentRegistration
+
+Local mode wires Discovery Core to the legacy favorite repository and read-only provider. Remote mode registers only the signed content client. Neither mode retries a failed write through the other store.
+
 ### FavoriteRepository
 
 **Purpose:** `AddAsync` returns the existing user/source favorite or inserts one; `GetAsync` and `RemoveAsync` include both user ID and favorite ID; `ListAsync` returns ten entries per page ordered by stable ID. `CountAsync` returns the owner-scoped total without loading track records. No saved-favorite count cap is introduced.
@@ -30,6 +34,6 @@ The local picker adapter reads and writes personal preferences only while remote
 
 ## Related Components
 
-- `DC bot.Contracts/Interface/Service/Persistence/Discovery/` - Shared storage interfaces.
+- `DC bot.Contracts/Interface/Service/Persistence/Discovery/` - Guild autoplay storage interface.
 - `DC bot.Persistence/Entities/Discovery/` - Rows and keys.
 - `DC bot/Service/Music/Discovery/` - Runtime command behavior and process-local budgets.

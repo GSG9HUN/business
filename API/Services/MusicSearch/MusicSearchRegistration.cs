@@ -23,8 +23,11 @@ public static class MusicSearchRegistration
 
         if (configuration.GetValue<bool>("DiscoverySearch:RemoteEnabled"))
         {
-            // Lyrics and recommendations keep their existing read-only adapter until phase 13.
-            services.AddLavalinkReader();
+            if (!configuration.GetValue<bool>("DiscoveryContent:RemoteEnabled"))
+            {
+                services.AddLavalinkReader();
+            }
+
             var settings = InternalClientSettings.Read(configuration, "mobile-gateway", "discovery");
             services.AddHttpContextAccessor();
             services.AddHttpClient("discovery-search", client => client.Timeout = TimeSpan.FromSeconds(65))
