@@ -4,7 +4,7 @@ Coordinates guild player generations, exclusive control, track attempts, and lif
 
 ## Overview
 
-- Owns per-guild player generations, track attempts and control reservations.
+- Delegates per-guild generations, attempts and reservations to the singleton bot facade’s Playback Core store. Join cancellation is scoped to the generation that acquired ownership.
 - Rejects stale work and coordinates transport draining during cleanup.
 - Retains process-local audio checkpoints and remembered destinations for recovery.
 
@@ -45,12 +45,6 @@ public void ValidateControl(PlaybackSession session, ControlReservation reservat
 
 ```csharp
 public void AbandonAttempt(PlaybackSession session, Guid operationId);
-```
-
-- `AbortJoinAsync` — Starts or shares leave cleanup while preserving whether the SDK join was invoked.
-
-```csharp
-public Task<LeaveResult> AbortJoinAsync(ulong guildId, Func<ILavalinkPlayer?, bool, Task<LeaveResult>> cleanup);
 ```
 
 - `BeginAttempt` — Marks an attempt as preparing while preserving a ready attempt during an owned replacement.

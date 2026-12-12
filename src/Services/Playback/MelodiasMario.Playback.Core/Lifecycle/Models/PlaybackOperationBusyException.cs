@@ -1,4 +1,4 @@
-namespace DC_bot.Exceptions.Music;
+namespace MelodiasMario.Playback.Core.Lifecycle.Models;
 
 /// <summary>
 /// Signals a competing or unresolved operation that prevents playback control.

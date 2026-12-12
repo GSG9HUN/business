@@ -71,7 +71,7 @@ Coordinates player connections, session ownership, cleanup, and recovery through
 **Files:**
 
 - `Lifecycle/Connections/PlayerConnectionService.cs`
-- `Lifecycle/Connections/PlayerConnectionRetryPolicy.cs`
+- `Lifecycle/Connections/DiscordVoiceContextProvider.cs`
 - `Lifecycle/Sessions/GuildPlaybackSessions.cs`
 - `Cleanup/`
 - `Recovery/`

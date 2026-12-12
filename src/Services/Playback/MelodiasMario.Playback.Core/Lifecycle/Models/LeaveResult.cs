@@ -1,4 +1,4 @@
-namespace DC_bot.Service.Music.Lifecycle.Models;
+namespace MelodiasMario.Playback.Core.Lifecycle.Models;
 
 /// <summary>
 /// Reports cleanup phases separately so partial cleanup is not treated as a confirmed disconnect.

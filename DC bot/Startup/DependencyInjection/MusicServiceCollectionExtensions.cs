@@ -1,8 +1,6 @@
-using DC_bot.Service.Music.Controls;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Service.Music.Discovery;
 using DC_bot.Configuration;
 using DC_bot.Interface.Service.Music;
+using DC_bot.Interface.Service.Music.Discovery;
 using DC_bot.Interface.Service.Music.Events;
 using DC_bot.Interface.Service.Music.Lavalink;
 using DC_bot.Interface.Service.Music.Lifecycle;
@@ -14,6 +12,8 @@ using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Service.Music;
+using DC_bot.Service.Music.Controls;
+using DC_bot.Service.Music.Discovery;
 using DC_bot.Service.Music.Events;
 using DC_bot.Service.Music.Lavalink;
 using DC_bot.Service.Music.Lifecycle.Cleanup;
@@ -27,6 +27,7 @@ using DC_bot.Service.Music.Presentation;
 using DC_bot.Service.Music.Queue;
 using DC_bot.Service.Music.Repeat;
 using DC_bot.Service.Music.Tracks;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.DependencyInjection;
 

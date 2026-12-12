@@ -16,7 +16,7 @@ Contains the session identities, control reservations, cleanup outcomes, and rec
 
 ### ControlReservation
 
-**File:** `DC bot/Service/Music/Lifecycle/Models/ControlReservation.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Lifecycle/Models/ControlReservation.cs`
 
 **Purpose:** Identifies the operation that exclusively owns playback control in one guild generation.
 
@@ -31,7 +31,7 @@ public sealed record ControlReservation(ulong GuildId, long Generation, Guid Ope
 
 ### LeaveResult
 
-**File:** `DC bot/Service/Music/Lifecycle/Models/LeaveResult.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Lifecycle/Models/LeaveResult.cs`
 
 **Purpose:** Describes individual cleanup phase outcomes and whether the entire leave operation completed successfully; a partial failure remains observable.
 

@@ -28,7 +28,7 @@ public string Operation { get; }
 
 ### PlaybackOperationBusyException
 
-**File:** `DC bot/Exceptions/Music/PlaybackOperationBusyException.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Lifecycle/Models/PlaybackOperationBusyException.cs`
 
 **Purpose:** Signals a competing or unresolved operation that prevents playback control.
 
@@ -38,7 +38,7 @@ public string Operation { get; }
 
 ### PlaybackSessionExpiredException
 
-**File:** `DC bot/Exceptions/Music/PlaybackSessionExpiredException.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Lifecycle/Models/PlaybackSessionExpiredException.cs`
 
 **Purpose:** Signals that work no longer owns the current guild player generation.
 

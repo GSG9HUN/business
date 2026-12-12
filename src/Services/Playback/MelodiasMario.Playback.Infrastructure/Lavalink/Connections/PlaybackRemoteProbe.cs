@@ -2,16 +2,17 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Lavalink4NET;
+using MelodiasMario.Playback.Core.Lifecycle;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Recovery;
+namespace MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 
 /// <summary>
 /// Queries Lavalink REST state to confirm voice identity, pending starts, and expired node sessions.
 /// </summary>
 /// <param name="httpClientFactory">The http client factory dependency used by this boundary.</param>
 /// <param name="nodeOptions">The configured typed options consumed by this boundary.</param>
-public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IOptions<AudioServiceOptions> nodeOptions)
+public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IOptions<AudioServiceOptions> nodeOptions) : IPlaybackRecoveryProbe
 {
 
     /// <summary>

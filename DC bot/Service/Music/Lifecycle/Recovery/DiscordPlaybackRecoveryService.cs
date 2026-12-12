@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using DC_bot.Configuration;
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

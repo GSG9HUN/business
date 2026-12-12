@@ -1,4 +1,3 @@
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Music.Events;
 using DC_bot.Interface.Service.Music.Lifecycle;
@@ -8,6 +7,7 @@ using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Service.Music.Lifecycle.Sessions;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.PlaylistService;

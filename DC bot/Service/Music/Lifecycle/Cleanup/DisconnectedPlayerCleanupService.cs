@@ -1,7 +1,6 @@
-﻿using DC_bot.Exceptions.Music;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
+﻿using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.Lifecycle.Cleanup;

@@ -1,4 +1,4 @@
-namespace DC_bot.Service.Music.Lifecycle.Models;
+namespace MelodiasMario.Playback.Core.Lifecycle.Models;
 
 /// <summary>
 /// Identifies the operation that exclusively owns playback control in one guild generation.

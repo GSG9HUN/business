@@ -3,6 +3,7 @@ using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Service.Music.Lifecycle.Models;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 
 namespace DC_bot.Interface.Service.Music.Playback;
 
