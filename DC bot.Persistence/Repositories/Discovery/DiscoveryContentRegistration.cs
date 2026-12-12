@@ -13,7 +13,7 @@ public static class DiscoveryContentRegistration
 {
     public static IServiceCollection AddDiscoveryContent(this IServiceCollection services, IConfiguration configuration, bool mobileApi)
     {
-        if (!configuration.GetValue<bool>("DiscoveryContent:RemoteEnabled"))
+        if (!configuration.GetValue<bool>("DiscoveryOwner:RemoteEnabled") && !configuration.GetValue<bool>("DiscoveryContent:RemoteEnabled"))
         {
             services.AddSingleton<IFavoriteRepository, FavoriteRepository>();
             services.AddFavoriteOperations().AddTrackProviders();

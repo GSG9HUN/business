@@ -14,16 +14,21 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMigrationFoundation();
+var staging = builder.Configuration.GetValue<bool>("DiscoveryOwner:StagingWrites");
+if (staging && !builder.Environment.IsStaging())
+{
+    throw new InvalidOperationException("Discovery staging writes require the Staging environment.");
+}
+
+builder.Services.AddDiscoveryReadiness(staging);
 
 var internalEnabled = InternalRequestAuthentication.Register(
     builder.Services,
     builder.Configuration);
 
-var enableSearch = builder.Configuration.GetValue<bool>("DiscoverySearch:Enabled");
-var enablePicker = builder.Configuration.GetValue<bool>("DiscoveryPicker:Enabled");
-
-var enableContent = builder.Configuration.GetValue<bool>("DiscoveryContent:Enabled");
+var enableSearch = staging || builder.Configuration.GetValue<bool>("DiscoverySearch:Enabled");
+var enablePicker = staging || builder.Configuration.GetValue<bool>("DiscoveryPicker:Enabled");
+var enableContent = staging || builder.Configuration.GetValue<bool>("DiscoveryContent:Enabled");
 
 if ((enableSearch || enablePicker || enableContent) && !internalEnabled)
 {
@@ -33,7 +38,7 @@ if ((enableSearch || enablePicker || enableContent) && !internalEnabled)
 if (enableSearch || enableContent)
 {
     RequireCaller("mobile-gateway");
-    builder.Services.AddSearchOptions(builder.Configuration);
+    builder.Services.AddDiscoveryProvider(builder.Configuration, staging);
     if (enableSearch)
     {
         builder.Services.AddSearchProvider();
@@ -53,6 +58,7 @@ if (enablePicker || enableContent)
         throw new InvalidOperationException("Discovery storage requires discovery_runtime on discovery_db.");
     }
 
+    database.SearchPath = "pg_catalog,public";
     builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
 }
 

@@ -16,17 +16,22 @@ public static class LavalinkServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The services supplied for this operation.</param>
     /// <param name="lavalinkSettings">The lavalink settings supplied for this operation.</param>
+    /// <param name="localDiscovery">Register the transitional REST reader only for local content.</param>
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
-    public static IServiceCollection AddLavalinkRuntime(this IServiceCollection services, LavalinkSettings lavalinkSettings)
+    public static IServiceCollection AddLavalinkRuntime(this IServiceCollection services, LavalinkSettings lavalinkSettings, bool localDiscovery = true)
     {
-        services.Configure<MusicSearchOptions>(options =>
+        if (localDiscovery)
         {
-            var scheme = lavalinkSettings.Secured ? "https" : "http";
-            options.BaseAddress = $"{scheme}://{lavalinkSettings.Hostname}:{lavalinkSettings.Port}/";
-            options.Password = lavalinkSettings.Password;
-            options.TimeoutSeconds = 15;
-        });
-        services.AddLavalinkReader();
+            services.Configure<MusicSearchOptions>(options =>
+            {
+                var scheme = lavalinkSettings.Secured ? "https" : "http";
+                options.BaseAddress = $"{scheme}://{lavalinkSettings.Hostname}:{lavalinkSettings.Port}/";
+                options.Password = lavalinkSettings.Password;
+                options.TimeoutSeconds = 15;
+            });
+            services.AddLavalinkReader();
+        }
+
         return services.ConfigureLavalink(options =>
         {
             var httpScheme = lavalinkSettings.Secured ? "https" : "http";

@@ -1,3 +1,3 @@
 # Music search responses
 
-The API serializes the shared [Discovery search records](../../../src/Services/Discovery/MelodiasMario.Discovery.Core/Search/) for capabilities, bounded results and provider errors. Both routing modes use the same public JSON shape.
+The API projects [Discovery results](../../../src/Services/Discovery/MelodiasMario.Discovery.Core/Search/) onto the [MobileGateway response records](../../../src/Gateways/MelodiasMario.MobileGateway/Features/Search/Responses/). Both local and signed requests retain the same public JSON contract.

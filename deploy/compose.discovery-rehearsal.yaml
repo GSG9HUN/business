@@ -1,0 +1,63 @@
+# Disposable transfer rehearsal. No published ports or Discord credentials.
+services:
+  discovery-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: discovery_db
+      POSTGRES_PASSWORD: ${DISCOVERY_ADMIN_PASSWORD:?Set a disposable admin password}
+      DISCOVERY_RUNTIME_PASSWORD: ${DISCOVERY_RUNTIME_PASSWORD:?Set a disposable database password}
+    volumes:
+      - ./migrations/discovery:/migration:ro
+      - discovery-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d discovery_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [discovery-private]
+
+  provider:
+    image: python:3.13-alpine
+    environment:
+      DISCOVERY_REST_KEY: ${DISCOVERY_REST_KEY:?Set an isolated provider key}
+    volumes:
+      - ./migrations/discovery/provider.py:/provider.py:ro
+    command: ["python", "/provider.py"]
+    networks: [discovery-private]
+
+  discovery:
+    build:
+      context: ..
+      dockerfile: src/Services/Discovery/MelodiasMario.Discovery.Api/Dockerfile
+    depends_on:
+      discovery-db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      DiscoveryOwner__StagingWrites: "true"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${DISCOVERY_MOBILE_KEY:?Set a gateway key}
+      InternalAuth__Callers__playback: ${DISCOVERY_PLAYBACK_KEY:?Set a Playback key}
+      DiscoveryProvider__BaseAddress: http://provider:2333
+      DiscoveryProvider__Password: ${DISCOVERY_REST_KEY:?}
+      DiscoveryProvider__TimeoutSeconds: "1"
+      ConnectionStrings__Discovery: "Host=discovery-db;Database=discovery_db;Username=discovery_runtime;Password=${DISCOVERY_RUNTIME_PASSWORD:?}"
+    networks: [discovery-private]
+
+  discovery-probe:
+    profiles: [verify]
+    build:
+      context: ..
+      dockerfile: tests/DiscoveryRouting/Dockerfile
+    environment:
+      DISCOVERY_ORIGIN: http://discovery:8080
+      DISCOVERY_MOBILE_KEY: ${DISCOVERY_MOBILE_KEY:?}
+      DISCOVERY_PLAYBACK_KEY: ${DISCOVERY_PLAYBACK_KEY:?}
+    networks: [discovery-private]
+
+volumes:
+  discovery-data:
+
+networks:
+  discovery-private:
+    internal: true

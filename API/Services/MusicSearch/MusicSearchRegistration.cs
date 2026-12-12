@@ -21,9 +21,10 @@ public static class MusicSearchRegistration
     {
         services.AddSearchOptions(configuration);
 
-        if (configuration.GetValue<bool>("DiscoverySearch:RemoteEnabled"))
+        var remoteOwner = configuration.GetValue<bool>("DiscoveryOwner:RemoteEnabled");
+        if (remoteOwner || configuration.GetValue<bool>("DiscoverySearch:RemoteEnabled"))
         {
-            if (!configuration.GetValue<bool>("DiscoveryContent:RemoteEnabled"))
+            if (!remoteOwner && !configuration.GetValue<bool>("DiscoveryContent:RemoteEnabled"))
             {
                 services.AddLavalinkReader();
             }

@@ -1,6 +1,6 @@
 # Discovery search and picker preferences (phase 12)
 
-Search and preference routing are independent and **off by default**. The private Discovery host still reports unready until the broader data cutover in phase 14. Use the private endpoints directly in isolated rehearsals. This PR changes no deployment or live database.
+Search and preference routing are independent and **off by default**. The standalone phase 12 rehearsal stays unready. For the combined phase 14 staging transfer use the [Discovery runbook](../../deploy/migrations/discovery/README.md). Use the private endpoints directly in isolated rehearsals. This PR changes no deployment or live database.
 
 ## Boundaries
 

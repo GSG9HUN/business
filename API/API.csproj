@@ -36,4 +36,9 @@
     <ItemGroup>
         <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Contracts/MelodiasMario.Discovery.Contracts.csproj" />
     </ItemGroup>
+    <!-- Transitional public HTTP surface. Remove these links with the legacy API in phase 27. -->
+    <ItemGroup>
+        <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Discovery/DiscoveryEndpoints.cs" Link="Gateway/Discovery/DiscoveryEndpoints.cs" />
+        <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Search/**/*.cs" Link="Gateway/Search/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
 </Project>
