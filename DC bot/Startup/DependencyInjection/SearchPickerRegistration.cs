@@ -10,11 +10,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DC_bot.Startup.DependencyInjection;
 
-internal static class SearchPickerRegistration
+public static class SearchPickerRegistration
 {
-    internal static IServiceCollection AddSearchPicker(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddSearchPicker(this IServiceCollection services, IConfiguration configuration)
     {
-        if (!configuration.GetValue<bool>("DiscoveryPicker:RemoteEnabled"))
+        if (!configuration.GetValue<bool>("DiscoveryOwner:RemoteEnabled") && !configuration.GetValue<bool>("DiscoveryPicker:RemoteEnabled"))
         {
             services.AddSingleton<ISearchSettingsRepository, LegacySearchSettingsRepository>();
             services.AddSingleton<ConfigureSearchPickerUseCase>();
