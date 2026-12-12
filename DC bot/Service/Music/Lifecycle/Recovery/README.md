@@ -119,7 +119,7 @@ var result = await playbackRecoveryService.CommitKnownStartAsync(session, queueI
 
 ### PlaybackRemoteProbe
 
-**File:** `DC bot/Service/Music/Lifecycle/Recovery/PlaybackRemoteProbe.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Infrastructure/Lavalink/Connections/PlaybackRemoteProbe.cs`
 
 **Purpose:** Queries Lavalink REST state to confirm voice identity, pending starts, and expired node sessions.
 

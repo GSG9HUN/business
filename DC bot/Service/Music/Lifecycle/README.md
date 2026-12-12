@@ -6,7 +6,7 @@ Coordinates guild player ownership, voice connections, cleanup, and playback rec
 
 - The periodic voice worker also reconnects with 24/7 disabled while confirmed playing, queued, or repeated canonical music remains. It uses process-local destinations captured at join, preserves confirmed checkpoints during replacement, and honors explicit leave by clearing recovery intent first.
 
-- `Connections` joins and validates players; `Sessions` owns generations, transport draining, and attempt correlation.
+- `Connections` joins and validates players; `Sessions` delegates generations, transport draining and attempt correlation to Playback Core. Playback Infrastructure owns the player registry, retry policy and remote probe.
 - `Cleanup` settles local, remote, and persistence outcomes; `Recovery` handles gateway and uncertain-start evidence.
 - `PersistentVoice` shares a guild gate between saved settings, periodic recovery, and explicit leave.
 - `Models` contains lifecycle data owned by the bot, including SDK-dependent session identities.
@@ -32,7 +32,7 @@ Resolve or create a player and wait for validated readiness without abandoning l
 **Files:**
 
 - `PlayerConnectionService.cs`
-- `PlayerConnectionRetryPolicy.cs`
+- `DiscordVoiceContextProvider.cs`
 - `README.md`
 
 **Purpose:** Resolve or create a player and wait for validated readiness without abandoning late SDK completion.
@@ -74,7 +74,6 @@ Recover non-persistent gateway connections and reconcile uncertain playback usin
 
 - `DiscordPlaybackRecoveryService.cs`
 - `PlaybackRecoveryService.cs`
-- `PlaybackRemoteProbe.cs`
 - `README.md`
 
 **Purpose:** Recover non-persistent gateway connections and reconcile uncertain playback using authenticated remote evidence.

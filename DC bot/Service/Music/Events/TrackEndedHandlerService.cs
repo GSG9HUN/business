@@ -1,5 +1,4 @@
 using DC_bot.BotControl;
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Music.Discovery;
 using DC_bot.Interface.Service.Music.Events;
@@ -17,6 +16,7 @@ using Lavalink4NET;
 using Lavalink4NET.Events.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.Events;

@@ -57,35 +57,9 @@ var result = await playerConnectionService.TryGetAndValidateExistingPlayerAsync(
 
 ### PlayerConnectionRetryPolicy
 
-**File:** `DC bot/Service/Music/Lifecycle/Connections/PlayerConnectionRetryPolicy.cs`
+Playback Infrastructure owns the readiness loop in `src/Services/Playback/MelodiasMario.Playback.Infrastructure/Lavalink/Connections/PlayerConnectionRetryPolicy.cs`. The Lavalink adapter supplies the joined player, validation callback and deadline. Core verifies the binding again after restoring audio.
 
-**Purpose:** Waits for joined-player readiness while rejecting replaced players and honoring the join deadline.
-
-**Methods:**
-
-- `ValidateJoinedPlayerAsync` — Polls readiness until validation succeeds, the player is replaced, or cancellation is requested.
-
-```csharp
-internal async Task<ConnectionValidationResult> ValidateJoinedPlayerAsync(
-    IAudioService audioService,
-    ulong guildId,
-    ILavalinkPlayer? joinedConnection,
-    CancellationToken cancellationToken = default);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await playerConnectionRetryPolicy.ValidateJoinedPlayerAsync(
-    audioService,
-    guildId,
-    joinedConnection,
-    cancellationToken);
-```
-
----
+The bot keeps Discord member and channel access in `DiscordVoiceContextProvider` alongside the legacy interfaces.
 
 ## Related Components
 

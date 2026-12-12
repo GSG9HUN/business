@@ -1,4 +1,4 @@
-namespace DC_bot.Exceptions.Music;
+namespace MelodiasMario.Playback.Core.Lifecycle.Models;
 
 /// <summary>
 /// Signals that work no longer owns the current guild player generation.

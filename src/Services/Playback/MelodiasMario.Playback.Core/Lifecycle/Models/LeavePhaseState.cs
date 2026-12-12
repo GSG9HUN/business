@@ -1,4 +1,4 @@
-namespace DC_bot.Service.Music.Lifecycle.Models;
+namespace MelodiasMario.Playback.Core.Lifecycle.Models;
 
 /// <summary>
 /// Reports the outcome of one phase of playback cleanup.

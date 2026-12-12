@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using DC_bot.Configuration;
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Music.Events;
@@ -20,6 +19,7 @@ using DC_bot.Wrapper.Discord;
 using DSharpPlus;
 using Lavalink4NET;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

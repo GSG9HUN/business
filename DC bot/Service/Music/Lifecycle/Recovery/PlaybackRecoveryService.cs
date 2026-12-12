@@ -5,6 +5,8 @@ using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

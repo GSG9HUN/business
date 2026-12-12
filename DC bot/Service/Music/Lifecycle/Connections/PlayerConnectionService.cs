@@ -1,6 +1,5 @@
 using DC_bot.Configuration;
 using DC_bot.Constants;
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Music.Lavalink;
@@ -13,9 +12,12 @@ using DC_bot.Service.Music.Lifecycle.Cleanup;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Recovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;
+using DC_bot.Service.Music.Playback.Models;
 using Lavalink4NET;
-using Lavalink4NET.Extensions;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.Lifecycle.Internal;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -57,8 +59,12 @@ public sealed class PlayerConnectionService(
     IPlaybackFilterService filterService,
     IPlaybackStateRepository playbackStateRepository) : IPlayerConnectionService
 {
-    private readonly PlayerConnectionRetryPolicy _retry =
-        retryPolicy ?? throw new ArgumentNullException(nameof(retryPolicy));
+    private readonly LavalinkPlaybackAdapter _adapter = new(
+        audioService, sessions.Players, retryPolicy, lavalinkNodeConnectionService.ConnectAsync,
+        async (player, token) => (await validationService.ValidateConnectionAsync(player, token)).IsValid,
+        filterService.RestoreAsync, playbackCleanupService.CleanupAsync);
+
+    private PlayerConnection<PlaybackFilterState> Connection => new(sessions.Store, _adapter);
 
     /// <summary>
     /// Joins or resolves the voice player and waits for readiness within the caller&apos;s join deadline.
@@ -106,7 +112,7 @@ public sealed class PlayerConnectionService(
                 return (null, channel, guildId, false);
             }
 
-            var existing = await audioService.Players.GetPlayerAsync(guildId, deadline.Token);
+            var existing = await _adapter.GetPlayerAsync(guildId, deadline.Token);
 
             if (existing is not null)
             {
@@ -116,14 +122,14 @@ public sealed class PlayerConnectionService(
                 {
                     try
                     {
-                        var checkedPlayer =
-                            await TryGetAndValidateExistingPlayerAsync(message, channel, deadline.Token);
-
-                        if (checkedPlayer.isValid)
+                        if (await Connection.ValidateExistingAsync(sessions.ToCore(captured), deadline.Token))
                         {
                             sessions.RememberRecoveryChannels(captured, channel.Id, message.Channel.Id);
-                            return checkedPlayer;
+                            return (existing, channel, guildId, true);
                         }
+
+                        await responseBuilder.SendValidationErrorAsync(message,
+                            ValidationErrorKeys.BotIsNotConnectedError, deadline.Token);
                     }
                     catch
                     {
@@ -143,50 +149,9 @@ public sealed class PlayerConnectionService(
                 throw new PlaybackOperationBusyException("Unowned player cleanup is pending.");
             }
 
-            var joining = sessions.JoinAsync(guildId,
-                prepare: () => lavalinkNodeConnectionService.ConnectAsync(deadline.Token), join: async () =>
-                {
-                    var player =
-                        await audioService.Players.JoinAsync(guildId, channel.Id, cancellationToken: deadline.Token);
-                    return player ?? throw new InvalidOperationException("Join returned no player.");
-                }, validate: async player =>
-                {
-                    var validation =
-                        await _retry.ValidateJoinedPlayerAsync(audioService, guildId, player, deadline.Token);
-
-                    if (!validation.IsValid)
-                    {
-                        throw new InvalidOperationException("Joined player is not valid.");
-                    }
-
-                    if (sessions.GetConfirmedVolume(guildId) is { } volume
-                        && player is LavalinkPlayer writablePlayer)
-                    {
-                        await writablePlayer.SetVolumeAsync(volume, deadline.Token);
-                    }
-
-                    await filterService.RestoreAsync(player, deadline.Token);
-
-                },
-                cleanupFailedJoin: (player, joinInvoked) =>
-                    playbackCleanupService.CleanupAsync(guildId, player, joinWasNeverInvoked: !joinInvoked));
-            PlaybackSession session;
-            try
-            {
-                session = await joining.WaitAsync(deadline.Token);
-            }
-            catch
-            {
-                _ = ObserveAsync(joining, guildId, operationId);
-                // Even a late SDK completion will meet Closing and be cleaned up.
-                // If the join already started its cleanup, LeaveAsync shares it.
-                _ = ObserveAsync(
-                    sessions.AbortJoinAsync(guildId,
-                        (player, invoked) =>
-                            playbackCleanupService.CleanupAsync(guildId, player, joinWasNeverInvoked: !invoked)),
-                    guildId, operationId);
-                throw;
-            }
+            var joined = await Connection.JoinAsync(guildId, channel.Id,
+                task => _ = ObserveAsync(task, guildId, operationId), deadline.Token);
+            var session = sessions.ToLegacy(joined) ?? throw new PlaybackSessionExpiredException();
 
             try
             {
@@ -195,7 +160,7 @@ public sealed class PlayerConnectionService(
                     await playbackStateRepository.SetVolumePercentAsync(
                         guildId, (int)Math.Round(session.Player.Volume * 100f), deadline.Token);
                     await guildBotStatusRepository.UpsertConnectedVoiceAsync(guildId, channel.Id, channel.Name,
-                        GetVoiceUserCount(channel), deadline.Token);
+                        DiscordVoiceContextProvider.GetVoiceUserCount(channel), deadline.Token);
                     return true;
                 });
             }
@@ -275,21 +240,12 @@ public sealed class PlayerConnectionService(
         }
 
         var guildId = channel.Guild.Id;
-        var player = await audioService.Players.GetPlayerAsync(guildId, cancellationToken);
+        var player = await _adapter.GetPlayerAsync(guildId, cancellationToken);
         var session = player is null ? null : sessions.Capture(guildId, player);
 
-        if (session is not null)
+        if (session is not null && await Connection.ValidateExistingAsync(sessions.ToCore(session), cancellationToken))
         {
-            var validation = await validationService.ValidateConnectionAsync(player!, cancellationToken)
-                .WaitAsync(cancellationToken);
-            var registered = await audioService.Players.GetPlayerAsync(guildId, cancellationToken);
-
-            if (validation.IsValid
-                && ReferenceEquals(registered, player)
-                && sessions.IsCurrent(session))
-            {
-                return (player, channel, guildId, true);
-            }
+            return (player, channel, guildId, true);
         }
 
         await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.BotIsNotConnectedError,
@@ -315,23 +271,6 @@ public sealed class PlayerConnectionService(
             logger.LogError(ex,
                 "Late lifecycle operation failed. OperationId: {OperationId}, Guild: {GuildId}, Phase: {Phase}, Category: {Category}",
                 operationId, guildId, "LateCompletion", "Lifecycle");
-        }
-    }
-
-    /// <summary>
-    /// Counts voice-channel users represented in available Discord state.
-    /// </summary>
-    /// <param name="channel">The Discord channel used by the operation.</param>
-    /// <returns>The value produced for the supplied operation context.</returns>
-    private static int GetVoiceUserCount(IDiscordChannel channel)
-    {
-        try
-        {
-            return channel.ToDiscordChannel().Users?.Count ?? 0;
-        }
-        catch
-        {
-            return 0;
         }
     }
 

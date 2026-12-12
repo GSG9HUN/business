@@ -2,7 +2,6 @@ using System.Globalization;
 using DC_bot.BotControl;
 using DC_bot.Configuration;
 using DC_bot.Constants;
-using DC_bot.Exceptions.Music;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Events;
@@ -22,6 +21,7 @@ using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET.Events.Players;
 using Lavalink4NET.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

@@ -1,19 +1,16 @@
 using System.Diagnostics;
-using DC_bot.Exceptions.Music;
-using DC_bot.Helper.Validation;
-using DC_bot.Interface.Core;
 using Lavalink4NET;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Lifecycle.Connections;
+namespace MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 
 /// <summary>
 /// Waits for joined-player readiness while rejecting replaced players and honoring the join deadline.
 /// </summary>
-/// <param name="validationService">The validation service dependency used by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
-public sealed class PlayerConnectionRetryPolicy(IValidationService validationService, ILogger<PlayerConnectionService> logger)
+public sealed class PlayerConnectionRetryPolicy(ILogger<PlayerConnectionRetryPolicy> logger)
 {
     private const int DelayMs = 500;
 
@@ -23,12 +20,14 @@ public sealed class PlayerConnectionRetryPolicy(IValidationService validationSer
     /// <param name="audioService">The audio service dependency used by this boundary.</param>
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
     /// <param name="joinedConnection">The lavalink player? dependency used by this boundary.</param>
+    /// <param name="validate">Validates the current voice connection.</param>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    internal async Task<ConnectionValidationResult> ValidateJoinedPlayerAsync(
+    public async Task WaitUntilReadyAsync(
         IAudioService audioService,
         ulong guildId,
         ILavalinkPlayer? joinedConnection,
+        Func<ILavalinkPlayer, CancellationToken, Task<bool>> validate,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -55,13 +54,13 @@ public sealed class PlayerConnectionRetryPolicy(IValidationService validationSer
                     throw new PlaybackSessionExpiredException();
                 }
 
-                var validation = await validationService.ValidateConnectionAsync(joinedConnection, cancellationToken)
+                var validation = await validate(joinedConnection, cancellationToken)
                     .WaitAsync(cancellationToken)
                     .ConfigureAwait(false);
 
-                if (validation.IsValid)
+                if (validation)
                 {
-                    return validation;
+                    return;
                 }
 
                 await Task.Delay(DelayMs, cancellationToken)
@@ -69,7 +68,7 @@ public sealed class PlayerConnectionRetryPolicy(IValidationService validationSer
             }
 
         }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             logger.LogError("Join readiness wait cancelled or deadline reached. " + "Guild={GuildId} Attempts={Attempts} ElapsedMs={ElapsedMs} " + "ConnectionState={ConnectionState} IsConnected={IsConnected} " + "PlayerState={PlayerState} VoiceChannelId={VoiceChannelId}", guildId, attempts, elapsed.ElapsedMilliseconds, joinedConnection.ConnectionState, joinedConnection.ConnectionState.IsConnected, joinedConnection.State, joinedConnection.VoiceChannelId);
             throw;
