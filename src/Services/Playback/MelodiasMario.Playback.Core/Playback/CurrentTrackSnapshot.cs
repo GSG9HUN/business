@@ -8,4 +8,14 @@ public sealed record CurrentTrackSnapshot(
     TimeSpan Position,
     TimeSpan Duration,
     bool IsLiveStream,
-    float VolumePercent);
+    float VolumePercent)
+{
+    public bool IsSeekable
+    {
+        get; init;
+    }
+    public bool IsPaused
+    {
+        get; init;
+    }
+}

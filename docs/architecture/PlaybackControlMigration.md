@@ -19,6 +19,6 @@ A failed transport leaves storage untouched. A confirmed change followed by a fa
 
 The v1 snapshot DTO and host mapper exclude local identity tokens and SDK data. A failed read cannot produce an empty successful snapshot. No HTTP endpoint or public mobile contract changes here. The standalone host still needs authorization and runtime ownership before exposing a route.
 
-The Discord adapters remain compiled in the active bot until the single-host switch. The persisted current-track reader still supports queue, repeat and recovery. NowPlaying uses the live player only. Phase 17 covers seek, forward, rewind and restart, including the three skipped MobileSeek tests.
+The Discord adapters remain compiled in the active bot until the single-host switch. The persisted current-track reader still supports queue, repeat and recovery. NowPlaying uses the live player only. Phase 17 [position controls](PlaybackPositionMigration.md) implement the previously skipped MobileSeek cases.
 
 Run the Playback command routing, adapter, use case, presentation and snapshot contract tests. Before rollout, check live Discord, reactions and mobile controls against an isolated Lavalink player. For rollback, revert this phase's delegations and registrations together and retain the phase 15 store and one token owner.

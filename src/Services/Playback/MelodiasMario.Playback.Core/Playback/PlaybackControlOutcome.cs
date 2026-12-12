@@ -5,4 +5,14 @@ public sealed record PlaybackControlOutcome(
     PlaybackControlStatus Status,
     CurrentTrackSnapshot? Track = null,
     float? VolumePercent = null,
-    Exception? Failure = null);
+    Exception? Failure = null)
+{
+    internal PlaybackOccurrence? Occurrence
+    {
+        get; init;
+    }
+    public bool WasClamped
+    {
+        get; init;
+    }
+}

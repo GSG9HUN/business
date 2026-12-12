@@ -14,5 +14,9 @@ public enum PlaybackControlStatus
     Busy,
     Superseded,
     OutcomeUnknown,
-    Failed
+    Failed,
+    InvalidPosition,
+    PositionOutsideTrack,
+    TrackNotSeekable,
+    FilterChangePending
 }

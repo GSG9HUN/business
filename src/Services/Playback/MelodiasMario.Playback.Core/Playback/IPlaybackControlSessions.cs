@@ -9,6 +9,8 @@ public interface IPlaybackControlSessions
     PlaybackSession? CaptureCurrent(ulong guildId);
     bool IsCurrent(PlaybackSession session);
     Guid? GetReadyAttemptId(PlaybackSession session);
+    PlaybackOccurrence? GetReadyOccurrence(PlaybackSession session);
+    bool HasPendingFilterChange(PlaybackSession session);
     ControlReservation ReserveControl(PlaybackSession session, string operationName);
     void ValidateControl(PlaybackSession session, ControlReservation reservation);
     void ReleaseControl(ControlReservation reservation);

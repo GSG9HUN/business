@@ -24,6 +24,10 @@ public sealed class PlaybackCommandRoutingTests
         var context = Mock.Of<ISlashInteractionContext>();
         var factory = Mock.Of<ISlashInteractionContextFactory>();
 
+        await new SeekSlashCommand(executor.Object, factory).ExecuteAsync(context, "01:15");
+        await new ForwardSlashCommand(executor.Object, factory).ExecuteAsync(context, "45");
+        await new RewindSlashCommand(executor.Object, factory).ExecuteAsync(context, "20");
+        await new RestartSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new NowPlayingSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new PauseSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new ResumeSlashCommand(executor.Object, factory).ExecuteAsync(context);
@@ -32,7 +36,8 @@ public sealed class PlaybackCommandRoutingTests
 
         foreach (var (name, value) in new (string, string?)[]
         {
-            (CommandNames.NowPlaying, null), (CommandNames.Pause, null), (CommandNames.Resume, null),
+            (CommandNames.Seek, "01:15"), (CommandNames.Forward, "45"), (CommandNames.Rewind, "20"),
+            (CommandNames.Restart, null), (CommandNames.NowPlaying, null), (CommandNames.Pause, null), (CommandNames.Resume, null),
             (CommandNames.Volume, null), (CommandNames.Volume, "120")
         })
         {
@@ -41,6 +46,45 @@ public sealed class PlaybackCommandRoutingTests
         }
 
         executor.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task PositionTextCommandsForwardArgumentsAndResponsesOnce()
+    {
+        var music = new Mock<ILavaLinkService>(MockBehavior.Strict);
+        var responses = new Mock<IResponseBuilder>();
+        var validation = Mock.Of<IUserValidationService>();
+        var localization = Mock.Of<ILocalizationService>();
+        var helper = new Mock<ICommandHelper>();
+        var member = Mock.Of<IDiscordMember>();
+        var seek = Mock.Of<IDiscordMessage>(m => m.Content == "!seek 01:15");
+        var forward = Mock.Of<IDiscordMessage>(m => m.Content == "!forward 45");
+        var rewind = Mock.Of<IDiscordMessage>(m => m.Content == "!rewind 20");
+        var restart = Mock.Of<IDiscordMessage>(m => m.Content == "!restart");
+        var result = PlaybackControlResult.Warning("Pending");
+        helper.Setup(h => h.TryValidateUserAsync(validation, responses.Object, It.IsAny<IDiscordMessage>(), default))
+            .ReturnsAsync(new UserValidationResult(true, string.Empty, member));
+        music.Setup(m => m.SeekAsync(seek, member, "01:15", CancellationToken.None)).ReturnsAsync(result);
+        music.Setup(m => m.ForwardAsync(forward, member, "45", default)).ReturnsAsync(result);
+        music.Setup(m => m.RewindAsync(rewind, member, "20", default)).ReturnsAsync(result);
+        music.Setup(m => m.RestartAsync(restart, member, default)).ReturnsAsync(result);
+
+        await new SeekCommand(music.Object, validation, NullLogger<SeekCommand>.Instance,
+            responses.Object, localization, helper.Object).ExecuteAsync(seek);
+        await new ForwardCommand(music.Object, validation, NullLogger<ForwardCommand>.Instance,
+            responses.Object, localization, helper.Object).ExecuteAsync(forward);
+        await new RewindCommand(music.Object, validation, NullLogger<RewindCommand>.Instance,
+            responses.Object, localization, helper.Object).ExecuteAsync(rewind);
+        await new RestartCommand(music.Object, validation, NullLogger<RestartCommand>.Instance,
+            responses.Object, localization, helper.Object).ExecuteAsync(restart);
+
+        music.VerifyAll();
+        foreach (var message in new[] { seek, forward, rewind, restart })
+        {
+            responses.Verify(r => r.SendPlaybackResultAsync(message, result, default), Times.Once);
+        }
+
+        responses.VerifyNoOtherCalls();
     }
 
     [Theory]

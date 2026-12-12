@@ -47,7 +47,7 @@ public sealed class SessionBoundPlaybackExecutor(
             return persistence.SaveVolumeAsync(session.GuildId, percent, cancellationToken);
         }, cancellationToken);
 
-    private async Task<PlaybackControlOutcome> ExecuteAsync(
+    internal async Task<PlaybackControlOutcome> ExecuteAsync(
         PlaybackControlTarget target,
         string operationName,
         Func<PlaybackSession, Task<PlaybackControlOutcome>> apply,
