@@ -44,14 +44,64 @@ services:
       ConnectionStrings__Discovery: "Host=discovery-db;Database=discovery_db;Username=discovery_runtime;Password=${DISCOVERY_RUNTIME_PASSWORD:?}"
     networks: [discovery-private]
 
+  # Use the same probe image for the two signed test endpoints. Neither needs database credentials.
+  identity-fixture:
+    profiles: [verify]
+    image: ${COMPOSE_PROJECT_NAME:?}-discovery-probe
+    pull_policy: never
+    command: ["identity"]
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${FIXTURE_IDENTITY_KEY:?}
+    networks: [discovery-private]
+
+  playback-fixture:
+    profiles: [verify]
+    image: ${COMPOSE_PROJECT_NAME:?}-discovery-probe
+    pull_policy: never
+    command: ["playback"]
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${FIXTURE_PLAYBACK_KEY:?}
+    networks: [discovery-private]
+
+  mobile-gateway:
+    profiles: [verify]
+    build:
+      context: ..
+      dockerfile: src/Gateways/MelodiasMario.MobileGateway/Dockerfile
+    depends_on: [identity-fixture, playback-fixture, discovery]
+    environment:
+      Gateway__Enabled: "true"
+      APP_AUTH_SIGNING_KEY: ${FIXTURE_MOBILE_KEY:?}
+      APP_AUTH_ISSUER: fixture
+      APP_AUTH_AUDIENCE: mobile
+      DISCORD_OAUTH_ANDROID_REDIRECT_URI: mobile://login
+      InternalClients__Enabled: "true"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: http://identity-fixture:8080
+      InternalClients__identity__Key: ${FIXTURE_IDENTITY_KEY:?}
+      InternalClients__playback__BaseAddress: http://playback-fixture:8080
+      InternalClients__playback__Key: ${FIXTURE_PLAYBACK_KEY:?}
+      InternalClients__discovery__BaseAddress: http://discovery:8080
+      InternalClients__discovery__Key: ${DISCOVERY_MOBILE_KEY:?}
+      InternalClients__playlists__BaseAddress: https://playlists.invalid
+      InternalClients__playlists__Key: ${FIXTURE_PLAYLISTS_KEY:?}
+    networks: [discovery-private]
+
   discovery-probe:
+    pull_policy: never
+    image: ${COMPOSE_PROJECT_NAME:?}-discovery-probe
     profiles: [verify]
     build:
       context: ..
       dockerfile: tests/DiscoveryRouting/Dockerfile
     environment:
       DISCOVERY_ORIGIN: http://discovery:8080
-      DISCOVERY_MOBILE_KEY: ${DISCOVERY_MOBILE_KEY:?}
+      GATEWAY_ORIGIN: http://mobile-gateway:8080
+      APP_AUTH_SIGNING_KEY: ${FIXTURE_MOBILE_KEY:?}
       DISCOVERY_PLAYBACK_KEY: ${DISCOVERY_PLAYBACK_KEY:?}
     networks: [discovery-private]
 

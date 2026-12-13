@@ -1,8 +1,9 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
-using API.Endpoints;
-using API.Services.MusicSearch;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Discovery;
@@ -11,7 +12,6 @@ using DC_bot.Interface.Service.Music.Lifecycle;
 using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Repositories.Discovery;
 using DC_bot.Service.Music.Discovery;
@@ -21,33 +21,49 @@ using Lavalink4NET;
 using MelodiasMario.Discovery.Core.Favorites;
 using MelodiasMario.Discovery.Core.Search;
 using MelodiasMario.Discovery.Infrastructure.Search;
-using MelodiasMario.Identity.Core.Guilds.Models;
-using MelodiasMario.Identity.Core.Guilds.UseCases;
 using MelodiasMario.Playback.Core.Discovery;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
-using MelodiasMario.Playback.Core.DiscoveryIntegration.UseCases;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
 using Moq;
 
 var mode = args.Single();
+if (mode is "identity" or "playback")
+{
+    await GatewayOwners.RunAsync(mode);
+    return;
+}
+
 var origin = Required("DISCOVERY_ORIGIN");
 using var http = new HttpClient { BaseAddress = new Uri(origin), Timeout = TimeSpan.FromSeconds(4) };
 var expected = mode == "unready" ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK;
-await WaitForStatusAsync(expected);
+await WaitForStatusAsync(http, expected);
 if (mode == "unready")
 {
     return;
 }
 
-await using var gateway = CreateClientServices(true);
-await using var playback = CreateClientServices(false);
-var mobile = gateway.GetRequiredService<IDiscoveryClient>();
+using var gateway = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+{
+    BaseAddress = new Uri(Required("GATEWAY_ORIGIN")),
+    Timeout = TimeSpan.FromSeconds(10)
+};
+if (mode == "write")
+{
+    foreach (var owner in new[] { "identity", "playback" })
+    {
+        using var fixture = new HttpClient { BaseAddress = new Uri($"http://{owner}-fixture:8080"), Timeout = TimeSpan.FromSeconds(4) };
+        await WaitForStatusAsync(fixture, HttpStatusCode.OK);
+        using var unsigned = owner == "identity"
+            ? await fixture.PostAsync("/internal/v1/identity/guilds/access", null)
+            : await fixture.GetAsync("/internal/v1/playback/views/read/state/123");
+        Check(unsigned.StatusCode == HttpStatusCode.Unauthorized, $"unsigned {owner} request");
+    }
+}
+await WaitForStatusAsync(gateway, HttpStatusCode.OK);
+await using var playback = CreateClientServices();
 var bot = playback.GetRequiredService<IDiscoveryClient>();
 var picker = playback.GetRequiredService<ISearchPickerClient>();
 var seed = new TrackSeed("youtube", "new", "encoded", "Mix", "Artist", "https://youtu.be/new");
@@ -59,55 +75,46 @@ if (mode == "write")
 {
     await VerifyCommandsAsync();
     await VerifyPublicRoutesAsync();
-    var saved = await mobile.FindAsync(42, seed, default);
+    var saved = await bot.FindAsync(42, seed, default);
     Check(saved?.Id == 40, "sequence gap");
     Check(await bot.SaveAsync(42, seed with
     {
         Title = "changed"
     }, default) == saved, "duplicate identity");
-    Check(!await mobile.RemoveAsync(43, 40, default), "cross-user remove");
-    Check(await mobile.GetLyricsAsync(42, "track", default) == "line", "lyrics");
+    using var lyrics = JsonDocument.Parse(await gateway.GetStringAsync("/api/guilds/124/discovery/lyrics"));
+    Check(lyrics.RootElement.GetProperty("text").GetString() == "line", "lyrics");
     Check((await bot.RecommendAsync(null, "spotify", "seed", default)).Single() == "candidate", "automatic radio");
-    await ExpectProviderErrorAsync("slow", 504);
+    await ExpectProviderErrorAsync(125, 504);
 }
 else if (mode == "outage")
 {
-    await ExpectProviderErrorAsync("track", 503);
+    await ExpectProviderErrorAsync(124, 503);
 }
 else if (mode != "restart")
 {
     throw new ArgumentException("Unknown rehearsal mode.");
 }
 
-Check(await mobile.GetAsync(42, 7, default) is null, "removed favorite");
-Check(await mobile.GetAsync(43, 8, default) is { Title: "untouched" }, "other owner");
+gateway.DefaultRequestHeaders.Authorization = Authorization("42");
+using var current = JsonDocument.Parse(await gateway.GetStringAsync("/api/guilds/123/discovery/current"));
+Check(current.RootElement.GetProperty("favoriteId").GetString() == "40", "gateway retained favorite");
+Check(await bot.GetAsync(42, 7, default) is null, "removed favorite");
+Check(await bot.GetAsync(43, 8, default) is { Title: "untouched" }, "other owner");
 Check(await bot.FindAsync(42, seed, default) is { Id: 40, Title: "Mix" }, "retained favorite");
 Check(!await picker.ConfigurePickerAsync(42, null, default), "retained picker");
 Check(!await picker.ConfigurePickerAsync(ulong.MaxValue, null, default), "full range user");
 Console.WriteLine($"Discovery routing verified ({mode}).");
 
-IConfiguration ClientConfiguration(bool mobileApi) =>
-    new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+ServiceProvider CreateClientServices()
+{
+    var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["DiscoveryOwner:RemoteEnabled"] = "true",
         ["InternalClients:AllowInsecureHttp"] = "true",
         ["InternalClients:discovery:BaseAddress"] = origin,
-        ["InternalClients:discovery:Key"] = Required(mobileApi ? "DISCOVERY_MOBILE_KEY" : "DISCOVERY_PLAYBACK_KEY")
+        ["InternalClients:discovery:Key"] = Required("DISCOVERY_PLAYBACK_KEY")
     }).Build();
-
-ServiceProvider CreateClientServices(bool mobileApi)
-{
-    var config = ClientConfiguration(mobileApi);
-    var services = new ServiceCollection().AddDiscoveryContent(config, mobileApi);
-    if (mobileApi)
-    {
-        services.AddMusicSearch(config);
-    }
-    else
-    {
-        services.AddSearchPicker(config);
-    }
-
+    var services = new ServiceCollection().AddDiscoveryContent(config, mobileApi: false).AddSearchPicker(config);
     var provider = services.BuildServiceProvider(validateScopes: true);
     Check(provider.GetService<IFavoriteRepository>() is null && provider.GetService<ISearchSettingsRepository>() is null
         && provider.GetService<LavalinkSearchClient>() is null, "legacy registrations");
@@ -132,38 +139,15 @@ async Task VerifyCommandsAsync()
 
 async Task VerifyPublicRoutesAsync()
 {
-    var builder = WebApplication.CreateBuilder();
-    builder.WebHost.UseTestServer();
-    var config = ClientConfiguration(true);
-    builder.Services.AddAuthorization();
-    builder.Services.AddMusicSearch(config).AddDiscoveryContent(config, mobileApi: true);
-    builder.Services.AddSingleton(Mock.Of<IMobileAppUserRepository>());
-    var access = new Mock<ICheckGuildAccessUseCase>(MockBehavior.Strict);
-    access.Setup(item => item.ExecuteAsync(42, 123, It.IsAny<CancellationToken>())).ReturnsAsync(GuildAccessStatus.Allowed);
-    access.Setup(item => item.ExecuteAsync(42, 456, It.IsAny<CancellationToken>())).ReturnsAsync(GuildAccessStatus.PremiumRequired);
-    builder.Services.AddSingleton(access.Object);
-    var snapshot = new Mock<ICurrentTrackReader>(MockBehavior.Strict);
-    snapshot.Setup(item => item.CaptureAsync(123, It.IsAny<CancellationToken>())).ReturnsAsync(seed);
-    builder.Services.AddSingleton(snapshot.Object);
-    builder.Services.AddSingleton<SaveCurrentFavoriteUseCase>();
-
-    await using var app = builder.Build();
-    app.UseRouting();
-    app.Use(async (context, next) =>
-    {
-        context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "42")], "fixture"));
-        await next();
-    });
-    app.UseAuthorization();
-    app.UseRateLimiter();
-    app.MapGroup("/api").MapMusicSearchEndpoints().MapDiscoveryEndpoints();
-    await app.StartAsync();
-    using var client = app.GetTestClient();
+    var client = gateway;
     const string guild = "/api/guilds/123";
     const string search = guild + "/music-search";
     const string favorites = guild + "/discovery/favorites";
+    using var anonymous = await client.GetAsync(favorites);
+    Check(anonymous.StatusCode == HttpStatusCode.Unauthorized, "anonymous access");
+    client.DefaultRequestHeaders.Authorization = Authorization("42");
     using var denied = await client.GetAsync("/api/guilds/456/discovery/current");
-    Check(denied.StatusCode == HttpStatusCode.Forbidden, "guild authorization");
+    Check(denied.StatusCode == HttpStatusCode.Forbidden && denied.Headers.CacheControl?.NoStore == true, "guild authorization");
     using var duplicate = await client.GetAsync(search + "?query=a&query=b");
     Check(duplicate.StatusCode == HttpStatusCode.BadRequest, "repeated parameter");
     using var capabilities = JsonDocument.Parse(await client.GetStringAsync(search + "/capabilities"));
@@ -179,35 +163,44 @@ async Task VerifyPublicRoutesAsync()
     Check(json.RootElement.GetProperty("favoriteId").GetString() == "40", "public save");
     using var list = JsonDocument.Parse(await client.GetStringAsync(favorites));
     Check(list.RootElement.GetProperty("tracks")[0].GetProperty("id").GetString() == "40", "public favorite ID");
+    Check(!list.RootElement.GetRawText().Contains("encoded", StringComparison.Ordinal), "private track identifier");
+    client.DefaultRequestHeaders.Authorization = Authorization("43");
+    using var remove = await client.DeleteAsync(favorites + "/40");
+    Check(remove.StatusCode == HttpStatusCode.NotFound, "cross-user remove");
+    client.DefaultRequestHeaders.Authorization = Authorization("42");
 }
 
-async Task ExpectProviderErrorAsync(string encoded, int status)
+static AuthenticationHeaderValue Authorization(string user)
 {
-    try
-    {
-        await mobile.GetLyricsAsync(42, encoded, default);
-        throw new InvalidOperationException("Provider unexpectedly succeeded.");
-    }
-    catch (DiscoveryUnavailableException error) when (error.StatusCode == status || (mode == "outage" && error.StatusCode == 504))
-    {
-        // This client surfaces the bounded failure without local fallback.
-    }
+    var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Required("APP_AUTH_SIGNING_KEY")));
+    var token = new JwtSecurityToken("fixture", "mobile", [new Claim("sub", user)],
+        expires: DateTime.UtcNow.AddMinutes(2), signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+    return new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
 }
 
-async Task WaitForStatusAsync(HttpStatusCode status)
+async Task ExpectProviderErrorAsync(int guildId, int status)
+{
+    gateway.DefaultRequestHeaders.Authorization = Authorization("42");
+    using var response = await gateway.GetAsync($"/api/guilds/{guildId}/discovery/lyrics");
+    Check((int)response.StatusCode == status || (mode == "outage" && (int)response.StatusCode == 504), "provider failure status");
+    using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+    Check(!string.IsNullOrEmpty(body.RootElement.GetProperty("errorCode").GetString()), "provider error code");
+}
+
+static async Task WaitForStatusAsync(HttpClient client, HttpStatusCode status)
 {
     for (var attempt = 0; attempt < 35; attempt++)
     {
         try
         {
-            using var live = await http.GetAsync("/health/live");
-            using var ready = await http.GetAsync("/health/ready");
+            using var live = await client.GetAsync("/health/live");
+            using var ready = await client.GetAsync("/health/ready");
             if (live.IsSuccessStatusCode && ready.StatusCode == status)
             {
                 return;
             }
         }
-        catch (HttpRequestException)
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
         {
             // The host may still be starting.
         }
@@ -215,7 +208,7 @@ async Task WaitForStatusAsync(HttpStatusCode status)
         await Task.Delay(TimeSpan.FromSeconds(1));
     }
 
-    throw new InvalidOperationException($"Discovery did not reach expected readiness {status}.");
+    throw new InvalidOperationException($"{client.BaseAddress} did not reach expected readiness {status}.");
 }
 
 static string Required(string name) => Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException(name);

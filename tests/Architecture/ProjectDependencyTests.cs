@@ -74,6 +74,21 @@ public sealed class ProjectDependencyTests
     }
 
     [Fact]
+    public void MigrationTestsDoNotReferenceTheLegacyApi()
+    {
+        var legacyApi = Path.Combine(RepositoryRoot, "API", "API.csproj");
+        var tests = Path.Combine(RepositoryRoot, "tests");
+        foreach (var project in Directory.EnumerateFiles(tests, "*.csproj", SearchOption.AllDirectories))
+        {
+            foreach (var reference in XDocument.Load(project).Descendants("ProjectReference"))
+            {
+                Assert.False(string.Equals(legacyApi, ResolveProjectReference(project, reference), StringComparison.OrdinalIgnoreCase),
+                    $"Exercise MobileGateway over HTTP instead of referencing the legacy API in {project}");
+            }
+        }
+    }
+
+    [Fact]
     public void EveryServiceHasItsOwnProjects()
     {
         foreach (var owner in ServiceOwners)

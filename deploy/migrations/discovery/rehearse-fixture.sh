@@ -4,6 +4,8 @@ cd "$(dirname "$0")/../.."
 export DISCOVERY_RUNTIME_PASSWORD="$(openssl rand -hex 24)" DISCOVERY_ADMIN_PASSWORD="$(openssl rand -hex 24)"
 export DISCOVERY_REST_KEY="$(openssl rand -hex 32)"
 export DISCOVERY_MOBILE_KEY="$(openssl rand -base64 32)" DISCOVERY_PLAYBACK_KEY="$(openssl rand -base64 32)"
+export FIXTURE_MOBILE_KEY="$(openssl rand -base64 48)" FIXTURE_IDENTITY_KEY="$(openssl rand -base64 32)"
+export FIXTURE_PLAYBACK_KEY="$(openssl rand -base64 32)" FIXTURE_PLAYLISTS_KEY="$(openssl rand -base64 32)"
 compose=(docker compose -p "discovery-rehearsal-${RANDOM}-$$" -f compose.discovery-rehearsal.yaml --profile verify)
 trap '"${compose[@]}" down -v --remove-orphans' EXIT
 
@@ -18,12 +20,12 @@ reject_startup() {
     grep -q "$2" <<<"$output"
 }
 
-"${compose[@]}" build discovery discovery-probe
+"${compose[@]}" build discovery discovery-probe mobile-gateway
 "${compose[@]}" up -d --wait discovery-db provider
 reject_startup ASPNETCORE_ENVIRONMENT=Production 'Discovery staging writes require'
 reject_startup LAVALINK_PASSWORD=voice-fixture 'Staging requires isolated'
 db sh /migration/fixture.sh /tmp/discovery-transfer
-"${compose[@]}" up -d --wait discovery
+"${compose[@]}" up -d --wait mobile-gateway
 probe write
 
 db psql -X -v ON_ERROR_STOP=1 -d discovery_db -c 'REVOKE DELETE ON favorite_track FROM discovery_runtime'

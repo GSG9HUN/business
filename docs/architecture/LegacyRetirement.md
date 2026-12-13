@@ -1,14 +1,22 @@
-# Legacy retirement, phase 28A
+# Legacy retirement, phases 28A and 28B
 
 [File inventory](LegacyRetirement.tsv) · [Release gate](ReleaseGate.md) · [Baseline tests](BaselineTests.md)
 
-The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. That leaves 423 files across four projects, including 78 migration files. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
+The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phase 28B retires four legacy test files, leaving 419 sources across four projects, including 78 migration files. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
 
-## What changed
+## Phase 28A
 
 All 25 sources in `DC bot.Contracts` have been removed from that project. Identity owns session, profile and guild membership models. Playback owns playback state and persistent voice. The local playlist store implements the Playlists repository interface directly. The legacy API still needs a narrow read interface for user data. Remove it with its final caller.
 
 No database objects or mobile wire names change in this step. Both [default Compose](../../docker-compose.yaml) and [baseline Compose](../../deploy/compose.microservices.yaml) still build the old API. Removing its project now would break those builds.
+
+## Phase 28B
+
+The [Identity](../../tests/InternalHttp/GatewayIdentityTests.cs) and [Discovery](../../tests/InternalHttp/GatewayDiscoveryTests.cs) tests exercise public HTTP routes through MobileGateway. They cover ticket exchange, profiles, guild authorization, default presence and discovery data. The Identity suite still verifies session creation and missing-user behavior. The remaining legacy API callers in `DC bot tests` still need their project reference.
+
+Run `bash deploy/migrations/discovery/rehearse-fixture.sh` with Docker Compose to verify [Discovery routing](../../deploy/compose.discovery-rehearsal.yaml). The isolated network runs the real MobileGateway and Discovery images with disposable PostgreSQL and a simulated provider. Signed test services supply Identity access and Playback metadata. The Playlists destination is intentionally unreachable. The probe has no gateway-to-Discovery signing key and uses public mobile routes. Bot operations use a separate Playback credential.
+
+The rehearsal checks anonymous and denied requests, search, stale playback, favorite ownership, lyrics, provider timeout and outage, restart persistence and rollback. It publishes no ports. This verifies the Discovery path only. Keep both legacy entry points until the remaining owners and realtime flows have been exercised together.
 
 ## Updating the inventory
 
@@ -24,7 +32,7 @@ Each row identifies one repository-relative source path. Keep historical paths a
 
 ## Remaining sequence
 
-1. Move legacy API behavior tests and the Discovery routing probe to MobileGateway and service clients. Compare HTTP responses, authorization and realtime events. Switch both Compose entry points after parity checks, then remove the API and unused reads.
+1. Move the remaining playlist, queue, guild settings, search, command and realtime tests to MobileGateway and their service owners. Compare HTTP responses, authorization and realtime events. Switch both Compose entry points after parity checks, then remove the API and unused reads.
 2. Transfer the remaining bot host responsibilities and local storage callers. Rehearse each owner database cutover with one writer at a time. Preserve a tested rollback path.
 3. Move remaining regression tests to their owners. Retire unused projects, solution entries, images and CI jobs together. Archive migration history after backup and restore checks.
 4. Verify the gateway and four service images, migration drift on all four databases, mobile and Discord smoke tests, and rollback before release.
