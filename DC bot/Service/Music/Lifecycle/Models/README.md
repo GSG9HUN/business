@@ -105,35 +105,7 @@ public sealed record PlaybackSession(ulong GuildId, long Generation, ILavalinkPl
 
 ---
 
-### VoiceRecoveryTarget
-
-**File:** `DC bot/Service/Music/Lifecycle/Models/VoiceRecoveryTarget.cs`
-
-**Purpose:** Captures the player generation, voice channel, and node session permitted for gateway recovery.
-
-**Record declaration:**
-
-```csharp
-internal sealed record VoiceRecoveryTarget(PlaybackSession Session, ulong ChannelId, string NodeSessionId);
-```
-
-
----
-
-### VoiceRecoveryWindow
-
-**File:** `DC bot/Service/Music/Lifecycle/Models/VoiceRecoveryWindow.cs`
-
-**Purpose:** Limits automatic voice recovery to one player generation and expiry time.
-
-**Record declaration:**
-
-```csharp
-internal sealed record VoiceRecoveryWindow(long Generation, DateTimeOffset Until);
-```
-
-
----
+VoiceRecoveryTarget and VoiceRecoveryWindow are owned by Playback.Core/Lifecycle/Models.
 
 ## Related Components
 

@@ -5,10 +5,10 @@ using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Logging;
 using DC_bot.Service.Localization;
 using DC_bot.Service.Music.Controls;
-using DC_bot.Service.Music.Lifecycle.Recovery;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
+using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Wrapper.Discord;

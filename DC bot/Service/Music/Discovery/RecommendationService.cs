@@ -6,7 +6,6 @@ using DC_bot.Interface.Service.Music.Discovery;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Discovery;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Wrapper.Lavalink;
@@ -14,6 +13,8 @@ using Lavalink4NET;
 using Lavalink4NET.Rest.Entities.Tracks;
 using Lavalink4NET.Tracks;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.Logging;
@@ -25,6 +26,7 @@ namespace DC_bot.Service.Music.Discovery;
 /// <param name="discoveryClient">Loads radio candidates without queue or player access.</param>
 /// <param name="resolver">Resolves optional recommendation seed queries.</param>
 /// <param name="serializer">Restores persisted source identities.</param>
+/// <param name="setAutoplayUseCase">Validates the active voice session before changing autoplay.</param>
 /// <param name="settings">Persists the independent opt-in autoplay setting.</param>
 /// <param name="queue">Provides durable waiting state and conditional enqueue.</param>
 /// <param name="sessions">Fences player generations and automatic queue decisions.</param>
@@ -35,7 +37,8 @@ public sealed class RecommendationService(
     IDiscoveryClient discoveryClient,
     ITrackSearchResolverService resolver,
     ITrackSerializer serializer,
-    IDiscoverySettingsRepository settings,
+    SetAutoplayUseCase setAutoplayUseCase,
+    IMusicSettingsRepository settings,
     IQueueRepository queue,
     GuildPlaybackSessions sessions,
     ILocalizationService localization,
@@ -144,47 +147,20 @@ public sealed class RecommendationService(
         CancellationToken token = default)
     {
         var guildId = message.Channel.Guild.Id;
-        var value = arguments.Trim().ToLowerInvariant();
-
-        if (value is "" or "status")
+        var (enabled, changed, invalid) = await setAutoplayUseCase.ExecuteAsync(guildId, arguments,
+            async ct => (await message.Channel.Guild.GetMemberAsync(message.Author.Id).WaitAsync(ct)).VoiceState?.Channel?.Id,
+            ManualRequest, token);
+        if (enabled is null)
         {
-            var enabled = await settings.GetAutoplayAsync(guildId, token);
-            return PlaybackControlResult.Information(localization.Get(guildId,
-                enabled ? LocalizationKeys.AutoplayEnabled : LocalizationKeys.AutoplayDisabled));
+            return Fail(guildId, invalid ? LocalizationKeys.DiscoveryInvalid : LocalizationKeys.PlaybackWrongVoiceChannel);
         }
 
-        if (value is not ("on" or "off"))
+        var response = localization.Get(guildId, enabled.Value ? LocalizationKeys.AutoplayEnabled : LocalizationKeys.AutoplayDisabled);
+        return changed ? PlaybackControlResult.Succeeded(response) with
         {
-            return Fail(guildId, LocalizationKeys.DiscoveryInvalid);
-        }
-
-        var member = await message.Channel.Guild.GetMemberAsync(message.Author.Id)
-            .WaitAsync(token);
-        var session = sessions.CaptureCurrent(guildId);
-
-        if (session is null
-            || member.VoiceState?.Channel?.Id != session.Player.VoiceChannelId)
-        {
-            return Fail(guildId, LocalizationKeys.PlaybackWrongVoiceChannel);
-        }
-
-        var reservation = sessions.ReserveControl(session, "AutoplaySetting");
-        try
-        {
-            sessions.ValidateControl(session, reservation);
-            await settings.SetAutoplayAsync(guildId, value == "on", token);
-            ManualRequest(guildId);
-            return PlaybackControlResult.Succeeded(localization.Get(guildId,
-                value == "on" ? LocalizationKeys.AutoplayEnabled : LocalizationKeys.AutoplayDisabled)) with
-        {
-            ResponseTitleKey = value == "on" ? LocalizationKeys.ResponseOutcomeAutoplayEnabledTitle
+            ResponseTitleKey = enabled.Value ? LocalizationKeys.ResponseOutcomeAutoplayEnabledTitle
                 : LocalizationKeys.ResponseOutcomeAutoplayDisabledTitle
-        };
-        }
-        finally
-        {
-            sessions.ReleaseControl(reservation);
-        }
+        } : PlaybackControlResult.Information(response);
     }
 
     /// <inheritdoc />

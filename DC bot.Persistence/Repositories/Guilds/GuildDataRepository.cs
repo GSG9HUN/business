@@ -1,8 +1,10 @@
 using DC_bot.Db;
+using DC_bot.Entities.Guilds;
 using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.Models.Guilds;
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playback.Core.Lifecycle;
+using MelodiasMario.Playback.Persistence.Lifecycle;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Guilds;
@@ -19,7 +21,7 @@ public class GuildDataRepository : IGuildDataRepository
     public GuildDataRepository(IDbContextFactory<BotDbContext> dbContextFactory)
     {
         _guildRepository = new GuildIdentityRepository(dbContextFactory);
-        _persistentVoiceRepository = new PersistentVoiceRepository(dbContextFactory, _guildRepository);
+        _persistentVoiceRepository = new PersistentVoiceRepository<BotDbContext, GuildDataEntity>(dbContextFactory, _guildRepository.EnsureGuildExistsAsync);
     }
 
     /// <inheritdoc />

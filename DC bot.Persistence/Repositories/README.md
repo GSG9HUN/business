@@ -9,17 +9,9 @@ Implements shared storage contracts with EF Core and PostgreSQL-specific concurr
 
 ## Subfolders
 
-### MusicControl/
+### Playback music settings
 
-Reads guild-scoped immutable settings and uses tracked field assignments plus SaveChangesAsync with serializable conflict retries. Changing voting preserves the DJ role, and changing the role preserves voting.
-
-**Files:**
-
-- `GuildMusicControlSettingsRepository.cs`
-
-**Purpose:** Reads guild-scoped immutable settings and uses tracked field assignments plus SaveChangesAsync with serializable conflict retries. Changing voting preserves the DJ role, and changing the role preserves voting.
-
----
+Playback.Core owns IMusicSettingsRepository and the settings models. Playback.Persistence maps the existing autoplay, vote and DJ fields. See docs/architecture/PlaybackLifecycleMigration.md.
 
 ### Discovery/
 
@@ -28,7 +20,6 @@ Contains the dedicated music discovery components.
 **Files:**
 
 - `FavoriteRepository.cs`
-- `DiscoverySettingsRepository.cs`
 
 **Purpose:** Keep personal favorites and discovery opt-in responsibilities separate from queue, playlist and mobile state.
 

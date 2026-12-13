@@ -9,17 +9,9 @@ Groups tracked database entity types by storage feature.
 
 ## Subfolders
 
-### MusicControl/
+### Playback music settings
 
-Represents one guild-owned settings row with VoteSkipEnabled defaulting to false and an optional DjRoleId.
-
-**Files:**
-
-- `GuildMusicControlSettingsEntity.cs`
-
-**Purpose:** Represents one guild-owned settings row with VoteSkipEnabled defaulting to false and an optional DjRoleId.
-
----
+Playback.Core owns IMusicSettingsRepository and the settings models. Playback.Persistence maps the existing autoplay, vote and DJ fields. See docs/architecture/PlaybackLifecycleMigration.md.
 
 ### Discovery/
 
@@ -29,7 +21,6 @@ Contains the dedicated music discovery components.
 
 - `FavoriteTrackEntity.cs`
 - `UserMusicSettingsEntity.cs`
-- `GuildMusicSettingsEntity.cs`
 
 **Purpose:** Keep personal favorites and discovery opt-in responsibilities separate from queue, playlist and mobile state.
 

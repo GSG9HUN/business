@@ -1,23 +1,24 @@
 using DC_bot.Configuration;
 using DC_bot.Helper.Factory;
-using DC_bot.IO;
+using DC_bot.Interface;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.IO;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Presentation;
-using DC_bot.Interface;
+using DC_bot.IO;
+using DC_bot.Service;
 using DC_bot.Service.BotControl;
 using DC_bot.Service.Core;
 using DC_bot.Service.Localization;
 using DC_bot.Service.Presentation;
 using DC_bot.Service.ReactionHandler;
-using DC_bot.Service;
 using DC_bot.Wrapper.Discord;
-using MelodiasMario.Identity.Core.Language.UseCases;
 using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Core.Language.UseCases;
 using MelodiasMario.InternalHttp.Clients;
+using MelodiasMario.Playback.Core.MusicSettings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -66,6 +67,7 @@ public static class CoreServiceCollectionExtensions
             .AddSingleton<IBotControlRuntimeResolver, BotControlRuntimeResolver>()
             .AddSingleton<IBotControlCommandDispatcher, BotControlCommandDispatcher>()
             .AddSingleton<PlaylistBotControlHandler>()
+            .AddSingleton<IGuildPremiumAccess, GuildPremiumAccess>()
             .AddSingleton<GuildSettingsBotControlHandler>()
             .AddSingleton<IBotControlContextResolver, BotControlContextResolver>()
             .AddSingleton<IBotControlResultFactory, BotControlResultFactory>()

@@ -21,9 +21,7 @@ Contains tracked rows for personal favorites and independent discovery opt-in pr
 
 ---
 
-### GuildMusicSettingsEntity
-
-**Purpose:** Stores the guild's independent AutoplayEnabled preference, default false.
+Guild autoplay now lives in Playback.Persistence/MusicSettings.
 
 ## Related Components
 

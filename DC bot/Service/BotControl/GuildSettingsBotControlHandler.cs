@@ -1,25 +1,20 @@
 using System.Text.Json;
-using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.BotControl.Models;
 using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Persistence.Discovery;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Service.Music.Controls;
 using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Wrapper.Discord;
 using DSharpPlus;
-using DSharpPlus.Entities;
+using MelodiasMario.Playback.Core.MusicSettings.Models;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 
 namespace DC_bot.Service.BotControl;
 
 /// <summary>Rechecks live guild permissions and applies one durable mobile preference through owned music services.</summary>
 public sealed class GuildSettingsBotControlHandler(
     DiscordClient discordClient,
-    IGuildDataRepository guildRepository,
-    IDiscoverySettingsRepository discoverySettingsRepository,
-    MusicControlSettingsService musicControlSettingsService,
+    UpdateGuildSettingsUseCase updateGuildSettingsUseCase,
     TwentyFourSevenService twentyFourSevenService,
     IRecommendationService recommendationService,
     IBotControlResultFactory resultFactory)
@@ -29,11 +24,11 @@ public sealed class GuildSettingsBotControlHandler(
         BotControlCommandRecord command,
         CancellationToken cancellationToken)
     {
-        GuildSettingsCommandPayload? payload;
+        GuildSettingsChange? payload;
 
         try
         {
-            payload = JsonSerializer.Deserialize<GuildSettingsCommandPayload>(command.PayloadJson ?? "");
+            payload = JsonSerializer.Deserialize<GuildSettingsChange>(command.PayloadJson ?? "");
         }
         catch (JsonException)
         {
@@ -45,72 +40,41 @@ public sealed class GuildSettingsBotControlHandler(
             return Fail(command, "InvalidGuildSettings");
         }
 
-        if (!await guildRepository.IsPremiumAsync(command.GuildId, cancellationToken))
+        var error = await updateGuildSettingsUseCase.ExecuteAsync(command.GuildId, command.UserId, payload,
+            (enabled, token) => SetPersistentAsync(command, enabled, token), recommendationService.ManualRequest, cancellationToken);
+        return error is null ? Success(command) : Fail(command, error);
+    }
+
+    private async Task<string?> SetPersistentAsync(BotControlCommandRecord command, bool enabled, CancellationToken cancellationToken)
+    {
+        if (!enabled)
         {
-            return Fail(command, "PremiumRequired");
+            await twentyFourSevenService.DisableAsync(command.GuildId, cancellationToken);
+            return null;
         }
 
         var guild = await BotControlDiscordChannelResolver.TryGetGuildAsync(discordClient, command.GuildId, cancellationToken);
-
         if (guild is null)
         {
-            return Fail(command, "GuildUnavailable");
+            return "GuildUnavailable";
         }
 
         var member = await guild.GetMemberAsync(command.UserId).WaitAsync(cancellationToken);
-
-        if (!member.Permissions.HasPermission(DiscordPermission.ManageGuild)
-            && !member.Permissions.HasPermission(DiscordPermission.Administrator))
+        var voice = member.VoiceState is null ? null : await member.VoiceState.GetChannelAsync().AsTask().WaitAsync(cancellationToken);
+        if (voice is null || voice.GuildId != command.GuildId || !BotControlDiscordChannelResolver.IsVoiceCapableChannel(voice))
         {
-            return Fail(command, "ManageGuildRequired");
+            return "VoiceChannelRequired";
         }
 
-        if (payload.Setting == "autoplay")
-        {
-            await discoverySettingsRepository.SetAutoplayAsync(command.GuildId, payload.Enabled!.Value, cancellationToken);
-            recommendationService.ManualRequest(command.GuildId);
-            return Success(command);
-        }
-
-        var memberVoiceChannel = member.VoiceState is null
-            ? null
-            : await member.VoiceState.GetChannelAsync().AsTask().WaitAsync(cancellationToken);
-        var channel = memberVoiceChannel
-            ?? guild.Channels.Values.FirstOrDefault(BotControlDiscordChannelResolver.IsMessageCapableChannel);
-
-        if (channel is null)
-        {
-            return Fail(command, "GuildChannelUnavailable");
-        }
-
-        var message = new BotControlDiscordMessage(
-            new DiscordChannelWrapper(channel, guild: guild),
-            new DiscordUserWrapper(member));
-
-        if (payload.Setting == "persistent")
-        {
-            var voiceChannel = memberVoiceChannel;
-
-            if (payload.Enabled == true && voiceChannel is null)
-            {
-                return Fail(command, "VoiceChannelRequired");
-            }
-
-            var saved = await twentyFourSevenService.SetAsync(
-                message, payload.Enabled!.Value,
-                voiceChannel is null ? null : new DiscordChannelWrapper(voiceChannel, guild: guild),
-                cancellationToken);
-            return saved is null ? Fail(command, "PersistentVoiceFailed") : Success(command);
-        }
-
-        var arguments = payload.Setting == "voteSkip"
-            ? "vote-skip " + (payload.Enabled == true ? "on" : "off")
-            : "dj-role " + (payload.RoleId ?? "clear");
-        var result = await musicControlSettingsService.ConfigureAsync(message, arguments, cancellationToken);
-        return result.Success ? Success(command) : Fail(command, result.ErrorCode ?? "GuildSettingsFailed");
+        var preferences = await twentyFourSevenService.GetAsync(command.GuildId, cancellationToken);
+        var preferred = preferences?.TextChannelId is { } id ? guild.Channels.GetValueOrDefault(id) : null;
+        var text = preferred is not null && preferred.GuildId == guild.Id
+            && BotControlDiscordChannelResolver.IsMessageCapableChannel(preferred) ? preferred : voice;
+        var message = new BotControlDiscordMessage(new DiscordChannelWrapper(text, guild: guild), new DiscordUserWrapper(member));
+        var saved = await twentyFourSevenService.SetAsync(message, true, new DiscordChannelWrapper(voice, guild: guild), cancellationToken);
+        return saved is null ? "PersistentVoiceFailed" : null;
     }
 
-    /// <summary>Builds a terminal mobile-only success acknowledgement.</summary>
     private BotControlCommandResult Success(BotControlCommandRecord command)
     {
         return resultFactory.Success(command, "Guild music settings saved.", shouldNotifyDiscord: false);

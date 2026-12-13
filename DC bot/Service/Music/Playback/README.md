@@ -161,7 +161,7 @@ var result = await currentTrackService.GetCurrentTrackAsync(guildId, cancellatio
 - Seek, forward, rewind and restart retain the queue occurrence and pause state. See [position controls](../../../../docs/architecture/PlaybackPositionMigration.md) for stale mobile requests, bounds and persistence outcomes.
 - Skip applies requester, DJ and vote rules; delayed completion cannot target another attempt.
 - Skip-to validates the captured waiting ID/order snapshot. Earlier occurrences are skipped for the current pass while canonical repeat membership is preserved.
-- Leave delegates to `PersistentVoiceLeaveService` and observes cleanup beyond the caller-facing deadline.
+- Leave delegates to `LeaveVoiceChannelUseCase` and observes cleanup beyond the caller-facing deadline.
 
 **Implements / inherits:** `IPlaybackControlService`.
 

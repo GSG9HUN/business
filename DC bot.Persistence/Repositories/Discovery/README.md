@@ -24,9 +24,7 @@ Local mode wires Discovery Core to the legacy favorite repository and read-only 
 
 ---
 
-### DiscoverySettingsRepository
-
-Guild autoplay uses `GetAutoplayAsync` and `SetAutoplayAsync`.
+Guild autoplay is stored by Playback.Persistence/MusicSettings.
 
 ### LegacySearchSettingsRepository
 

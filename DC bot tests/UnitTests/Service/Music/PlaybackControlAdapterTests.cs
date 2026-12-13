@@ -32,6 +32,7 @@ public sealed class PlaybackControlAdapterTests
         var volume = await provider.GetRequiredService<GetVolumeUseCase>().ExecuteAsync(7);
         var track = await provider.GetRequiredService<GetCurrentTrackUseCase>().ExecuteAsync(7);
 
+        Assert.Same(sessions.Store, provider.GetRequiredService<ILifecycleSessions>());
         Assert.Same(sessions.Store, provider.GetRequiredService<IPlaybackControlSessions>());
         Assert.Equal(75f, volume.VolumePercent);
         Assert.Equal(PlaybackControlStatus.NoTrack, track.Status);

@@ -1,11 +1,10 @@
 using DC_bot.Db;
+using DC_bot.Entities.Guilds;
 using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Discovery;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
-using DC_bot.Interface.Service.Persistence.MusicControl;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Interface.Service.Persistence.Status;
@@ -15,16 +14,19 @@ using DC_bot.Repositories.GuildBotStatus;
 using DC_bot.Repositories.Guilds;
 using DC_bot.Repositories.MobileApps;
 using DC_bot.Repositories.MobileAppUserSettings;
-using DC_bot.Repositories.MusicControl;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Repositories.Status;
 using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.Lifecycle;
+using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Persistence.AudioEffects;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Lifecycle;
+using MelodiasMario.Playback.Persistence.MusicSettings;
 using MelodiasMario.Playback.Persistence.Playback;
 using MelodiasMario.Playback.Persistence.Queue;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
@@ -56,8 +58,10 @@ public static class PersistenceServiceCollectionExtensions
                 return new FilterPresetRepository<BotDbContext>(factory, (operation, token) =>
                     PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, operation, token));
             })
-            .AddSingleton<IDiscoverySettingsRepository, DiscoverySettingsRepository>()
-            .AddSingleton<IGuildMusicControlSettingsRepository, GuildMusicControlSettingsRepository>()
+            .AddSingleton<IMusicSettingsRepository, GuildMusicControlSettingsRepository<BotDbContext>>()
+            .AddSingleton<IPersistentVoiceRepository>(provider => new PersistentVoiceRepository<BotDbContext, GuildDataEntity>(
+                provider.GetRequiredService<IDbContextFactory<BotDbContext>>(),
+                provider.GetRequiredService<IGuildDataRepository>().EnsureGuildExistsAsync))
             .AddSingleton<IGuildDataRepository, GuildDataRepository>()
             .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository>()
             .AddSingleton<QueueClaimService<BotDbContext>>()

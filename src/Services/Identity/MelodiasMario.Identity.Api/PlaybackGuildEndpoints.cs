@@ -43,6 +43,22 @@ internal static class PlaybackGuildEndpoints
             return Results.Ok(new IdentityReply<string>(language));
         });
 
+        routes.MapGet("/premium", async Task<IResult> (
+            ulong guildId,
+            HttpContext httpContext,
+            IGuildRepository guildRepository,
+            CancellationToken cancellationToken) =>
+        {
+            httpContext.Response.Headers.CacheControl = "no-store";
+            if (!InternalAuthentication.HasDelegatedGuild(httpContext.User, guildId))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            var active = await guildRepository.IsPremiumAsync(guildId, cancellationToken);
+            return Results.Ok(new IdentityReply<bool>(active));
+        });
+
         routes.MapPut("/language", async Task<IResult> (
             ulong guildId,
             HttpContext httpContext,

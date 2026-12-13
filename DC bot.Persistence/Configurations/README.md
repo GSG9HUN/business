@@ -9,17 +9,9 @@ Groups PostgreSQL table, key, index, relationship, and conversion mappings by fe
 
 ## Subfolders
 
-### MusicControl/
+### Playback music settings
 
-Maps guild_music_control_settings with a numeric(20,0) guild primary key, a default-false vote_skip_enabled column and nullable numeric DJ role.
-
-**Files:**
-
-- `GuildMusicControlSettingsConfiguration.cs`
-
-**Purpose:** Maps guild_music_control_settings with a numeric(20,0) guild primary key, a default-false vote_skip_enabled column and nullable numeric DJ role.
-
----
+Playback.Core owns IMusicSettingsRepository and the settings models. Playback.Persistence maps the existing autoplay, vote and DJ fields. See docs/architecture/PlaybackLifecycleMigration.md.
 
 ### Filters/
 
@@ -41,7 +33,6 @@ Contains the dedicated music discovery components.
 
 - `FavoriteTrackConfiguration.cs`
 - `UserMusicSettingsConfiguration.cs`
-- `GuildMusicSettingsConfiguration.cs`
 
 **Purpose:** Keep personal favorites and discovery opt-in responsibilities separate from queue, playlist and mobile state.
 

@@ -34,6 +34,11 @@ public sealed class PlaybackCommandRoutingTests
 
         await new PlaySlashCommand(executor.Object, factory).ExecuteAsync(context, "artist title");
         await new PlayNextSlashCommand(executor.Object, factory).ExecuteAsync(context, "https://youtu.be/test");
+        await new JoinSlashCommand(executor.Object, factory).ExecuteAsync(context);
+        await new LeaveSlashCommand(executor.Object, factory).ExecuteAsync(context);
+        await new TwentyFourSevenSlashCommand(executor.Object, factory).ExecuteAsync(context, true);
+        await new MusicStatusSlashCommand(executor.Object, factory).ExecuteAsync(context);
+        await new AutoplaySlashCommand(executor.Object, factory).ExecuteAsync(context, "on");
         await new PreviousSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new SkipSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new SkipToSlashCommand(executor.Object, factory).ExecuteAsync(context, "3");
@@ -59,6 +64,8 @@ public sealed class PlaybackCommandRoutingTests
         foreach (var (name, value) in new (string, string?)[]
         {
             (CommandNames.Play, "artist title"), (CommandNames.PlayNext, "https://youtu.be/test"),
+            (CommandNames.Join, null), (CommandNames.Leave, null), (CommandNames.TwentyFourSeven, "true"),
+            (CommandNames.MusicStatus, null), (CommandNames.Autoplay, "on"),
             (CommandNames.Previous, null), (CommandNames.Skip, null), (CommandNames.SkipTo, "3"),
             (CommandNames.Repeat, null), (CommandNames.RepeatList, null),
             (CommandNames.Move, "2 4"), (CommandNames.Remove, "2"), (CommandNames.Shuffle, null),

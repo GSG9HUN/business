@@ -3,7 +3,6 @@ using DC_bot.Db;
 using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Service;
-using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Service.Music.Lifecycle.Recovery;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -45,8 +44,7 @@ internal static class BotApplication
         BotHandlerRegistrar.RegisterHandlers(services);
         var botService = services.GetRequiredService<BotService>();
         var botControlWorker = services.GetRequiredService<IBotControlWorker>();
-        var recovery = services.GetRequiredService<PlaybackRecoveryService>();
-        var persistentVoiceRecovery = services.GetRequiredService<PersistentVoiceRecoveryService>();
+        var recovery = services.GetRequiredService<PlaybackRecoveryWorker>();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         // Unit/test startup never contacts a real node for recovery.
 
@@ -62,8 +60,7 @@ internal static class BotApplication
         {
             botService.StartAsync(false, linked.Token),
             botControlWorker.RunAsync(linked.Token),
-            recovery.RunAsync(linked.Token),
-            persistentVoiceRecovery.RunAsync(linked.Token)
+            recovery.RunAsync(linked.Token)
         };
         var completed = await Task.WhenAny(tasks);
         await linked.CancelAsync();

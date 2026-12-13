@@ -8,7 +8,7 @@ namespace MelodiasMario.Playback.Core.Lifecycle.Sessions;
 /// Coordinates per-guild player generations, exclusive reservations, playback attempts, and ordered cleanup.
 /// </summary>
 /// <remarks>Sessions are valid only while their player and generation remain current. Release control reservations in finally. Leave invalidates ownership before draining transports; failed cleanup remains quarantined for an explicit retry.</remarks>
-public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions
+public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILifecycleSessions
     where TFilters : class
 {
     private readonly IPlaybackTransport _playbackTransport;

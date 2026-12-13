@@ -58,8 +58,8 @@ Confirm remote disconnection and settle local subscriptions and persistence befo
 
 **Files:**
 
-- `PlaybackCleanupService.cs`
-- `DisconnectedPlayerCleanupService.cs`
+- `LavalinkCleanupAdapter.cs`
+- `VoiceLifecycleTransport.cs`
 - `README.md`
 
 **Purpose:** Confirm remote disconnection and settle local subscriptions and persistence before releasing ownership.
@@ -72,7 +72,8 @@ Recover non-persistent gateway connections and reconcile uncertain playback usin
 
 **Files:**
 
-- `DiscordPlaybackRecoveryService.cs`
+- `DiscordVoiceTransport.cs`
+- `PlaybackRecoveryWorker.cs`
 - `PlaybackRecoveryService.cs`
 - `README.md`
 
@@ -86,8 +87,6 @@ Maintain enabled voice connections without requiring listeners, restore confirme
 
 **Files:**
 
-- `PersistentVoiceGate.cs`
-- `PersistentVoiceLeaveService.cs`
 - `PersistentVoiceRecoveryService.cs`
 - `TwentyFourSevenService.cs`
 - `README.md`
@@ -106,8 +105,6 @@ Share session identities, reservations, cleanup results, and recovery inputs wit
 - `LeaveResult.cs`
 - `PlaybackResumeOptions.cs`
 - `PlaybackSession.cs`
-- `VoiceRecoveryTarget.cs`
-- `VoiceRecoveryWindow.cs`
 - `README.md`
 
 **Purpose:** Share session identities, reservations, cleanup results, and recovery inputs without mixing them with service implementations.
