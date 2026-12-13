@@ -9,12 +9,18 @@ public sealed class CreatePlaylistRequest
     /// <summary>
     /// The legacy playlist name used when PlaylistName is absent or blank.
     /// </summary>
-    public string? Name { get; init; }
+    public string? Name
+    {
+        get; init;
+    }
 
     /// <summary>
     /// The explicit playlist name, preferred over the legacy Name field.
     /// </summary>
-    public string? PlaylistName { get; init; }
+    public string? PlaylistName
+    {
+        get; init;
+    }
 
     /// <summary>
     /// Returns the explicitly supplied playlist name, falling back to the legacy name field.

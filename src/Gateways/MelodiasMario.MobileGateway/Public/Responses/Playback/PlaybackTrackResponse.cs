@@ -19,8 +19,14 @@ public sealed record PlaybackTrackResponse(
 {
 
     /// <summary>Identifies the exact playback attempt; absent attempts cannot be sought from mobile.</summary>
-    public Guid? PlaybackOperationId { get; init; }
+    public Guid? PlaybackOperationId
+    {
+        get; init;
+    }
 
     /// <summary>Whether this finite track supports absolute seeking.</summary>
-    public bool IsSeekable { get; init; }
+    public bool IsSeekable
+    {
+        get; init;
+    }
 }

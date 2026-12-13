@@ -76,6 +76,19 @@ public sealed class ProjectDependencyTests
     }
 
     [Fact]
+    public void GatewayHasNoDatabaseOrMediaSdkDependencies()
+    {
+        var gateway = GetProductionProjects().Single(project => DescribeProject(project).Layer == "Gateway");
+        var references = XDocument.Load(gateway).Descendants("PackageReference");
+        foreach (var reference in references)
+        {
+            var name = (string?)reference.Attribute("Include") ?? "";
+            Assert.DoesNotContain(new[] { "Npgsql", "Microsoft.EntityFrameworkCore", "DSharpPlus", "Lavalink4NET" },
+                prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
     public void ReferencesRespectServiceOwnership()
     {
         var knownProjects = GetProductionProjects().ToHashSet(StringComparer.OrdinalIgnoreCase);

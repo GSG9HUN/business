@@ -1,0 +1,88 @@
+using API.Realtime.Events;
+using API.Realtime.Listening;
+using API.Realtime.Publishing.Interface;
+using API.Realtime.Snapshots.Interface;
+using Microsoft.AspNetCore.SignalR;
+
+namespace API.Realtime.Publishing;
+
+public sealed class GuildRealtimePublisher(
+    IHubContext<MobileUpdatesHub> hubContext,
+    IRealtimeSnapshotProvider snapshotProvider,
+    PlaybackSubscriptions subscriptions,
+    ILogger<GuildRealtimePublisher> logger,
+    IdentityClient identity) : IGuildRealtimePublisher
+{
+    public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, CancellationToken cancellationToken)
+    {
+        var id = guildId.ToString();
+        var playback = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
+        var queue = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
+        var status = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        return async token =>
+        {
+            const string playbackEvent = MobileRealtimeEventNames.PlaybackSnapshotChanged;
+            const string queueEvent = MobileRealtimeEventNames.QueueSnapshotChanged;
+            const string statusEvent = MobileRealtimeEventNames.GuildBotStatusChanged;
+            await PublishGuildEventAsync(guildId, playbackEvent, playbackEvent,
+                new PlaybackSnapshotEvent(id, playbackEvent, now, playback), token);
+            await PublishGuildEventAsync(guildId, queueEvent, queueEvent,
+                new QueueSnapshotEvent(id, queueEvent, now, queue), token);
+            await PublishGuildEventAsync(guildId, statusEvent, statusEvent,
+                new GuildBotStatusEvent(id, statusEvent, now, status), token);
+        };
+    }
+
+    public async Task PublishPlaybackAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
+    {
+        var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
+        var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
+    }
+
+    public async Task PublishQueueAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
+    {
+        var snapshot = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
+        var payload = new QueueSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.QueueSnapshotChanged, payload, cancellationToken);
+    }
+
+    public async Task PublishGuildBotStatusAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
+    {
+        var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
+        var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
+    }
+
+    private async Task PublishGuildEventAsync<TPayload>(
+        ulong guildId,
+        string eventName,
+        string genericEventName,
+        TPayload payload,
+        CancellationToken cancellationToken)
+    {
+        var subscribedUserIds = subscriptions.Subscribers(guildId);
+
+        foreach (var userId in subscribedUserIds)
+        {
+            var access = await identity.CheckGuildAccessAsync(userId, guildId, cancellationToken);
+            if (access != GuildAccessStatus.Allowed)
+            {
+                continue;
+            }
+
+            var group = MobileUpdateGroups.UserGuild(guildId, userId);
+            await hubContext.Clients.Group(group)
+                .SendAsync(eventName, payload, cancellationToken);
+
+            if (eventName != genericEventName)
+            {
+                await hubContext.Clients.Group(group)
+                    .SendAsync(genericEventName, payload, cancellationToken);
+            }
+        }
+
+        logger.LogInformation("Published guild realtime event. GuildId: {GuildId}, EventName: {EventName}, GenericEventName: {GenericEventName}, SubscriberCount: {SubscriberCount}", guildId, eventName, genericEventName, subscribedUserIds.Count);
+    }
+}

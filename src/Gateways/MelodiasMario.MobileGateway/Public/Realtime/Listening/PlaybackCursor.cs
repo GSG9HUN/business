@@ -2,7 +2,7 @@ namespace API.Realtime.Listening;
 
 public sealed class PlaybackCursor(ulong guildId, long version)
 {
-    internal readonly HashSet<string> Connections = [];
+    internal readonly Dictionary<string, ulong> Connections = [];
     internal int Generation;
     internal int PublishedGeneration = -1;
     private readonly HashSet<Guid> _seen = [];

@@ -1,5 +1,5 @@
 # Attach only to an isolated environment with the three prerequisite owners and Lavalink.
-# The gateway keeps its own legacy membership database. Never mount Playback credentials in it.
+# MobileGateway only receives public JWT settings and per-owner HTTP credentials.
 services:
   playback-db:
     image: postgres:16-bookworm
@@ -40,17 +40,15 @@ services:
     profiles: [gateway]
     build:
       context: ..
-      dockerfile: API/Dockerfile
+      dockerfile: src/Gateways/MelodiasMario.MobileGateway/Dockerfile
     env_file: ["${PLAYBACK_GATEWAY_ENV:?Supply the dedicated gateway configuration}"]
     environment:
       ASPNETCORE_URLS: http://+:8080
-      PlaybackOwner__RemoteEnabled: "true"
-      IdentityOwner__Enabled: "true"
-      DiscoveryOwner__RemoteEnabled: "true"
-      PlaylistOwner__RemoteEnabled: "true"
+      Gateway__Enabled: "true"
+      InternalClients__Enabled: "true"
     networks: [services]
     ports:
-      - "127.0.0.1::8080"
+      - "127.0.0.1:5281:8080"
 
 volumes:
   playback-data:

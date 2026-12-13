@@ -37,8 +37,9 @@
     <ItemGroup>
         <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Contracts/MelodiasMario.Discovery.Contracts.csproj" />
     </ItemGroup>
-    <!-- Transitional public HTTP surface. Remove these links with the legacy API in phase 27. -->
+    <!-- Transitional public HTTP surface. Retire the rollback adapter in phase 28. -->
     <ItemGroup>
+        <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Public/**/*.cs" Link="Public/%(RecursiveDir)%(Filename)%(Extension)" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Clients/PlaybackOwnerTransport.cs" Link="Gateway/PlaybackOwnerTransport.cs" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Clients/PlaybackCommandClient.cs" Link="Gateway/PlaybackCommandClient.cs" />
         <Compile Include="../src/Services/Playback/MelodiasMario.Playback.Host/BotCommands/PlaybackCommandBridge.cs" Link="Playback/PlaybackCommandBridge.cs" />
