@@ -3,7 +3,6 @@ WORKDIR /src
 COPY global.json ./
 COPY ["DC bot.Persistence/", "DC bot.Persistence/"]
 COPY ["DC bot/", "DC bot/"]
-COPY API/ API/
 COPY src/BuildingBlocks/ src/BuildingBlocks/
 COPY src/Services/ src/Services/
 COPY src/Gateways/ src/Gateways/
