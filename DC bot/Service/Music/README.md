@@ -46,9 +46,10 @@ Processes correlated track events and coordinates queue advancement.
 **Files:**
 
 - `PlaybackEventHandlerService.cs`
-- `TrackEndedHandlerService.cs`
+- `DiscordPlaybackContinuation.cs`
+- `PlaybackContinuationContextFactory.cs`
 
-**Purpose:** PlaybackEventHandlerService manages player subscriptions. TrackEndedHandlerService settles the accepted attempt and selects repeat, next-track, or queue-end behavior.
+**Purpose:** PlaybackEventHandlerService routes correlated SDK events to HandleTrackEndedUseCase. The host supplies channel feedback, source reloads and recommendations.
 
 ---
 
@@ -137,18 +138,6 @@ Maps track requests to durable queue items and batch-aware queue operations.
 - `MusicQueueService.cs`
 
 **Purpose:** MusicQueueService uses ITrackSerializer and IQueueRepository for enqueue, reads, removal, shuffle, move, repetition, and history-related state.
-
----
-
-### Repeat/
-
-Coordinates repeat-one and repeat-list behavior with playback state and canonical batches.
-
-**Files:**
-
-- `RepeatService.cs`
-
-**Purpose:** RepeatService uses repositories to toggle repeat state and retrieve the appropriate tracks for another playback cycle.
 
 ---
 
@@ -277,7 +266,6 @@ var result = trackSearchResolverService.ResolveSearchMode(input);
 - `DC bot/Service/Music/PlaylistService/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Service/Music/Presentation/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Service/Music/Queue/README.md` — Detailed component contracts and examples for this subfolder.
-- `DC bot/Service/Music/Repeat/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Service/Music/Tracks/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Configuration/` — Defines typed options for bot identity, Lavalink connectivity, search resolution, and saved-playlist limits.
 - `DC bot/Interface/Discord/` — Abstracts the Discord message, channel, guild, member, user, and voice-state values consumed by commands.

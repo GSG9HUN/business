@@ -6,7 +6,7 @@ using DC_bot.Interface.Service.Music.Lifecycle;
 using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Music.Repeat;
+using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus.Entities;
 using Lavalink4NET.Rest.Entities.Tracks;
@@ -20,7 +20,7 @@ namespace DC_bot.Service.Music;
 /// </summary>
 /// <param name="filterService">Composes and confirms filter state under existing session ownership.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
-/// <param name="repeatService">The repeat service dependency used by this boundary.</param>
+/// <param name="playbackStateRepository">The playback state repository dependency used by this boundary.</param>
 /// <param name="trackNotificationService">The track notification service dependency used by this boundary.</param>
 /// <param name="playerConnectionService">The player connection service dependency used by this boundary.</param>
 /// <param name="playbackEventHandlerService">The playback event handler service dependency used by this boundary.</param>
@@ -31,7 +31,7 @@ namespace DC_bot.Service.Music;
 /// <param name="playbackControlService">The playback control service dependency used by this boundary.</param>
 public class LavaLinkService(
     ILogger<LavaLinkService> logger,
-    IRepeatService repeatService,
+    IPlaybackStateRepository playbackStateRepository,
     ITrackNotificationService trackNotificationService,
     IPlayerConnectionService playerConnectionService,
     IPlaybackEventHandlerService playbackEventHandlerService,
@@ -164,7 +164,7 @@ public class LavaLinkService(
     public async Task Init(ulong guildId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await repeatService.InitAsync(guildId, cancellationToken);
+        await playbackStateRepository.GetOrCreateAsync(guildId, cancellationToken);
         logger.LogDebug("Music services initialized for guild {GuildId}.", guildId);
     }
 

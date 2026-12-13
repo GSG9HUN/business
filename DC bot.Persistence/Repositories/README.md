@@ -107,7 +107,6 @@ Implements shared storage operations for current playback state, repeat flags, s
 
 - `PlaybackRealtimeNotifier.cs`
 - `PlaybackStateRepository.cs`
-- `RepeatListRepository.cs`
 
 **Purpose:** Callers resolve the contracts through AddPersistenceServices; implementations create contexts through IDbContextFactory and map database state into shared records.
 

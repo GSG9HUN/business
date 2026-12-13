@@ -56,7 +56,7 @@ The integration suite includes targeted coverage for:
 - command-handler routing through the real text command list with fake Discord wrapper contexts, split into message, utility, music, and queue routing integration files
 - reaction handler DI and dispatch wiring across the split reaction services
 - direct PostgreSQL repository behavior for guild data, playback state, queue, repeat-list storage, and saved playlists
-- `MusicQueueService`, `RepeatService`, `CurrentTrackService`, and `TrackEndedHandlerService` with real persistence and mocked external playback edges
+- Playback continuation tests with a real session store and simulated transport outcomes
 - `PlaylistService` and playlist repositories with mocked Lavalink edges or PostgreSQL-backed storage
 - queue state assertions use the explicit `QueueItemState` contract
 - real English and Hungarian localization JSON loading for command and slash fallback texts
@@ -100,7 +100,7 @@ The new `PlaylistCreationTests` and `PlaylistBotControlHandlerTests` contain tes
 
 ## Queue Repeat Synchronization
 
-QueueRepeatListSynchronizationTests contains skipped integration-test scaffolds for remove/reorder/shuffle, duplicate occurrences, clear, disabled repeat, and transaction rollback. These scaffolds do not provide behavior coverage.
+QueueRepeatListSynchronizationTests exercises PostgreSQL transactions for competing toggles, explicit mobile mode changes, duplicate occurrences, queue edits, batch restarts and realtime events.
 
 ## Queue Batches and History
 

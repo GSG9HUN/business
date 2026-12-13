@@ -5,8 +5,8 @@ using DC_bot.BotControl;
 using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Playback;
-using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Playback;
@@ -116,18 +116,14 @@ public static class PlaybackHandlers
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="request">The client request to validate and process.</param>
     /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="playbackStateRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="queueRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="repeatListRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="setRepeatModeUseCase">Applies the requested mode in Playback.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> SetRepeatModeAsync(
         HttpContext httpContext,
         SetRepeatModeRequest request,
         IMobileAppUserRepository userRepository,
-        IPlaybackStateRepository playbackStateRepository,
-        IQueueRepository queueRepository,
-        IRepeatListRepository repeatListRepository,
+        SetRepeatModeUseCase setRepeatModeUseCase,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -138,88 +134,12 @@ public static class PlaybackHandlers
             return accessError;
         }
 
-        if (!TryParseRepeatMode(request.Mode, out var repeatMode))
+        var result = await setRepeatModeUseCase.ExecuteAsync(guildId, request.Mode, cancellationToken);
+        if (result == RepeatChangeResult.Invalid)
         {
             return HttpResults.BadRequest(new { ErrorMessage = "Repeat mode must be one of: none, one, all." });
         }
 
-        switch (repeatMode)
-        {
-            case RepeatMode.None:
-                await playbackStateRepository.SetRepeatStateAsync(guildId, isRepeating: false, isRepeatingList: false, MobileRealtimeEventNames.RepeatModeChanged, cancellationToken);
-                await repeatListRepository.ClearAsync(guildId, cancellationToken);
-                break;
-            case RepeatMode.One:
-                await playbackStateRepository.SetRepeatStateAsync(guildId, isRepeating: true, isRepeatingList: false, MobileRealtimeEventNames.RepeatModeChanged, cancellationToken);
-                await repeatListRepository.ClearAsync(guildId, cancellationToken);
-                break;
-            case RepeatMode.All:
-                var state = await playbackStateRepository.GetOrCreateAsync(guildId, cancellationToken);
-                var queuedItems = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
-                var repeatList = new List<string>(queuedItems.Count + (state.CurrentTrackIdentifier is null ? 0 : 1));
-
-                if (!string.IsNullOrWhiteSpace(state.CurrentTrackIdentifier))
-                {
-                    repeatList.Add(state.CurrentTrackIdentifier);
-                }
-
-                repeatList.AddRange(queuedItems.Select(item => item.TrackIdentifier));
-                await repeatListRepository.ReplaceAsync(guildId, repeatList, cancellationToken);
-                await playbackStateRepository.SetRepeatStateAsync(guildId, isRepeating: false, isRepeatingList: true, MobileRealtimeEventNames.RepeatModeChanged, cancellationToken);
-                break;
-        }
-
         return HttpResults.NoContent();
-    }
-
-    /// <summary>
-    /// Recognizes the none, one, and all repeat-mode values without accepting unknown modes.
-    /// </summary>
-    /// <param name="value">The value value for this operation.</param>
-    /// <param name="repeatMode">Receives the repeat mode result.</param>
-    /// <returns>Whether the requested check or conversion succeeded.</returns>
-    private static bool TryParseRepeatMode(string? value, out RepeatMode repeatMode)
-    {
-        repeatMode = RepeatMode.None;
-
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return false;
-        }
-
-        return value.Trim()
-            .ToLowerInvariant() switch
-        {
-            "none" => SetRepeatMode(out repeatMode, RepeatMode.None),
-            "one" => SetRepeatMode(out repeatMode, RepeatMode.One),
-            "all" => SetRepeatMode(out repeatMode, RepeatMode.All),
-            _ => false
-        };
-    }
-
-    /// <summary>
-    /// Assigns a recognized repeat mode to the parsing result.
-    /// </summary>
-    /// <param name="target">Receives the target result.</param>
-    /// <param name="value">The value value for this operation.</param>
-    /// <returns>Whether the requested check or conversion succeeded.</returns>
-    private static bool SetRepeatMode(out RepeatMode target, RepeatMode value)
-    {
-        target = value;
-        return true;
-    }
-
-    /// <summary>Supported repeat modes accepted by the playback API.</summary>
-    private enum RepeatMode
-    {
-
-        /// <summary>Disables repetition.</summary>
-        None,
-
-        /// <summary>Repeats the current track.</summary>
-        One,
-
-        /// <summary>Repeats the active playback list.</summary>
-        All
     }
 }

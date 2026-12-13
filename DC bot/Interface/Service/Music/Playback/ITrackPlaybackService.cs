@@ -70,13 +70,4 @@ public interface ITrackPlaybackService
         ControlReservation? reservation = null,
         PlaybackResumeOptions? resume = null,
         CancellationToken cancellationToken = default);
-
-    /// <summary>Starts a captured waiting occurrence only if its complete waiting order remains unchanged.</summary>
-    Task<PlaybackStartResult> StartQueueSelectionAsync(
-        PlaybackSession session,
-        IDiscordChannel channel,
-        long targetId,
-        IReadOnlyList<long> expectedIds,
-        ControlReservation reservation,
-        CancellationToken cancellationToken = default);
 }

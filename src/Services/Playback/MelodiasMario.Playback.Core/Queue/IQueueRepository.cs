@@ -18,14 +18,6 @@ public interface IQueueRepository
     Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync(ulong guildId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Atomically enables repeat for a live batch instead of snapshotting only its remaining tracks.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    Task<bool> TryEnableBatchRepeatAsync(ulong guildId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Reads the active batch&apos;s canonical items, including already played items required for full-list repetition.
     /// </summary>
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>

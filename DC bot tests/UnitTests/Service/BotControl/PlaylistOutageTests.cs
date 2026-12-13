@@ -72,7 +72,7 @@ public sealed class PlaylistOutageTests
         player.Setup(item => item.SkipAsync(runtime.Message, runtime.Member, ct)).ReturnsAsync(new PlaybackControlResult(true, "skipped"));
         var results = new BotControlResultFactory();
         var dispatcher = new BotControlCommandDispatcher(null!, results, contexts.Object, player.Object, null!, null!,
-            discord.Object, null!, null!, null!, null!);
+            discord.Object, null!, null!, null!, null!, null!);
         var worker = new BotControlWorker(commands.Object, notifier.Object, dispatcher, Mock.Of<IBotControlDiscordResponseService>(),
             results, NullLogger<BotControlWorker>.Instance, recovery.Object);
         var running = worker.RunAsync(ct);

@@ -16,36 +16,6 @@ public sealed class QueueBatchRepository<TContext>(IDbContextFactory<TContext> f
 {
 
     /// <summary>
-    /// Enables repeat for the live canonical batch only when active items exist and track repeat is disabled.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "ct">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal Task<bool> TryEnableRepeatAsync(ulong guildId, CancellationToken ct) => PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
-    {
-        var batch = await QueueBatchStore.GetActiveAsync(db, guildId, create: false, token);
-
-        if (batch is null)
-        {
-            return false;
-        }
-
-        var state = await db.GuildPlaybackStates.SingleAsync(x => x.GuildId == guildId, token);
-
-        if (state.IsRepeating
-            || !await QueueBatchStore.HasActiveItemsAsync(db, batch.Id, token))
-        {
-            return false;
-        }
-
-        state.IsRepeatingList = true;
-        state.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(token);
-        await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, QueueEventNames.RepeatModeChanged, token);
-        return true;
-    }, ct);
-
-    /// <summary>
     /// Reads canonical items of the active batch in canonical playback order.
     /// </summary>
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>

@@ -44,9 +44,7 @@ public static async Task<IResult> SetRepeatModeAsync(
     HttpContext httpContext,
     SetRepeatModeRequest request,
     IMobileAppUserRepository userRepository,
-    IPlaybackStateRepository playbackStateRepository,
-    IQueueRepository queueRepository,
-    IRepeatListRepository repeatListRepository,
+    SetRepeatModeUseCase setRepeatModeUseCase,
     CancellationToken cancellationToken);
 ```
 

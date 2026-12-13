@@ -20,9 +20,12 @@ using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Repositories.Status;
 using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Persistence.AudioEffects;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Playback;
 using MelodiasMario.Playback.Persistence.Queue;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
@@ -80,7 +83,10 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<GetPlaylistMetadataUseCase>()
             .AddSingleton<GetPlaylistTracksUseCase>()
             .AddSingleton<GetPlaylistDetailUseCase>()
-            .AddSingleton<IRepeatListRepository, RepeatListRepository>()
+            .AddSingleton<IRepeatModeRepository, RepeatListRepository<BotDbContext>>()
+            .AddSingleton<SetRepeatModeUseCase>()
+            .AddSingleton<ToggleTrackRepeatUseCase>()
+            .AddSingleton<ToggleListRepeatUseCase>()
             .AddSingleton<IDbStatusCheck, DbStatusCheck>()
             .AddSingleton<MobileAppUserRepository>()
             .AddSingleton<IMobileAppUserRepository>(provider => provider.GetRequiredService<MobileAppUserRepository>())

@@ -283,7 +283,7 @@ public Task<IReadOnlyList<PlaybackBatchRecord>> GetRecentBatchesAsync(
     CancellationToken cancellationToken = default);
 ```
 
-**Additional methods:** `TryEnableBatchRepeatAsync`, `RestartActiveBatchAsync`, `CloseBatchIfIdleAsync`, `CloseActiveBatchAsync`, `AnyQueuedItemsAsync`, `EnqueueManyAsync`, `ReorderQueuedItemsAsync`, `RemoveQueuedItemAtAsync`, `MarkAllQueuedAsSkippedAsync`, `ClaimForStartAsync`, `CompleteStartAsync`, `ReleaseStartAsync`, `CompleteAttemptAsync`, `TryMarkQueuedAsSkippedAsync`, `BindStartNodeAsync`, `ResolveDisconnectedStartAsync`, `ConfirmStartTransportAsync`. See the source and its XML contracts for the complete parameter lists.
+**Additional methods:** `RestartActiveBatchAsync`, `CloseBatchIfIdleAsync`, `CloseActiveBatchAsync`, `AnyQueuedItemsAsync`, `EnqueueManyAsync`, `ReorderQueuedItemsAsync`, `RemoveQueuedItemAtAsync`, `MarkAllQueuedAsSkippedAsync`, `ClaimForStartAsync`, `CompleteStartAsync`, `ReleaseStartAsync`, `CompleteAttemptAsync`, `TryMarkQueuedAsSkippedAsync`, `BindStartNodeAsync`, `ResolveDisconnectedStartAsync`, `ConfirmStartTransportAsync`. See the source and its XML contracts for the complete parameter lists.
 
 **Usage:**
 

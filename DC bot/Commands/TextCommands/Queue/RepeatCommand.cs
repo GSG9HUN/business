@@ -4,9 +4,10 @@ using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
+using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Commands.TextCommands.Queue;
@@ -14,7 +15,7 @@ namespace DC_bot.Commands.TextCommands.Queue;
 /// <summary>
 /// Handles the repeat text command through validation, service, and localized response boundaries.
 /// </summary>
-/// <param name="repeatService">The repeat service dependency used by this boundary.</param>
+/// <param name="toggleTrackRepeatUseCase">Toggles track repeat atomically.</param>
 /// <param name="currentTrackService">The current track service dependency used by this boundary.</param>
 /// <param name="userValidation">The user validation service dependency used by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
@@ -22,7 +23,7 @@ namespace DC_bot.Commands.TextCommands.Queue;
 /// <param name="localizationService">The localization service dependency used by this boundary.</param>
 /// <param name="commandHelper">The command helper dependency used by this boundary.</param>
 public class RepeatCommand(
-    IRepeatService repeatService,
+    ToggleTrackRepeatUseCase toggleTrackRepeatUseCase,
     ICurrentTrackService currentTrackService,
     IUserValidationService userValidation,
     ILogger<RepeatCommand> logger,
@@ -63,22 +64,21 @@ public class RepeatCommand(
 
         var guildId = message.Channel.Guild.Id;
 
-        if (await repeatService.IsRepeatingListAsync(guildId, default))
+        var result = await toggleTrackRepeatUseCase.ExecuteAsync(guildId, default);
+        if (result == RepeatChangeResult.Conflict)
         {
             await responseBuilder.SendWarningAsync(message, LocalizationKeys.RepeatCommandListAlreadyRepeating);
             logger.CommandExecuted(Name);
             return;
         }
 
-        if (await repeatService.IsRepeatingAsync(guildId, default))
+        if (result == RepeatChangeResult.Disabled)
         {
-            await repeatService.SetRepeatingAsync(guildId, false, default);
             await responseBuilder.SendSuccessAsync(message, LocalizationKeys.RepeatCommandRepeatingOff);
             logger.CommandExecuted(Name);
             return;
         }
 
-        await repeatService.SetRepeatingAsync(guildId, true, default);
         await responseBuilder.SendSuccessAsync(message, LocalizationKeys.RepeatCommandRepeatingOn, await currentTrackService.GetCurrentTrackFormattedAsync(guildId));
         logger.CommandExecuted(Name);
     }

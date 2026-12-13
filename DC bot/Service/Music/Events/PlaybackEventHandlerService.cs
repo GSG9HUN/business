@@ -7,6 +7,8 @@ using Lavalink4NET.Events.Players;
 using Lavalink4NET.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.Events;
@@ -16,12 +18,14 @@ namespace DC_bot.Service.Music.Events;
 /// </summary>
 /// <param name="audioService">The audio service dependency used by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
-/// <param name="trackEndedHandlerService">The track ended handler service dependency used by this boundary.</param>
+/// <param name="handleTrackEndedUseCase">Completes a correlated playback attempt.</param>
+/// <param name="continuationFactory">Binds feedback to the captured channel.</param>
 /// <param name="sessions">The sessions supplied for this operation.</param>
 public sealed class PlaybackEventHandlerService(
     IAudioService audioService,
     ILogger<PlaybackEventHandlerService> logger,
-    ITrackEndedHandlerService trackEndedHandlerService,
+    HandleTrackEndedUseCase handleTrackEndedUseCase,
+    PlaybackContinuationContextFactory continuationFactory,
     GuildPlaybackSessions sessions) : IPlaybackEventHandlerService
 {
 
@@ -154,7 +158,7 @@ public sealed class PlaybackEventHandlerService(
                     return Task.CompletedTask;
                 }
 
-                var accepted = sessions.OnTrackEnded(session, args.Track.ToString(), async (operationId, queueItemId) =>
+                sessions.OnTrackEnded(session, args.Track.ToString(), async (operationId, queueItemId) =>
                 {
                     try
                     {
@@ -163,7 +167,14 @@ public sealed class PlaybackEventHandlerService(
                             return;
                         }
 
-                        await trackEndedHandlerService.HandleTrackEndedAsync(session, operationId, queueItemId, args, textChannel);
+                        var reason = args.Reason == TrackEndReason.Finished ? PlaybackEndReason.Finished : PlaybackEndReason.LoadFailed;
+                        var result = await handleTrackEndedUseCase.ExecuteAsync(sessions.ToCore(session), new(operationId, queueItemId),
+                            reason, continuationFactory.Create(session, textChannel), CancellationToken.None);
+                        if (result is { Status: not (PlaybackStartStatus.Started or PlaybackStartStatus.Empty) })
+                        {
+                            logger.LogWarning("Automatic advance stopped. Guild={GuildId} Status={Status} OperationId={OperationId}",
+                                guildId, result.Status, result.OperationId);
+                        }
                     }
                     catch (PlaybackSessionExpiredException)
                     {

@@ -65,4 +65,41 @@ internal static class TrackSearchModeNames
 
         return null;
     }
+
+    internal static bool TryParse(string? value, out TrackSearchMode mode)
+    {
+        switch (value?.Trim())
+        {
+            case nameof(TrackSearchMode.YouTube):
+                mode = TrackSearchMode.YouTube;
+                return true;
+            case nameof(TrackSearchMode.YouTubeMusic):
+                mode = TrackSearchMode.YouTubeMusic;
+                return true;
+            case nameof(TrackSearchMode.SoundCloud):
+                mode = TrackSearchMode.SoundCloud;
+                return true;
+            case nameof(TrackSearchMode.Spotify):
+                mode = TrackSearchMode.Spotify;
+                return true;
+            case nameof(TrackSearchMode.AppleMusic):
+                mode = TrackSearchMode.AppleMusic;
+                return true;
+            case nameof(TrackSearchMode.Deezer):
+                mode = TrackSearchMode.Deezer;
+                return true;
+            case nameof(TrackSearchMode.YandexMusic):
+                mode = TrackSearchMode.YandexMusic;
+                return true;
+            case nameof(TrackSearchMode.Bandcamp):
+                mode = TrackSearchMode.Bandcamp;
+                return true;
+            case nameof(TrackSearchMode.None):
+                mode = TrackSearchMode.None;
+                return true;
+            default:
+                mode = TrackSearchMode.None;
+                return false;
+        }
+    }
 }

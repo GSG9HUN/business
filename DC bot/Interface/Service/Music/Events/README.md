@@ -39,34 +39,9 @@ await playbackEventHandlerService.CleanupGuildAsync(guildId);
 
 ---
 
-### ITrackEndedHandlerService
+### Continuation
 
-**File:** `DC bot/Interface/Service/Music/Events/ITrackEndedHandlerService.cs`
-
-**Purpose:** Defines the track ended handler service boundary so callers are independent of its concrete implementation.
-
-**Methods:**
-
-- `HandleTrackEndedAsync` — Completes the owned queue attempt, then reloads, repeats, advances, or closes the batch for its end reason.
-
-```csharp
-Task HandleTrackEndedAsync(
-    PlaybackSession session,
-    Guid operationId,
-    long queueItemId,
-    TrackEndedEventArgs args,
-    IDiscordChannel textChannel);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-await trackEndedHandlerService.HandleTrackEndedAsync(session, operationId, queueItemId, args, textChannel);
-```
-
----
+HandleTrackEndedUseCase owns completion and queue progression in Playback.Core. PlaybackEventHandlerService forwards only Finished and LoadFailed. SkipTrackUseCase handles a confirmed stop explicitly. DiscordPlaybackContinuation supplies the session-specific host operations.
 
 ## Related Components
 

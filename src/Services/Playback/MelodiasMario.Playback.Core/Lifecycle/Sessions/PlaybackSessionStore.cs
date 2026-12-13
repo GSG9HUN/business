@@ -32,6 +32,7 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions
         public bool Joining;
         public int Transports;
         public TaskCompletionSource Drained = NewSignal();
+        public Guid? UncertainStop;
         public Guid? PreparingAttempt;
         public Guid? Attempt;
         public long QueueItemId;
@@ -454,6 +455,37 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions
         if (callback is not null)
         {
             _ = Task.Run(callback);
+        }
+    }
+
+    /// <summary>Consumes only the exact attempt stopped by the control owner. An SDK end may have won the race.</summary>
+    public bool TryConfirmStop(PlaybackSession session, PlaybackOccurrence occurrence)
+    {
+        var state = Get(session.GuildId);
+        lock (state.Sync)
+        {
+            if (!Matches(state, session) || !state.AttemptReady || state.Attempt != occurrence.AttemptId
+                || state.QueueItemId != occurrence.QueueItemId || state.PreparingAttempt.HasValue)
+            {
+                return false;
+            }
+
+            state.Attempt = null;
+            state.EncodedTrack = null;
+            return true;
+        }
+    }
+
+    /// <summary>Fence commands until a correlated end or session recovery settles the dispatched stop.</summary>
+    public void MarkStopUncertain(PlaybackSession session, PlaybackOccurrence occurrence)
+    {
+        var state = Get(session.GuildId);
+        lock (state.Sync)
+        {
+            if (Matches(state, session) && state.Attempt == occurrence.AttemptId && state.QueueItemId == occurrence.QueueItemId)
+            {
+                state.UncertainStop = occurrence.AttemptId;
+            }
         }
     }
 
@@ -928,7 +960,8 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions
         // A ready attempt, however, is normal ongoing playback.
 
         if (state.PreparingAttempt.HasValue
-            || state is { Attempt: not null, AttemptReady: false })
+            || state is { Attempt: not null, AttemptReady: false }
+            || (state.UncertainStop.HasValue && state.UncertainStop == state.Attempt))
         {
             throw new PlaybackOperationBusyException("A playback attempt is still pending.");
         }

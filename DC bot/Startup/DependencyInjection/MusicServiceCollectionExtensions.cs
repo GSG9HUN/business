@@ -9,7 +9,6 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
 using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Service.Music;
@@ -26,7 +25,6 @@ using DC_bot.Service.Music.Playback;
 using DC_bot.Service.Music.PlaylistService;
 using DC_bot.Service.Music.Presentation;
 using DC_bot.Service.Music.Queue;
-using DC_bot.Service.Music.Repeat;
 using DC_bot.Service.Music.Tracks;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Internal;
@@ -85,7 +83,6 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<PlaybackCleanupService>()
             .AddSingleton<GuildPlaybackSessions>()
             .AddSingleton<MusicControlSettingsService>()
-            .AddSingleton<IRepeatService, RepeatService>()
             .AddSingleton<ICurrentTrackService, CurrentTrackService>()
             .AddSingleton<ITrackNotificationService, TrackNotificationService>()
             .AddSingleton<ITrackFormatterService, TrackFormatterService>()
@@ -144,7 +141,13 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<PlayNextTrackUseCase>()
             .AddSingleton<IPlaybackRequestService, PlaybackRequestService>()
             .AddSingleton<ITrackPlaybackService, TrackPlaybackService>()
-            .AddSingleton<ITrackEndedHandlerService, TrackEndedHandlerService>()
+            .AddSingleton<PlaybackContinuationContextFactory>()
+            .AddSingleton<PlaybackContinuation>()
+            .AddSingleton<HandleTrackEndedUseCase>()
+            .AddSingleton<PreviousTrackUseCase>()
+            .AddSingleton<SkipVoting>()
+            .AddSingleton<SkipTrackUseCase>()
+            .AddSingleton<SkipToQueueItemUseCase>()
             .AddSingleton<ILavaLinkService, LavaLinkService>()
             .AddSingleton<IQueueTrackReader<ILavaLinkTrack>, QueueTrackReader>()
             .AddSingleton<GetQueueUseCase<ILavaLinkTrack>>()

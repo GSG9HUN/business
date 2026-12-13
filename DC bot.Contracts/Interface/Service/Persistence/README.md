@@ -134,7 +134,6 @@ Defines repository operations for current playback state, repeat flags, start ow
 **Files:**
 
 - `IPlaybackStateRepository.cs`
-- `IRepeatListRepository.cs`
 
 **Purpose:** The bot and API consume these interfaces; concrete implementations and DI registration live in DC bot.Persistence unless noted below.
 

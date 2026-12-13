@@ -77,15 +77,4 @@ public sealed class TrackPlaybackService(
         return trackStarter.StartAsync(new(sessions.ToCore(session), Guid.NewGuid(), reason, queueItemId, encoded, reservation, resume),
             Feedback(textChannel), cancellationToken);
     }
-
-    /// <inheritdoc />
-    public Task<PlaybackStartResult> StartQueueSelectionAsync(
-        PlaybackSession session,
-        IDiscordChannel channel,
-        long targetId,
-        IReadOnlyList<long> expectedIds,
-        ControlReservation reservation,
-        CancellationToken cancellationToken = default) =>
-        trackStarter.StartAsync(new(sessions.ToCore(session), Guid.NewGuid(), PlaybackStartReason.SkipTo, targetId,
-            Reservation: reservation, ExpectedIds: expectedIds), Feedback(channel), cancellationToken);
 }

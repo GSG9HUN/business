@@ -12,7 +12,6 @@ SetSkipVotesAsync updates only the expected current queue item, retains playback
 
 `PlaybackStateRepository.SetVolumePercentAsync` validates 0-200, changes only volume and the general update timestamp, and publishes `PlaybackSnapshotChanged` in the same transaction. It does not modify `PositionUpdatedAtUtc`, pause/repeat state, or other guilds.
 
-- `RepeatListRepository.ReplaceAsync` permits more than 50 snapshot tracks for active premium guilds. Entitlement and the free-guild cap are checked in the replacement transaction before removing stored rows.
 
 - Callers resolve the contracts through AddPersistenceServices; implementations create contexts through IDbContextFactory and map database state into shared records.
 - Forward caller cancellation through database I/O. Preserve transactional ownership and use the shared retry/rollback helpers where a multi-step mutation requires them.
@@ -86,17 +85,6 @@ public async Task SetPlaybackPositionAsync(
     CancellationToken cancellationToken = default);
 ```
 
-- `SetRepeatStateAsync` — Persists repeat flags while retaining unrelated playback state and publishes the selected realtime event.
-
-```csharp
-public async Task SetRepeatStateAsync(
-    ulong guildId,
-    bool isRepeating,
-    bool isRepeatingList,
-    string? realtimeEventName = null,
-    CancellationToken cancellationToken = default);
-```
-
 **Usage:**
 
 The caller supplies the component and argument values used in this example.
@@ -107,46 +95,9 @@ var result = await playbackStateRepository.GetOrCreateAsync(guildId, cancellatio
 
 ---
 
-### RepeatListRepository
+### Repeat mode
 
-**File:** `DC bot.Persistence/Repositories/Playback/RepeatListRepository.cs`
-
-**Purpose:** Reads and mutates repeat list state using short-lived contexts from the injected EF factory.
-
-**Implements / inherits:** `IRepeatListRepository`.
-
-**Methods:**
-
-- `GetTrackIdentifiersAsync` — Reads the legacy repeat-list snapshot in its persisted playback order.
-
-```csharp
-public async Task<IReadOnlyList<string>> GetTrackIdentifiersAsync(ulong guildId, CancellationToken cancellationToken = default);
-```
-
-- `ClearAsync` — Removes the guild's persisted legacy repeat-list snapshot.
-
-```csharp
-public async Task ClearAsync(ulong guildId, CancellationToken cancellationToken = default);
-```
-
-- `ReplaceAsync` — Replaces the guild's legacy repeat-list snapshot with the supplied ordered track identifiers.
-
-```csharp
-public async Task ReplaceAsync(
-    ulong guildId,
-    IReadOnlyList<string> trackIdentifiers,
-    CancellationToken cancellationToken = default);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await repeatListRepository.GetTrackIdentifiersAsync(guildId, cancellationToken);
-```
-
----
+Playback.Core owns IRepeatModeRepository. Playback.Persistence updates the flags, compatibility snapshot and realtime event in one transaction. See docs/architecture/PlaybackContinuationMigration.md.
 
 ## Related Components
 
