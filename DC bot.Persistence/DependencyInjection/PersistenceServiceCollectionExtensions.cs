@@ -3,11 +3,8 @@ using DC_bot.Entities.GuildBotStatus;
 using DC_bot.Entities.Guilds;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
 using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Interface.Service.Persistence.Status;
 using DC_bot.Repositories.BotControl;
 using DC_bot.Repositories.Discovery;
@@ -18,6 +15,7 @@ using DC_bot.Repositories.MobileAppUserSettings;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
 using DC_bot.Repositories.Status;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.MusicSettings;
@@ -30,6 +28,7 @@ using MelodiasMario.Playback.Persistence.Lifecycle;
 using MelodiasMario.Playback.Persistence.MusicSettings;
 using MelodiasMario.Playback.Persistence.Playback;
 using MelodiasMario.Playback.Persistence.Queue;
+using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,15 +61,14 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<IMusicSettingsRepository, GuildMusicControlSettingsRepository<BotDbContext>>()
             .AddSingleton<IPersistentVoiceRepository>(provider => new PersistentVoiceRepository<BotDbContext, GuildDataEntity>(
                 provider.GetRequiredService<IDbContextFactory<BotDbContext>>(),
-                provider.GetRequiredService<IGuildDataRepository>().EnsureGuildExistsAsync))
-            .AddSingleton<IGuildDataRepository, GuildDataRepository>()
+                provider.GetRequiredService<IGuildRepository>().EnsureGuildExistsAsync))
+            .AddSingleton<IGuildRepository>(provider => new GuildIdentityRepository(provider.GetRequiredService<IDbContextFactory<BotDbContext>>()))
             .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository>()
             .AddSingleton<QueueClaimService<BotDbContext>>()
             .AddSingleton<QueueBatchRepository<BotDbContext>>()
             .AddSingleton<IQueueRepository, QueueRepository<BotDbContext>>()
-            .AddSingleton<IPlaylistRepository, PlaylistRepository>()
-            .AddSingleton<IPlaylistTrackRepository, PlaylistTrackRepository>()
-            .AddSingleton<OwnerPlaylistRepository, LegacyPlaylistRepository>()
+            .AddSingleton(new PlaylistTrackLimits(MaxPlaylists: 5, MaxTracks: 100, MaxImportedTracks: 100))
+            .AddSingleton<OwnerPlaylistRepository, PlaylistRepository>()
             .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistTrackRepository, PlaylistTrackWriter>()
             .AddSingleton<RemovePlaylistTrackUseCase>()
             .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistSnapshotRepository, PlaylistSnapshotRepository>()
@@ -95,10 +93,9 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<IDbStatusCheck, DbStatusCheck<BotDbContext>>()
             .AddSingleton<MobileAppUserRepository>()
             .AddSingleton<IMobileAppUserRepository>(provider => provider.GetRequiredService<MobileAppUserRepository>())
-            .AddSingleton<IMobileRealtimeMembershipRepository, MobileRealtimeMembershipRepository>()
-            .AddSingleton<IMobileAppSessionRepository, MobileAppSessionRepository>()
+            .AddSingleton<MobileRealtimeMembershipRepository>()
             .AddSingleton<IGuildBotStatusRepository, GuildBotStatusRepository<BotDbContext, GuildBotStatusEntity>>()
-            .AddSingleton<IMobileAppUserSettingsRepository, MobileAppUserSettingsRepository>()
+            .AddSingleton<MobileAppUserSettingsRepository>()
             .AddSingleton<IBotControlCommandNotifier>(provider => new PostgreSqlBotControlCommandNotifier(postgresConnectionString, provider.GetRequiredService<ILogger<PostgreSqlBotControlCommandNotifier>>()))
             .AddSingleton<IBotControlCommandsRepository, BotControlCommandsRepository<BotDbContext>>();
     }

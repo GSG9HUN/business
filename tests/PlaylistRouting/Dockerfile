@@ -1,7 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
 COPY global.json ./
-COPY ["DC bot.Contracts/", "DC bot.Contracts/"]
 COPY ["DC bot.Persistence/", "DC bot.Persistence/"]
 COPY src/BuildingBlocks/ src/BuildingBlocks/
 COPY src/Services/ src/Services/

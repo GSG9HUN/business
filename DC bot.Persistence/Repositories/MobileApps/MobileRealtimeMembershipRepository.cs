@@ -1,6 +1,5 @@
 using DC_bot.Db;
 using DC_bot.Entities.MobileApps;
-using DC_bot.Interface.Service.Persistence.MobileApps;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.MobileApps;
@@ -10,10 +9,10 @@ namespace DC_bot.Repositories.MobileApps;
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
 public class MobileRealtimeMembershipRepository(
-    IDbContextFactory<BotDbContext> dbContextFactory) : IMobileRealtimeMembershipRepository
+    IDbContextFactory<BotDbContext> dbContextFactory)
 {
 
-    /// <inheritdoc/>
+    /// <summary>Records or refreshes one connection and guild subscription.</summary>
     public async Task UpsertGuildMembershipAsync(
         string connectionId,
         ulong discordUserId,
@@ -37,7 +36,7 @@ public class MobileRealtimeMembershipRepository(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Removes a subscription belonging to the authenticated user.</summary>
     public async Task RemoveGuildMembershipAsync(
         string connectionId,
         ulong discordUserId,
@@ -51,7 +50,7 @@ public class MobileRealtimeMembershipRepository(
             .ExecuteDeleteAsync(cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Drops every subscription for a disconnected client.</summary>
     public async Task RemoveConnectionMembershipsAsync(string connectionId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -59,7 +58,7 @@ public class MobileRealtimeMembershipRepository(
             .ExecuteDeleteAsync(cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Limits the result to distinct subscribers who still have guild access.</summary>
     public async Task<IReadOnlyList<ulong>> GetAuthorizedSubscribedUserIdsAsync(
         ulong guildId,
         CancellationToken cancellationToken = default)

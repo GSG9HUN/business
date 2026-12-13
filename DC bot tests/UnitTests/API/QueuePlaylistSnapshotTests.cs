@@ -2,8 +2,8 @@ using System.Security.Claims;
 using API.Handlers.Playlists;
 using API.Requests.Playlists;
 using API.Responses.Playlists;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using Microsoft.AspNetCore.Http;
@@ -82,7 +82,7 @@ public sealed class QueuePlaylistSnapshotTests
     {
         var users = new Mock<IMobileAppUserRepository>();
         users.Setup(item => item.HasGuildAccessAsync(42, 123, CancellationToken.None)).ReturnsAsync(allowed);
-        var guilds = new Mock<IGuildDataRepository>();
+        var guilds = new Mock<IGuildRepository>();
         guilds.Setup(item => item.IsPremiumAsync(123, CancellationToken.None)).ReturnsAsync(true);
         using var services = new ServiceCollection().AddSingleton(guilds.Object).BuildServiceProvider();
         var context = new DefaultHttpContext

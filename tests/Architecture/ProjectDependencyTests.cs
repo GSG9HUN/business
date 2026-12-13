@@ -8,6 +8,71 @@ public sealed class ProjectDependencyTests
     private static readonly string RepositoryRoot = FindRepositoryRoot();
     private static readonly string[] ServiceOwners = { "Playback", "Playlists", "Discovery", "Identity" };
 
+    private static readonly string[] LegacyRoots = { "API", "DC bot", "DC bot.Contracts", "DC bot.Persistence", "DC bot tests" };
+
+    [Fact]
+    public void EveryRemainingLegacySourceHasOneRetirementDecision()
+    {
+        var inventory = Path.Combine(RepositoryRoot, "docs", "architecture", "LegacyRetirement.tsv");
+        var decisions = new HashSet<string>(StringComparer.Ordinal);
+        var open = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var line in File.ReadLines(inventory).Skip(1))
+        {
+            var fields = line.Split('\t');
+            Assert.Equal(4, fields.Length);
+            var source = fields[2];
+            Assert.True(decisions.Add(source), $"Duplicate retirement decision for {source}");
+            Assert.Contains(fields[0], new[] { "open", "done" });
+            Assert.Contains(fields[1], new[] { "MOVE", "SPLIT", "KEEP", "DELETE", "AUDIT" });
+            Assert.False(string.IsNullOrWhiteSpace(fields[3]));
+            if (fields[0] == "open")
+            {
+                open.Add(source);
+            }
+        }
+
+        foreach (var root in LegacyRoots)
+        {
+            var directory = Path.Combine(RepositoryRoot, root);
+            if (!Directory.Exists(directory))
+            {
+                continue;
+            }
+
+            foreach (var file in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
+            {
+                var path = Path.GetRelativePath(RepositoryRoot, file).Replace('\\', '/');
+                if (path.Split('/').Any(part => part is "obj" or "bin"))
+                {
+                    continue;
+                }
+
+                Assert.True(open.Remove(path), $"Untracked or previously retired legacy source {path}");
+            }
+        }
+
+        Assert.True(open.Count == 0, $"Mark retired sources done in the inventory: {string.Join(", ", open)}");
+    }
+
+    [Fact]
+    public void SharedContractsProjectStaysRetired()
+    {
+        const string retired = "DC bot.Contracts";
+        Assert.False(File.Exists(Path.Combine(RepositoryRoot, retired, retired + ".csproj")));
+
+        var roots = LegacyRoots.Concat(new[] { "src", "tests" })
+            .Select(root => Path.Combine(RepositoryRoot, root))
+            .Where(Directory.Exists);
+        var manifests = roots.SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            .Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(path) == "Dockerfile")
+            .Concat(Directory.EnumerateFiles(RepositoryRoot, "*.sln"));
+        foreach (var manifest in manifests)
+        {
+            Assert.DoesNotContain(retired, File.ReadAllText(manifest), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     [Fact]
     public void EveryServiceHasItsOwnProjects()
     {

@@ -1,7 +1,5 @@
 using DC_bot.BotControl;
-using DC_bot.Configuration;
 using DC_bot.Db;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Repositories.BotControl;
 using DC_bot.Repositories.Guilds;
 using DC_bot.Repositories.Playlists;
@@ -9,7 +7,6 @@ using MelodiasMario.Playback.Persistence.Messaging;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Moq;
 using Testcontainers.PostgreSql;
 
@@ -24,16 +21,15 @@ public sealed class PlaylistSnapshotTransactionTests
     [Fact]
     public async Task CreatePlaylist_ConcurrentDuplicateNames_OnlyOneCreates()
     {
-        await using var postgresContainer = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var guildDataRepository = new GuildDataRepository(dbContextFactory);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory);
 
-        await guildDataRepository.EnsureGuildExistsAsync(123);
+        await guildIdentityRepository.EnsureGuildExistsAsync(123);
 
         var playlistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 5);
         var createPlaylistUseCase = new CreatePlaylistUseCase(playlistRepository);
@@ -56,17 +52,16 @@ public sealed class PlaylistSnapshotTransactionTests
     [Fact]
     public async Task CreatePlaylist_ConcurrentFreeTierCreates_EnforcesCapAndGuildIsolation()
     {
-        await using var postgresContainer = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var guildDataRepository = new GuildDataRepository(dbContextFactory);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory);
 
-        await guildDataRepository.EnsureGuildExistsAsync(123);
-        await guildDataRepository.EnsureGuildExistsAsync(456);
+        await guildIdentityRepository.EnsureGuildExistsAsync(123);
+        await guildIdentityRepository.EnsureGuildExistsAsync(456);
 
         var playlistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 1);
         var createPlaylistUseCase = new CreatePlaylistUseCase(playlistRepository);
@@ -87,14 +82,14 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.Equal(PlaylistCreationStatus.Created, otherGuildResult.Status);
         Assert.NotEqual(originalPlaylist.Id, otherGuildResult.PlaylistId);
 
-        await guildDataRepository.UpsertPremiumAsync(123, true, null);
+        await guildIdentityRepository.UpsertPremiumAsync(123, true, null);
 
         var premiumResult = await createPlaylistUseCase.ExecuteAsync(123, "Premium", CancellationToken.None);
 
         Assert.Equal(PlaylistCreationStatus.Created, premiumResult.Status);
         Assert.Equal(2, (await getPlaylistsUseCase.ExecuteAsync(123, CancellationToken.None)).Count);
 
-        await guildDataRepository.UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddMinutes(-1));
+        await guildIdentityRepository.UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddMinutes(-1));
 
         var expiredPremiumResult = await createPlaylistUseCase.ExecuteAsync(
             123, "Expired", CancellationToken.None);
@@ -113,8 +108,8 @@ public sealed class PlaylistSnapshotTransactionTests
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var guildDataRepository = new GuildDataRepository(dbContextFactory);
-        await guildDataRepository.EnsureGuildExistsAsync(123);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory);
+        await guildIdentityRepository.EnsureGuildExistsAsync(123);
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         // A deferred trigger runs at COMMIT. Sequence advances survive rollback,
@@ -153,14 +148,13 @@ public sealed class PlaylistSnapshotTransactionTests
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var playlistRepository = new PlaylistRepository(dbContextFactory);
-        var ownerPlaylistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 5);
-        var renamePlaylistUseCase = new RenamePlaylistUseCase(ownerPlaylistRepository);
-        var deletePlaylistUseCase = new DeletePlaylistUseCase(ownerPlaylistRepository);
-        var setPlaylistArtworkUseCase = new SetPlaylistArtworkUseCase(ownerPlaylistRepository);
-        var track = new PlaylistTrackCreateRecord("test", "track", "https://example.invalid/track");
-        var firstId = await playlistRepository.CreateSnapshotAsync(123, "Mix", [track], 5, 5, CancellationToken.None);
-        var otherId = await playlistRepository.CreateSnapshotAsync(456, "Mix", [track], 5, 5, CancellationToken.None);
+        var playlistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 5);
+        var renamePlaylistUseCase = new RenamePlaylistUseCase(playlistRepository);
+        var deletePlaylistUseCase = new DeletePlaylistUseCase(playlistRepository);
+        var setPlaylistArtworkUseCase = new SetPlaylistArtworkUseCase(playlistRepository);
+        var track = new PlaylistTrackInput("test", "track", "https://example.invalid/track");
+        var firstId = (await playlistRepository.CreateSnapshotAsync(123, "Mix", [track], CancellationToken.None)).PlaylistId;
+        var otherId = (await playlistRepository.CreateSnapshotAsync(456, "Mix", [track], CancellationToken.None)).PlaylistId;
         Assert.NotNull(firstId);
         Assert.NotNull(otherId);
         var original = new PlaylistMutationTarget(123, firstId.Value, "Mix");
@@ -172,20 +166,21 @@ public sealed class PlaylistSnapshotTransactionTests
             await setPlaylistArtworkUseCase.ExecuteAsync(wrongGuild, null, CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.Updated,
             await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, " Mix "), " New ", CancellationToken.None));
-        await playlistRepository.CreatePlaylistAsync(123, "Mix");
+        var replacement = await playlistRepository.CreateEmptyAsync(123, "Mix", CancellationToken.None);
+        Assert.Equal(PlaylistCreationStatus.Created, replacement.Status);
 
         Assert.Equal(PlaylistMutationStatus.AlreadyExists,
             await renamePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, "New"), "Mix", CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.AlreadyExists,
-            await ownerPlaylistRepository.RenameAsync(new PlaylistMutationTarget(123, firstId.Value), "Mix", CancellationToken.None));
+            await playlistRepository.RenameAsync(new PlaylistMutationTarget(123, firstId.Value), "Mix", CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.TargetChanged,
             await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(original), CancellationToken.None));
         Assert.Equal(PlaylistMutationStatus.Updated,
             await deletePlaylistUseCase.ExecuteAsync(new PlaylistReference<PlaylistMutationTarget>.ByName(123, "New"), CancellationToken.None));
 
         Assert.True(await playlistRepository.ExistsAsync(123, "Mix", CancellationToken.None));
-        Assert.Empty(await ownerPlaylistRepository.GetTracksAsync(firstId.Value, CancellationToken.None));
-        Assert.Single(await ownerPlaylistRepository.GetTracksAsync(otherId.Value, CancellationToken.None));
+        Assert.Empty(await playlistRepository.GetTracksAsync(firstId.Value, CancellationToken.None));
+        Assert.Single(await playlistRepository.GetTracksAsync(otherId.Value, CancellationToken.None));
     }
 
     [Fact]
@@ -195,11 +190,7 @@ public sealed class PlaylistSnapshotTransactionTests
         await postgresContainer.StartAsync();
         var factory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
         var commands = new BotControlCommandsRepository<BotDbContext>(factory);
-        var writer = new PlaylistTrackWriter(factory, Options.Create(new PlaylistOptions
-        {
-            MaxTracksPerPlaylist = 3,
-            MaxImportedTracks = 2
-        }));
+        var writer = new PlaylistTrackWriter(factory, new PlaylistTrackLimits(5, 3, 2));
         var playlists = CreatePlaylistRepository(factory, 5);
         var ct = CancellationToken.None;
         var track = new PlaylistTrackInput("test", "same", "https://example.org/song");
@@ -244,7 +235,7 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.Single(attempts, result => result.Status == TrackChangeStatus.Added);
         Assert.Single(attempts, result => result.Status == TrackChangeStatus.TrackLimitReached);
 
-        await new GuildDataRepository(factory).UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddHours(1));
+        await new GuildIdentityRepository(factory).UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddHours(1));
         var append = writer.AppendAsync(target, track with { TrackIdentifier = "last" }, null, ct);
         var remove = writer.RemoveAsync(target, 1, ct);
         await Task.WhenAll(append, remove);
@@ -262,11 +253,7 @@ public sealed class PlaylistSnapshotTransactionTests
         await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgresContainer.StartAsync();
         var factory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var repository = new PlaylistSnapshotRepository(factory, Options.Create(new PlaylistOptions
-        {
-            MaxPlaylistsPerGuild = 1,
-            MaxTracksPerPlaylist = 2
-        }));
+        var repository = new PlaylistSnapshotRepository(factory, new PlaylistTrackLimits(1, 2, 100));
         var createPlaylistFromSnapshotUseCase = new CreatePlaylistFromSnapshotUseCase(repository);
         var getPlaylistSnapshotUseCase = new GetPlaylistSnapshotUseCase(repository);
         var ct = CancellationToken.None;
@@ -330,18 +317,8 @@ public sealed class PlaylistSnapshotTransactionTests
         return dbContextFactory.Object;
     }
 
-    private static LegacyPlaylistRepository CreatePlaylistRepository(
+    private static PlaylistRepository CreatePlaylistRepository(
         IDbContextFactory<BotDbContext> dbContextFactory,
-        int maxPlaylists)
-    {
-        var playlistOptions = Options.Create(new PlaylistOptions
-        {
-            MaxPlaylistsPerGuild = maxPlaylists
-        });
-
-        return new LegacyPlaylistRepository(
-            new PlaylistRepository(dbContextFactory),
-            new PlaylistTrackRepository(dbContextFactory),
-            playlistOptions);
-    }
+        int maxPlaylists) =>
+        new(dbContextFactory, new PlaylistTrackLimits(maxPlaylists, 100, 100));
 }

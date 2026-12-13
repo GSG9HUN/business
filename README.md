@@ -42,7 +42,7 @@ CurrentTrack mobile seeking is connected through an authenticated durable comman
 
 - Discord command guidance distinguishes waiting queues from saved playlists. Text commands use `queue` and `importPlaylist`; slash import uses `/playlist import`. Bilingual usage lists actual slash routes, options and confirmations.
 
-- Contains the Discord music bot, authenticated mobile API, shared contracts and PostgreSQL persistence.
+- Contains the Discord music bot, authenticated mobile API, service contracts and PostgreSQL persistence.
 - Includes a Kotlin multiplatform mobile application and the supporting Lavalink/Docker configuration.
 - Separates runtime projects, automated tests and technical documentation. Native Components V2 help reuses existing pagination for localized category selection, seven-command pages and detailed text/slash guidance in one expiring message. Failed versioned edits retire their session; expiry cleanup has bounded gate waiting and late completed edits remove expired controls.
 
@@ -74,18 +74,7 @@ Exposes authenticated mobile HTTP and realtime operations through shared storage
 
 ---
 
-### DC bot.Contracts/
-
-Defines shared persistence and mobile command contracts.
-
-**Files:**
-
-- `DC bot.Contracts.csproj`
-- `README.md`
-
-**Purpose:** Defines shared persistence and mobile command contracts.
-
----
+See the [legacy retirement inventory](docs/architecture/LegacyRetirement.md) for service ownership and remaining migration work.
 
 ### DC bot.Persistence/
 

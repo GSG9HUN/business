@@ -238,7 +238,7 @@ API request -> durable command row -> BotControlWorker
   -> context resolution + dispatch -> the same bot service boundaries
 ```
 
-[DC bot.Contracts](../DC%20bot.Contracts/README.md) defines shared storage and command protocol values. [DC bot.Persistence](../DC%20bot.Persistence/README.md) implements the repositories. The bot does not host the mobile HTTP or SignalR endpoints; those belong to [API](../API/README.md).
+The [service projects](../src/Services/) define storage interfaces and command protocol values. [DC bot.Persistence](../DC%20bot.Persistence/README.md) implements the repositories. The bot does not host the mobile HTTP or SignalR endpoints; those belong to [API](../API/README.md).
 
 **Run Locally**
 
@@ -329,7 +329,7 @@ private static async Task Main();
 - `docs/plans/music-command-roadmap.md` — Proposed text/slash music controls, audio effects, and lifecycle requirements; these proposals are not registered commands.
 - `DC bot/` — Discord commands, live playback lifecycle, and the mobile command worker.
 - `API/` — HTTP request handling, authentication, response mapping, and SignalR publication.
-- `DC bot.Contracts/` — Shared storage interfaces, immutable models, command payloads, and protocol names.
+- [Legacy retirement](../docs/architecture/LegacyRetirement.md) tracks contract ownership and remaining dependencies.
 - `DC bot.Persistence/` — PostgreSQL repository implementations, migrations, and database notifications.
 - `DC bot tests/` — Behavior tests and explicitly skipped planned cases.
 - `AGENTS.md` — Implementation and detailed README conventions.

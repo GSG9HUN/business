@@ -1,7 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using MelodiasMario.Identity.Contracts;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Core.MusicSettings;
@@ -10,7 +10,7 @@ namespace DC_bot.Service.BotControl;
 
 /// <summary>Always query the configured Identity owner. A remote failure never falls back to local entitlement.</summary>
 public sealed class GuildPremiumAccess(
-    IGuildDataRepository guildRepository,
+    IGuildRepository guildRepository,
     IHttpClientFactory httpClientFactory,
     InternalClientSettings? identitySettings = null) : IGuildPremiumAccess
 {

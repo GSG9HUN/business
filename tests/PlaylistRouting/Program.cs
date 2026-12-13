@@ -109,8 +109,10 @@ static ServiceProvider Host(bool mobile)
     }).Build();
     var services = new ServiceCollection().AddPersistenceServices("Host=unreachable.invalid;Database=legacy")
         .ConfigurePlaylistOwner(config, mobile).BuildServiceProvider();
-    Check(services.GetService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistRepository>() is null);
-    Check(services.GetService<DC_bot.Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>() is null);
+    Check(services.GetRequiredService<IPlaylistRepository>() is not DC_bot.Repositories.Playlists.PlaylistRepository);
+    Check(services.GetRequiredService<IPlaylistTrackRepository>() is not DC_bot.Repositories.Playlists.PlaylistTrackWriter);
+    Check(services.GetServices<IPlaylistRepository>().Count() == 1);
+    Check(services.GetServices<IPlaylistTrackRepository>().Count() == 1);
     Check(services.GetService<IPlaylistSnapshotRepository>() is null);
     return services;
 }

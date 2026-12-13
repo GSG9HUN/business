@@ -1,7 +1,8 @@
 using DC_bot.Db;
 using DC_bot.Entities.MobileAppUserSettings;
-using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
-using DC_bot.Interface.Service.Persistence.Models.MobileAppUserSettings;
+using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Core.Profile;
+using MelodiasMario.Identity.Core.Profile.Models;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,10 +12,10 @@ namespace DC_bot.Repositories.MobileAppUserSettings;
 /// Reads and mutates mobile app user settings state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class MobileAppUserSettingsRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IMobileAppUserSettingsRepository
+public class MobileAppUserSettingsRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IProfileSettingsRepository
 {
 
-    /// <inheritdoc/>
+    /// <summary>Initializes a missing profile without overwriting existing preferences.</summary>
     public async Task EnsureExistsAsync(ulong discordUserId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
@@ -31,7 +32,7 @@ public class MobileAppUserSettingsRepository(IDbContextFactory<BotDbContext> dbC
     }
 
     /// <inheritdoc/>
-    public async Task<MobileAppUserSettingsRecord> GetOrCreateAsync(ulong discordUserId, CancellationToken ct = default)
+    public async Task<ProfileSettings> GetOrCreateAsync(ulong discordUserId, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         var entity = await db.MobileAppUserSettings.AsNoTracking()
@@ -57,12 +58,13 @@ public class MobileAppUserSettingsRepository(IDbContextFactory<BotDbContext> dbC
     }
 
     /// <inheritdoc/>
-    public async Task<MobileAppUserSettingsRecord> PatchAsync(
+    public async Task<ProfileSettings> PatchAsync(
         ulong discordUserId,
-        MobileAppUserSettingsPatchRecord patch,
+        ProfileSettingsPatch patch,
         CancellationToken ct = default)
     {
-        if (!patch.HasChanges)
+        if (patch is { LanguageCode: null, Theme: null, HapticFeedbackEnabled: null,
+            SoundEffectsEnabled: null, TelemetryEnabled: null })
         {
             return await GetOrCreateAsync(discordUserId, ct);
         }
@@ -90,8 +92,8 @@ public class MobileAppUserSettingsRepository(IDbContextFactory<BotDbContext> dbC
     private static MobileAppUserSettingsEntity CreateDefault(ulong discordUserId) => new()
     {
         DiscordUserId = discordUserId,
-        LanguageCode = MobileAppLanguageCode.English,
-        Theme = MobileAppTheme.System,
+        LanguageCode = LanguageCode.English,
+        Theme = ProfileTheme.System,
         HapticFeedbackEnabled = true,
         SoundEffectsEnabled = true,
         TelemetryEnabled = false,
@@ -103,5 +105,5 @@ public class MobileAppUserSettingsRepository(IDbContextFactory<BotDbContext> dbC
     /// </summary>
     /// <param name = "entity">The entity value used by this storage contract.</param>
     /// <returns>The mapped, normalized, or configured value described above.</returns>
-    private static MobileAppUserSettingsRecord MapToRecord(MobileAppUserSettingsEntity entity) => new(entity.DiscordUserId, entity.LanguageCode, entity.Theme, entity.HapticFeedbackEnabled, entity.SoundEffectsEnabled, entity.TelemetryEnabled, entity.UpdatedAtUtc);
+    private static ProfileSettings MapToRecord(MobileAppUserSettingsEntity entity) => new(entity.DiscordUserId, entity.LanguageCode, entity.Theme, entity.HapticFeedbackEnabled, entity.SoundEffectsEnabled, entity.TelemetryEnabled, entity.UpdatedAtUtc);
 }

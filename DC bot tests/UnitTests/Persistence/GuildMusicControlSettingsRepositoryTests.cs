@@ -1,5 +1,5 @@
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot_tests.IntegrationTests.Persistence;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.MusicSettings;
@@ -30,7 +30,7 @@ public sealed class GuildMusicControlSettingsRepositoryTests(QueueDatabaseFixtur
     [Fact]
     public async Task LeavingPreservesPreferredChannelsAndIdentityOwnedPremium()
     {
-        var identity = database.Get<IGuildDataRepository>();
+        var identity = database.Get<IGuildRepository>();
         var voice = database.Get<IPersistentVoiceRepository>();
         await identity.UpsertPremiumAsync(53, true, null);
         await voice.SetTwentyFourSevenSettingsAsync(53, true, 123, 456);

@@ -1,28 +1,20 @@
 using DC_bot.BotControl;
-using DC_bot.Configuration;
 using DC_bot.Db;
 using DC_bot.Entities.BotControl;
 using DC_bot.Entities.Playlists;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Repositories.Guilds;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace DC_bot.Repositories.Playlists;
 
 /// <summary>Checks mutable limits again on each serializable attempt and commits the receipt with the tracks.</summary>
 public sealed class PlaylistTrackWriter(
     IDbContextFactory<BotDbContext> dbContextFactory,
-    IOptions<PlaylistOptions> playlistOptions) : IPlaylistTrackRepository
+    PlaylistTrackLimits limits) : IPlaylistTrackRepository
 {
-    private readonly PlaylistTrackLimits _limits = new(
-        playlistOptions.Value.MaxPlaylistsPerGuild,
-        playlistOptions.Value.MaxTracksPerPlaylist,
-        playlistOptions.Value.MaxImportedTracks);
-
     public async Task<TrackChange?> CheckAppendAsync(
         PlaylistMutationTarget target, string? commandId, CancellationToken cancellationToken)
     {
@@ -80,8 +72,7 @@ public sealed class PlaylistTrackWriter(
     public async Task<TrackChange> ImportAsync(
         ulong guildId, string name, IReadOnlyList<PlaylistTrackInput> tracks, string? commandId, CancellationToken cancellationToken)
     {
-        var snapshot = tracks.Select(track => new PlaylistTrackCreateRecord(
-            track.Source, track.TrackIdentifier, track.TrackUri)).ToArray();
+        var snapshot = tracks.ToArray();
 
         try
         {
@@ -174,7 +165,7 @@ public sealed class PlaylistTrackWriter(
 
         var count = await db.PlaylistTracks.CountAsync(item => item.PlaylistId == target.PlaylistId, ct);
 
-        return !_limits.CanAppend(count)
+        return !limits.CanAppend(count)
             && !await GuildPremiumQuery.IsActiveAsync(db, target.GuildId, ct)
             ? new TrackChange(TrackChangeStatus.TrackLimitReached)
             : null;
@@ -200,7 +191,7 @@ public sealed class PlaylistTrackWriter(
             return null;
         }
 
-        return _limits.CheckImport(await playlists.CountAsync(ct), count);
+        return limits.CheckImport(await playlists.CountAsync(ct), count);
     }
 
     private static Task<bool> MatchesAsync(BotDbContext db, PlaylistMutationTarget target, CancellationToken ct)

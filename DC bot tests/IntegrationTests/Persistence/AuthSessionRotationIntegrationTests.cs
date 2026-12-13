@@ -18,8 +18,7 @@ public sealed class AuthSessionRotationIntegrationTests
     {
         const ulong userId = 42;
 
-        await using var postgres = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgres.StartAsync();
@@ -47,7 +46,7 @@ public sealed class AuthSessionRotationIntegrationTests
 
         await dbContext.SaveChangesAsync();
 
-        var authSessionRepository = new LegacyAuthSessionRepository(new MobileAppSessionRepository(dbContextFactory.Object));
+        var authSessionRepository = new MobileAppSessionRepository(dbContextFactory.Object);
         var sessionId = Guid.NewGuid();
         var expiration = DateTimeOffset.UtcNow.AddDays(30);
 

@@ -18,7 +18,9 @@
     <ItemGroup>
       <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Contracts/MelodiasMario.Playback.Contracts.csproj" />
       <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Infrastructure/MelodiasMario.Playback.Infrastructure.csproj" />
-      <ProjectReference Include="..\DC bot.Contracts\DC bot.Contracts.csproj" />
+      <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj" />
+      <ProjectReference Include="../src/Services/Playlists/MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj" />
+      <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj" />
       <ProjectReference Include="..\DC bot.Persistence\DC bot.Persistence.csproj" />
       <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj" />
       <ProjectReference Include="../src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj" />

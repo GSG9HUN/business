@@ -5,11 +5,11 @@ using System.Security.Claims;
 using System.Text.Json;
 using API.Handlers.GuildSettings;
 using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using DC_bot.Service.BotControl;
 using MelodiasMario.Identity.Contracts;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playback.Contracts.GuildSettings;
 using MelodiasMario.Playback.Core.Lifecycle;
@@ -30,7 +30,7 @@ namespace DC_bot_tests.UnitTests.API;
 public sealed class GuildSettingsHandlerTests
 {
     private readonly Mock<IMobileAppUserRepository> _users = new();
-    private readonly Mock<IGuildDataRepository> _guilds = new();
+    private readonly Mock<IGuildRepository> _guilds = new();
     private readonly Mock<IGuildSettingsAccess> _discord = new();
     private readonly Mock<IBotControlCommandsRepository> _commands = new();
     private readonly Mock<IMusicSettingsRepository> _settings = new();

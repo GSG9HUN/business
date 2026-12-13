@@ -53,7 +53,9 @@
         <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Persistence/MelodiasMario.Discovery.Persistence.csproj" />
         <None Include="../deploy/migrations/discovery/002_favorites.sql" Link="002_favorites.sql" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../deploy/migrations/discovery/001_search_picker.sql" Link="001_search_picker.sql" CopyToOutputDirectory="PreserveNewest" />
-        <ProjectReference Include="..\DC bot.Contracts\DC bot.Contracts.csproj" />
+        <ProjectReference Include="../src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj" />
+        <ProjectReference Include="../src/Services/Playlists/MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj" />
+        <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj" />
         <ProjectReference Include="..\DC bot.Persistence\DC bot.Persistence.csproj" />
         <ProjectReference Include="..\DC bot\DC bot.csproj" />
         <ProjectReference Include="..\API\API.csproj" />

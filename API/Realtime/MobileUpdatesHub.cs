@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using API.Realtime.Listening;
-using DC_bot.Interface.Service.Persistence.MobileApps;
+using DC_bot.Repositories.MobileApps;
 using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
@@ -19,7 +19,7 @@ namespace API.Realtime;
 /// <param name="checkGuildAccessUseCase">Rechecks current Identity membership and entitlement.</param>
 [Authorize]
 public sealed class MobileUpdatesHub(
-    IMobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
+    MobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
     ILogger<MobileUpdatesHub> logger,
     PlaybackSubscriptions subscriptions,
     IPlaybackCommandBridge bridge,

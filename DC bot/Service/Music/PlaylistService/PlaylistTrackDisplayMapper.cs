@@ -1,6 +1,6 @@
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
+using MelodiasMario.Playlists.Core.Playlists.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.PlaylistService;
@@ -21,7 +21,7 @@ internal sealed class PlaylistTrackDisplayMapper(ITrackSerializer trackSerialize
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
     /// <returns>The value produced for the supplied operation context.</returns>
     internal List<PlaylistViewTrackDto> MapDisplayTracks(
-        IReadOnlyCollection<PlaylistTrackRecord> tracks,
+        IReadOnlyCollection<PlaylistTrack> tracks,
         string playlistName,
         ulong guildId)
     {
