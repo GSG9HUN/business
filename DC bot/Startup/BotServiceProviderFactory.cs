@@ -1,9 +1,12 @@
 using DC_bot.Configuration;
 using DC_bot.DependencyInjection;
 using DC_bot.Repositories.Discovery;
+using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists.Remote;
 using DC_bot.Startup.DependencyInjection;
 using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Infrastructure.Discord;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,6 +56,8 @@ internal static class BotServiceProviderFactory
             .AddSearchPicker(configuration)
             .AddDiscoveryContent(configuration, mobileApi: false)
             .AddCommandServices()
+            .AddSingleton<IPlaybackView, PlaybackView>()
+            .AddSingleton<GetGuildSettingsUseCase>()
             .AddMusicServices()
             .BuildServiceProvider();
     }

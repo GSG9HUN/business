@@ -4,7 +4,7 @@ using MelodiasMario.Playback.Core.Queue;
 
 namespace API.Handlers.Playlists;
 
-internal sealed class LegacyQueueSnapshotReader(IQueueRepository queueRepository) : IQueueSnapshotReader
+internal sealed class PlaybackQueueSnapshotReader(IQueueView queueRepository) : IQueueSnapshotReader
 {
     public async Task<IReadOnlyList<QueueOccurrence>> ReadAsync(
         ulong guildId, IReadOnlyCollection<long> ids, CancellationToken cancellationToken)

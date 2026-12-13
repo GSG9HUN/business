@@ -54,8 +54,6 @@
         <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Core/MelodiasMario.Discovery.Core.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <!-- Compile the same Discord adapters in the active bot until Playback.Host takes over. -->
-        <Compile Include="../src/Services/Playback/MelodiasMario.Playback.Host/Discord/**/*.cs" Link="Discord/%(RecursiveDir)%(Filename)%(Extension)" />
-        <Compile Include="../src/Services/Playback/MelodiasMario.Playback.Host/Hosting/**/*.cs" Link="Hosting/%(RecursiveDir)%(Filename)%(Extension)" />
+        <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" />
     </ItemGroup>
 </Project>

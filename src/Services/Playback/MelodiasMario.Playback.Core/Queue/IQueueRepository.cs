@@ -5,17 +5,8 @@ namespace MelodiasMario.Playback.Core.Queue;
 /// <summary>
 /// Defines shared storage operations for queue repository, including caller cancellation and immutable result contracts.
 /// </summary>
-public interface IQueueRepository
+public interface IQueueRepository : IQueueView
 {
-
-    /// <summary>Reads captured occurrences within one authorized guild, independent of their current playback state.</summary>
-    Task<IReadOnlyList<QueueItemRecord>> GetSnapshotItemsAsync(
-        ulong guildId,
-        IReadOnlyCollection<long> queueItemIds,
-        CancellationToken cancellationToken);
-
-    /// <summary>Returns complete active enqueue batches, or the most recent batch when playback has ended.</summary>
-    Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync(ulong guildId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the active batch&apos;s canonical items, including already played items required for full-list repetition.
@@ -60,14 +51,6 @@ public interface IQueueRepository
         ulong guildId,
         int limit = 10,
         CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Reads waiting and pending-start queue entries in durable queue position order.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>The matching records in the documented order, or an empty collection when none match.</returns>
-    Task<IReadOnlyList<QueueItemRecord>> GetQueuedItemsAsync(ulong guildId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reports whether the guild has at least one waiting item eligible for playback.
@@ -290,7 +273,6 @@ public interface IQueueRepository
         long targetId,
         IReadOnlyList<long> expectedIds,
         CancellationToken cancellationToken = default);
-
 
     /// <summary>Atomically adds an automatic recommendation only if no waiting or pending-start occurrence exists.</summary>
     Task<bool> EnqueueAutoplayIfEmptyAsync(

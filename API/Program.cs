@@ -17,8 +17,10 @@ using API.Validation;
 using DC_bot.Db;
 using DC_bot.DependencyInjection;
 using DC_bot.Interface.Service.Persistence.BotControl;
+using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Repositories.Discovery;
 using DC_bot.Repositories.MobileApps;
+using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists.Remote;
 using DotNetEnv;
 using MelodiasMario.Identity.Core.Authentication;
@@ -31,7 +33,9 @@ using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using MelodiasMario.Playback.Core.DiscoveryIntegration.UseCases;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Infrastructure.Discord;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -66,7 +70,7 @@ var postgresConnectionString =
 builder.Services.AddOpenApi();
 builder.Services.AddPersistenceServices(postgresConnectionString);
 builder.Services.ConfigurePlaylistOwner(builder.Configuration, mobileApi: true);
-builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.IQueueSnapshotReader, API.Handlers.Playlists.LegacyQueueSnapshotReader>();
+builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.IQueueSnapshotReader, API.Handlers.Playlists.PlaybackQueueSnapshotReader>();
 builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.UseCases.CreatePlaylistFromQueueUseCase>();
 builder.Services.AddOptions<DC_bot.Configuration.PlaylistOptions>();
 
@@ -81,7 +85,8 @@ if (!identityOwnerEnabled)
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<GetBotStatusUseCase>();
 builder.Services.AddScoped<IBotCommandClient, MobileCommandClient>();
-if (builder.Configuration.GetValue<bool>("PlaybackCommands:Enabled"))
+var remotePlayback = builder.Configuration.GetValue<bool>("PlaybackOwner:RemoteEnabled");
+if (remotePlayback || builder.Configuration.GetValue<bool>("PlaybackCommands:Enabled"))
 {
     PlaybackCommandClient.Register(builder.Services, builder.Configuration);
 }
@@ -95,7 +100,7 @@ else
 builder.Services.AddIdentityRouting(builder.Configuration);
 builder.Services.AddMusicSearch(builder.Configuration);
 builder.Services.AddDiscoveryContent(builder.Configuration, mobileApi: true);
-builder.Services.AddSingleton<ICurrentTrackReader, LegacyCurrentTrackReader>();
+builder.Services.AddSingleton<ICurrentTrackReader, PlaybackTrackReader>();
 builder.Services.AddSingleton<SaveCurrentFavoriteUseCase>();
 builder.Services.AddOptions<AppAuthOptions>()
     .Bind(builder.Configuration.GetSection("AppAuth"))
@@ -113,13 +118,27 @@ builder.Services.AddOptions<DiscordOAuthOptions>()
 
 builder.Services.AddScoped<API.Services.Playback.RequesterDisplayNameResolver>();
 builder.Services.AddScoped<API.Services.Playback.QueueSnapshotService>();
-builder.Services.AddScoped<GetGuildSettingsUseCase>();
-builder.Services.AddTransient<IGuildSettingsAccess>(provider => new DiscordGuildSettingsClient(
-    provider.GetRequiredService<IHttpClientFactory>().CreateClient("GuildSettings"), builder.Configuration["DISCORD_TOKEN"]));
-builder.Services.AddHttpClient("GuildSettings", client =>
+if (remotePlayback)
 {
-    client.Timeout = TimeSpan.FromSeconds(10);
-});
+    builder.Services.AddSingleton<PlaybackOwnerClient>();
+    builder.Services.AddSingleton<IPlaybackView>(sp => sp.GetRequiredService<PlaybackOwnerClient>());
+    builder.Services.AddSingleton<IQueueView>(sp => sp.GetRequiredService<PlaybackOwnerClient>());
+    builder.Services.AddSingleton<IGuildStatusReader>(sp => sp.GetRequiredService<PlaybackOwnerClient>());
+    builder.Services.AddSingleton<IGuildSettingsReader>(sp => sp.GetRequiredService<PlaybackOwnerClient>());
+    builder.Services.AddSingleton<IGuildSettingsAccess>(sp => sp.GetRequiredService<PlaybackOwnerClient>());
+}
+else
+{
+    builder.Services.AddSingleton<IPlaybackView, PlaybackView>();
+    builder.Services.AddSingleton<IQueueView>(sp => sp.GetRequiredService<IQueueRepository>());
+    builder.Services.AddSingleton<IGuildStatusReader>(sp => sp.GetRequiredService<IGuildBotStatusRepository>());
+    builder.Services.AddScoped<IGuildSettingsReader, GetGuildSettingsUseCase>();
+    builder.Services.AddTransient<IGuildSettingsAccess>(provider => new DiscordGuildSettingsClient(
+        provider.GetRequiredService<IHttpClientFactory>().CreateClient("GuildSettings"), builder.Configuration["DISCORD_TOKEN"]));
+    builder.Services.AddHttpClient("GuildSettings", client => client.Timeout = TimeSpan.FromSeconds(10));
+    builder.Services.AddHostedService<MobileRealtimePostgresListener>();
+}
+
 builder.Services.AddScoped<IRealtimeSnapshotProvider, RealtimeSnapshotProvider>()
     .AddScoped<IBotControlRealtimePublisher, BotControlRealtimePublisher>()
     .AddScoped<IGuildRealtimePublisher, GuildRealtimePublisher>()
@@ -127,8 +146,7 @@ builder.Services.AddScoped<IRealtimeSnapshotProvider, RealtimeSnapshotProvider>(
     .AddSingleton(Options.Create(new PostgresRealtimeOptions(postgresConnectionString)))
     .AddSingleton<PlaybackSubscriptions>()
     .AddScoped<PlaybackEventConsumer>()
-    .AddHostedService<PlaybackEventWorker>()
-    .AddHostedService<MobileRealtimePostgresListener>();
+    .AddHostedService<PlaybackEventWorker>();
 
 var jwtKey = builder.Configuration["AppAuth:SigningKey"]
              ?? throw new InvalidOperationException("Missing AppAuth:SigningKey.");
@@ -190,6 +208,12 @@ app.Use(async (httpContext, next) =>
         httpContext.Response.Clear();
         httpContext.Response.Headers.CacheControl = "no-store";
         httpContext.Response.StatusCode = error.StatusCode;
+    }
+    catch (PlaybackUnavailableException) when (remotePlayback && !httpContext.Response.HasStarted)
+    {
+        httpContext.Response.Clear();
+        httpContext.Response.Headers.CacheControl = "no-store";
+        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
     }
     catch (IdentityUnavailableException error) when (!httpContext.Response.HasStarted)
     {

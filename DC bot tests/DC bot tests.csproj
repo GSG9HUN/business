@@ -111,6 +111,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Include="../deploy/migrations/playback/*.sql" Link="PlaybackSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Compile Include="../tests/Playback/**/*.cs" Exclude="../tests/Playback/**/obj/**;../tests/Playback/**/bin/**"
                  Link="Playback/%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>

@@ -3,7 +3,7 @@ using DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
 
 namespace MelodiasMario.Playback.Core.Status;
 
-public sealed class GetBotStatusUseCase(IGuildBotStatusRepository status)
+public sealed class GetBotStatusUseCase(IGuildStatusReader status)
 {
     public async Task<GuildBotStatusRecord?> ExecuteAsync(ulong guildId, CancellationToken cancellationToken)
     {

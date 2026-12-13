@@ -1,0 +1,61 @@
+using Npgsql;
+
+namespace MelodiasMario.Playback.Host.Owner;
+
+/// <summary>One dedicated PostgreSQL session per owner process. A broken connection ends the runtime.</summary>
+public sealed class PlaybackLease : IAsyncDisposable
+{
+    private readonly NpgsqlConnection _session;
+
+    private PlaybackLease(NpgsqlConnection session) => _session = session;
+
+    public static async Task<PlaybackLease> AcquireAsync(string connectionString, CancellationToken ct)
+    {
+        var settings = new NpgsqlConnectionStringBuilder(connectionString)
+        {
+            Pooling = false,
+            Multiplexing = false,
+            CommandTimeout = 5,
+            KeepAlive = 5
+        };
+        var session = new NpgsqlConnection(settings.ConnectionString);
+        try
+        {
+            await session.OpenAsync(ct);
+            await using var command = session.CreateCommand();
+            command.CommandText = """
+                SELECT current_database() = 'playback_db'
+                    AND current_user = 'playback_runtime'
+                    AND EXISTS (SELECT FROM public.playback_cutover WHERE version = 1 AND activated)
+                    AND pg_try_advisory_lock(72626001)
+                """;
+            if (await command.ExecuteScalarAsync(ct) is not true)
+            {
+                throw new InvalidOperationException("Playback is fenced, misconfigured or already running.");
+            }
+
+            return new PlaybackLease(session);
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
+    }
+
+    public async Task WatchAsync(CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        while (await timer.WaitForNextTickAsync(ct))
+        {
+            await using var command = _session.CreateCommand();
+            command.CommandText = "SELECT activated FROM public.playback_cutover WHERE version = 1";
+            if (await command.ExecuteScalarAsync(ct) is not true)
+            {
+                throw new InvalidOperationException("Playback was fenced.");
+            }
+        }
+    }
+
+    public ValueTask DisposeAsync() => _session.DisposeAsync();
+}

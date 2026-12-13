@@ -6,7 +6,7 @@ namespace MelodiasMario.Playback.Core.MusicSettings.UseCases;
 public sealed class GetGuildSettingsUseCase(
     IGuildSettingsAccess discord,
     IPersistentVoiceRepository persistentVoiceRepository,
-    IMusicSettingsRepository musicSettingsRepository)
+    IMusicSettingsRepository musicSettingsRepository) : IGuildSettingsReader
 {
     public async Task<GuildSettingsSnapshot> ExecuteAsync(ulong guildId, ulong userId, CancellationToken cancellationToken)
     {

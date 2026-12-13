@@ -6,7 +6,6 @@ using DC_bot.Interface.Service.Persistence.MobileApps;
 using MelodiasMario.Playback.Contracts.GuildSettings;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
-using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.GuildSettings;
@@ -18,7 +17,7 @@ public static class GuildSettingsHandlers
     public static async Task<IResult> GetAsync(
         HttpContext context,
         IMobileAppUserRepository userRepository,
-        GetGuildSettingsUseCase getGuildSettingsUseCase,
+        IGuildSettingsReader getGuildSettingsUseCase,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)context.Items["guildId"]!;

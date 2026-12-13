@@ -13,6 +13,21 @@ public sealed class LegacyProjectionReader
         _identityDbContextFactory = identityDbContextFactory;
     }
 
+    public async Task<string> ReadPremiumAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await _identityDbContextFactory.CreateDbContextAsync(cancellationToken);
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = """
+            SELECT jsonb_build_object('captured', statement_timestamp(), 'grants',
+                ARRAY(SELECT jsonb_build_object('guild', guild_id, 'expires',
+                    LEAST(premium_until_utc, statement_timestamp() + interval '60 seconds'))
+                    FROM guild_data WHERE is_premium AND (premium_until_utc IS NULL OR premium_until_utc > statement_timestamp())))::text
+            """;
+        return (string)(await command.ExecuteScalarAsync(cancellationToken)
+            ?? throw new InvalidOperationException("Missing Playback premium grants."));
+    }
+
     public async Task<string> ReadAsync(CancellationToken cancellationToken)
     {
         await using var identityDbContext = await _identityDbContextFactory.CreateDbContextAsync(cancellationToken);

@@ -1,5 +1,6 @@
 using DC_bot.Startup;
 using DotNetEnv;
+using MelodiasMario.Playback.Host.Owner;
 
 namespace DC_bot;
 
@@ -27,6 +28,12 @@ internal static class Program
         {
             Env.NoClobber()
                 .Load(envPath);
+        }
+
+        if (string.Equals(Environment.GetEnvironmentVariable("PlaybackOwner__Enabled"), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            await PlaybackOwnerHost.RunAsync(connection => new DiscordRuntime(connection), shutdown.Token);
+            return;
         }
 
         await BotApplication.RunAsync(cancellationToken: shutdown.Token);

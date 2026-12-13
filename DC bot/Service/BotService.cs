@@ -33,6 +33,12 @@ public class BotService
         _logger = logger ?? NullLogger<BotService>.Instance;
     }
 
+    internal Task ConnectAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return _client.ConnectAsync().WaitAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Connects Discord and optionally waits until application-lifetime cancellation.
     /// </summary>
@@ -44,7 +50,7 @@ public class BotService
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            await _client.ConnectAsync();
+            await ConnectAsync(cancellationToken);
         }
         catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
         {
