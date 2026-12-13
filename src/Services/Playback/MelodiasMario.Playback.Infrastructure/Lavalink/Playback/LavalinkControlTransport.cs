@@ -54,6 +54,9 @@ public sealed class LavalinkControlTransport(LavalinkPlayerRegistry players) : I
         return snapshot;
     }
 
+    public ValueTask StopAsync(PlayerHandle player, CancellationToken cancellationToken) =>
+        players.Resolve(player).StopAsync(cancellationToken: cancellationToken);
+
     public ValueTask SeekAsync(PlayerHandle player, TimeSpan position, CancellationToken cancellationToken) =>
         players.Resolve(player).SeekAsync(position, cancellationToken);
 

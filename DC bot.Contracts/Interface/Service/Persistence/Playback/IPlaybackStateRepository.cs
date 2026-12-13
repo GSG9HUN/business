@@ -45,32 +45,6 @@ public interface IPlaybackStateRepository
     Task<PlaybackStateRecord> GetOrCreateAsync(ulong guildId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Persists repeat flags while retaining unrelated playback state and publishes the selected realtime event.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "isRepeating">Whether single-track repetition is enabled.</param>
-    /// <param name = "isRepeatingList">Whether canonical-list repetition is enabled.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>A task representing completion of the documented operation.</returns>
-    Task SetRepeatStateAsync(ulong guildId, bool isRepeating, bool isRepeatingList, CancellationToken cancellationToken = default) => SetRepeatStateAsync(guildId, isRepeating, isRepeatingList, realtimeEventName: null, cancellationToken);
-
-    /// <summary>
-    /// Persists repeat flags while retaining unrelated playback state and publishes the selected realtime event.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "isRepeating">Whether single-track repetition is enabled.</param>
-    /// <param name = "isRepeatingList">Whether canonical-list repetition is enabled.</param>
-    /// <param name = "realtimeEventName">The shared realtime event name, or the documented default when omitted.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>A task representing completion of the documented operation.</returns>
-    Task SetRepeatStateAsync(
-        ulong guildId,
-        bool isRepeating,
-        bool isRepeatingList,
-        string? realtimeEventName = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Persists or clears current-track identity and its queue-item relationship, publishing the selected track event.
     /// </summary>
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>

@@ -73,9 +73,6 @@ public sealed class QueueRepository<TContext> : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public Task<bool> TryEnableBatchRepeatAsync(ulong guildId, CancellationToken cancellationToken = default) => _batches.TryEnableRepeatAsync(guildId, cancellationToken);
-
-    /// <inheritdoc/>
     public Task<IReadOnlyList<QueueItemToEnqueue>> GetActiveBatchItemsAsync(
         ulong guildId,
         CancellationToken cancellationToken = default) => _batches.GetItemsAsync(guildId, cancellationToken);

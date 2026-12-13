@@ -41,38 +41,9 @@ await playbackEventHandlerService.CleanupGuildAsync(guildId);
 
 ---
 
-### TrackEndedHandlerService
+### Continuation
 
-**File:** `DC bot/Service/Music/Events/TrackEndedHandlerService.cs`
-
-**Purpose:** Completes the correlated attempt, then advances, reloads, repeats, or closes its batch.
-
-Natural completion processes manual waiting tracks and repeat before bounded autoplay. Conditional empty-queue insertion and a second queue check preserve racing manual appends. Idle batch closure cannot clear playback state over newly queued work. Accepted events must match the current session/attempt; explicit correlated skip completion prevents a delayed SDK stop event from advancing twice.
-
-**Implements / inherits:** `ITrackEndedHandlerService`.
-
-**Methods:**
-
-- `HandleTrackEndedAsync` — Completes the owned queue attempt, then reloads, repeats, advances, or closes the batch for its end reason.
-
-```csharp
-public async Task HandleTrackEndedAsync(
-    PlaybackSession session,
-    Guid operationId,
-    long queueItemId,
-    TrackEndedEventArgs args,
-    IDiscordChannel textChannel);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-await trackEndedHandlerService.HandleTrackEndedAsync(session, operationId, queueItemId, args, textChannel);
-```
-
----
+HandleTrackEndedUseCase owns completion and queue progression in Playback.Core. PlaybackEventHandlerService forwards only Finished and LoadFailed. SkipTrackUseCase handles a confirmed stop explicitly. DiscordPlaybackContinuation supplies the session-specific host operations.
 
 ## Related Components
 

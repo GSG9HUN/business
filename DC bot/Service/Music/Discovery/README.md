@@ -85,7 +85,7 @@ One prompt and selected/closed messages use informational embeds; denials retain
 ## Related Components
 
 - `DC bot/Service/Music/Playback/` - Existing request/start ownership and queue results.
-- `DC bot/Service/Music/Events/TrackEndedHandlerService.cs` - Repeat/manual queue precedence and natural-end autoplay hook.
+- `src/Services/Playback/MelodiasMario.Playback.Core/Playback/Internal/PlaybackContinuation.cs` - Repeat/manual queue precedence and natural-end autoplay hook.
 - `DC bot.Persistence/Repositories/Discovery/` - Personal favorites and durable preference storage.
 - `DC bot/Commands/TextCommands/Music/` and `DC bot/Commands/SlashCommands/Music/` - Registered adapters.
 - `docs/plans/mobile-music-parity-roadmap.md` - Deferred mobile work.

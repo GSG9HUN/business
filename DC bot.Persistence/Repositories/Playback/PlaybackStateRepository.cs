@@ -184,51 +184,6 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
     }
 
     /// <inheritdoc/>
-    public async Task SetRepeatStateAsync(
-        ulong guildId,
-        bool isRepeating,
-        bool isRepeatingList,
-        string? realtimeEventName = null,
-        CancellationToken cancellationToken = default)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        try
-        {
-            await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
-
-            if (state is null)
-            {
-                state = new GuildPlaybackStateEntity
-                {
-                    GuildId = guildId,
-                    IsRepeating = isRepeating,
-                    IsRepeatingList = isRepeatingList,
-                    IsPaused = false,
-                    PositionSeconds = 0,
-                    PositionUpdatedAtUtc = null,
-                    UpdatedAtUtc = DateTimeOffset.UtcNow
-                };
-                dbContext.GuildPlaybackStates.Add(state);
-            }
-            else
-            {
-                ApplyRepeatState(state, isRepeating, isRepeatingList);
-            }
-
-            await dbContext.SaveChangesAsync(cancellationToken);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(dbContext, guildId, realtimeEventName ?? MobileRealtimeEventNames.RepeatModeChanged, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch (Exception operationException)
-        {
-            await TransactionCleanup.TryRollbackAsync(transaction, operationException);
-            throw;
-        }
-    }
-
-    /// <inheritdoc/>
     public async Task SetCurrentTrackAsync(
         ulong guildId,
         string? trackIdentifier,
@@ -352,19 +307,6 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
     private static string GetPlaybackPositionEventName(bool isPaused)
     {
         return isPaused ? MobileRealtimeEventNames.PlaybackPaused : MobileRealtimeEventNames.PlaybackResumed;
-    }
-
-    /// <summary>
-    /// Assigns repeat flags and the persistence update timestamp without changing track identity.
-    /// </summary>
-    /// <param name = "state">The state value used by this storage contract.</param>
-    /// <param name = "isRepeating">Whether single-track repetition is enabled.</param>
-    /// <param name = "isRepeatingList">Whether canonical-list repetition is enabled.</param>
-    private static void ApplyRepeatState(GuildPlaybackStateEntity state, bool isRepeating, bool isRepeatingList)
-    {
-        state.IsRepeating = isRepeating;
-        state.IsRepeatingList = isRepeatingList;
-        state.UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
     /// <summary>

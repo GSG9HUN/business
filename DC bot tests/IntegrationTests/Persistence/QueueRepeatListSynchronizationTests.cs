@@ -1,3 +1,6 @@
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue.Models;
 using Npgsql;
 
@@ -7,11 +10,43 @@ namespace DC_bot_tests.IntegrationTests.Persistence;
 public sealed class QueueRepeatListSynchronizationTests(QueueDatabaseFixture database) : IClassFixture<QueueDatabaseFixture>
 {
     [Fact]
+    public async Task CompetingTogglesEnableExactlyOneMode()
+    {
+        await database.Queue.EnqueueManyAsync(17, [Track("a")]);
+        var results = await Task.WhenAll(
+            database.Get<ToggleTrackRepeatUseCase>().ExecuteAsync(17, default),
+            database.Get<ToggleListRepeatUseCase>().ExecuteAsync(17, default));
+
+        Assert.Contains(RepeatChangeResult.Conflict, results);
+        var enabled = Assert.Single(results, result => result is RepeatChangeResult.TrackEnabled or RepeatChangeResult.ListEnabled);
+        Assert.Equal(enabled == RepeatChangeResult.TrackEnabled ? RepeatMode.One : RepeatMode.All,
+            await database.Get<IRepeatModeRepository>().GetAsync(17, default));
+    }
+
+    [Fact]
+    public async Task MobileModeReplacesBothFlagsAndSnapshotWithoutToggling()
+    {
+        var set = database.Get<SetRepeatModeUseCase>();
+        Assert.Equal(RepeatChangeResult.Empty, await database.Get<ToggleListRepeatUseCase>().ExecuteAsync(18, default));
+        await database.Queue.EnqueueManyAsync(18, [Track("a"), Track("a")]);
+        Assert.Equal(RepeatChangeResult.ListEnabled, await set.ExecuteAsync(18, " ALL ", default));
+        Assert.Equal(RepeatChangeResult.ListEnabled, await set.ExecuteAsync(18, "all", default));
+        Assert.Equal(RepeatChangeResult.Invalid, await set.ExecuteAsync(18, "invalid", default));
+        await using var db = await database.OpenAsync();
+        Assert.Equal(2, db.GuildRepeatListItems.Count(row => row.GuildId == 18));
+        Assert.Equal(RepeatChangeResult.TrackEnabled, await set.ExecuteAsync(18, "one", default));
+        Assert.Equal(RepeatMode.One, await database.Get<IRepeatModeRepository>().GetAsync(18, default));
+        Assert.False(db.GuildRepeatListItems.Any(row => row.GuildId == 18));
+        Assert.Equal(RepeatChangeResult.Disabled, await set.ExecuteAsync(18, "none", default));
+        Assert.Equal(RepeatMode.None, await database.Get<IRepeatModeRepository>().GetAsync(18, default));
+    }
+
+    [Fact]
     public async Task ClearPreservesPlayedAndPlayingOccurrencesAndOnlyExcludesWaitingFromRepeat()
     {
         var queue = database.Queue;
         await queue.EnqueueManyAsync(11, [Track("a"), Track("b"), Track("c")]);
-        Assert.True(await queue.TryEnableBatchRepeatAsync(11));
+        Assert.Equal(RepeatChangeResult.ListEnabled, await database.Get<ToggleListRepeatUseCase>().ExecuteAsync(11, default));
         var first = (await queue.ClaimForStartAsync(11, Guid.NewGuid())).Claim!;
         Assert.True(await queue.CompleteStartAsync(11, first.Item.Id, first.OperationId, "a", "PlaybackStarted"));
         Assert.True(await queue.CompleteAttemptAsync(11, first.Item.Id, first.OperationId, true));

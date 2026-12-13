@@ -15,6 +15,7 @@ public sealed class QueueDatabaseFixture : IAsyncLifetime
 
     public string ConnectionString => _container.GetConnectionString();
     public IQueueRepository Queue => _services.GetRequiredService<IQueueRepository>();
+    public T Get<T>() where T : notnull => _services.GetRequiredService<T>();
     public Task<BotDbContext> OpenAsync() => _services.GetRequiredService<IDbContextFactory<BotDbContext>>().CreateDbContextAsync();
 
     public async Task InitializeAsync()

@@ -87,7 +87,7 @@ public sealed class MobileSeekCommandTests
         music.Setup(m => m.SeekAsync(runtime.Message, runtime.Member, "60", attempt, default))
             .ReturnsAsync(PlaybackControlResult.Succeeded("OK"));
         var dispatcher = new BotControlCommandDispatcher(null!, new BotControlResultFactory(), contexts.Object,
-            music.Object, null!, null!, runtimes.Object, null!, null!, null!, null!);
+            music.Object, null!, null!, runtimes.Object, null!, null!, null!, null!, null!);
 
         var result = await dispatcher.DispatchAsync(command);
 
@@ -106,7 +106,7 @@ public sealed class MobileSeekCommandTests
             : new SeekPlaybackCommandPayload(12, Guid.Empty));
         var contexts = new Mock<IBotControlContextResolver>();
         var dispatcher = new BotControlCommandDispatcher(null!, new BotControlResultFactory(), contexts.Object,
-            null!, null!, null!, null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, null!, null!, null!, null!);
 
         var result = await dispatcher.DispatchAsync(command);
 

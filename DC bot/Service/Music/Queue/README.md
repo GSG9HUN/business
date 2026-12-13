@@ -42,12 +42,6 @@ public async Task<IReadOnlyCollection<ILavaLinkTrack>> GetRepeatableQueue(
     CancellationToken cancellationToken = default);
 ```
 
-- `TryEnableBatchRepeatAsync` — Atomically enables repetition of the live canonical batch when it contains active playback work.
-
-```csharp
-public Task<bool> TryEnableBatchRepeatAsync(ulong guildId, CancellationToken cancellationToken = default);
-```
-
 - `ClearQueue` — Marks waiting tracks skipped while preserving the playing track and canonical batch history.
 
 ```csharp

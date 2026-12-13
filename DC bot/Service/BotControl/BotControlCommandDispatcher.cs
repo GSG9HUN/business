@@ -10,10 +10,10 @@ using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Core.Playback.UseCases;
 
 namespace DC_bot.Service.BotControl;
 
@@ -24,25 +24,27 @@ namespace DC_bot.Service.BotControl;
 /// <param name="botControlResultFactory">The bot control result factory dependency used by this boundary.</param>
 /// <param name="botControlContextResolver">The bot control context resolver dependency used by this boundary.</param>
 /// <param name="lavaLinkService">The lava link service dependency used by this boundary.</param>
-/// <param name="repeatService">The repeat service dependency used by this boundary.</param>
+/// <param name="toggleTrackRepeatUseCase">Toggles track repeat atomically.</param>
 /// <param name="currentTrackService">The current track service dependency used by this boundary.</param>
 /// <param name="runtimeResolver">Resolves live Discord adapters for authorized playback commands.</param>
 /// <param name="trackSearchResolverService">The track search resolver service dependency used by this boundary.</param>
 /// <param name="playbackFilterService">Executes validated audio filters through the owned player session.</param>
 /// <param name="guildSettingsHandler">Executes independently authorized guild preference changes.</param>
 /// <param name="playlistHandler">Executes queued saved-playlist commands.</param>
+/// <param name="toggleListRepeatUseCase">Toggles list repeat atomically.</param>
 public sealed class BotControlCommandDispatcher(
     IMusicQueueService musicQueueService,
     IBotControlResultFactory botControlResultFactory,
     IBotControlContextResolver botControlContextResolver,
     ILavaLinkService lavaLinkService,
-    IRepeatService repeatService,
+    ToggleTrackRepeatUseCase toggleTrackRepeatUseCase,
     ICurrentTrackService currentTrackService,
     IBotControlRuntimeResolver runtimeResolver,
     ITrackSearchResolverService trackSearchResolverService,
     PlaylistBotControlHandler playlistHandler,
     IPlaybackFilterService playbackFilterService,
-    GuildSettingsBotControlHandler guildSettingsHandler)
+    GuildSettingsBotControlHandler guildSettingsHandler,
+    ToggleListRepeatUseCase toggleListRepeatUseCase)
     : IBotControlCommandDispatcher
 {
 
@@ -422,24 +424,17 @@ public sealed class BotControlCommandDispatcher(
         cancellationToken.ThrowIfCancellationRequested();
         var context = await botControlContextResolver.ResolveAsync(command, null, cancellationToken);
 
-        if (
-            await repeatService.IsRepeatingListAsync(
-            command.GuildId,
-            cancellationToken))
+        var result = await toggleTrackRepeatUseCase.ExecuteAsync(command.GuildId, cancellationToken);
+        if (result == RepeatChangeResult.Conflict)
         {
             return botControlResultFactory.Failure(command, "Repeat list is already enabled.", "RepeatListAlreadyEnabled", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }
 
-        if (
-            await repeatService.IsRepeatingAsync(
-            command.GuildId,
-            cancellationToken))
+        if (result == RepeatChangeResult.Disabled)
         {
-            await repeatService.SetRepeatingAsync(command.GuildId, false, cancellationToken);
             return botControlResultFactory.Success(command, "Repeat disabled.", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }
 
-        await repeatService.SetRepeatingAsync(command.GuildId, true, cancellationToken);
         var currentTrack = await currentTrackService.GetCurrentTrackAsync(command.GuildId, cancellationToken);
         return botControlResultFactory.Success(command, "Repeat enabled.", new { trackTitle = currentTrack?.Title }, context.VoiceChannelId, context.TextChannelId, context.CanSendDiscordResponse);
     }
@@ -457,27 +452,18 @@ public sealed class BotControlCommandDispatcher(
         cancellationToken.ThrowIfCancellationRequested();
         var context = await botControlContextResolver.ResolveAsync(command, null, cancellationToken);
 
-        if (
-            await repeatService.IsRepeatingAsync(
-            command.GuildId,
-            cancellationToken))
+        var result = await toggleListRepeatUseCase.ExecuteAsync(command.GuildId, cancellationToken);
+        if (result == RepeatChangeResult.Conflict)
         {
             return botControlResultFactory.Failure(command, "Single-track repeat is already enabled.", "RepeatAlreadyEnabled", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }
 
-        if (
-            await repeatService.IsRepeatingListAsync(
-            command.GuildId,
-            cancellationToken))
+        if (result == RepeatChangeResult.Disabled)
         {
-            await repeatService.SetRepeatingListAsync(command.GuildId, false, cancellationToken);
             return botControlResultFactory.Success(command, "Repeat list disabled.", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }
 
-        if (
-            !await musicQueueService.TryEnableBatchRepeatAsync(
-            command.GuildId,
-            cancellationToken))
+        if (result == RepeatChangeResult.Empty)
         {
             return botControlResultFactory.Failure(command, "There is no active playback batch to repeat.", "NoActivePlaybackBatch", voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
         }

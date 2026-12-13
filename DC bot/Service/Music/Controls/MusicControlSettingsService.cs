@@ -15,6 +15,7 @@ using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Wrapper.Discord;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Queue;
 using Microsoft.Extensions.Logging;
 
@@ -31,7 +32,9 @@ namespace DC_bot.Service.Music.Controls;
 /// <param name="logger">Records background control and notification failures.</param>
 /// <param name="playbackStateRepository">Publishes expiring read-only mobile vote counts.</param>
 /// <param name="notifications">Owns background response styling, delivery and text fallback.</param>
+/// <param name="skipVoting">Holds the active listener votes for each playback attempt.</param>
 public sealed class MusicControlSettingsService(
+    SkipVoting skipVoting,
     IGuildMusicControlSettingsRepository settings,
     IGuildDataRepository guildSettings,
     IQueueRepository queue,
@@ -43,17 +46,7 @@ public sealed class MusicControlSettingsService(
     ITrackNotificationService notifications,
     IPlaybackStateRepository playbackStateRepository)
 {
-    private readonly ConcurrentDictionary<ulong, VoteState> _votes = new();
     private readonly ConcurrentDictionary<ulong, (long Generation, DateTimeOffset Since)> _empty = new();
-
-    /// <summary>Holds votes for exactly one ready attempt; the monitor protects maintenance reads.</summary>
-    private sealed class VoteState(long generation, Guid attempt)
-    {
-        public readonly object Sync = new();
-        public readonly long Generation = generation;
-        public readonly Guid Attempt = attempt;
-        public readonly HashSet<ulong> Users = [];
-    }
 
     /// <summary>Cancels an empty-channel countdown immediately when persistent voice is enabled.</summary>
     public void CancelEmptyCountdown(ulong guildId)
@@ -69,7 +62,7 @@ public sealed class MusicControlSettingsService(
         if (session is null)
         {
             _empty.TryRemove(guildId, out _);
-            _votes.TryRemove(guildId, out _);
+            skipVoting.Forget(guildId);
             return;
         }
 
@@ -81,35 +74,10 @@ public sealed class MusicControlSettingsService(
         }
 
         if (beforeChannelId == session.Player.VoiceChannelId
-            && afterChannelId != beforeChannelId
-            && _votes.TryGetValue(guildId, out var votes))
+            && afterChannelId != beforeChannelId)
         {
-            lock (votes.Sync)
-            {
-                votes.Users.Remove(userId);
-            }
+            skipVoting.Depart(guildId, session.Generation, userId);
         }
-    }
-
-    /// <summary>Computes the required half-room threshold, rounding odd listener counts upward.</summary>
-    internal static int RequiredVotes(int humanCount) => Math.Max(1, (humanCount + 1) / 2);
-
-    /// <summary>Matches only an unambiguous Discord mention; legacy display names grant no ownership.</summary>
-    internal static bool IsRequester(string? requestedBy, ulong userId)
-    {
-        return requestedBy == $"<@{userId}>" || requestedBy == $"<@!{userId}>";
-    }
-
-    /// <summary>Decides direct skip access without granting any unrelated DJ privileges.</summary>
-    internal static bool CanSkipWithoutVoting(
-        bool enabled,
-        string? requestedBy,
-        ulong userId,
-        ulong? djRoleId,
-        IEnumerable<ulong> memberRoleIds)
-    {
-        return !enabled || IsRequester(requestedBy, userId)
-            || (djRoleId.HasValue && memberRoleIds.Contains(djRoleId.Value));
     }
 
     /// <summary>Checks and records a vote under the caller's exclusive skip reservation.</summary>
@@ -125,7 +93,7 @@ public sealed class MusicControlSettingsService(
 
         if (!config.VoteSkipEnabled)
         {
-            _votes.TryRemove(session.GuildId, out _);
+            skipVoting.Forget(session.GuildId);
             return requireVoting
                 ? PlaybackControlResult.Failed("Voting disabled.", ValidationErrorKeys.PlaybackSuperseded) : null;
         }
@@ -147,7 +115,7 @@ public sealed class MusicControlSettingsService(
 
         var item = await queue.GetByIdAsync(itemId.Value, cancellationToken);
         var actor = await message.Channel.Guild.GetMemberAsync(member.Id).WaitAsync(cancellationToken);
-        var direct = CanSkipWithoutVoting(config.VoteSkipEnabled,
+        var direct = SkipVoting.CanSkipWithoutVoting(config.VoteSkipEnabled,
             item?.GuildId == session.GuildId ? item.RequestedBy : null, member.Id, config.DjRoleId,
             actor.ToDiscordMember().Roles.Select(role => role.Id));
 
@@ -162,35 +130,10 @@ public sealed class MusicControlSettingsService(
             return null;
         }
 
-        var (count, required) = RegisterVote(session, attempt.Value, humans.Keys, member.Id);
+        var (count, required) = skipVoting.RegisterVote(session.GuildId, session.Generation, attempt.Value, humans.Keys, member.Id);
         await PublishVotesAsync(session, attempt.Value, itemId.Value, humans.Keys, true, cancellationToken);
         return count >= required ? null : PlaybackControlResult.Succeeded(localization.Get(
             session.GuildId, LocalizationKeys.MusicVoteProgress, count, required));
-    }
-
-    /// <summary>Records one eligible vote per user and discards votes from another attempt or departed listeners.</summary>
-    internal (int Count, int Required) RegisterVote(
-        PlaybackSession session,
-        Guid attempt,
-        IEnumerable<ulong> listeners,
-        ulong voter)
-    {
-        var humans = listeners.ToHashSet();
-        var votes = _votes.AddOrUpdate(session.GuildId,
-            _ => new VoteState(session.Generation, attempt),
-            (_, old) => old.Generation == session.Generation && old.Attempt == attempt
-                ? old : new VoteState(session.Generation, attempt));
-        lock (votes.Sync)
-        {
-            votes.Users.IntersectWith(humans);
-
-            if (humans.Contains(voter))
-            {
-                votes.Users.Add(voter);
-            }
-
-            return (votes.Users.Count, RequiredVotes(humans.Count));
-        }
     }
 
     /// <summary>Protects direct queue jumps from bypassing voting without turning a vote into a multi-track jump.</summary>
@@ -222,7 +165,7 @@ public sealed class MusicControlSettingsService(
 
         var itemId = sessions.GetReadyQueueItemId(session);
         var item = itemId.HasValue ? await queue.GetByIdAsync(itemId.Value, token) : null;
-        return item?.GuildId == session.GuildId && IsRequester(item.RequestedBy, member.Id);
+        return item?.GuildId == session.GuildId && SkipVoting.IsRequester(item.RequestedBy, member.Id);
     }
 
     /// <summary>Reads or changes guild settings; mutations require Manage Guild but do not require an active player.</summary>
@@ -259,7 +202,7 @@ public sealed class MusicControlSettingsService(
             && TrySwitch(parts[1], out var enabled))
         {
             await settings.SetVoteSkipAsync(guildId, enabled, cancellationToken);
-            _votes.TryRemove(guildId, out _);
+            skipVoting.Forget(guildId);
         }
         else if (parts[0].Equals("dj-role", StringComparison.OrdinalIgnoreCase))
         {
@@ -301,7 +244,7 @@ public sealed class MusicControlSettingsService(
 
         if (session is null)
         {
-            _votes.TryRemove(guildId, out _);
+            skipVoting.Forget(guildId);
             _empty.TryRemove(guildId, out _);
             return;
         }
@@ -340,7 +283,7 @@ public sealed class MusicControlSettingsService(
 
                 if (result is not null)
                 {
-                    _votes.TryRemove(guildId, out _);
+                    skipVoting.Forget(guildId);
                     _empty.TryRemove(guildId, out _);
 
                     logger.LogInformation("Empty-channel leave completed. Guild={GuildId} Complete={Complete}",
@@ -358,29 +301,10 @@ public sealed class MusicControlSettingsService(
             }
         }
 
-        if (!_votes.TryGetValue(guildId, out var votes))
+        if (!controls.VoteSkipEnabled || !attempt.HasValue || sessions.GetReadyAttemptId(session) != attempt
+            || skipVoting.Snapshot(guildId, session.Generation, attempt.Value, humans.Keys).Voter is not { } voter)
         {
             return;
-        }
-
-        ulong voter;
-        lock (votes.Sync)
-        {
-            if (votes.Generation != session.Generation
-                || votes.Attempt != sessions.GetReadyAttemptId(session))
-            {
-                ((ICollection<KeyValuePair<ulong, VoteState>>)_votes).Remove(new(guildId, votes));
-                return;
-            }
-
-            votes.Users.IntersectWith(humans.Keys);
-
-            if (votes.Users.Count < RequiredVotes(humans.Count))
-            {
-                return;
-            }
-
-            voter = votes.Users.First();
         }
 
         if (channels is not { } target)
@@ -391,7 +315,7 @@ public sealed class MusicControlSettingsService(
         var text = await client.GetChannelAsync(target.TextChannelId).WaitAsync(cancellationToken);
         var actor = humans[voter];
         var message = new BotControlDiscordMessage(new DiscordChannelWrapper(text), new DiscordUserWrapper(actor));
-        var outcome = await skip(message, new DiscordMemberWrapper(actor), votes.Attempt);
+        var outcome = await skip(message, new DiscordMemberWrapper(actor), attempt.Value);
 
         if (outcome.Success)
         {
@@ -465,26 +389,14 @@ public sealed class MusicControlSettingsService(
 
             if (!enabled)
             {
-                _votes.TryRemove(session.GuildId, out _);
+                skipVoting.Forget(session.GuildId);
             }
 
-            var count = 0;
-
-            if (_votes.TryGetValue(session.GuildId, out var votes))
-            {
-                lock (votes.Sync)
-                {
-                    if (votes.Generation == session.Generation && votes.Attempt == attempt)
-                    {
-                        votes.Users.IntersectWith(humanIds);
-                        count = votes.Users.Count;
-                    }
-                }
-            }
+            var snapshot = skipVoting.Snapshot(session.GuildId, session.Generation, attempt, humanIds);
 
             await playbackStateRepository.SetSkipVotesAsync(
-                session.GuildId, queueItemId, enabled ? count : null,
-                enabled ? RequiredVotes(humanIds.Count) : null, cancellationToken);
+                session.GuildId, queueItemId, enabled ? snapshot.Count : null,
+                enabled ? snapshot.Required : null, cancellationToken);
             return true;
         });
     }

@@ -11,14 +11,6 @@ public interface IMusicQueueService
 {
 
     /// <summary>
-    /// Atomically enables repetition of the live canonical batch when it contains active playback work.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    Task<bool> TryEnableBatchRepeatAsync(ulong guildId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Reports whether the guild has durable waiting queue entries.
     /// </summary>
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>

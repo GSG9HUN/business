@@ -211,7 +211,7 @@ Task<PlaybackStartResult> StartExistingAsync(
     CancellationToken cancellationToken = default);
 ```
 
-`PlayNextLoadedAsync` places loaded tracks at the waiting front. `StartQueueSelectionAsync` starts a captured waiting occurrence. `StartExistingAsync` accepts `PlaybackResumeOptions` to restore confirmed position/pause without creating another canonical item.
+`PlayNextLoadedAsync` places loaded tracks at the waiting front. `SkipToQueueItemUseCase` starts a captured waiting occurrence. `StartExistingAsync` accepts `PlaybackResumeOptions` to restore confirmed position/pause without creating another canonical item.
 
 **Methods:**
 

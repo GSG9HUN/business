@@ -65,19 +65,6 @@ Task SetPlaybackPositionAsync(
     CancellationToken cancellationToken = default);
 ```
 
-- `SetRepeatStateAsync` — Persists repeat flags while retaining unrelated playback state and publishes the selected realtime event.
-
-```csharp
-Task SetRepeatStateAsync(
-    ulong guildId,
-    bool isRepeating,
-    bool isRepeatingList,
-    string? realtimeEventName = null,
-    CancellationToken cancellationToken = default);
-```
-
-**Additional methods:** `SetRepeatStateAsync`. See the source and its XML contracts for the complete parameter lists.
-
 **Usage:**
 
 The caller supplies the component and argument values used in this example.
@@ -88,41 +75,9 @@ var result = await playbackStateRepository.GetOrCreateAsync(guildId, cancellatio
 
 ---
 
-### IRepeatListRepository
+### Repeat mode
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Playback/IRepeatListRepository.cs`
-
-**Purpose:** Defines shared storage operations for repeat list repository, including caller cancellation and immutable result contracts.
-
-**Methods:**
-
-- `GetTrackIdentifiersAsync` — Reads the legacy repeat-list snapshot in its persisted playback order.
-
-```csharp
-Task<IReadOnlyList<string>> GetTrackIdentifiersAsync(ulong guildId, CancellationToken cancellationToken = default);
-```
-
-- `ClearAsync` — Removes the guild's persisted legacy repeat-list snapshot.
-
-```csharp
-Task ClearAsync(ulong guildId, CancellationToken cancellationToken = default);
-```
-
-- `ReplaceAsync` — Replaces the guild's legacy repeat-list snapshot with the supplied ordered track identifiers.
-
-```csharp
-Task ReplaceAsync(ulong guildId, IReadOnlyList<string> trackIdentifiers, CancellationToken cancellationToken = default);
-```
-
-**Usage:**
-
-The caller supplies the component and argument values used in this example.
-
-```csharp
-var result = await repeatListRepository.GetTrackIdentifiersAsync(guildId, cancellationToken);
-```
-
----
+Playback.Core owns IRepeatModeRepository. Playback.Persistence updates the flags, compatibility snapshot and realtime event in one transaction. See docs/architecture/PlaybackContinuationMigration.md.
 
 ## Related Components
 

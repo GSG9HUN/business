@@ -8,8 +8,8 @@ This folder contains unit tests for music playback services.
 - `LavaLinkServiceTests.cs` verifies facade delegation and queue-start orchestration.
 - `PlaybackRequestServiceTests.cs` verifies play request loading, queueing, and error handling.
 - `TrackPlaybackServiceTests.cs` verifies playback of loaded tracks and queued tracks.
-- `TrackEndedHandlerServiceTests.cs` verifies queue progression, repeat-one, repeat-list rehydration, and load-failure handling.
-- `RepeatServiceTests.cs` verifies repeat flags and repeat-list snapshot persistence.
+- PlaybackContinuationTests covers completion, concurrent skip, stale attempts, unknown stops and queue selection.
+- MusicControlSettingsTests covers requester and DJ access, unique votes, thresholds and departures.
 - `CurrentTrackServiceTests.cs` verifies current-track state serialization and parsing boundaries.
 - `LavalinkNodeConnectionServiceTests.cs` verifies node startup and failure mapping.
 - `PlaybackEventHandlerServiceTests.cs` verifies track-ended handler registration and cleanup.

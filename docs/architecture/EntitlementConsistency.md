@@ -11,7 +11,7 @@ The existing shared GuildDataBootstrapper and GuildPremiumQuery stay in legacy p
 ## Confirmed transactional dependencies
 
 - QueueRepository.EnqueueManyAsync calls GuildDataBootstrapper.EnsureExistsAsync, counts queued items and invokes GuildPremiumQuery.IsActiveAsync on the existing context before exceeding the free queue limit. Keep the existing transaction, capacity count and batch/claim guarantees until the Playback cutover.
-- RepeatListRepository checks premium before exceeding the free repeat-list limit in its existing persistence operation; retain the limit and synchronization until the Playback transaction boundary is migrated.
+- Playback.Persistence checks premium in the same transaction that replaces the mobile repeat snapshot and updates repeat flags. The free limit remains 50 tracks.
 - PlaybackStateRepository bootstraps the guild in its write operations; MobileAppUserRepository queries known guild IDs during membership synchronization. These legacy references require an explicit compatibility bridge or local owner reference before Identity storage is separated.
 - PlaylistRepository snapshot creation bootstraps the guild and reads premium inside its transaction before playlist and track limits; empty creation also bootstraps the guild.
 - GuildDataRepository reads premium with the original flag/expiry predicate (null expiration is unlimited; expiration equal to now is inactive). PersistentVoiceRepository preserves preferred channels on disable and does not change premium; premium writes do not change voice preferences.

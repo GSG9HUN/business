@@ -38,14 +38,6 @@ public class MusicQueueService(
     private readonly ITrackSerializer _trackSerializer = trackSerializer ?? throw new ArgumentNullException(nameof(trackSerializer));
 
     /// <summary>
-    /// Atomically enables repetition of the live canonical batch when it contains active playback work.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    public Task<bool> TryEnableBatchRepeatAsync(ulong guildId, CancellationToken cancellationToken = default) => queueRepository.TryEnableBatchRepeatAsync(guildId, cancellationToken: cancellationToken);
-
-    /// <summary>
     /// Reports whether the guild has durable waiting queue entries.
     /// </summary>
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>

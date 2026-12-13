@@ -31,7 +31,6 @@ Defines the events boundary used by the bot music pipeline.
 **Files:**
 
 - `IPlaybackEventHandlerService.cs`
-- `ITrackEndedHandlerService.cs`
 
 **Purpose:** Implementations live under Service/Music/Events; commands and orchestrators exchange these contracts instead of constructing transport or persistence dependencies themselves.
 
@@ -113,18 +112,6 @@ Defines the queue boundary used by the bot music pipeline.
 - `QueueShuffleResult.cs`
 
 **Purpose:** Implementations live under Service/Music/Queue; commands and orchestrators exchange these contracts instead of constructing transport or persistence dependencies themselves.
-
----
-
-### Repeat/
-
-Defines the repeat boundary used by the bot music pipeline.
-
-**Files:**
-
-- `IRepeatService.cs`
-
-**Purpose:** Implementations live under Service/Music/Repeat; commands and orchestrators exchange these contracts instead of constructing transport or persistence dependencies themselves.
 
 ---
 
@@ -249,7 +236,6 @@ await lavaLinkService.ConnectAsync(cancellationToken);
 - `DC bot/Interface/Service/Music/PlaylistServiceInterface/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Interface/Service/Music/Presentation/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Interface/Service/Music/Queue/README.md` — Detailed component contracts and examples for this subfolder.
-- `DC bot/Interface/Service/Music/Repeat/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Interface/Service/Music/Search/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Interface/Service/Music/Tracks/README.md` — Detailed component contracts and examples for this subfolder.
 - `DC bot/Interface/Discord/` — Abstracts the Discord message, channel, guild, member, user, and voice-state values consumed by commands.
