@@ -60,7 +60,6 @@ public static class MusicServiceCollectionExtensions
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
     public static IServiceCollection AddMusicServices(this IServiceCollection services)
     {
-        services.AddOptions<PlaylistOptions>();
         services.AddOptions<PlaybackLifecycleOptions>()
             .Configure(options =>
         {

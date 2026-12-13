@@ -5,7 +5,6 @@ using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Interface.Service.Persistence.Status;
 using DC_bot.Repositories.BotControl;
 using DC_bot.Repositories.Discovery;
@@ -29,6 +28,7 @@ using MelodiasMario.Playback.Persistence.Lifecycle;
 using MelodiasMario.Playback.Persistence.MusicSettings;
 using MelodiasMario.Playback.Persistence.Playback;
 using MelodiasMario.Playback.Persistence.Queue;
+using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,9 +67,8 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<QueueClaimService<BotDbContext>>()
             .AddSingleton<QueueBatchRepository<BotDbContext>>()
             .AddSingleton<IQueueRepository, QueueRepository<BotDbContext>>()
-            .AddSingleton<IPlaylistRepository, PlaylistRepository>()
-            .AddSingleton<IPlaylistTrackRepository, PlaylistTrackRepository>()
-            .AddSingleton<OwnerPlaylistRepository, LegacyPlaylistRepository>()
+            .AddSingleton(new PlaylistTrackLimits(MaxPlaylists: 5, MaxTracks: 100, MaxImportedTracks: 100))
+            .AddSingleton<OwnerPlaylistRepository, PlaylistRepository>()
             .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistTrackRepository, PlaylistTrackWriter>()
             .AddSingleton<RemovePlaylistTrackUseCase>()
             .AddSingleton<MelodiasMario.Playlists.Core.Playlists.IPlaylistSnapshotRepository, PlaylistSnapshotRepository>()

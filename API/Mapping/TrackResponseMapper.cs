@@ -1,8 +1,8 @@
 using API.Responses.Playback;
 using API.Responses.Playlists;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using Lavalink4NET.Tracks;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
+using MelodiasMario.Playlists.Core.Playlists.Models;
 
 namespace API.Mapping;
 
@@ -45,7 +45,7 @@ internal static class TrackResponseMapper
     /// </summary>
     /// <param name="trackRecord">The track record value for this operation.</param>
     /// <returns>The converted value, or null when the input is absent or cannot be represented.</returns>
-    internal static PlaylistTrackResponse? TryMapPlaylistTrack(PlaylistTrackRecord trackRecord)
+    internal static PlaylistTrackResponse? TryMapPlaylistTrack(PlaylistTrack trackRecord)
     {
         var track = TryParse(trackRecord.TrackIdentifier);
         return track is null
@@ -60,7 +60,7 @@ internal static class TrackResponseMapper
     }
 
     /// <summary>Finds the first available source artwork in saved playlist order.</summary>
-    internal static string? FindPlaylistArtworkUri(IReadOnlyCollection<PlaylistTrackRecord> tracks)
+    internal static string? FindPlaylistArtworkUri(IReadOnlyCollection<PlaylistTrack> tracks)
     {
 
         foreach (var track in tracks.OrderBy(track => track.OrderNumber))
@@ -81,7 +81,7 @@ internal static class TrackResponseMapper
     /// </summary>
     /// <param name="tracks">The tracks value for this operation.</param>
     /// <returns>The computed sum durations result.</returns>
-    internal static int SumDurations(IReadOnlyCollection<PlaylistTrackRecord> tracks)
+    internal static int SumDurations(IReadOnlyCollection<PlaylistTrack> tracks)
     {
         var totalSeconds = 0L;
 

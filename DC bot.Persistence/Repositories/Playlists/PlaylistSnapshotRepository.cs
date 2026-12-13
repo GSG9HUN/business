@@ -1,22 +1,19 @@
 using System.Collections.Immutable;
 using System.Data;
-using DC_bot.Configuration;
 using DC_bot.Db;
 using DC_bot.Entities.Playlists;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Repositories.Guilds;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace DC_bot.Repositories.Playlists;
 
 /// <summary>Owns snapshot storage only. Queue capture and network calls complete outside these transactions.</summary>
 public sealed class PlaylistSnapshotRepository(
     IDbContextFactory<BotDbContext> dbContextFactory,
-    IOptions<PlaylistOptions> playlistOptions) : IPlaylistSnapshotRepository
+    PlaylistTrackLimits limits) : IPlaylistSnapshotRepository
 {
     public Task<SnapshotResult> CreateAsync(PlaylistSnapshot snapshot, string fingerprint, CancellationToken cancellationToken)
     {
@@ -36,16 +33,15 @@ public sealed class PlaylistSnapshotRepository(
 
                 await GuildDataBootstrapper.EnsureExistsAsync(db, snapshot.GuildId, ct);
                 var playlists = db.Playlists.Where(item => item.GuildId == snapshot.GuildId);
-                var limits = playlistOptions.Value;
 
                 if (!await GuildPremiumQuery.IsActiveAsync(db, snapshot.GuildId, ct))
                 {
-                    if (snapshot.Tracks.Length > Math.Max(1, limits.MaxTracksPerPlaylist))
+                    if (snapshot.Tracks.Length > Math.Max(1, limits.MaxTracks))
                     {
                         return new SnapshotResult(null, "TrackLimitExceeded");
                     }
 
-                    if (await playlists.CountAsync(ct) >= Math.Max(1, limits.MaxPlaylistsPerGuild))
+                    if (await playlists.CountAsync(ct) >= Math.Max(1, limits.MaxPlaylists))
                     {
                         return new SnapshotResult(null, "PlaylistLimitReached");
                     }
@@ -56,7 +52,7 @@ public sealed class PlaylistSnapshotRepository(
                     return new SnapshotResult(null, "PlaylistAlreadyExists");
                 }
 
-                var tracks = snapshot.Tracks.Select(item => new PlaylistTrackCreateRecord(
+                var tracks = snapshot.Tracks.Select(item => new PlaylistTrackInput(
                     "Queue", item.Identifier, item.Url)).ToArray();
                 var id = await PlaylistRepository.InsertSnapshotAsync(db, snapshot.GuildId, snapshot.Name, tracks, ct);
                 receipts.Add(new PlaylistSnapshotReceipt

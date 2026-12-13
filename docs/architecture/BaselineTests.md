@@ -78,7 +78,7 @@ Public prefix /api, SignalR /hubs/mobile. Preserve HTTP verb, route, auth, conte
 | /api/commands | GET /{commandId} |
 | /api/status | GET / |
 
-Hub methods: JoinGuildAsync, LeaveGuildAsync, JoinUserUpdatesAsync, LeaveUserUpdatesAsync. Event-name source: DC bot.Contracts/BotControl/MobileRealtimeEventNames.cs. Command-name source: DC bot.Contracts/BotControl/BotControlCommandTypes.cs. Preserve all wire names including guild_settings, viewList, savePlaylist and moveToIndex. Constants alone do not prove dispatcher support; trace API paths before migrating.
+Hub methods: JoinGuildAsync, LeaveGuildAsync, JoinUserUpdatesAsync, LeaveUserUpdatesAsync. Event-name source: src/Services/Playback/MelodiasMario.Playback.Core/BotCommands/MobileRealtimeEventNames.cs. Command-name source: src/Services/Playback/MelodiasMario.Playback.Core/BotCommands/BotControlCommandTypes.cs. Preserve all wire names including guild_settings, viewList, savePlaylist and moveToIndex. Constants alone do not prove dispatcher support; trace API paths before migrating.
 
 ## Manual acceptance matrix
 

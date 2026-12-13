@@ -24,7 +24,7 @@ The mobile seek route is `POST /api/guilds/{guildId}/playback/seek`. It accepts 
 
 - Playlist import uses `ImportPlaylistRequest`; JSON fields and durable command wire identifiers remain compatible with existing clients.
 
-- Guild-scoped HTTP operations require persisted user membership and active guild premium. Non-premium members receive HTTP 403 with `errorCode: PremiumRequired` and `errorMessage: not premium member`. Global authentication, profile, guild discovery, and health routes remain available. API dependencies remain limited to the shared Contracts and Persistence projects.
+- Guild-scoped HTTP operations require persisted user membership and active guild premium. Non-premium members receive HTTP 403 with `errorCode: PremiumRequired` and `errorMessage: not premium member`. Global authentication, profile, guild discovery, and health routes remain available. See [API.csproj](API.csproj) for current service and persistence dependencies.
 
 - Request, response, and options members document accepted input, OAuth values, search capabilities, and machine-readable error outcomes in their source XML comments.
 - Expose authenticated mobile HTTP endpoints and SignalR subscriptions.
@@ -88,7 +88,7 @@ The PostgreSQL realtime listener treats notifications as invalidation signals an
 
 The root Compose stack builds the `discord-api` service from `API/Dockerfile`, supplies the root `.env`, and configures the container to listen on port 8080. Host mapping and network addresses are defined in [docker-compose.yaml](../docker-compose.yaml), separately from local launch profiles.
 
-Use the [test project](../DC%20bot%20tests/README.md) for focused auth and cancellation tests. Live authentication redirects, voice playback, and mobile subscriptions require their configured external environment. Shared protocol changes must stay compatible with [Contracts](../DC%20bot.Contracts/README.md), [Persistence](../DC%20bot.Persistence/README.md), and the [bot worker](../DC%20bot/Service/BotControl/README.md).
+Use the [test project](../DC%20bot%20tests/README.md) for focused auth and cancellation tests. Live authentication redirects, voice playback, and mobile subscriptions require their configured external environment. Shared protocol changes must stay compatible with [service contracts](../src/Services/), [Persistence](../DC%20bot.Persistence/README.md), and the [bot worker](../DC%20bot/Service/BotControl/README.md).
 
 **Source Convention Review**
 
@@ -190,7 +190,7 @@ Reserves a location for genuinely API-specific storage adapters; no repository i
 
 - `README.md` — Overview and navigation to feature-specific source files.
 
-**Purpose:** The running API resolves repository contracts from DC bot.Contracts through AddPersistenceServices in DC bot.Persistence.
+**Purpose:** The legacy API resolves service interfaces and local reads through AddPersistenceServices in DC bot.Persistence.
 
 ---
 
@@ -289,7 +289,7 @@ static string GetRequiredEnvironmentVariable(string name);
 
 - `DC bot/` — Discord commands, live playback lifecycle, and the mobile command worker.
 - `API/` — HTTP request handling, authentication, response mapping, and SignalR publication.
-- `DC bot.Contracts/` — Shared storage interfaces, immutable models, command payloads, and protocol names.
+- [Legacy retirement](../docs/architecture/LegacyRetirement.md) tracks contract ownership and remaining dependencies.
 - `DC bot.Persistence/` — PostgreSQL repository implementations, migrations, and database notifications.
 - `DC bot tests/` — Behavior tests and explicitly skipped planned cases.
 - `AGENTS.md` — Implementation and detailed README conventions.

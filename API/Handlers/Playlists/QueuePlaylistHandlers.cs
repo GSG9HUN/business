@@ -1,9 +1,9 @@
 using API.Requests.Playlists;
 using API.Responses.Playlists;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Validation;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playlists.Core.Playlists;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Playlists;
@@ -29,7 +29,7 @@ public static class QueuePlaylistHandlers
             return accessError;
         }
 
-        if (!PlaylistNameValidator.TryNormalize(request.PlaylistName, out var name))
+        if (!PlaylistName.TryNormalize(request.PlaylistName, out var name))
         {
             return HttpResults.BadRequest(new { ErrorCode = "InvalidPlaylistName" });
         }

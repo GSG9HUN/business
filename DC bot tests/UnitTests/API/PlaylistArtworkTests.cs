@@ -3,7 +3,6 @@ using API.Handlers.Playlists;
 using API.Requests.Playlists;
 using API.Responses.Playlists;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;

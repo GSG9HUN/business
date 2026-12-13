@@ -37,8 +37,6 @@ public static class PlaylistRouting
             throw new InvalidOperationException("All playlist operations must use the same owner.");
         }
 
-        services.RemoveAll<Interface.Service.Persistence.Playlists.IPlaylistRepository>();
-        services.RemoveAll<Interface.Service.Persistence.Playlists.IPlaylistTrackRepository>();
         services.RemoveAll<IPlaylistSnapshotReader>();
         services.RemoveAll<IPlaylistSnapshotRepository>();
         services.RemoveAll<CreatePlaylistFromSnapshotUseCase>();

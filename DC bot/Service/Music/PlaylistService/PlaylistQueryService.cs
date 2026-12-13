@@ -1,8 +1,7 @@
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Repositories.Playlists;
-using DC_bot.Validation;
-using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
+using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.Extensions.Logging;
@@ -42,7 +41,7 @@ internal sealed class PlaylistQueryService(
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
-            if (!PlaylistNameValidator.TryNormalize(playlistName, out playlistName))
+            if (!PlaylistName.TryNormalize(playlistName, out playlistName))
             {
                 return new LoadPlaylistResult(LoadPlaylistStatus.InvalidPlaylistName, null);
             }
@@ -147,8 +146,7 @@ internal sealed class PlaylistQueryService(
                 return new ViewPlaylistResult(ViewPlaylistStatus.EmptyPlaylist, result.PlaylistName, []);
             }
 
-            var storedTracks = result.Tracks.Select(LegacyPlaylistRepository.ToLegacyTrack).ToArray();
-            var viewTracks = trackDisplayMapper.MapDisplayTracks(storedTracks, result.PlaylistName, guildId);
+            var viewTracks = trackDisplayMapper.MapDisplayTracks(result.Tracks, result.PlaylistName, guildId);
 
             if (viewTracks.Count == 0)
             {

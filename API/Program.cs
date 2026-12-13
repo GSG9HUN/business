@@ -72,7 +72,6 @@ builder.Services.AddPersistenceServices(postgresConnectionString);
 builder.Services.ConfigurePlaylistOwner(builder.Configuration, mobileApi: true);
 builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.IQueueSnapshotReader, API.Handlers.Playlists.PlaybackQueueSnapshotReader>();
 builder.Services.AddSingleton<MelodiasMario.Playback.Core.PlaylistIntegration.UseCases.CreatePlaylistFromQueueUseCase>();
-builder.Services.AddOptions<DC_bot.Configuration.PlaylistOptions>();
 
 if (!identityOwnerEnabled)
 {

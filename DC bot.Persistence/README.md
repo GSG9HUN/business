@@ -1,6 +1,6 @@
 # DC bot.Persistence
 
-This class library implements the solution's PostgreSQL storage using EF Core. The bot and API share its repositories, model configuration, migrations, and cross-process notification behavior through contracts defined in `DC bot.Contracts`.
+This class library implements the solution's PostgreSQL storage using EF Core. The bot and API share its repositories, model configuration, migrations, and cross-process notification behavior through service interfaces and local reads.
 
 ## Overview
 
@@ -111,7 +111,7 @@ Implements shared storage contracts with EF Core and PostgreSQL-specific concurr
 
 - `DC bot/` — Discord commands, live playback lifecycle, and the mobile command worker.
 - `API/` — HTTP request handling, authentication, response mapping, and SignalR publication.
-- `DC bot.Contracts/` — Shared storage interfaces, immutable models, command payloads, and protocol names.
+- [Legacy retirement](../docs/architecture/LegacyRetirement.md) tracks contract ownership and remaining dependencies.
 - `DC bot.Persistence/` — PostgreSQL repository implementations, migrations, and database notifications.
 - `DC bot tests/` — Behavior tests and explicitly skipped planned cases.
 - `AGENTS.md` — Implementation and detailed README conventions.

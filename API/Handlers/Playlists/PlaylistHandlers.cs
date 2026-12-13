@@ -2,14 +2,12 @@ using System.Text.Json;
 using API.Mapping;
 using API.Requests.Playlists;
 using API.Responses.Playlists;
-using DC_bot.BotControl.Payloads;
 using DC_bot.BotControl;
+using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Repositories.Playlists.Remote;
-using DC_bot.Repositories.Playlists;
-using DC_bot.Validation;
+using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
@@ -53,7 +51,6 @@ public static class PlaylistHandlers
         var storedTracks = await getPlaylistTracksUseCase.ExecuteAsync(playlistIds, cancellationToken);
 
         var tracksByPlaylistId = storedTracks
-            .Select(LegacyPlaylistRepository.ToLegacyTrack)
             .GroupBy(track => track.PlaylistId)
             .ToDictionary(group => group.Key, group => group.ToList());
 
@@ -107,9 +104,7 @@ public static class PlaylistHandlers
 
         using var delegation = PlaylistDelegation.MobileRequest(authorizedUserId, playlist.GuildId);
         var result = await getPlaylistDetailUseCase.ExecuteAsync(new PlaylistReference<PlaylistMetadata>.Resolved(playlist), cancellationToken);
-        var tracks = result.Tracks.Select(LegacyPlaylistRepository.ToLegacyTrack).ToArray();
-
-        return HttpResults.Ok(MapDetail(playlist, tracks));
+        return HttpResults.Ok(MapDetail(playlist, result.Tracks));
     }
 
     /// <summary>
@@ -407,7 +402,7 @@ public static class PlaylistHandlers
         }
 
         if (
-            !PlaylistNameValidator.TryNormalize(
+            !PlaylistName.TryNormalize(
             request.Name,
             out var playlistName))
         {
@@ -462,7 +457,7 @@ public static class PlaylistHandlers
     /// <param name="playlist">The playlist value for this operation.</param>
     /// <param name="tracks">The tracks value for this operation.</param>
     /// <returns>The computed map detail result.</returns>
-    private static PlaylistDetailResponse MapDetail(PlaylistMetadata playlist, IReadOnlyList<PlaylistTrackRecord> tracks)
+    private static PlaylistDetailResponse MapDetail(PlaylistMetadata playlist, IReadOnlyList<PlaylistTrack> tracks)
     {
         var responseTracks = tracks.Select(TrackResponseMapper.TryMapPlaylistTrack)
             .Where(track => track is not null)

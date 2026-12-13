@@ -5,7 +5,6 @@ FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 ARG configuration=Release
 WORKDIR /src
 COPY ["DC bot/DC bot.csproj", "DC bot/"]
-COPY ["DC bot.Contracts/DC bot.Contracts.csproj", "DC bot.Contracts/"]
 COPY ["DC bot.Persistence/DC bot.Persistence.csproj", "DC bot.Persistence/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Core/MelodiasMario.Identity.Core.csproj", "src/Services/Identity/MelodiasMario.Identity.Core/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj", "src/Services/Playback/MelodiasMario.Playback.Core/"]
