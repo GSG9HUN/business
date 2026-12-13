@@ -10,6 +10,7 @@ using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus.Entities;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.Playback.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music;

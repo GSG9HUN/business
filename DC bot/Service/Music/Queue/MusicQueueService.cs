@@ -1,6 +1,7 @@
 using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
+using DC_bot.Service.Music.Playback;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
@@ -85,7 +86,7 @@ public class MusicQueueService(
         var queueItems = tracks.Select(track => new QueueItemToEnqueue(
                 _trackSerializer.Serialize(track.Track),
                 track.SourceQuery,
-                SerializeSearchMode(track.SourceSearchMode),
+                TrackSearchModeNames.Serialize(track.SourceSearchMode),
                 track.RequestedBy,
                 track.RequestedByDisplayName))
             .ToArray();
@@ -169,65 +170,4 @@ public class MusicQueueService(
         }
     }
 
-    /// <summary>
-    /// Converts the selected provider to its persisted source-search-mode representation.
-    /// </summary>
-    /// <param name="sourceSearchMode">The source search mode supplied for this operation.</param>
-    /// <returns>The formatted, serialized, or resolved text value.</returns>
-    private static string? SerializeSearchMode(TrackSearchMode? sourceSearchMode)
-    {
-        if (sourceSearchMode is null)
-        {
-            return null;
-        }
-
-        var mode = sourceSearchMode.Value;
-
-        if (mode == TrackSearchMode.YouTube)
-        {
-            return nameof(TrackSearchMode.YouTube);
-        }
-
-        if (mode == TrackSearchMode.YouTubeMusic)
-        {
-            return nameof(TrackSearchMode.YouTubeMusic);
-        }
-
-        if (mode == TrackSearchMode.SoundCloud)
-        {
-            return nameof(TrackSearchMode.SoundCloud);
-        }
-
-        if (mode == TrackSearchMode.Spotify)
-        {
-            return nameof(TrackSearchMode.Spotify);
-        }
-
-        if (mode == TrackSearchMode.AppleMusic)
-        {
-            return nameof(TrackSearchMode.AppleMusic);
-        }
-
-        if (mode == TrackSearchMode.Deezer)
-        {
-            return nameof(TrackSearchMode.Deezer);
-        }
-
-        if (mode == TrackSearchMode.YandexMusic)
-        {
-            return nameof(TrackSearchMode.YandexMusic);
-        }
-
-        if (mode == TrackSearchMode.Bandcamp)
-        {
-            return nameof(TrackSearchMode.Bandcamp);
-        }
-
-        if (mode == TrackSearchMode.None)
-        {
-            return nameof(TrackSearchMode.None);
-        }
-
-        return null;
-    }
 }

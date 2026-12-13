@@ -31,6 +31,7 @@ using DC_bot.Service.Music.Tracks;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using MelodiasMario.Playback.Core.AudioEffects.UseCases;
+using MelodiasMario.Playback.Core.Discovery;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Internal;
@@ -131,6 +132,16 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<SetSpeedUseCase>()
             .AddSingleton<PlaybackFilterPresenter>()
             .AddSingleton<IPlaybackFilterService, PlaybackFilterService>()
+            .AddSingleton<IPlaybackStartSessions>(provider => provider.GetRequiredService<GuildPlaybackSessions>().Store)
+            .AddSingleton<ITrackStartRecovery>(provider => provider.GetRequiredService<PlaybackRecoveryService>())
+            .AddSingleton<ITrackStartTransport>(provider => new LavalinkTrackStartTransport(
+                provider.GetRequiredService<GuildPlaybackSessions>().Players, provider.GetRequiredService<PlaybackRemoteProbe>()))
+            .AddSingleton<TrackStarter>()
+            .AddSingleton<PlaybackQueueWriter>()
+            .AddSingleton<PickerSelections>()
+            .AddSingleton<PlaybackRequestHandler>()
+            .AddSingleton<PlayTrackUseCase>()
+            .AddSingleton<PlayNextTrackUseCase>()
             .AddSingleton<IPlaybackRequestService, PlaybackRequestService>()
             .AddSingleton<ITrackPlaybackService, TrackPlaybackService>()
             .AddSingleton<ITrackEndedHandlerService, TrackEndedHandlerService>()

@@ -32,6 +32,8 @@ public sealed class PlaybackCommandRoutingTests
         var context = Mock.Of<ISlashInteractionContext>();
         var factory = Mock.Of<ISlashInteractionContextFactory>();
 
+        await new PlaySlashCommand(executor.Object, factory).ExecuteAsync(context, "artist title");
+        await new PlayNextSlashCommand(executor.Object, factory).ExecuteAsync(context, "https://youtu.be/test");
         await new MoveSlashCommand(executor.Object, factory).ExecuteAsync(context, "2 4");
         await new RemoveSlashCommand(executor.Object, factory).ExecuteAsync(context, "2");
         await new ShuffleSlashCommand(executor.Object, factory).ExecuteAsync(context);
@@ -50,6 +52,7 @@ public sealed class PlaybackCommandRoutingTests
 
         foreach (var (name, value) in new (string, string?)[]
         {
+            (CommandNames.Play, "artist title"), (CommandNames.PlayNext, "https://youtu.be/test"),
             (CommandNames.Move, "2 4"), (CommandNames.Remove, "2"), (CommandNames.Shuffle, null),
             (CommandNames.Queue, null), (CommandNames.History, null), (CommandNames.QueueFind, "artist"),
             (CommandNames.Seek, "01:15"), (CommandNames.Forward, "45"), (CommandNames.Rewind, "20"),

@@ -3,11 +3,13 @@ using MelodiasMario.Discovery.Contracts;
 using MelodiasMario.Discovery.Contracts.Favorites;
 using MelodiasMario.Discovery.Contracts.Lyrics;
 using MelodiasMario.Discovery.Contracts.Recommendations;
+using MelodiasMario.Discovery.Contracts.Search;
 using MelodiasMario.Discovery.Core.Favorites.Models;
 using MelodiasMario.Discovery.Core.Favorites.UseCases;
 using MelodiasMario.Discovery.Core.Lyrics.UseCases;
 using MelodiasMario.Discovery.Core.Recommendations.UseCases;
 using MelodiasMario.Discovery.Core.Search;
+using MelodiasMario.Discovery.Core.Search.UseCases;
 using MelodiasMario.InternalHttp.Security;
 using Npgsql;
 
@@ -20,6 +22,17 @@ public static class ContentEndpoints
     {
         var content = app.MapGroup("/internal/v1").RequireAuthorization(InternalAuthentication.Policy)
             .AddEndpointFilter(AuthorizeAsync);
+        content.MapPost("/playback/tracks", async (HttpContext http, PlaybackLoadRequest request,
+            LoadPlaybackTracksUseCase loadPlaybackTracksUseCase, CancellationToken ct) =>
+        {
+            if (!http.User.HasClaim("iss", "playback"))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            var result = await loadPlaybackTracksUseCase.ExecuteAsync(request.Query, request.Mode, ct);
+            return Results.Ok(new PlaybackLoadResponse(result.IsPlaylist, result.Tracks));
+        });
         content.MapPost("/lyrics", async (LyricsRequest request, GetLyricsUseCase getLyricsUseCase, CancellationToken ct) =>
             new LyricsResponse(await getLyricsUseCase.ExecuteAsync(request.Encoded, ct)));
         content.MapPost("/recommendations", async (RadioRequest request, GetRecommendationsUseCase getRecommendationsUseCase, CancellationToken ct) =>

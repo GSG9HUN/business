@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.Playback.Models;
+namespace MelodiasMario.Playback.Core.Playback.Models;
 
 /// <summary>
 /// Describes a start outcome without treating uncertain remote dispatch as confirmed failure.

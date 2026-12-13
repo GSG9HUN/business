@@ -5,6 +5,7 @@ using MelodiasMario.Discovery.Contracts;
 using MelodiasMario.Discovery.Contracts.Favorites;
 using MelodiasMario.Discovery.Contracts.Lyrics;
 using MelodiasMario.Discovery.Contracts.Recommendations;
+using MelodiasMario.Discovery.Contracts.Search;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
 
@@ -14,6 +15,18 @@ namespace MelodiasMario.Playback.Infrastructure.Clients;
 public sealed class TrackDiscoveryClient(IHttpClientFactory httpClientFactory, InternalClientSettings settings) : IDiscoveryClient
 {
     private const string Favorites = "me/favorites";
+
+    public async Task<DiscoveredTracks> LoadTracksAsync(ulong userId, string query, string mode, CancellationToken cancellationToken)
+    {
+        var result = await SendAsync<PlaybackLoadResponse>(userId, HttpMethod.Post, "playback/tracks",
+            new PlaybackLoadRequest(query, mode), cancellationToken);
+        if (result.Tracks is null || result.Tracks.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new DiscoveryUnavailableException("InvalidProviderResponse", 502);
+        }
+
+        return new(result.IsPlaylist, result.Tracks);
+    }
 
     public async Task<string?> GetLyricsAsync(ulong userId, string encoded, CancellationToken cancellationToken) =>
         (await SendAsync<LyricsResponse>(userId, HttpMethod.Post, "lyrics", new LyricsRequest(encoded), cancellationToken)).Text;

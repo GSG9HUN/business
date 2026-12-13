@@ -3,8 +3,7 @@ using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DSharpPlus;
 using DSharpPlus.EventArgs;
-using Lavalink4NET.Rest.Entities.Tracks;
-using Lavalink4NET.Tracks;
+using MelodiasMario.Playback.Core.Discovery;
 
 namespace DC_bot.Interface.Service.Music.Discovery;
 
@@ -12,17 +11,15 @@ namespace DC_bot.Interface.Service.Music.Discovery;
 public interface ISearchPickerHandler
 {
 
-    /// <summary>Cancels an older pending choice when the user issues another explicit music request.</summary>
-    void CancelPending(ulong guildId, ulong userId);
-
     /// <summary>Reads or changes the requesting user's persistent picker preference.</summary>
     Task<PlaybackControlResult> ConfigureAsync(IDiscordMessage message, string arguments, CancellationToken token = default);
 
-    /// <summary>Returns the default first result or awaits a user-owned choice among at most five search results.</summary>
-    Task<LavalinkTrack?> SelectAsync(
+    /// <summary>Awaits a user-owned choice among at most five search results.</summary>
+    Task<int?> SelectAsync(
         IDiscordMessage message,
         PlaybackSession session,
-        TrackLoadResult loaded,
+        IReadOnlyList<string> encodedTracks,
+        PickerSelections.Selection selection,
         CancellationToken token = default);
 
     /// <summary>Validates and acknowledges a picker interaction without trusting its custom identifier as authorization.</summary>

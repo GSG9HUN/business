@@ -1,4 +1,4 @@
-namespace DC_bot.Service.Music.Lifecycle.Models;
+namespace MelodiasMario.Playback.Core.Playback.Models;
 
 /// <summary>
 /// Describes the confirmed playback position and pause state to restore after reconnecting.

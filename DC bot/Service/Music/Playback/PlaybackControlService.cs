@@ -21,6 +21,7 @@ using Lavalink4NET.Events.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.UseCases;

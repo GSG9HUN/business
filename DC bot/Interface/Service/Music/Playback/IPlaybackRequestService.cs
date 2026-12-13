@@ -1,6 +1,6 @@
 using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.Playback.Models;
 
 namespace DC_bot.Interface.Service.Music.Playback;
 

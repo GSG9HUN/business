@@ -3,14 +3,21 @@ using MelodiasMario.Discovery.Core.Favorites.UseCases;
 using MelodiasMario.Discovery.Core.Lyrics.UseCases;
 using MelodiasMario.Discovery.Core.Recommendations.UseCases;
 using MelodiasMario.Discovery.Core.Search;
+using MelodiasMario.Discovery.Core.Search.UseCases;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
 
 namespace DC_bot.Repositories.Discovery;
 
 /// <summary>Runs the same Discovery operations against legacy storage before the single-writer switch.</summary>
 internal sealed class LocalDiscoveryClient(FavoriteUseCase favoriteUseCase, GetLyricsUseCase getLyricsUseCase,
-    GetRecommendationsUseCase getRecommendationsUseCase) : IDiscoveryClient
+    GetRecommendationsUseCase getRecommendationsUseCase, LoadPlaybackTracksUseCase loadPlaybackTracksUseCase) : IDiscoveryClient
 {
+    public async Task<DiscoveredTracks> LoadTracksAsync(ulong userId, string query, string mode, CancellationToken cancellationToken)
+    {
+        var result = await ReadAsync(() => loadPlaybackTracksUseCase.ExecuteAsync(query, mode, cancellationToken));
+        return new(result.IsPlaylist, result.Tracks);
+    }
+
     public Task<string?> GetLyricsAsync(ulong userId, string encoded, CancellationToken cancellationToken) =>
         ReadAsync(() => getLyricsUseCase.ExecuteAsync(encoded, cancellationToken));
 

@@ -13,6 +13,7 @@ using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Repeat;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using MelodiasMario.Playback.Core.Playback.Models;
 
 namespace DC_bot.Service.BotControl;
 

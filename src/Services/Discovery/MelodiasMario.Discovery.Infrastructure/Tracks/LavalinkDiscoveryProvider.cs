@@ -7,8 +7,47 @@ using MelodiasMario.Discovery.Infrastructure.Search;
 namespace MelodiasMario.Discovery.Infrastructure.Tracks;
 
 /// <summary>Stateless REST lookups sharing the bounded, authenticated reader with music search.</summary>
-public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearchClient) : ILyricsProvider, IRecommendationProvider
+public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearchClient) : ILyricsProvider, IRecommendationProvider, IPlaybackTrackProvider
 {
+    public async Task<PlaybackTracks> LoadAsync(string identifier, CancellationToken cancellationToken)
+    {
+        using var document = await lavalinkSearchClient.GetAsync("v4/loadtracks?identifier=" + Uri.EscapeDataString(identifier), cancellationToken);
+        if (document is null)
+        {
+            return new(false, []);
+        }
+
+        var root = document.RootElement;
+        var data = Property(root, "data");
+        var type = Text(root, "loadType");
+        if (type == "empty")
+        {
+            return new(false, []);
+        }
+
+        if (type == "track")
+        {
+            return new(false, [ReadEncoded(data)]);
+        }
+
+        var entries = type == "playlist" ? Property(data, "tracks") : data;
+        if (type is not ("playlist" or "search") || entries.ValueKind != JsonValueKind.Array)
+        {
+            throw new MusicSearchException("ProviderFailure", "Track lookup failed.");
+        }
+
+        // Preserve duplicate occurrences and source order. Only the picker is limited to five.
+        var tracks = entries.EnumerateArray().Take(type == "playlist" ? int.MaxValue : 5).Select(ReadEncoded).ToArray();
+        return new(type == "playlist", tracks);
+    }
+
+    private static string ReadEncoded(JsonElement entry)
+    {
+        var encoded = Text(entry, "encoded");
+        return !string.IsNullOrWhiteSpace(encoded) ? encoded
+            : throw new MusicSearchException("InvalidProviderResponse", "Track has no encoded identity.");
+    }
+
     public async Task<string?> GetTextAsync(string encoded, CancellationToken cancellationToken)
     {
         using var document = await lavalinkSearchClient.GetAsync("v4/lyrics?track=" + Uri.EscapeDataString(encoded), cancellationToken);
