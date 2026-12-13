@@ -1,5 +1,6 @@
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
+using MelodiasMario.Playback.Core.Queue.Models;
 
 namespace DC_bot.Interface.Service.Music.Queue;
 
@@ -60,15 +61,6 @@ public interface IMusicQueueService
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     Task<IReadOnlyCollection<ILavaLinkTrack>> GetRepeatableQueue(ulong guildId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Persists the requested order of waiting tracks without rebuilding canonical batch membership.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="shuffledQueue">The shuffled queue supplied for this operation.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task representing completion of this operation.</returns>
-    public Task SetQueue(ulong guildId, Queue<ILavaLinkTrack> shuffledQueue, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Marks waiting tracks skipped while preserving the playing track and canonical batch history.

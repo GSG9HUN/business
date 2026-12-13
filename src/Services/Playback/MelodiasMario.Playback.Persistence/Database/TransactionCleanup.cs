@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace DC_bot.Repositories.Shared;
+namespace MelodiasMario.Playback.Persistence.Database;
 
 /// <summary>
 /// Rolls back a failed operation with a fresh deadline while preserving its original exception.
 /// </summary>
-internal static class TransactionCleanup
+public static class TransactionCleanup
 {
-    internal const string RollbackFailureKey = "DC_bot.TransactionRollbackFailure";
+    public const string RollbackFailureKey = "DC_bot.TransactionRollbackFailure";
     private static readonly TimeSpan RollbackDeadline = TimeSpan.FromSeconds(5);
 
     /// <summary>
@@ -16,7 +16,7 @@ internal static class TransactionCleanup
     /// <param name = "transaction">The transaction whose failed operation is being unwound.</param>
     /// <param name = "operationException">The original exception that must remain the primary failure.</param>
     /// <returns>True when rollback completed; false when cleanup failed and retry must not proceed.</returns>
-    internal static async Task<bool> TryRollbackAsync(IDbContextTransaction transaction, Exception operationException)
+    public static async Task<bool> TryRollbackAsync(IDbContextTransaction transaction, Exception operationException)
     {
         using var deadline = new CancellationTokenSource(RollbackDeadline);
         try

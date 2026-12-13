@@ -1,4 +1,5 @@
 using DC_bot.Configurations.Shared;
+using DC_bot.Entities.Guilds;
 using DC_bot.Entities.Playback;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -63,7 +64,7 @@ public class GuildPlaybackStateConfiguration : IEntityTypeConfiguration<GuildPla
             .HasColumnName("updated_at_utc")
             .HasDefaultValueSql("now()")
             .IsRequired();
-        builder.HasOne(entity => entity.Guild)
+        builder.HasOne<GuildDataEntity>(nameof(GuildPlaybackStateEntity.Guild))
             .WithOne(guild => guild.PlaybackState)
             .HasForeignKey<GuildPlaybackStateEntity>(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

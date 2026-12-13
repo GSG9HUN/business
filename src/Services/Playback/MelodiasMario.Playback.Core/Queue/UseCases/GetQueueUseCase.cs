@@ -12,6 +12,7 @@ public sealed class GetQueueUseCase<TTrack>(
         cancellationToken.ThrowIfCancellationRequested();
         var items = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
         var waiting = new List<TTrack>(items.Count);
+        var ids = new List<long>(items.Count);
         foreach (var item in items)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -24,6 +25,7 @@ public sealed class GetQueueUseCase<TTrack>(
             if (track is not null)
             {
                 waiting.Add(track);
+                ids.Add(item.Id);
             }
             else if (item.State == QueueItemState.Queued)
             {
@@ -35,6 +37,6 @@ public sealed class GetQueueUseCase<TTrack>(
 
         cancellationToken.ThrowIfCancellationRequested();
         var current = includeCurrent ? await tracks.GetCurrentAsync(guildId, cancellationToken) : null;
-        return new QueueView<TTrack>(waiting, current);
+        return new QueueView<TTrack>(waiting, current, ids);
     }
 }

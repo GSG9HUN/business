@@ -4,7 +4,6 @@ using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
 using Microsoft.Extensions.Logging;
@@ -60,50 +59,16 @@ public class ShuffleCommand(
         }
 
         var guildId = message.Channel.Guild.Id;
-        var queue = await musicQueueService.GetQueue(guildId, default);
-
-        if (queue.Count is 0 or < 2)
+        var result = await musicQueueService.ShuffleQueue(guildId, default);
+        if (!result.Success)
         {
-            await responseBuilder.SendWarningAsync(message, LocalizationKeys.ShuffleCommandNotEnoughTracks);
+            await responseBuilder.SendWarningAsync(message, result.QueueChanged
+                ? LocalizationKeys.QueueCommandChanged
+                : LocalizationKeys.ShuffleCommandNotEnoughTracks);
             return;
         }
 
-        var shuffledQueue = ShuffleQueue(queue);
-        await musicQueueService.SetQueue(guildId, shuffledQueue, default);
-        await responseBuilder.SendSuccessAsync(message, LocalizationKeys.ShuffleCommandResponse, shuffledQueue.Count);
+        await responseBuilder.SendSuccessAsync(message, LocalizationKeys.ShuffleCommandResponse, result.TrackCount);
         logger.CommandExecuted(Name);
-    }
-
-    /// <summary>
-    /// Shuffles waiting tracks and persists their order while retaining queue-item identities.
-    /// </summary>
-    /// <param name="queue">The queue supplied for this operation.</param>
-    /// <returns>The value produced for the supplied operation context.</returns>
-    private Queue<ILavaLinkTrack> ShuffleQueue(Queue<ILavaLinkTrack> queue)
-    {
-        var trackList = queue.ToList();
-        // Megkeverés (Fisher-Yates algoritmus)
-        var random = new Random();
-        const int maxAttempts = 10;
-        var attempts = 0;
-
-        while (attempts < maxAttempts)
-        {
-
-            for (var i = trackList.Count - 1; i > 0; i--)
-            {
-                var j = random.Next(i + 1);
-                (trackList[i], trackList[j]) = (trackList[j], trackList[i]);
-            }
-
-            if (!trackList.SequenceEqual(queue.ToList()))
-            {
-                break;
-            }
-
-            attempts++;
-        }
-
-        return new Queue<ILavaLinkTrack>(trackList);
     }
 }

@@ -3,13 +3,14 @@ using DC_bot.Entities.MobileApps;
 using DC_bot.Entities.Playback;
 using DC_bot.Entities.Playlists;
 using DC_bot.Entities.Queue;
+using MelodiasMario.Playback.Persistence.Queue;
 
 namespace DC_bot.Entities.Guilds;
 
 /// <summary>
 /// Represents the persisted guild data row mapped by the EF Core model.
 /// </summary>
-public class GuildDataEntity
+public class GuildDataEntity : IQueueGuild
 {
 
     /// <summary>

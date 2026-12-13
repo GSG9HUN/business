@@ -1,14 +1,13 @@
 using System.Data;
-using DC_bot.Db;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace DC_bot.Repositories.Shared;
+namespace MelodiasMario.Playback.Persistence.Database;
 
 /// <summary>
 /// Recognizes supported PostgreSQL conflicts and bounds retries while preserving transaction ownership.
 /// </summary>
-internal static class PostgreSqlConcurrencyHelper
+public static class PostgreSqlConcurrencyHelper
 {
     private const int DefaultMaxAttempts = 3;
 
@@ -17,21 +16,21 @@ internal static class PostgreSqlConcurrencyHelper
     /// </summary>
     /// <param name = "exception">The original failure inspected or preserved during persistence recovery.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal static bool IsUniqueViolation(Exception exception) => FindPostgresException(exception)is { SqlState: PostgresErrorCodes.UniqueViolation };
+    public static bool IsUniqueViolation(Exception exception) => FindPostgresException(exception) is { SqlState: PostgresErrorCodes.UniqueViolation };
 
     /// <summary>
     /// Checks nested PostgreSQL errors for a unique-constraint violation.
     /// </summary>
     /// <param name = "exception">The original failure inspected or preserved during persistence recovery.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal static bool IsUniqueViolation(DbUpdateException exception) => IsUniqueViolation((Exception)exception);
+    public static bool IsUniqueViolation(DbUpdateException exception) => IsUniqueViolation((Exception)exception);
 
     /// <summary>
-    /// Checks nested PostgreSQL errors for supported unique or serializable-concurrency conflicts.
+    /// Checks nested PostgreSQL errors for unique violations, serialization failures and deadlocks.
     /// </summary>
     /// <param name = "exception">The original failure inspected or preserved during persistence recovery.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal static bool IsRetriable(Exception exception) => FindPostgresException(exception)is { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure };
+    public static bool IsRetriable(Exception exception) => FindPostgresException(exception) is { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected };
 
     /// <summary>
     /// Saves tracked changes, detaching failed entries and returning false only for a recognized unique conflict.
@@ -39,14 +38,14 @@ internal static class PostgreSqlConcurrencyHelper
     /// <param name = "dbContext">The caller&apos;s EF context, whose current transaction remains owned by the caller.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal static async Task<bool> SaveChangesIgnoringUniqueViolationAsync(DbContext dbContext, CancellationToken cancellationToken)
+    public static async Task<bool> SaveChangesIgnoringUniqueViolationAsync(DbContext dbContext, CancellationToken cancellationToken)
     {
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (Exception exception)when (IsUniqueViolation(exception))
+        catch (Exception exception) when (IsUniqueViolation(exception))
         {
             DetachEntries(exception);
             return false;
@@ -60,7 +59,7 @@ internal static class PostgreSqlConcurrencyHelper
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <param name = "maxAttempts">The maximum number of attempts, including the initial one; must be at least one.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    internal static async Task ExecuteWithUniqueViolationRetryAsync(
+    public static async Task ExecuteWithUniqueViolationRetryAsync(
         Func<CancellationToken, Task> operation,
         CancellationToken cancellationToken,
         int maxAttempts = DefaultMaxAttempts)
@@ -79,7 +78,7 @@ internal static class PostgreSqlConcurrencyHelper
                 await operation(cancellationToken);
                 return;
             }
-            catch (DbUpdateException exception)when (IsUniqueViolation(exception) && attempt < maxAttempts)
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception) && attempt < maxAttempts)
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(25 * attempt), cancellationToken);
             }
@@ -97,11 +96,12 @@ internal static class PostgreSqlConcurrencyHelper
     /// <param name = "maxAttempts">The maximum number of attempts, including the initial one; must be at least one.</param>
     /// <typeparam name = "T">The value produced by the database callback or mapped property.</typeparam>
     /// <returns>A task yielding the persisted or mapped result described above.</returns>
-    internal static async Task<T> ExecuteInSerializableTransactionWithRetryAsync<T>(
-        IDbContextFactory<BotDbContext> dbContextFactory,
-        Func<BotDbContext, CancellationToken, Task<T>> operation,
+    public static async Task<T> ExecuteInSerializableTransactionWithRetryAsync<TContext, T>(
+        IDbContextFactory<TContext> dbContextFactory,
+        Func<TContext, CancellationToken, Task<T>> operation,
         CancellationToken cancellationToken,
         int maxAttempts = DefaultMaxAttempts)
+        where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(dbContextFactory);
         ArgumentNullException.ThrowIfNull(operation);
@@ -164,11 +164,12 @@ internal static class PostgreSqlConcurrencyHelper
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <param name = "maxAttempts">The maximum number of attempts, including the initial one; must be at least one.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    internal static async Task ExecuteInSerializableTransactionWithRetryAsync(
-        IDbContextFactory<BotDbContext> dbContextFactory,
-        Func<BotDbContext, CancellationToken, Task> operation,
+    public static async Task ExecuteInSerializableTransactionWithRetryAsync<TContext>(
+        IDbContextFactory<TContext> dbContextFactory,
+        Func<TContext, CancellationToken, Task> operation,
         CancellationToken cancellationToken,
         int maxAttempts = DefaultMaxAttempts)
+        where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(operation);
         await ExecuteInSerializableTransactionWithRetryAsync(dbContextFactory, async (dbContext, ct) =>
@@ -206,7 +207,7 @@ internal static class PostgreSqlConcurrencyHelper
     /// <param name = "exception">The original failure inspected or preserved during persistence recovery.</param>
     private static void DetachEntries(Exception exception)
     {
-        if (FindDbUpdateException(exception)is not { } dbUpdateException)
+        if (FindDbUpdateException(exception) is not { } dbUpdateException)
         {
             return;
         }

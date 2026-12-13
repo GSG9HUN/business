@@ -1,19 +1,18 @@
-using DC_bot.BotControl;
-using DC_bot.Db;
 using DC_bot.Entities.Playback;
 using DC_bot.Repositories.Playback;
-using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
-using MelodiasMario.Playback.Persistence.Queue;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Queue;
+namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>
 /// Applies operation-fenced queue start and completion transitions inside serializable database transactions.
 /// </summary>
 /// <param name = "factory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-internal sealed class QueueClaimService(IDbContextFactory<BotDbContext> factory)
+public sealed class QueueClaimService<TContext>(IDbContextFactory<TContext> factory)
+    where TContext : DbContext, IQueueDbContext
 {
 
     /// <summary>
@@ -64,7 +63,15 @@ internal sealed class QueueClaimService(IDbContextFactory<BotDbContext> factory)
 
             if (pending is not null)
             {
-                return pending.PlaybackOperationId == operationId ? new QueueClaimResult(QueueClaimStatus.Claimed, new QueueStartClaim(operationId, QueueItemMapper.ToRecord(pending))) : new QueueClaimResult(QueueClaimStatus.Busy);
+                return pending.PlaybackOperationId == operationId && (queueItemId is null || queueItemId == pending.Id)
+                    ? new QueueClaimResult(QueueClaimStatus.Claimed, new QueueStartClaim(operationId, QueueItemMapper.ToRecord(pending)))
+                    : new QueueClaimResult(QueueClaimStatus.Busy);
+            }
+
+            // A retry after a confirmed start must not advance to the following occurrence.
+            if (await db.GuildQueueItems.AnyAsync(item => item.GuildId == guildId && item.PlaybackOperationId == operationId, ct))
+            {
+                return new QueueClaimResult(QueueClaimStatus.Busy);
             }
 
             var batch = await QueueBatchStore.GetActiveAsync(db, guildId, create: false, ct);
@@ -117,7 +124,7 @@ internal sealed class QueueClaimService(IDbContextFactory<BotDbContext> factory)
             item.PlaybackNodeSessionId = null;
             item.PlaybackTransportConfirmed = false;
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, MobileRealtimeEventNames.QueueSnapshotChanged, ct);
+            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
             return new QueueClaimResult(QueueClaimStatus.Claimed, new QueueStartClaim(operationId, QueueItemMapper.ToRecord(item)));
         }, cancellationToken);
     }
@@ -239,7 +246,7 @@ internal sealed class QueueClaimService(IDbContextFactory<BotDbContext> factory)
             state.PositionUpdatedAtUtc = now;
             state.UpdatedAtUtc = now;
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, MobileRealtimeEventNames.QueueItemClaimed, ct);
+            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueItemClaimed, ct);
             await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, realtimeEventName, ct);
             return true;
         }, cancellationToken);
@@ -301,7 +308,7 @@ internal sealed class QueueClaimService(IDbContextFactory<BotDbContext> factory)
             }
 
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, MobileRealtimeEventNames.QueueSnapshotChanged, ct);
+            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
             return true;
         }, cancellationToken);
     }
@@ -350,7 +357,7 @@ internal sealed class QueueClaimService(IDbContextFactory<BotDbContext> factory)
             }
 
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, MobileRealtimeEventNames.QueueSnapshotChanged, ct);
+            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
             return true;
         }, cancellationToken);
     }

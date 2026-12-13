@@ -1,8 +1,9 @@
-using DC_bot.Db;
 using DC_bot.Entities.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Queue;
+namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>Synchronizes durable queue edits with the canonical batch without deleting referenced history.</summary>
 internal static class QueueRepeatListRepository
@@ -10,7 +11,7 @@ internal static class QueueRepeatListRepository
 
     /// <summary>Excludes removed canonical occurrences and saves the surviving repeat order in the caller's transaction.</summary>
     internal static async Task SynchronizeAsync(
-        BotDbContext dbContext,
+        IQueueDbContext dbContext,
         ulong guildId,
         IReadOnlyList<GuildQueueItemEntity> previousQueue,
         IReadOnlyList<GuildQueueItemEntity> updatedQueue,
@@ -68,11 +69,12 @@ internal static class QueueRepeatListRepository
     }
 
     /// <summary>Prevents the active list from refilling while retaining canonical and occurrence history.</summary>
-    internal static async Task ClearAsync(BotDbContext dbContext, ulong guildId, CancellationToken cancellationToken)
+    internal static async Task ClearAsync(IQueueDbContext dbContext, ulong guildId, CancellationToken cancellationToken)
     {
-        var activeIds = dbContext.GuildPlaybackStates.Where(state => state.GuildId == guildId)
-            .Select(state => state.ActiveBatchId);
-        await dbContext.PlaybackBatchItems.Where(item => item.Batch.GuildId == guildId && activeIds.Contains(item.BatchId))
+        var waitingIds = dbContext.GuildQueueItems
+            .Where(item => item.GuildId == guildId && item.State == QueueItemState.Queued)
+            .Select(item => item.BatchItemId);
+        await dbContext.PlaybackBatchItems.Where(item => item.Batch.GuildId == guildId && waitingIds.Contains(item.Id))
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.IsRemoved, true), cancellationToken);
     }
 }

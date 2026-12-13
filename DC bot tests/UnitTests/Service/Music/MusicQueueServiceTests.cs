@@ -1,7 +1,6 @@
 using DC_bot.Interface.Service.IO;
 using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Service;
 using DC_bot.Service.Music.Queue;
 using DC_bot.Service.Presentation;
@@ -39,9 +38,91 @@ public sealed class MusicQueueServiceTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task ShuffleUsesDecodedOccurrenceIdsAndReportsConcurrentEdits(bool saved)
+    {
+        _queue.Setup(q => q.GetQueuedItemsAsync(7, default))
+            .ReturnsAsync([Row(1), Row(2), Row(3) with { TrackIdentifier = "track1" }]);
+        _serializer.Setup(s => s.Deserialize("track1", null)).Returns(Track("same"));
+        _serializer.Setup(s => s.Deserialize("track2", null)).Throws<FormatException>();
+        _queue.Setup(q => q.TryMarkQueuedAsSkippedAsync(7, 2, default)).ReturnsAsync(true);
+        _queue.Setup(q => q.TryShuffleAsync(7,
+            It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { 1, 3 })),
+            It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { 3, 1 })), default)).ReturnsAsync(saved);
+
+        var shuffle = new ShuffleQueueUseCase<ILavaLinkTrack>(_getQueue, _queue.Object);
+        Assert.Equal(new QueueShuffleResult(saved, 2, !saved), await shuffle.ExecuteAsync(7, default));
+        _queue.VerifyAll();
+    }
+
+    [Fact]
+    public async Task SmallQueueCannotBeShuffled()
+    {
+        _queue.Setup(q => q.GetQueuedItemsAsync(7, default)).ReturnsAsync([Row(1)]);
+        _serializer.Setup(s => s.Deserialize("track1", null)).Returns(Track("only"));
+        var shuffle = new ShuffleQueueUseCase<ILavaLinkTrack>(_getQueue, _queue.Object);
+        Assert.Equal(new QueueShuffleResult(false, 1), await shuffle.ExecuteAsync(7, default));
+    }
+
+    [Fact]
+    public async Task MoveUsesOnlyTheGuildWaitingSnapshotAndRejectsBadIndicesBeforeWriting()
+    {
+        _queue.Setup(q => q.GetQueuedItemsAsync(7, default))
+            .ReturnsAsync([Row(3), Row(5, guild: 8), Row(4, QueueItemState.Played), Row(1)]);
+        _queue.Setup(q => q.MoveQueuedItemAsync(7,
+            It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { 3, 1 })), 0, 1, default)).ReturnsAsync(false);
+        var move = new MoveQueueItemUseCase(_queue.Object);
+        Assert.False((await move.ExecuteAsync(7, -1, 1, default)).Success);
+        Assert.False((await move.ExecuteAsync(7, 0, 2, default)).Success);
+        Assert.Equal(new QueueMoveResult(false, 0, 1, 2), await move.ExecuteAsync(7, 0, 1, default));
+        _queue.VerifyAll();
+    }
+
+    [Fact]
+    public async Task RemoveReportsActualSizeAndToleratesAnUnreadableTitle()
+    {
+        _queue.Setup(q => q.RemoveQueuedItemAtAsync(7, 1, default)).ReturnsAsync(new QueueItemRemovalRecord(true, 2, Row(3)));
+        _queue.Setup(q => q.RemoveQueuedItemAtAsync(7, 0, default)).ReturnsAsync(new QueueItemRemovalRecord(false, 2, null));
+        _serializer.Setup(s => s.Deserialize("track3", 3)).Throws<FormatException>();
+        var service = new MusicQueueService(_getQueue, _queue.Object, _serializer.Object,
+            new(_queue.Object), new(_queue.Object), new(_queue.Object), new(_queue.Object), new(_getQueue, _queue.Object));
+        Assert.Equal(new QueueRemoveResult(true, 1, 2, null), await service.RemoveAt(7, 1));
+        Assert.Equal(new QueueRemoveResult(false, 0, 2, null), await service.RemoveAt(7, 0));
+        _serializer.VerifyAll();
+    }
+
+    [Fact]
+    public async Task AddPreservesMetadataRoutesPriorityAndRejectsInvalidBatchesBeforeWriting()
+    {
+        QueueItemToEnqueue[] batch = [new("encoded", "url", "YouTube", "user", "Alice")];
+        _queue.Setup(q => q.EnqueueManyAsync(7, batch, default)).Returns(Task.CompletedTask);
+        _queue.Setup(q => q.EnqueueNextAsync(7, batch, default)).Returns(Task.CompletedTask);
+        var add = new AddToQueueUseCase(_queue.Object);
+        await add.ExecuteAsync(7, batch, false, default);
+        await add.ExecuteAsync(7, batch, true, default);
+        await add.ExecuteAsync(7, [], false, default);
+        await Assert.ThrowsAsync<ArgumentException>(() => add.ExecuteAsync(7, [batch[0], batch[0] with { TrackIdentifier = " " }], false, default));
+        _queue.VerifyAll();
+    }
+
+    [Fact]
+    public async Task CancelledMutationsDoNotReadOrWrite()
+    {
+        var token = new CancellationToken(true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ClearQueueUseCase(_queue.Object).ExecuteAsync(7, token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new AddToQueueUseCase(_queue.Object).ExecuteAsync(7, [], false, token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new MoveQueueItemUseCase(_queue.Object).ExecuteAsync(7, 0, 1, token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new RemoveQueueItemUseCase(_queue.Object).ExecuteAsync(7, 1, _ => null, token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ShuffleQueueUseCase<ILavaLinkTrack>(_getQueue, _queue.Object).ExecuteAsync(7, token));
+        _queue.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task BothViewsOnlyRepairCorruptWaitingOccurrences(bool mutableCopy)
     {
-        var service = new MusicQueueService(_getQueue, _queue.Object, _serializer.Object, Mock.Of<IGuildDataRepository>());
+        var service = new MusicQueueService(_getQueue, _queue.Object, _serializer.Object,
+            new(_queue.Object), new(_queue.Object), new(_queue.Object), new(_queue.Object), new(_getQueue, _queue.Object));
         _queue.Setup(q => q.GetQueuedItemsAsync(7, default))
             .ReturnsAsync([Row(1), Row(2), Row(3, QueueItemState.Starting), Row(4, guild: 8), Row(5)]);
         _serializer.Setup(s => s.Deserialize("track1", null)).Returns(Track("first"));

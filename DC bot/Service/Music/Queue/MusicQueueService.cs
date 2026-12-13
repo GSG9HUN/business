@@ -1,8 +1,6 @@
-using DC_bot.BotControl;
 using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
@@ -16,7 +14,11 @@ namespace DC_bot.Service.Music.Queue;
 /// Restores durable queue entries and applies queue edits and canonical batch-repeat operations.
 /// </summary>
 /// <param name="queueRepository">The queue repository dependency used by this boundary.</param>
-/// <param name="guildDataRepository">Checks active guild premium entitlement.</param>
+/// <param name="addToQueueUseCase">Appends or inserts the encoded batch.</param>
+/// <param name="clearQueueUseCase">Clears the waiting queue.</param>
+/// <param name="moveQueueItemUseCase">Moves an occurrence against the observed order.</param>
+/// <param name="removeQueueItemUseCase">Removes a numbered occurrence.</param>
+/// <param name="shuffleQueueUseCase">Shuffles occurrences by identity.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="trackSerializer">The track serializer dependency used by this boundary.</param>
 /// <param name="getQueueUseCase">Shared queue restoration and conditional repair.</param>
@@ -24,10 +26,13 @@ public class MusicQueueService(
     GetQueueUseCase<ILavaLinkTrack> getQueueUseCase,
     IQueueRepository queueRepository,
     ITrackSerializer trackSerializer,
-    IGuildDataRepository guildDataRepository,
+    AddToQueueUseCase addToQueueUseCase,
+    ClearQueueUseCase clearQueueUseCase,
+    MoveQueueItemUseCase moveQueueItemUseCase,
+    RemoveQueueItemUseCase removeQueueItemUseCase,
+    ShuffleQueueUseCase<ILavaLinkTrack> shuffleQueueUseCase,
     ILogger<MusicQueueService>? logger = null) : IMusicQueueService
 {
-    private const int MaxQueueSize = 50;
     private readonly ILogger<MusicQueueService> _logger = logger ?? NullLogger<MusicQueueService>.Instance;
     private readonly ITrackSerializer _trackSerializer = trackSerializer ?? throw new ArgumentNullException(nameof(trackSerializer));
 
@@ -60,18 +65,22 @@ public class MusicQueueService(
     /// <param name="tracks">The tracks supplied for this operation.</param>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>A task representing completion of this operation.</returns>
-    public async Task EnqueueMany(
+    public Task EnqueueMany(
         ulong guildId,
         IReadOnlyCollection<QueueTrackToEnqueue> tracks,
         CancellationToken cancellationToken = default)
     {
+        return AddTracksAsync(guildId, tracks, false, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task EnqueueNextAsync(ulong guildId, IReadOnlyCollection<QueueTrackToEnqueue> tracks, CancellationToken cancellationToken = default) =>
+        AddTracksAsync(guildId, tracks, true, cancellationToken);
+
+    private Task AddTracksAsync(ulong guildId, IReadOnlyCollection<QueueTrackToEnqueue> tracks, bool playNext, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(tracks);
-
-        if (tracks.Count == 0)
-        {
-            return;
-        }
 
         var queueItems = tracks.Select(track => new QueueItemToEnqueue(
                 _trackSerializer.Serialize(track.Track),
@@ -79,9 +88,8 @@ public class MusicQueueService(
                 SerializeSearchMode(track.SourceSearchMode),
                 track.RequestedBy,
                 track.RequestedByDisplayName))
-            .ToList();
-        await queueRepository.EnqueueManyAsync(guildId, queueItems, cancellationToken: cancellationToken);
-        _logger.LogInformation("{TrackCount} tracks enqueued for guild {GuildId} in bulk.", queueItems.Count, guildId);
+            .ToArray();
+        return addToQueueUseCase.ExecuteAsync(guildId, queueItems, playNext, cancellationToken);
     }
 
     /// <summary>
@@ -128,153 +136,37 @@ public class MusicQueueService(
         return repeatableQueue;
     }
 
-    /// <summary>
-    /// Persists the requested order of waiting tracks without rebuilding canonical batch membership.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="shuffledQueue">The shuffled queue supplied for this operation.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task representing completion of this operation.</returns>
-    public async Task SetQueue(ulong guildId, Queue<ILavaLinkTrack> shuffledQueue, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        _logger.LogInformation("Queue reorder requested for guild {GuildId}. Incoming track count: {TrackCount}", guildId, shuffledQueue.Count);
-        await SaveQueue(guildId, shuffledQueue, MobileRealtimeEventNames.QueueItemMoved, cancellationToken);
-    }
-
-    /// <summary>
-    /// Marks waiting tracks skipped while preserving the playing track and canonical batch history.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task representing completion of this operation.</returns>
-    public Task<int> ClearQueueWithCountAsync(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return queueRepository.MarkAllQueuedAsSkippedWithCountAsync(guildId, cancellationToken);
-    }
+    /// <inheritdoc />
+    public Task<int> ClearQueueWithCountAsync(ulong guildId, CancellationToken cancellationToken = default) =>
+        clearQueueUseCase.ExecuteAsync(guildId, cancellationToken);
 
     /// <inheritdoc />
-    public async Task ClearQueue(ulong guildId, CancellationToken cancellationToken = default)
+    public Task ClearQueue(ulong guildId, CancellationToken cancellationToken = default) =>
+        clearQueueUseCase.ExecuteAsync(guildId, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<QueueShuffleResult> ShuffleQueue(ulong guildId, CancellationToken cancellationToken = default) =>
+        shuffleQueueUseCase.ExecuteAsync(guildId, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<QueueMoveResult> MoveToIndex(ulong guildId, int trackIndex, int targetIndex, CancellationToken cancellationToken = default) =>
+        moveQueueItemUseCase.ExecuteAsync(guildId, trackIndex, targetIndex, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<QueueRemoveResult> RemoveAt(ulong guildId, int trackNumber, CancellationToken cancellationToken = default) =>
+        removeQueueItemUseCase.ExecuteAsync(guildId, trackNumber, ReadRemovedTitle, cancellationToken);
+
+    private string? ReadRemovedTitle(QueueItemRecord item)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        _logger.LogInformation("Queue clear requested for guild {GuildId}.", guildId);
-        await queueRepository.MarkAllQueuedAsSkippedAsync(guildId, cancellationToken: cancellationToken);
-        _logger.LogInformation("Queue clear completed for guild {GuildId}.", guildId);
-    }
-
-    /// <summary>
-    /// Shuffles waiting tracks and persists their order while retaining queue-item identities.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    public async Task<QueueShuffleResult> ShuffleQueue(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var queue = await GetQueue(guildId, cancellationToken);
-
-        if (queue.Count < 2)
-        {
-            return new QueueShuffleResult(false, queue.Count);
-        }
-
-        var shuffled = queue.OrderBy(_ => Random.Shared.Next())
-            .ToList();
-        await SaveQueue(guildId, new Queue<ILavaLinkTrack>(shuffled), MobileRealtimeEventNames.QueueShuffled, cancellationToken);
-        return new QueueShuffleResult(true, shuffled.Count);
-    }
-
-    /// <summary>
-    /// Removes a numbered waiting track and reports its title and the remaining queue size.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="trackNumber">The track number supplied for this operation.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    public async Task<QueueRemoveResult> RemoveAt(ulong guildId, int trackNumber, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var result = await queueRepository.RemoveQueuedItemAtAsync(guildId, trackNumber, cancellationToken: cancellationToken);
-
-        if (!result.Success || result.RemovedItem is null)
-        {
-            return new QueueRemoveResult(false, trackNumber, result.QueueSize, null);
-        }
-
-        ILavaLinkTrack? removedTrack = null;
         try
         {
-            removedTrack = _trackSerializer.Deserialize(result.RemovedItem.TrackIdentifier, result.RemovedItem.Id);
+            return _trackSerializer.Deserialize(item.TrackIdentifier, item.Id).Title;
         }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            throw;
+            _logger.LogWarning(exception, "Cannot read removed queue item {QueueItemId} for guild {GuildId}.", item.Id, item.GuildId);
+            return null;
         }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Removed queue item could not be parsed for guild {GuildId}. QueueItemId: {QueueItemId}", guildId, result.RemovedItem.Id);
-        }
-
-        return new QueueRemoveResult(true, trackNumber, result.QueueSize, removedTrack?.Title);
-    }
-
-    /// <summary>
-    /// Moves a waiting track to the requested position and reports the resulting queue indices.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="trackIndex">The track index supplied for this operation.</param>
-    /// <param name="targetIndex">The target index supplied for this operation.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    public async Task<QueueMoveResult> MoveToIndex(
-        ulong guildId,
-        int trackIndex,
-        int targetIndex,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var items = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
-        var ids = items.Where(item => item.State == QueueItemState.Queued)
-            .Select(item => item.Id)
-            .ToArray();
-        if (ids.Length > MaxQueueSize
-            && !await guildDataRepository.IsPremiumAsync(guildId, cancellationToken))
-        {
-            throw new InvalidOperationException("Queue cannot contain more than 50 queued tracks.");
-        }
-
-        var success = await queueRepository.MoveQueuedItemAsync(guildId, ids, trackIndex, targetIndex, cancellationToken);
-        return new QueueMoveResult(success, trackIndex, targetIndex, ids.Length);
-    }
-
-    /// <summary>
-    /// Checks the queue limit, serializes the requested track order, and persists that order with the selected realtime queue event.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="shuffledQueue">The shuffled queue supplied for this operation.</param>
-    /// <param name="realtimeEventName">The realtime event published with persistence, or the operation default when omitted.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task representing completion of this operation.</returns>
-    private async Task SaveQueue(
-        ulong guildId,
-        Queue<ILavaLinkTrack> shuffledQueue,
-        string realtimeEventName,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (shuffledQueue.Count > MaxQueueSize
-            && !await guildDataRepository.IsPremiumAsync(guildId, cancellationToken))
-        {
-            _logger.LogWarning("Queue reorder rejected for guild {GuildId}. Requested count {RequestedCount} exceeds max {MaxQueueSize}.", guildId, shuffledQueue.Count, MaxQueueSize);
-            throw new InvalidOperationException($"Queue cannot contain more than {MaxQueueSize} tracks.");
-        }
-
-        var reorderedTrackIdentifiers = shuffledQueue.Select(_trackSerializer.Serialize)
-            .ToList();
-        await queueRepository.ReorderQueuedItemsAsync(guildId, reorderedTrackIdentifiers, realtimeEventName, cancellationToken: cancellationToken);
-        _logger.LogInformation("Queue reorder persisted for guild {GuildId}. Track count: {TrackCount}", guildId, reorderedTrackIdentifiers.Count);
     }
 
     /// <summary>
@@ -338,18 +230,4 @@ public class MusicQueueService(
 
         return null;
     }
-
-    /// <inheritdoc />
-    public Task EnqueueNextAsync(
-        ulong guildId,
-        IReadOnlyCollection<QueueTrackToEnqueue> tracks,
-        CancellationToken cancellationToken = default)
-    {
-        var items = tracks.Select(track => new QueueItemToEnqueue(
-                _trackSerializer.Serialize(track.Track), track.SourceQuery,
-                SerializeSearchMode(track.SourceSearchMode), track.RequestedBy, track.RequestedByDisplayName))
-            .ToArray();
-        return queueRepository.EnqueueNextAsync(guildId, items, cancellationToken);
-    }
-
 }

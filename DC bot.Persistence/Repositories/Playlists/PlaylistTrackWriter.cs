@@ -5,7 +5,7 @@ using DC_bot.Entities.BotControl;
 using DC_bot.Entities.Playlists;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Repositories.Guilds;
-using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using Microsoft.EntityFrameworkCore;

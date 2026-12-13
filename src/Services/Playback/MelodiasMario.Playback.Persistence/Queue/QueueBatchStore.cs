@@ -1,10 +1,10 @@
-using DC_bot.Db;
 using DC_bot.Entities.Playback;
 using DC_bot.Entities.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Queue;
+namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>
 /// Maintains canonical batch membership and legacy adoption within the caller&apos;s current database context and transaction.
@@ -20,7 +20,7 @@ internal static class QueueBatchStore
     /// <param name = "create">Whether a new canonical batch may be created when no suitable batch is active.</param>
     /// <param name = "ct">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>The matching value, or null when no value satisfies the documented lookup.</returns>
-    internal static async Task<PlaybackBatchEntity?> GetActiveAsync(BotDbContext db, ulong guildId, bool create, CancellationToken ct)
+    internal static async Task<PlaybackBatchEntity?> GetActiveAsync(IQueueDbContext db, ulong guildId, bool create, CancellationToken ct)
     {
         var state = await db.GuildPlaybackStates.SingleOrDefaultAsync(x => x.GuildId == guildId, ct);
 
@@ -113,7 +113,7 @@ internal static class QueueBatchStore
         db.PlaybackBatchItems.AddRange(canonical);
         await db.SaveChangesAsync(ct);
 
-        foreach (var(row, item)in pendingAssignments)
+        foreach (var (row, item) in pendingAssignments)
         {
             row.BatchItemId = item.Id;
         }
@@ -129,7 +129,7 @@ internal static class QueueBatchStore
     /// <param name = "batchId">The canonical playback batch identifier.</param>
     /// <param name = "ct">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal static Task<bool> HasActiveItemsAsync(BotDbContext db, long batchId, CancellationToken ct) => db.GuildQueueItems.AnyAsync(x => x.BatchId == batchId
+    internal static Task<bool> HasActiveItemsAsync(IQueueDbContext db, long batchId, CancellationToken ct) => db.GuildQueueItems.AnyAsync(x => x.BatchId == batchId
         && (x.State == QueueItemState.Queued
         || x.State == QueueItemState.Playing
         || x.State == QueueItemState.Starting), ct);
@@ -142,7 +142,7 @@ internal static class QueueBatchStore
     /// <param name = "explicitLeave">Whether batch closure is requested by an explicit leave rather than idle completion.</param>
     /// <param name = "ct">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal static async Task<bool> CloseAsync(BotDbContext db, ulong guildId, bool explicitLeave, CancellationToken ct)
+    internal static async Task<bool> CloseAsync(IQueueDbContext db, ulong guildId, bool explicitLeave, CancellationToken ct)
     {
         var batch = await GetActiveAsync(db, guildId, create: false, ct);
 

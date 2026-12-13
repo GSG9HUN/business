@@ -1,3 +1,5 @@
+using MelodiasMario.Playback.Core.Queue;
+
 namespace DC_bot.BotControl;
 
 /// <summary>
@@ -64,7 +66,7 @@ public static class MobileRealtimeEventNames
     /// <summary>
     /// The realtime protocol event name for playback stopped notifications.
     /// </summary>
-    public const string PlaybackStopped = "PlaybackStopped";
+    public const string PlaybackStopped = QueueEventNames.PlaybackStopped;
 
     /// <summary>
     /// The realtime protocol event name for playback skipped notifications.
@@ -79,7 +81,7 @@ public static class MobileRealtimeEventNames
     /// <summary>
     /// The realtime protocol event name for repeat mode changed notifications.
     /// </summary>
-    public const string RepeatModeChanged = "RepeatModeChanged";
+    public const string RepeatModeChanged = QueueEventNames.RepeatModeChanged;
 
     /// <summary>
     /// The realtime protocol event name for playback position changed notifications.
@@ -94,7 +96,7 @@ public static class MobileRealtimeEventNames
     /// <summary>
     /// The realtime protocol event name for queue snapshot changed notifications.
     /// </summary>
-    public const string QueueSnapshotChanged = "QueueSnapshotChanged";
+    public const string QueueSnapshotChanged = QueueEventNames.QueueSnapshotChanged;
 
     /// <summary>
     /// The realtime protocol event name for queue item added notifications.
@@ -104,32 +106,32 @@ public static class MobileRealtimeEventNames
     /// <summary>
     /// The realtime protocol event name for queue items added notifications.
     /// </summary>
-    public const string QueueItemsAdded = "QueueItemsAdded";
+    public const string QueueItemsAdded = QueueEventNames.QueueItemsAdded;
 
     /// <summary>
     /// The realtime protocol event name for queue item removed notifications.
     /// </summary>
-    public const string QueueItemRemoved = "QueueItemRemoved";
+    public const string QueueItemRemoved = QueueEventNames.QueueItemRemoved;
 
     /// <summary>
     /// The realtime protocol event name for queue cleared notifications.
     /// </summary>
-    public const string QueueCleared = "QueueCleared";
+    public const string QueueCleared = QueueEventNames.QueueCleared;
 
     /// <summary>
     /// The realtime protocol event name for queue shuffled notifications.
     /// </summary>
-    public const string QueueShuffled = "QueueShuffled";
+    public const string QueueShuffled = QueueEventNames.QueueShuffled;
 
     /// <summary>
     /// The realtime protocol event name for queue item moved notifications.
     /// </summary>
-    public const string QueueItemMoved = "QueueItemMoved";
+    public const string QueueItemMoved = QueueEventNames.QueueItemMoved;
 
     /// <summary>
     /// The realtime protocol event name for queue item claimed notifications.
     /// </summary>
-    public const string QueueItemClaimed = "QueueItemClaimed";
+    public const string QueueItemClaimed = QueueEventNames.QueueItemClaimed;
 
     /// <summary>
     /// The realtime protocol event name for queue compacted notifications.

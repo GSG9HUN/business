@@ -110,18 +110,11 @@ public interface IQueueRepository
     /// <returns>A task representing completion of the documented operation.</returns>
     Task EnqueueManyAsync(ulong guildId, IReadOnlyList<QueueItemToEnqueue> queueItems, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Changes waiting positions without changing canonical batch membership, then emits the selected queue event.
-    /// </summary>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "trackIdentifiers">The track identities in the requested durable order, preserving duplicate occurrences.</param>
-    /// <param name = "realtimeEventName">The shared realtime event name, or the documented default when omitted.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>A task representing completion of the documented operation.</returns>
-    Task ReorderQueuedItemsAsync(
+    /// <summary>Reorders the exact observed prefix by occurrence ID, retaining any subsequent appends.</summary>
+    Task<bool> TryShuffleAsync(
         ulong guildId,
-        IReadOnlyList<string> trackIdentifiers,
-        string? realtimeEventName = null,
+        IReadOnlyList<long> expectedIds,
+        IReadOnlyList<long> shuffledIds,
         CancellationToken cancellationToken = default);
 
     /// <summary>

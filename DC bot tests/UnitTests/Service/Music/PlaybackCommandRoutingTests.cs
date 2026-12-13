@@ -9,6 +9,7 @@ using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Music.Playback.Models;
+using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Interface.Service.SlashCommands;
@@ -31,6 +32,9 @@ public sealed class PlaybackCommandRoutingTests
         var context = Mock.Of<ISlashInteractionContext>();
         var factory = Mock.Of<ISlashInteractionContextFactory>();
 
+        await new MoveSlashCommand(executor.Object, factory).ExecuteAsync(context, "2 4");
+        await new RemoveSlashCommand(executor.Object, factory).ExecuteAsync(context, "2");
+        await new ShuffleSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new QueueSlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new HistorySlashCommand(executor.Object, factory).ExecuteAsync(context);
         await new QueueFindSlashCommand(executor.Object, factory).ExecuteAsync(context, "artist");
@@ -46,6 +50,7 @@ public sealed class PlaybackCommandRoutingTests
 
         foreach (var (name, value) in new (string, string?)[]
         {
+            (CommandNames.Move, "2 4"), (CommandNames.Remove, "2"), (CommandNames.Shuffle, null),
             (CommandNames.Queue, null), (CommandNames.History, null), (CommandNames.QueueFind, "artist"),
             (CommandNames.Seek, "01:15"), (CommandNames.Forward, "45"), (CommandNames.Rewind, "20"),
             (CommandNames.Restart, null), (CommandNames.NowPlaying, null), (CommandNames.Pause, null), (CommandNames.Resume, null),
@@ -57,6 +62,61 @@ public sealed class PlaybackCommandRoutingTests
         }
 
         executor.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task ClearSlashRequiresConfirmationBeforeDispatch()
+    {
+        var executor = new Mock<ISlashCommandExecutor>();
+        var context = Mock.Of<ISlashInteractionContext>();
+        var clear = new ClearSlashCommand(executor.Object, Mock.Of<ISlashInteractionContextFactory>(),
+            Mock.Of<ILocalizationService>(), Mock.Of<IResponseBuilder>());
+        await clear.ExecuteAsync(context, false);
+        executor.VerifyNoOtherCalls();
+        await clear.ExecuteAsync(context, true);
+        var request = new SlashCommandExecutionRequest(CommandNames.Clear, context, RequireGuild: true, Defer: true);
+        executor.Verify(e => e.ExecuteAsync(request, default), Times.Once);
+    }
+
+    [Fact]
+    public async Task QueueTextEditsRequireValidationAndForwardOneBasedArguments()
+    {
+        var helper = new Mock<ICommandHelper>();
+        var responses = new Mock<IResponseBuilder>();
+        var validation = Mock.Of<IUserValidationService>();
+        var member = Mock.Of<IDiscordMember>();
+        var localization = Mock.Of<ILocalizationService>();
+        var music = new Mock<ILavaLinkService>(MockBehavior.Strict);
+        var queue = new Mock<IMusicQueueService>(MockBehavior.Strict);
+        var move = new MoveCommand(music.Object, validation, NullLogger<MoveCommand>.Instance, responses.Object, localization, helper.Object);
+        var remove = new RemoveCommand(music.Object, validation, NullLogger<RemoveCommand>.Instance, responses.Object, localization, helper.Object);
+        var clear = new ClearCommand(validation, queue.Object, NullLogger<ClearCommand>.Instance, responses.Object, localization, helper.Object);
+        var shuffle = new ShuffleCommand(validation, queue.Object, NullLogger<ShuffleCommand>.Instance, responses.Object, localization, helper.Object);
+        var message = Mock.Of<IDiscordMessage>(m => m.Content == "!shuffle" && m.Channel.Guild.Id == 7UL);
+        await shuffle.ExecuteAsync(message);
+        message.Content = "!clear";
+        await clear.ExecuteAsync(message);
+        queue.VerifyNoOtherCalls();
+
+        helper.Setup(h => h.TryValidateUserAsync(validation, responses.Object, message, default))
+            .ReturnsAsync(new UserValidationResult(true, string.Empty, member));
+        queue.Setup(q => q.ClearQueueWithCountAsync(7, default)).ReturnsAsync(2);
+        queue.Setup(q => q.ShuffleQueue(7, default)).ReturnsAsync(new QueueShuffleResult(false, 3, true));
+        music.Setup(m => m.QueueCommandAsync(message, member, CommandNames.Move, "2 4", default))
+            .ReturnsAsync(PlaybackControlResult.Succeeded("moved"));
+        music.Setup(m => m.QueueCommandAsync(message, member, CommandNames.Remove, "2", default))
+            .ReturnsAsync(PlaybackControlResult.Succeeded("removed"));
+        await clear.ExecuteAsync(message);
+        responses.Verify(r => r.SendSuccessAsync(message, LocalizationKeys.ClearCommandResponse, 2), Times.Once);
+        message.Content = "!shuffle";
+        await shuffle.ExecuteAsync(message);
+        responses.Verify(r => r.SendWarningAsync(message, LocalizationKeys.QueueCommandChanged), Times.Once);
+        message.Content = "!move 2 4";
+        await move.ExecuteAsync(message);
+        message.Content = "!remove 2";
+        await remove.ExecuteAsync(message);
+        queue.VerifyAll();
+        music.VerifyAll();
     }
 
     [Fact]

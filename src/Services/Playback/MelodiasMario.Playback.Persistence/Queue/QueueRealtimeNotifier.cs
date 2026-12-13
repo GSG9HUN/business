@@ -1,7 +1,6 @@
-using DC_bot.Db;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Queue;
+namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>
 /// Publishes queue realtime notifications within the caller&apos;s database transaction.
@@ -20,7 +19,7 @@ internal static class QueueRealtimeNotifier
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
     public static Task NotifyQueueUpdatedAsync(
-        BotDbContext dbContext,
+        DbContext dbContext,
         ulong guildId,
         string eventName,
         CancellationToken cancellationToken)
