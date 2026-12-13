@@ -1,4 +1,5 @@
 using DC_bot.Configurations.Shared;
+using DC_bot.Entities.Guilds;
 using DC_bot.Entities.Playback;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -35,7 +36,7 @@ public class GuildRepeatListItemConfiguration : IEntityTypeConfiguration<GuildRe
             .IsRequired();
         builder.HasIndex(entity => new { entity.GuildId, entity.Position })
             .IsUnique();
-        builder.HasOne(entity => entity.Guild)
+        builder.HasOne<GuildDataEntity>(nameof(GuildRepeatListItemEntity.Guild))
             .WithMany(guild => guild.RepeatListItems)
             .HasForeignKey(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

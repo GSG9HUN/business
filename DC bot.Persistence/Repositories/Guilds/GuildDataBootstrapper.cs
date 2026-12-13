@@ -1,6 +1,6 @@
 using DC_bot.Db;
 using DC_bot.Entities.Guilds;
-using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Guilds;

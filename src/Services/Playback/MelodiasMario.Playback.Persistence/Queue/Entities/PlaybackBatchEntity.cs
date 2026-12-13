@@ -1,4 +1,3 @@
-using DC_bot.Entities.Guilds;
 using MelodiasMario.Playback.Persistence.Queue;
 
 namespace DC_bot.Entities.Playback;
@@ -12,25 +11,37 @@ public class PlaybackBatchEntity : IPlaybackBatchRow
     /// <summary>
     /// The identifier of this persisted record.
     /// </summary>
-    public long Id { get; set; }
+    public long Id
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The Discord guild identifier.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public ulong GuildId
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The UTC time at which this record was created.
     /// </summary>
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset CreatedAtUtc
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The UTC completion time, or null while the operation remains open.
     /// </summary>
-    public DateTimeOffset? CompletedAtUtc { get; set; }
+    public DateTimeOffset? CompletedAtUtc
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public GuildDataEntity Guild { get; set; } = null !;
+    public IQueueGuild Guild { get; set; } = null!;
 }

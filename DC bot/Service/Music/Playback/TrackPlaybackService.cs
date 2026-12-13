@@ -7,7 +7,6 @@ using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Exceptions;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Recovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;

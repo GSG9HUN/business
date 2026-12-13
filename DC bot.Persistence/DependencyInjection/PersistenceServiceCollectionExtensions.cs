@@ -18,12 +18,12 @@ using DC_bot.Repositories.MobileAppUserSettings;
 using DC_bot.Repositories.MusicControl;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Playlists;
-using DC_bot.Repositories.Queue;
-using DC_bot.Repositories.Shared;
 using DC_bot.Repositories.Status;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Persistence.AudioEffects;
+using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,9 +57,9 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<IGuildMusicControlSettingsRepository, GuildMusicControlSettingsRepository>()
             .AddSingleton<IGuildDataRepository, GuildDataRepository>()
             .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository>()
-            .AddSingleton<QueueClaimService>()
-            .AddSingleton<QueueBatchRepository>()
-            .AddSingleton<IQueueRepository>(provider => new QueueRepository(provider.GetRequiredService<IDbContextFactory<BotDbContext>>(), provider.GetRequiredService<QueueClaimService>(), provider.GetRequiredService<QueueBatchRepository>()))
+            .AddSingleton<QueueClaimService<BotDbContext>>()
+            .AddSingleton<QueueBatchRepository<BotDbContext>>()
+            .AddSingleton<IQueueRepository, QueueRepository<BotDbContext>>()
             .AddSingleton<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<IPlaylistTrackRepository, PlaylistTrackRepository>()
             .AddSingleton<OwnerPlaylistRepository, LegacyPlaylistRepository>()

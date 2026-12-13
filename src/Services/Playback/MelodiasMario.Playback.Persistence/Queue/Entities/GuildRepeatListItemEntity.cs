@@ -1,4 +1,4 @@
-using DC_bot.Entities.Guilds;
+using MelodiasMario.Playback.Persistence.Queue;
 
 namespace DC_bot.Entities.Playback;
 
@@ -11,17 +11,26 @@ public class GuildRepeatListItemEntity
     /// <summary>
     /// The identifier of this persisted record.
     /// </summary>
-    public long Id { get; set; }
+    public long Id
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The Discord guild identifier.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public ulong GuildId
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The item's position in its ordered collection.
     /// </summary>
-    public int Position { get; set; }
+    public int Position
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The stored track identity used to resolve the audio track.
@@ -31,10 +40,13 @@ public class GuildRepeatListItemEntity
     /// <summary>
     /// The UTC time at which the item was added.
     /// </summary>
-    public DateTimeOffset AddedAtUtc { get; set; }
+    public DateTimeOffset AddedAtUtc
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public GuildDataEntity Guild { get; set; } = null !;
+    public IQueueGuild Guild { get; set; } = null!;
 }

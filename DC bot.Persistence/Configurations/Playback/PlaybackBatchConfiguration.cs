@@ -1,4 +1,5 @@
 using DC_bot.Configurations.Shared;
+using DC_bot.Entities.Guilds;
 using DC_bot.Entities.Playback;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -29,7 +30,7 @@ public class PlaybackBatchConfiguration : IEntityTypeConfiguration<PlaybackBatch
             .IsUnique()
             .HasFilter("completed_at_utc IS NULL");
         builder.HasIndex(x => new { x.GuildId, x.CreatedAtUtc });
-        builder.HasOne(x => x.Guild)
+        builder.HasOne<GuildDataEntity>(nameof(PlaybackBatchEntity.Guild))
             .WithMany()
             .HasForeignKey(x => x.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

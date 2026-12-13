@@ -1,8 +1,9 @@
-namespace DC_bot.Interface.Service.Music.Queue;
+namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
 /// Reports shuffle success and the number of waiting tracks considered.
 /// </summary>
 /// <param name="Success">The success supplied for this operation.</param>
 /// <param name="TrackCount">The track count supplied for this operation.</param>
-public sealed record QueueShuffleResult(bool Success, int TrackCount);
+/// <param name="QueueChanged">A concurrent edit invalidated the observed order.</param>
+public sealed record QueueShuffleResult(bool Success, int TrackCount, bool QueueChanged = false);

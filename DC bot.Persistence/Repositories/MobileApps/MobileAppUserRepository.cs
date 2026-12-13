@@ -2,8 +2,8 @@ using DC_bot.Db;
 using DC_bot.Entities.MobileApps;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.MobileApps;
-using DC_bot.Repositories.Shared;
 using MelodiasMario.Identity.Core.Users;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.MobileApps;

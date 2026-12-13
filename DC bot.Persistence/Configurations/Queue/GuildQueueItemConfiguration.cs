@@ -1,4 +1,5 @@
 using DC_bot.Configurations.Shared;
+using DC_bot.Entities.Guilds;
 using DC_bot.Entities.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.EntityFrameworkCore;
@@ -96,7 +97,7 @@ public class GuildQueueItemConfiguration : IEntityTypeConfiguration<GuildQueueIt
             .HasColumnName("playback_transport_confirmed")
             .HasDefaultValue(false);
         builder.HasIndex(entity => new { entity.GuildId, entity.State, entity.Position });
-        builder.HasOne(entity => entity.Guild)
+        builder.HasOne<GuildDataEntity>(nameof(GuildQueueItemEntity.Guild))
             .WithMany(guild => guild.QueueItems)
             .HasForeignKey(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

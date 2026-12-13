@@ -294,6 +294,11 @@ public sealed class BotControlCommandDispatcher(
         var context = await botControlContextResolver.ResolveAsync(command, null, cancellationToken);
         var shuffleResult = await musicQueueService.ShuffleQueue(command.GuildId, cancellationToken);
 
+        if (shuffleResult.QueueChanged)
+        {
+            return botControlResultFactory.Failure(command, "Queue changed. Try again.", "QueueChanged", new { shuffleResult.TrackCount }, voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);
+        }
+
         if (!shuffleResult.Success)
         {
             return botControlResultFactory.Failure(command, "Queue needs at least two tracks to shuffle.", "QueueTooSmall", new { shuffleResult.TrackCount }, voiceChannelId: context.VoiceChannelId, textChannelId: context.TextChannelId, shouldNotifyDiscord: context.CanSendDiscordResponse);

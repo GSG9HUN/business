@@ -1,4 +1,3 @@
-using DC_bot.Db;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Playback;
@@ -6,7 +5,7 @@ namespace DC_bot.Repositories.Playback;
 /// <summary>
 /// Publishes playback realtime notifications within the caller&apos;s database transaction.
 /// </summary>
-internal static class PlaybackRealtimeNotifier
+public static class PlaybackRealtimeNotifier
 {
     private const string PlaybackUpdatesChannel = "playback_state_updates";
 
@@ -20,7 +19,7 @@ internal static class PlaybackRealtimeNotifier
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
     public static Task NotifyPlaybackUpdatedAsync(
-        BotDbContext dbContext,
+        DbContext dbContext,
         ulong guildId,
         string eventName,
         CancellationToken cancellationToken)

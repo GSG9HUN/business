@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.Queue;
+namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
 /// Reports removal of a numbered waiting track and the remaining queue size.

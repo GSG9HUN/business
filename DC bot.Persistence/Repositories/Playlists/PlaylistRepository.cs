@@ -4,7 +4,7 @@ using DC_bot.Interface.Service.Persistence.Exceptions;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using DC_bot.Interface.Service.Persistence.Playlists;
 using DC_bot.Repositories.Guilds;
-using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Playlists;
@@ -30,7 +30,7 @@ public class PlaylistRepository(IDbContextFactory<BotDbContext> dbContextFactory
 
         try
         {
-            return await PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync<long?>(
+            return await PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync<BotDbContext, long?>(
                 dbContextFactory,
                 async (dbContext, ct) =>
                 {

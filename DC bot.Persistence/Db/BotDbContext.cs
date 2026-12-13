@@ -1,25 +1,27 @@
-using DC_bot.Configurations.MusicControl;
-using DC_bot.Entities.MusicControl;
-using DC_bot.Configurations.Filters;
-using DC_bot.Entities.Filters;
-using DC_bot.Configurations.Discovery;
-using DC_bot.Entities.Discovery;
 using DC_bot.Configurations.BotControl;
+using DC_bot.Configurations.Discovery;
+using DC_bot.Configurations.Filters;
 using DC_bot.Configurations.GuildBotStatus;
 using DC_bot.Configurations.Guilds;
 using DC_bot.Configurations.MobileApps;
 using DC_bot.Configurations.MobileAppUserSettings;
+using DC_bot.Configurations.MusicControl;
 using DC_bot.Configurations.Playback;
 using DC_bot.Configurations.Playlists;
 using DC_bot.Configurations.Queue;
 using DC_bot.Entities.BotControl;
+using DC_bot.Entities.Discovery;
+using DC_bot.Entities.Filters;
 using DC_bot.Entities.GuildBotStatus;
 using DC_bot.Entities.Guilds;
 using DC_bot.Entities.MobileApps;
 using DC_bot.Entities.MobileAppUserSettings;
+using DC_bot.Entities.MusicControl;
 using DC_bot.Entities.Playback;
 using DC_bot.Entities.Playlists;
 using DC_bot.Entities.Queue;
+using DC_bot.Repositories.Guilds;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Db;
@@ -28,8 +30,14 @@ namespace DC_bot.Db;
 /// Owns the shared EF Core model and persisted guild, queue, playback, playlist, and mobile state.
 /// </summary>
 /// <param name = "options">The options value used by this storage contract.</param>
-public class BotDbContext(DbContextOptions<BotDbContext> options) : DbContext(options)
+public class BotDbContext(DbContextOptions<BotDbContext> options) : DbContext(options), IQueueDbContext
 {
+    Task IQueueDbContext.EnsureGuildExistsAsync(ulong guildId, CancellationToken cancellationToken) =>
+        GuildDataBootstrapper.EnsureExistsAsync(this, guildId, cancellationToken);
+
+    Task<bool> IQueueDbContext.IsPremiumAsync(ulong guildId, CancellationToken cancellationToken) =>
+        GuildPremiumQuery.IsActiveAsync(this, guildId, cancellationToken);
+
 
     /// <summary>Gets the durable guild vote and DJ settings.</summary>
     public DbSet<GuildMusicControlSettingsEntity> GuildMusicControlSettings => Set<GuildMusicControlSettingsEntity>();
