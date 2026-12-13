@@ -6,6 +6,7 @@ using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
 using MelodiasMario.Identity.Core.Profile.Models;
 using MelodiasMario.Identity.Core.Profile.UseCases;
+using MelodiasMario.Identity.Core.Users;
 using MelodiasMario.Identity.Core.Users.Models;
 using MelodiasMario.Identity.Core.Users.UseCases;
 using MelodiasMario.Identity.Persistence;
@@ -58,6 +59,19 @@ public static class IdentityEndpoints
         var serviceRoutes = ScopedRoutes(ownerRoutes, false, false);
         var userRoutes = ScopedRoutes(ownerRoutes, true, false);
         var guildRoutes = ScopedRoutes(ownerRoutes, true, true);
+
+        serviceRoutes.MapPost("/requester-names", async Task<IResult> (
+            RequesterNamesRequest request, IRequesterNameReader requesterNames, CancellationToken cancellationToken) =>
+        {
+            if (request.UserIds is not { Length: > 0 and <= IRequesterNameReader.BatchSize }
+                || request.UserIds.Contains(0UL))
+            {
+                return Results.BadRequest();
+            }
+
+            var names = await requesterNames.GetNamesAsync(request.UserIds.Distinct().ToArray(), cancellationToken);
+            return Results.Ok(new IdentityReply<IReadOnlyDictionary<ulong, string>>(names));
+        });
 
         serviceRoutes.MapPost("/auth/start", async (
             StartDiscordLoginUseCase startDiscordLoginUseCase,

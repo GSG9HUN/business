@@ -135,7 +135,6 @@ Implements shared storage operations for ordered queue entries, canonical batche
 - `QueueBatchRepository.cs`
 - `QueueBatchStore.cs`
 - `QueueClaimService.cs`
-- `QueueItemMapper.cs`
 - `QueueRealtimeNotifier.cs`
 - `QueueRepository.cs`
 

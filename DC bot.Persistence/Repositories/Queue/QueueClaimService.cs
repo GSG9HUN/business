@@ -1,9 +1,10 @@
 using DC_bot.BotControl;
 using DC_bot.Db;
 using DC_bot.Entities.Playback;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Queue;

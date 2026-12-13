@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Persistence.Models.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 
-namespace DC_bot.Interface.Service.Persistence.Queue;
+namespace MelodiasMario.Playback.Core.Queue;
 
 /// <summary>
 /// Defines shared storage operations for queue repository, including caller cancellation and immutable result contracts.
@@ -224,10 +224,11 @@ public interface IQueueRepository
     /// <summary>
     /// Marks the item skipped only while it is still queued, preserving any concurrently changed playback state.
     /// </summary>
+    /// <param name="guildId">The guild which supplied the undecodable row.</param>
     /// <param name = "queueItemId">The durable queue-item identifier, when a specific item is required.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    Task<bool> TryMarkQueuedAsSkippedAsync(long queueItemId, CancellationToken cancellationToken = default);
+    Task<bool> TryMarkQueuedAsSkippedAsync(ulong guildId, long queueItemId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads unresolved durable start claims, optionally restricted to one guild, for remote-state reconciliation.

@@ -9,7 +9,7 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Persistence.Queue;
+using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
 using DC_bot.Service.Music.Controls;
@@ -22,6 +22,8 @@ using Lavalink4NET.Protocol.Payloads.Events;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.UseCases;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -53,7 +55,9 @@ namespace DC_bot.Service.Music.Playback;
 /// <param name="rewindPlaybackUseCase">Handles the rewind command.</param>
 /// <param name="restartPlaybackUseCase">Handles the restart command.</param>
 /// <param name="playbackControlPresenter">Localizes control results.</param>
+/// <param name="findQueueTrackUseCase">Read-only search and post-move previews.</param>
 public class PlaybackControlService(
+    FindQueueTrackUseCase<ILavaLinkTrack> findQueueTrackUseCase,
     IMusicQueueService musicQueueService,
     ITrackPlaybackService trackPlaybackService,
     GuildPlaybackSessions sessions,
@@ -585,12 +589,12 @@ public class PlaybackControlService(
 
         if (operation == "queuefind")
         {
-            if (string.IsNullOrWhiteSpace(arguments) || arguments.Length > 200)
+            var found = await findQueueTrackUseCase.ExecuteAsync(guildId, arguments, cancellationToken);
+            if (found is null)
             {
                 return RejectAudioCommand(guildId, LocalizationKeys.QueueCommandInvalid);
             }
 
-            var found = await musicQueueService.FindAsync(guildId, arguments.Trim(), cancellationToken);
             var lines = string.Join("\n", found.Select(item => $"{item.Key}. {item.Value}"));
             return PlaybackControlResult.Succeeded(localizationService.Get(guildId,
                 found.Count == 0 ? LocalizationKeys.QueueFindCommandEmpty : LocalizationKeys.QueueFindCommandResult, lines));
@@ -641,7 +645,7 @@ public class PlaybackControlService(
                 var response = localizationService.Get(guildId, LocalizationKeys.MoveCommandResult, from, to);
                 try
                 {
-                    var preview = await musicQueueService.FindAsync(guildId, string.Empty, cancellationToken);
+                    var preview = await findQueueTrackUseCase.ExecuteAsync(guildId, null, cancellationToken) ?? [];
                     sessions.ValidateControl(session, reservation);
                     response += localizationService.Get(guildId, LocalizationKeys.QueueCommandPreview,
                         string.Join("\n", preview.Select(item => $"{item.Key}. {item.Value}")));
@@ -662,7 +666,7 @@ public class PlaybackControlService(
             sessions.ValidateControl(session, reservation);
             var snapshot = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
             sessions.ValidateControl(session, reservation);
-            var waiting = snapshot.Where(item => item.State == DC_bot.Interface.Service.Persistence.Models.Queue.QueueItemState.Queued)
+            var waiting = snapshot.Where(item => item.State == MelodiasMario.Playback.Core.Queue.Models.QueueItemState.Queued)
                 .ToArray();
 
             if (from > waiting.Length)

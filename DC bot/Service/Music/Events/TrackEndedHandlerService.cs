@@ -6,9 +6,7 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Interface.Service.Music.Repeat;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
 using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Wrapper.Lavalink;
@@ -17,6 +15,8 @@ using Lavalink4NET.Events.Players;
 using Lavalink4NET.Protocol.Payloads.Events;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.Music.Events;

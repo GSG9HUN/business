@@ -4,6 +4,8 @@ Maps track requests to durable queue items and batch-aware queue operations.
 
 ## Overview
 
+GetQueueUseCase restores waiting tracks for ViewQueue, GetQueue and the queue command. It conditionally repairs undecodable queued rows by guild and occurrence ID. Starting entries and search results never trigger repair. FindQueueTrackUseCase retains original positions even when a row is omitted.
+
 Both ordinary enqueueing and play-next preserve `RequestedByDisplayName` when constructing durable queue inputs. Discord mention metadata remains unchanged.
 
 - ClearQueueWithCountAsync exposes the affected row count returned by the same serializable database update; the existing ClearQueue contract remains available.

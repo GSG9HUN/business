@@ -1,4 +1,4 @@
-using API.Responses.Queue;
+using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 namespace API.Realtime.Events;
 

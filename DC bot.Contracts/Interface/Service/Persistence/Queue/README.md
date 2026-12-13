@@ -39,7 +39,7 @@ Task<bool> CompleteStartAsync(
 
 ### IQueueRepository
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Queue/IQueueRepository.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/IQueueRepository.cs`
 
 **Purpose:** Defines shared storage operations for queue repository, including caller cancellation and immutable result contracts.
 
@@ -102,5 +102,5 @@ var result = await queueRepository.GetActiveBatchItemsAsync(guildId, cancellatio
 
 - `DC bot.Contracts/Interface/Service/Persistence/README.md` — Parent feature overview and neighboring components.
 - `DC bot.Contracts/README.md` — Project setup and architecture.
-- `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/` — Defines shared records and state values for ordered queue entries, canonical batches, conditional start claims, and bounded playback history.
+- `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/` — Defines shared records and state values for ordered queue entries, canonical batches, conditional start claims, and bounded playback history.
 - `DC bot.Persistence/` — Repository implementations and database mappings that consume these shared contracts.

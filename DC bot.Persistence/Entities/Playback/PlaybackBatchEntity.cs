@@ -1,11 +1,12 @@
 using DC_bot.Entities.Guilds;
+using MelodiasMario.Playback.Persistence.Queue;
 
 namespace DC_bot.Entities.Playback;
 
 /// <summary>
 /// Represents the persisted playback batch row mapped by the EF Core model.
 /// </summary>
-public class PlaybackBatchEntity
+public class PlaybackBatchEntity : IPlaybackBatchRow
 {
 
     /// <summary>

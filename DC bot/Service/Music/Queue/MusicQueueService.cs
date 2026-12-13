@@ -3,9 +3,10 @@ using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Persistence.Guilds;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
-using DC_bot.Interface.Service.Persistence.Queue;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Queue.UseCases;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -18,7 +19,9 @@ namespace DC_bot.Service.Music.Queue;
 /// <param name="guildDataRepository">Checks active guild premium entitlement.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="trackSerializer">The track serializer dependency used by this boundary.</param>
+/// <param name="getQueueUseCase">Shared queue restoration and conditional repair.</param>
 public class MusicQueueService(
+    GetQueueUseCase<ILavaLinkTrack> getQueueUseCase,
     IQueueRepository queueRepository,
     ITrackSerializer trackSerializer,
     IGuildDataRepository guildDataRepository,
@@ -82,80 +85,14 @@ public class MusicQueueService(
     }
 
     /// <summary>
-    /// Returns a read-only view of parseable waiting tracks in durable queue order.
+    /// Restores waiting tracks and conditionally skips corrupt queued occurrences.
     /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    public async Task<IReadOnlyCollection<ILavaLinkTrack>> ViewQueue(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var tracks = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken: cancellationToken);
-        var lavaLinkTracks = new List<ILavaLinkTrack>(tracks.Count);
+    public async Task<IReadOnlyCollection<ILavaLinkTrack>> ViewQueue(ulong guildId, CancellationToken cancellationToken = default) =>
+        (await getQueueUseCase.ExecuteAsync(guildId, false, cancellationToken)).Waiting;
 
-        foreach (var track in tracks)
-        {
-            try
-            {
-                lavaLinkTracks.Add(_trackSerializer.Deserialize(track.TrackIdentifier));
-            }
-            catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Skipping unparsable track identifier in ViewQueue for guild {GuildId}. QueueItemId: {QueueItemId}", guildId, track.Id);
-                var skipped = await queueRepository.TryMarkQueuedAsSkippedAsync(track.Id, cancellationToken);
-
-                if (!skipped)
-                {
-                    _logger.LogDebug("Queue item state changed before parse-failure cleanup in ViewQueue for guild {GuildId}. QueueItemId: {QueueItemId}", guildId, track.Id);
-                }
-            }
-        }
-
-        _logger.LogDebug("Queue view loaded for guild {GuildId}. Track count: {TrackCount}", guildId, lavaLinkTracks.Count);
-        return lavaLinkTracks;
-    }
-
-    /// <summary>
-    /// Restores waiting tracks and marks unparseable persisted queue entries skipped.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    public async Task<Queue<ILavaLinkTrack>> GetQueue(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var queue = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken: cancellationToken);
-        var trackQueue = new Queue<ILavaLinkTrack>(queue.Count);
-
-        foreach (var queueItem in queue)
-        {
-            try
-            {
-                trackQueue.Enqueue(_trackSerializer.Deserialize(queueItem.TrackIdentifier));
-            }
-            catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Skipping unparsable track identifier in GetQueue for guild {GuildId}. QueueItemId: {QueueItemId}", guildId, queueItem.Id);
-                var skipped = await queueRepository.TryMarkQueuedAsSkippedAsync(queueItem.Id, cancellationToken);
-
-                if (!skipped)
-                {
-                    _logger.LogDebug("Queue item state changed before parse-failure cleanup in GetQueue for guild {GuildId}. QueueItemId: {QueueItemId}", guildId, queueItem.Id);
-                }
-            }
-        }
-
-        _logger.LogDebug("Queue snapshot created for guild {GuildId}. Track count: {TrackCount}", guildId, trackQueue.Count);
-        return trackQueue;
-    }
+    /// <inheritdoc />
+    public async Task<Queue<ILavaLinkTrack>> GetQueue(ulong guildId, CancellationToken cancellationToken = default) =>
+        new(await ViewQueue(guildId, cancellationToken));
 
     /// <summary>
     /// Restores all canonical items of the active batch, including played tracks, logging unparseable entries.
@@ -401,51 +338,6 @@ public class MusicQueueService(
 
         return null;
     }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<KeyValuePair<int, string>>> FindAsync(
-        ulong guildId,
-        string query,
-        CancellationToken cancellationToken = default)
-    {
-        var items = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
-        var results = new List<KeyValuePair<int, string>>();
-        var index = 0;
-
-        foreach (var item in items)
-        {
-            index++;
-
-            if (item.State != QueueItemState.Queued)
-            {
-                continue;
-            }
-
-            try
-            {
-                var track = _trackSerializer.Deserialize(item.TrackIdentifier, item.Id);
-                var label = $"{track.Author} - {track.Title}";
-
-                if (label.Contains(query, StringComparison.OrdinalIgnoreCase))
-                {
-                    var bounded = label.Length > 150 ? label[..147] + "..." : label;
-                    results.Add(new(index, bounded.Replace('\n', ' ').Replace('\r', ' ')));
-                }
-
-                if (results.Count == 10)
-                {
-                    break;
-                }
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                _logger.LogWarning(exception, "Queue search could not parse occurrence {QueueItemId}.", item.Id);
-            }
-        }
-
-        return results;
-    }
-
 
     /// <inheritdoc />
     public Task EnqueueNextAsync(

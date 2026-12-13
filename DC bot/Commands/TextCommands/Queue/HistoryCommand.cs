@@ -2,19 +2,22 @@ using DC_bot.Constants;
 using DC_bot.Interface;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Interface.Service.Presentation;
+using DC_bot.Service.Presentation;
+using MelodiasMario.Playback.Core.Queue.UseCases;
 
 namespace DC_bot.Commands.TextCommands.Queue;
 
 /// <summary>
 /// Handles the history text command through validation, service, and localized response boundaries.
 /// </summary>
-/// <param name="queueRepository">The queue repository dependency used by this boundary.</param>
+/// <param name="getQueueHistoryUseCase">Reads the guild's recent batches.</param>
+/// <param name="pagination">Owns caller-bound history navigation.</param>
 /// <param name="localizationService">The localization service dependency used by this boundary.</param>
 /// <param name="responseBuilder">The response builder dependency used by this boundary.</param>
 public sealed class HistoryCommand(
-    IQueueRepository queueRepository,
+    GetQueueHistoryUseCase getQueueHistoryUseCase,
+    DiscordPaginationService pagination,
     ILocalizationService localizationService,
     IResponseBuilder responseBuilder) : ICommand
 {
@@ -49,7 +52,7 @@ public sealed class HistoryCommand(
             return;
         }
 
-        var batches = await queueRepository.GetRecentBatchesAsync(guildId);
+        var batches = await getQueueHistoryUseCase.ExecuteAsync(guildId, default);
 
         if (batches.Count == 0)
         {
@@ -57,6 +60,12 @@ public sealed class HistoryCommand(
             return;
         }
 
-        await responseBuilder.SendHistoryAsync(message, batches);
+        if (batches.Count <= 10)
+        {
+            await responseBuilder.SendHistoryAsync(message, batches);
+            return;
+        }
+
+        await pagination.SendAsync(message, responseBuilder.BuildHistoryPages(guildId, batches));
     }
 }

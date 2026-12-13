@@ -7,6 +7,7 @@ using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
 using MelodiasMario.Identity.Core.Profile.Models;
 using MelodiasMario.Identity.Core.Profile.UseCases;
+using MelodiasMario.Identity.Core.Users;
 using MelodiasMario.Identity.Core.Users.Models;
 using MelodiasMario.Identity.Core.Users.UseCases;
 using MelodiasMario.InternalHttp.Clients;
@@ -16,6 +17,7 @@ namespace API.Services.Identity;
 
 /// <summary>Calls one authoritative owner. Never retries or falls back after an ambiguous write.</summary>
 internal sealed class IdentityOwnerClient :
+    IRequesterNameReader,
     IStartDiscordLoginUseCase,
     ICompleteDiscordLoginUseCase,
     IExchangeAuthTicketUseCase,
@@ -41,6 +43,11 @@ internal sealed class IdentityOwnerClient :
         _httpClient = httpClient;
         _identitySettings = identitySettings;
     }
+
+    Task<IReadOnlyDictionary<ulong, string>> IRequesterNameReader.GetNamesAsync(
+        ulong[] userIds, CancellationToken cancellationToken) =>
+        SendAsync<IReadOnlyDictionary<ulong, string>>("requester-names", new RequesterNamesRequest(userIds),
+            null, null, cancellationToken);
 
     async Task<string> IStartDiscordLoginUseCase.ExecuteAsync(CancellationToken cancellationToken)
     {

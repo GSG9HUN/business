@@ -1,12 +1,14 @@
+using DC_bot.BotControl;
 using DC_bot.Db;
-using DC_bot.Interface.Service.Persistence.Exceptions;
 using DC_bot.Entities.Queue;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
-using DC_bot.Interface.Service.Persistence.Queue;
+using DC_bot.Interface.Service.Persistence.Exceptions;
 using DC_bot.Repositories.Guilds;
 using DC_bot.Repositories.Shared;
-using DC_bot.BotControl;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue;
 using Microsoft.EntityFrameworkCore;
+using QueueQueries = MelodiasMario.Playback.Persistence.Queue.QueueRepository;
 
 namespace DC_bot.Repositories.Queue;
 
@@ -44,11 +46,7 @@ public class QueueRepository : IQueueRepository
         CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var entities = await dbContext.GuildQueueItems.AsNoTracking()
-            .Where(item => item.GuildId == guildId && queueItemIds.Contains(item.Id))
-            .ToListAsync(cancellationToken);
-        return entities.Select(QueueItemMapper.ToRecord)
-            .ToList();
+        return await QueueQueries.GetSnapshotItemsAsync(dbContext.GuildQueueItems, guildId, queueItemIds, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -61,27 +59,7 @@ public class QueueRepository : IQueueRepository
                 && state.CurrentTrackIdentifier != null)
             .Select(state => state.QueueItemId)
             .FirstOrDefaultAsync(cancellationToken);
-        var activeBatches = dbContext.GuildQueueItems.Where(item => item.GuildId == guildId
-                && (item.State == QueueItemState.Queued
-                    || item.State == QueueItemState.Starting || item.State == QueueItemState.Playing
-                    || item.Id == currentId))
-            .Select(item => item.EnqueueGroupId);
-        var latestBatch = dbContext.GuildQueueItems.Where(item => item.GuildId == guildId)
-            .OrderByDescending(item => item.Id)
-            .Select(item => item.EnqueueGroupId)
-            .Take(1);
-        var entities = await dbContext.GuildQueueItems.AsNoTracking()
-            .Where(item => item.GuildId == guildId
-                && (activeBatches.Contains(item.EnqueueGroupId)
-            || latestBatch.Contains(item.EnqueueGroupId)))
-            .OrderBy(item => item.AddedAtUtc)
-            .ThenBy(item => item.BatchPosition)
-            .ThenBy(item => item.Id)
-            .ToListAsync(cancellationToken);
-        return entities.Select(entity => entity.Id == currentId
-                ? QueueItemMapper.ToRecord(entity) with { State = QueueItemState.Playing }
-                : QueueItemMapper.ToRecord(entity))
-            .ToList();
+        return await QueueQueries.GetDisplayItemsAsync(dbContext.GuildQueueItems, guildId, currentId, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -113,14 +91,7 @@ public class QueueRepository : IQueueRepository
         CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var entities = await dbContext.GuildQueueItems.AsNoTracking()
-            .Where(item => item.GuildId == guildId
-            && (item.State == QueueItemState.Queued
-            || item.State == QueueItemState.Starting))
-            .OrderBy(item => item.Position)
-            .ToListAsync(cancellationToken);
-        return entities.Select(QueueItemMapper.ToRecord)
-            .ToList();
+        return await QueueQueries.GetQueuedItemsAsync(dbContext.GuildQueueItems, guildId, cancellationToken);
     }
 
     /// <summary>
@@ -279,22 +250,13 @@ public class QueueRepository : IQueueRepository
         CancellationToken cancellationToken = default) => _queueClaimService.CompleteAttemptAsync(guildId, queueItemId, operationId, played, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<bool> TryMarkQueuedAsSkippedAsync(long queueItemId, CancellationToken cancellationToken = default)
+    public async Task<bool> TryMarkQueuedAsSkippedAsync(ulong guildId, long queueItemId, CancellationToken cancellationToken = default)
     {
         return await PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, async (dbContext, ct) =>
         {
-            var queuedItem = await dbContext.GuildQueueItems.AsNoTracking()
-                .Where(item => item.Id == queueItemId && item.State == QueueItemState.Queued)
-                .Select(item => new { item.GuildId })
-                .SingleOrDefaultAsync(ct);
-
-            if (queuedItem is null)
-            {
-                return false;
-            }
-
             var now = DateTimeOffset.UtcNow;
-            var affected = await dbContext.GuildQueueItems.Where(item => item.Id == queueItemId && item.State == QueueItemState.Queued)
+            var affected = await dbContext.GuildQueueItems
+                .Where(item => item.GuildId == guildId && item.Id == queueItemId && item.State == QueueItemState.Queued)
                 .ExecuteUpdateAsync(update => update.SetProperty(item => item.State, QueueItemState.Skipped)
                     .SetProperty(item => item.SkippedAtUtc, now), ct);
 
@@ -303,7 +265,7 @@ public class QueueRepository : IQueueRepository
                 return false;
             }
 
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext, queuedItem.GuildId, MobileRealtimeEventNames.QueueItemRemoved, ct);
+            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext, guildId, MobileRealtimeEventNames.QueueItemRemoved, ct);
             return true;
         }, cancellationToken);
     }

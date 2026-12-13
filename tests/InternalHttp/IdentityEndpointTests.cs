@@ -7,6 +7,7 @@ using MelodiasMario.Identity.Api.Security;
 using MelodiasMario.Identity.Contracts;
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Identity.Core.Guilds.Models;
+using MelodiasMario.Identity.Core.Users;
 using MelodiasMario.InternalHttp.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -79,6 +80,34 @@ public sealed class IdentityEndpointTests
         Assert.Equal(expected, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("gateway", 2, HttpStatusCode.OK)]
+    [InlineData("gateway", 0, HttpStatusCode.BadRequest)]
+    [InlineData("gateway", 201, HttpStatusCode.BadRequest)]
+    [InlineData("playback", 1, HttpStatusCode.Forbidden)]
+    [InlineData("user", 1, HttpStatusCode.Forbidden)]
+    public async Task RequesterNamesAcceptOnlyBoundedGatewayServiceRequests(
+        string scope, int count, HttpStatusCode expected)
+    {
+        await using var app = await StartAsync();
+        using var client = app.GetTestClient();
+        var token = scope switch
+        {
+            "playback" => InternalTokenIssuer.Create("playback", "identity", PlaybackKey),
+            "user" => InternalTokenIssuer.Create("mobile-gateway", "identity", GatewayKey, subject: 42),
+            _ => InternalTokenIssuer.Create("mobile-gateway", "identity", GatewayKey)
+        };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var request = new RequesterNamesRequest(Enumerable.Repeat(42UL, count).ToArray());
+        using var response = await client.PostAsJsonAsync("/internal/v1/identity/requester-names", request);
+        Assert.Equal(expected, response.StatusCode);
+        if (expected == HttpStatusCode.OK)
+        {
+            var reply = await response.Content.ReadFromJsonAsync<IdentityReply<IReadOnlyDictionary<ulong, string>>>();
+            Assert.Equal("Name", reply!.Value[42]);
+        }
+    }
+
     private static async Task<WebApplication> StartAsync()
     {
         var builder = WebApplication.CreateBuilder();
@@ -100,6 +129,7 @@ public sealed class IdentityEndpointTests
         InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
         builder.Services.AddIdentityOwner(builder.Configuration);
         builder.Services.AddSingleton<IGuildAccessRepository, FixtureGuildAccessRepository>();
+        builder.Services.AddSingleton<IRequesterNameReader, FixtureRequesterNames>();
         var app = builder.Build();
         InternalRequestAuthentication.Map(app);
         app.MapIdentityEndpoints();

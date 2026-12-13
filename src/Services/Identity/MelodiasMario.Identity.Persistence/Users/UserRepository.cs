@@ -12,8 +12,20 @@ namespace MelodiasMario.Identity.Persistence.Users;
 /// <summary>
 /// Stores the user's Discord identity and reconciles memberships against known guilds.
 /// </summary>
-public sealed class UserRepository : IUserRepository, ILoginUserRepository
+public sealed class UserRepository : IUserRepository, ILoginUserRepository, IRequesterNameReader
 {
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<ulong, string>> GetNamesAsync(ulong[] userIds, CancellationToken cancellationToken)
+    {
+        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var users = await db.MobileAppUsers.AsNoTracking()
+            .Where(user => userIds.Contains(user.DiscordUserId))
+            .Select(user => new { user.DiscordUserId, user.GlobalName, user.Username })
+            .ToListAsync(cancellationToken);
+        return users.ToDictionary(user => user.DiscordUserId,
+            user => RequesterName.Plain(user.GlobalName) ?? RequesterName.Plain(user.Username) ?? string.Empty);
+    }
+
     private readonly IDbContextFactory<IdentityDbContext> _dbContextFactory;
 
     public UserRepository(IDbContextFactory<IdentityDbContext> dbContextFactory)

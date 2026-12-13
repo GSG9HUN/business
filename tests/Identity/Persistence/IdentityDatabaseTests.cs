@@ -94,6 +94,10 @@ public sealed class IdentityDatabaseTests : IClassFixture<IdentityDatabaseFixtur
         Assert.NotNull(storedUser);
         Assert.Equal(userId, storedUser.DiscordUserId);
         Assert.Equal("Display", storedUser.GlobalName);
+        var requesterNames = scope.ServiceProvider.GetRequiredService<IRequesterNameReader>();
+        var labels = await requesterNames.GetNamesAsync([userId, unknownGuildId], CancellationToken.None);
+        Assert.Equal("Display", labels[userId]);
+        Assert.False(labels.ContainsKey(unknownGuildId));
         Assert.Equal(guildId, membership.GuildId);
         Assert.Equal(ulong.MaxValue, membership.Permissions);
         Assert.True(membership.IsOwner);

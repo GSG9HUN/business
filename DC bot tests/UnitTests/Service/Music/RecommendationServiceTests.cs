@@ -2,8 +2,6 @@ using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Persistence.Discovery;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Service.Music.Discovery;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
@@ -13,6 +11,8 @@ using Lavalink4NET.Players;
 using MelodiasMario.Discovery.Core.Recommendations;
 using MelodiasMario.Discovery.Core.Recommendations.UseCases;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

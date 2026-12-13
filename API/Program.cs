@@ -84,6 +84,7 @@ builder.Services.AddOptions<DiscordOAuthOptions>()
     .ValidateOnStart();
 
 builder.Services.AddScoped<API.Services.Playback.RequesterDisplayNameResolver>();
+builder.Services.AddScoped<API.Services.Playback.QueueSnapshotService>();
 builder.Services.AddHttpClient<API.Services.GuildSettings.DiscordGuildSettingsClient>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);

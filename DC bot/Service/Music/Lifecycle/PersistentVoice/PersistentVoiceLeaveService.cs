@@ -1,9 +1,9 @@
 using DC_bot.Configuration;
 using DC_bot.Interface.Service.Persistence.Guilds;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Service.Music.Lifecycle.Cleanup;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Queue;
 using Microsoft.Extensions.Options;
 
 namespace DC_bot.Service.Music.Lifecycle.PersistentVoice;

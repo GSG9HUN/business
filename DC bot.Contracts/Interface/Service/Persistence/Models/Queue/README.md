@@ -9,7 +9,7 @@ Defines shared records and state values for ordered queue entries, canonical bat
 `QueueItemRecord.PlaybackOperationId` is an additive nullable init property carrying the persisted playback attempt for mobile seek fencing.
 
 - Persistence maps entities into these values, and application services or API mappers consume them without database-provider dependencies.
-- Keep wire response DTOs in API and tracked entities in DC bot.Persistence. Changing a record affects both repository implementations and their consumers.
+- Keep mobile queue responses in Playback.Contracts and tracked entities in the active EF context. Changing a record affects both repository implementations and their consumers.
 - Queue position orders waiting playback; batch metadata preserves the canonical sequence. Start claims carry operation ownership so late completion cannot commit against a newer attempt.
 
 **Staging Integration**
@@ -20,7 +20,7 @@ QueueItemRecord retains positional long? BatchId and BatchItemId from staging an
 
 ### PendingPlaybackStart
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/PendingPlaybackStart.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/PendingPlaybackStart.cs`
 
 **Purpose:** Carries immutable pending playback start values across the shared storage or mobile-command boundary.
 
@@ -40,7 +40,7 @@ public sealed record PendingPlaybackStart(
 
 ### PlaybackBatchRecord
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/PlaybackBatchRecord.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/PlaybackBatchRecord.cs`
 
 **Purpose:** Carries immutable playback batch values across the shared storage or mobile-command boundary.
 
@@ -54,7 +54,7 @@ public sealed record PlaybackBatchRecord(long Id, DateTimeOffset CreatedAtUtc, D
 
 ### QueueClaimResult
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueClaimResult.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueClaimResult.cs`
 
 **Purpose:** Carries immutable queue claim result values across the shared storage or mobile-command boundary.
 
@@ -68,7 +68,7 @@ public sealed record QueueClaimResult(QueueClaimStatus Status, QueueStartClaim? 
 
 ### QueueClaimStatus
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueClaimStatus.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueClaimStatus.cs`
 
 **Purpose:** Names the outcomes of an atomic start claim so callers can distinguish a successful reservation, an empty queue, and work owned by another operation.
 
@@ -90,7 +90,7 @@ public enum QueueClaimStatus
 
 ### QueueItemRecord
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueItemRecord.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueItemRecord.cs`
 
 **Purpose:** Carries immutable queue item values across the shared storage or mobile-command boundary.
 
@@ -117,7 +117,7 @@ public sealed record QueueItemRecord(
 
 ### QueueItemRemovalRecord
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueItemRemovalRecord.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueItemRemovalRecord.cs`
 
 **Purpose:** Carries immutable queue item removal values across the shared storage or mobile-command boundary.
 
@@ -131,7 +131,7 @@ public sealed record QueueItemRemovalRecord(bool Success, int QueueSize, QueueIt
 
 ### QueueItemState
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueItemState.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueItemState.cs`
 
 **Purpose:** Names the persisted lifecycle states of a queue item rather than representing state transitions as arbitrary text.
 
@@ -157,7 +157,7 @@ public enum QueueItemState : short
 
 ### QueueItemToEnqueue
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueItemToEnqueue.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueItemToEnqueue.cs`
 
 **Purpose:** Carries immutable queue item to enqueue values across the shared storage or mobile-command boundary.
 
@@ -175,7 +175,7 @@ public sealed record QueueItemToEnqueue(
 
 ### QueueStartClaim
 
-**File:** `DC bot.Contracts/Interface/Service/Persistence/Models/Queue/QueueStartClaim.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/QueueStartClaim.cs`
 
 **Purpose:** Carries immutable queue start claim values across the shared storage or mobile-command boundary.
 

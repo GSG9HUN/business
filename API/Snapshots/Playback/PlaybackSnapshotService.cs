@@ -6,7 +6,7 @@ using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.Playback;
 using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Interface.Service.Persistence.Queue;
+using MelodiasMario.Playback.Core.Queue;
 
 namespace API.Snapshots.Playback;
 
@@ -43,6 +43,11 @@ public sealed class PlaybackSnapshotService(
         var state = await playbackStateRepository.GetOrCreateAsync(guildId, cancellationToken);
         var queuedItems = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
         var currentQueueItem = state.QueueItemId is null ? null : await queueRepository.GetByIdAsync(state.QueueItemId.Value, cancellationToken);
+        if (currentQueueItem?.GuildId != guildId)
+        {
+            currentQueueItem = null;
+        }
+
         var requesterName = await requesterDisplayNameResolver.ResolveAsync(
             currentQueueItem?.RequestedBy, currentQueueItem?.RequestedByDisplayName, cancellationToken);
         var currentTrack = state.CurrentTrackIdentifier is null ? null : TrackResponseMapper.TryMapPlaybackTrack(state.CurrentTrackIdentifier, requesterName);

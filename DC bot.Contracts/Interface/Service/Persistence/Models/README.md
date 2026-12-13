@@ -122,23 +122,9 @@ Defines shared records and state values for saved playlist metadata and ordered,
 
 ---
 
-### Queue/
+### Queue
 
-Defines shared records and state values for ordered queue entries, canonical batches, conditional start claims, and bounded playback history.
-
-**Files:**
-
-- `PendingPlaybackStart.cs`
-- `PlaybackBatchRecord.cs`
-- `QueueClaimResult.cs`
-- `QueueClaimStatus.cs`
-- `QueueItemRecord.cs`
-- `QueueItemRemovalRecord.cs`
-- `QueueItemState.cs`
-- `QueueItemToEnqueue.cs`
-- `QueueStartClaim.cs`
-
-**Purpose:** Persistence maps entities into these values, and application services or API mappers consume them without database-provider dependencies.
+See `src/Services/Playback/MelodiasMario.Playback.Core/Queue/Models/` for the queue contracts.
 
 ---
 

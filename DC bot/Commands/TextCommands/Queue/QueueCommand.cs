@@ -3,11 +3,11 @@ using DC_bot.Interface;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Queue;
+using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
 using DC_bot.Service.Presentation;
+using MelodiasMario.Playback.Core.Queue.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Commands.TextCommands.Queue;
@@ -15,23 +15,21 @@ namespace DC_bot.Commands.TextCommands.Queue;
 /// <summary>
 /// Handles the view queue text command through validation, service, and localized response boundaries.
 /// </summary>
-/// <param name="musicQueueService">The music queue service dependency used by this boundary.</param>
+/// <param name="getQueueUseCase">Reads the waiting tracks and current heading.</param>
 /// <param name="userValidation">The user validation service dependency used by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="responseBuilder">The response builder dependency used by this boundary.</param>
 /// <param name="localizationService">The localization service dependency used by this boundary.</param>
 /// <param name="commandHelper">The command helper dependency used by this boundary.</param>
-/// <param name="currentTrack">Reads the persisted current track for the queue heading.</param>
 /// <param name="pagination">Owns caller-bound navigation for long read-only results.</param>
 public class QueueCommand(
-    IMusicQueueService musicQueueService,
+    GetQueueUseCase<ILavaLinkTrack> getQueueUseCase,
     IUserValidationService userValidation,
     ILogger<QueueCommand> logger,
     IResponseBuilder responseBuilder,
     ILocalizationService localizationService,
     ICommandHelper commandHelper,
-    DiscordPaginationService pagination,
-    ICurrentTrackService currentTrack) : ICommand
+    DiscordPaginationService pagination) : ICommand
 {
 
     /// <inheritdoc />
@@ -65,18 +63,16 @@ public class QueueCommand(
         }
 
         var guildId = message.Channel.Guild.Id;
-        var queue = await musicQueueService.ViewQueue(guildId, default);
+        var queue = await getQueueUseCase.ExecuteAsync(guildId, true, default);
 
-        var current = await currentTrack.GetCurrentTrackAsync(guildId);
-
-        if (queue.Count == 0 && current is null)
+        if (queue.IsEmpty)
         {
             await responseBuilder.SendWarningAsync(message, LocalizationKeys.QueueCommandEmpty);
             logger.QueueIsEmpty();
             return;
         }
 
-        await pagination.SendAsync(message, responseBuilder.BuildQueuePages(guildId, queue, current));
+        await pagination.SendAsync(message, responseBuilder.BuildQueuePages(guildId, queue.Waiting, queue.Current));
         logger.CommandExecuted(Name);
     }
 }

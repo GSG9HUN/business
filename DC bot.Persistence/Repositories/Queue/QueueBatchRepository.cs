@@ -1,9 +1,9 @@
 using DC_bot.BotControl;
 using DC_bot.Db;
 using DC_bot.Entities.Queue;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
 using DC_bot.Repositories.Playback;
 using DC_bot.Repositories.Shared;
+using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Queue;
@@ -161,11 +161,7 @@ internal sealed class QueueBatchRepository(IDbContextFactory<BotDbContext> facto
     internal async Task<IReadOnlyList<PlaybackBatchRecord>> GetRecentAsync(ulong guildId, int limit, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        return await db.PlaybackBatches.AsNoTracking()
-            .Where(x => x.GuildId == guildId)
-            .OrderByDescending(x => x.Id)
-            .Take(Math.Clamp(limit, 1, 25))
-            .Select(x => new PlaybackBatchRecord(x.Id, x.CreatedAtUtc, x.CompletedAtUtc, db.PlaybackBatchItems.Count(item => item.BatchId == x.Id)))
-            .ToListAsync(ct);
+        return await MelodiasMario.Playback.Persistence.Queue.QueueBatchRepository.GetRecentAsync(
+            db.PlaybackBatches, db.PlaybackBatchItems.Select(item => item.BatchId), guildId, limit, ct);
     }
 }

@@ -15,7 +15,7 @@ The public batchId identifies the display enqueue group, distinct from internal 
 
 ### QueueResponse
 
-**File:** `API/Responses/Queue/QueueResponse.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Contracts/QueueSnapshot/QueueResponse.cs`
 
 **Purpose:** Carries the queue payload returned to HTTP and mobile clients.
 
@@ -29,7 +29,7 @@ public sealed record QueueResponse(string GuildId, int TrackCount, IReadOnlyList
 
 ### QueueTrackResponse
 
-**File:** `API/Responses/Queue/QueueTrackResponse.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Contracts/QueueSnapshot/QueueTrackResponse.cs`
 
 **Purpose:** Carries the queue track payload returned to HTTP and mobile clients.
 

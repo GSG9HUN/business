@@ -35,6 +35,8 @@ using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.UseCases;
 using MelodiasMario.Playback.Infrastructure.Lavalink.AudioEffects;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
@@ -133,6 +135,10 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<ITrackPlaybackService, TrackPlaybackService>()
             .AddSingleton<ITrackEndedHandlerService, TrackEndedHandlerService>()
             .AddSingleton<ILavaLinkService, LavaLinkService>()
+            .AddSingleton<IQueueTrackReader<ILavaLinkTrack>, QueueTrackReader>()
+            .AddSingleton<GetQueueUseCase<ILavaLinkTrack>>()
+            .AddSingleton<GetQueueHistoryUseCase>()
+            .AddSingleton<FindQueueTrackUseCase<ILavaLinkTrack>>()
             .AddSingleton<IMusicQueueService, MusicQueueService>()
             .AddSingleton<DisconnectedPlayerCleanupService>()
             .AddSingleton<TwentyFourSevenService>()

@@ -1,18 +1,18 @@
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Presentation.Models;
-using DC_bot.Helper;
-using DSharpPlus.Entities;
-using DC_bot.Constants;
+using System.Globalization;
 using DC_bot.Configuration;
+using DC_bot.Constants;
+using DC_bot.Helper;
 using DC_bot.Interface.Core;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
 using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
-using System.Globalization;
+using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+using DC_bot.Interface.Service.Music.Tracks;
+using DC_bot.Interface.Service.Presentation;
+using DC_bot.Interface.Service.Presentation.Models;
 using DC_bot.Logging;
+using DSharpPlus.Entities;
+using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -175,23 +175,31 @@ public class ResponseBuilder(
             : duration.ToString(@"m\:ss", CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
-    public Task SendHistoryAsync(
-        IDiscordMessage message,
-        IReadOnlyCollection<PlaybackBatchRecord> batches,
+    public Task SendHistoryAsync(IDiscordMessage message, IReadOnlyCollection<PlaybackBatchRecord> batches,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var guildId = message.Channel.Guild.Id;
-        var rows = batches.Select(batch =>
+        var rows = HistoryRows(guildId, batches);
+        return SafeRespondAsync(message, CreateEmbed(guildId, string.Join("\n\n", rows),
+            DiscordColor.Azure, LocalizationKeys.HistoryCommandTitle), nameof(SendHistoryAsync), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public PaginationRequest BuildHistoryPages(ulong guildId, IReadOnlyCollection<PlaybackBatchRecord> batches) =>
+        DiscordPaginationService.FromItems(localization.Get(guildId, LocalizationKeys.HistoryCommandTitle),
+            HistoryRows(guildId, batches));
+
+    private string[] HistoryRows(ulong guildId, IReadOnlyCollection<PlaybackBatchRecord> batches)
+    {
+        return batches.Select(batch =>
         {
             var status = localization.Get(guildId, batch.CompletedAtUtc is null
                 ? LocalizationKeys.HistoryCommandActive : LocalizationKeys.HistoryCommandCompleted);
             var entry = localization.Get(guildId, LocalizationKeys.HistoryCommandEntry,
                 batch.TrackCount, batch.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture));
             return $"**#{batch.Id} · {status}**\n{entry}";
-        });
-        return SafeRespondAsync(message, CreateEmbed(guildId, string.Join("\n\n", rows),
-            DiscordColor.Azure, LocalizationKeys.HistoryCommandTitle), nameof(SendHistoryAsync), cancellationToken);
+        }).ToArray();
     }
 
     /// <summary>
