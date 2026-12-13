@@ -1,29 +1,19 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
-using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MelodiasMario.MobileGateway;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using Xunit;
+using static MelodiasMario.InternalHttp.IntegrationTests.MobileGatewayFixture;
 
 namespace MelodiasMario.InternalHttp.IntegrationTests;
 
 public sealed class MobileGatewayTests
 {
-    private static readonly string SigningKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
-
     [Fact]
     public async Task PublicRoutesAndAuthenticationSurviveCutover()
     {
@@ -317,49 +307,5 @@ public sealed class MobileGatewayTests
             ValueTask SendAsync(string frame) => socket.SendAsync(Encoding.UTF8.GetBytes(frame + "\u001e").AsMemory(),
                 WebSocketMessageType.Text, true, ct);
         }
-    }
-
-    private static HttpResponseMessage Reply(object value, HttpStatusCode status = HttpStatusCode.OK) =>
-        new(status)
-        {
-            Content = JsonContent.Create(value)
-        };
-
-    private static HttpClient Authorized(WebApplication app)
-    {
-        var client = app.GetTestClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token());
-        return client;
-    }
-
-    private static string Token() => new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
-        "fixture", "mobile", [new Claim("sub", "42")], expires: DateTime.UtcNow.AddMinutes(2),
-        signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256)));
-
-    private static async Task<WebApplication> StartAsync(Func<HttpRequestMessage, HttpResponseMessage> send)
-    {
-        var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseTestServer();
-        var config = builder.Configuration;
-        config["APP_AUTH_SIGNING_KEY"] = SigningKey;
-        config["APP_AUTH_ISSUER"] = "fixture";
-        config["APP_AUTH_AUDIENCE"] = "mobile";
-        config["DISCORD_OAUTH_ANDROID_REDIRECT_URI"] = "mobile://login";
-        config["InternalClients:Enabled"] = "true";
-        foreach (var owner in new[] { "playback", "identity", "discovery", "playlists" })
-        {
-            config[$"InternalClients:{owner}:Key"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-            config[$"InternalClients:{owner}:BaseAddress"] = $"https://{owner}.invalid";
-        }
-        MobileApi.Register(builder.Services, config);
-        foreach (var name in new[] { "identity", "playlists", "discovery-search", "discovery-content", "PlaybackCommands" })
-        {
-            builder.Services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(
-                () => new StubHttpMessageHandler((request, _) => Task.FromResult(send(request))));
-        }
-        var app = builder.Build();
-        MobileApi.Map(app);
-        await app.StartAsync();
-        return app;
     }
 }
