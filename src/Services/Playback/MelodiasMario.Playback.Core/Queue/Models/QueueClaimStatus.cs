@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Queue;
+namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
 /// Reports whether the next queue item was reserved for playback.

@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Queue;
+namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
 /// Carries immutable queue item to enqueue values across the shared storage or mobile-command boundary.

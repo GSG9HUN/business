@@ -6,7 +6,7 @@ Exposes queue display, repetition, ordering, and recent batch history through te
 
 - Queue presentation includes current-track context and waiting-track durations. Clear replies report the affected count from the committed update; shuffle replies include the changed snapshot size. Empty queues are warnings.
 
-- HistoryCommand loads recent batches and delegates row formatting and safe delivery to IResponseBuilder.SendHistoryAsync.
+- HistoryCommand loads up to 25 recent batches. Short histories retain the embed and text fallback. Longer results use the same caller-bound page controls as Queue.
 
 - Canonical text names and matching slash roots/dispatch targets use the shared CommandNames constants. Existing slash group and subcommand routes retain their own vocabulary.
 

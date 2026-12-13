@@ -1,5 +1,5 @@
-using API.Responses.Queue;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
+using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
+using MelodiasMario.Playback.Core.Queue.Models;
 
 namespace API.Mapping;
 

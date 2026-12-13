@@ -7,7 +7,7 @@ Resolves plain requester names for mobile playback and queue read models.
 - Prefer the plain name captured when a track was enqueued.
 - Preserve existing plain requester values and resolve legacy `<@id>` or `<@!id>` mentions from stored profiles.
 - Use a global name before a username; omit the label if neither is available.
-- Reuse profile lookups within the scoped resolver without external Discord requests.
+- QueueSnapshotService combines waiting and display requesters. The resolver looks up distinct IDs in batches of at most 200 through the selected Identity reader.
 
 ## Components
 
@@ -22,7 +22,7 @@ Resolves plain requester names for mobile playback and queue read models.
 
 **Validation Checks:**
 
-- Unit tests in `RequesterDisplayNameResolverTests` cover captured names, legacy mention forms, malformed identifiers, missing profiles, cancellation, and immutable queue mapping.
+- Unit tests in `QueueSnapshotTests` cover captured names, legacy mention forms, malformed identifiers, missing profiles, bounded batches and immutable queue mapping.
 - No client-side mention parser or mobile DTO contract change is required.
 
 ---

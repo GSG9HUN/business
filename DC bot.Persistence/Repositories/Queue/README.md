@@ -171,7 +171,7 @@ var result = await queueClaimService.ClaimForStartAsync(guildId, operationId, qu
 
 ### QueueItemMapper
 
-**File:** `DC bot.Persistence/Repositories/Queue/QueueItemMapper.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Persistence/Queue/QueueItemMapper.cs`
 
 **Purpose:** Maps queue entities to immutable contracts while preserving source, batch, and playback-operation metadata.
 
@@ -180,7 +180,7 @@ var result = await queueClaimService.ClaimForStartAsync(guildId, operationId, qu
 - `ToRecord` — Maps a tracked queue entity into its immutable queue contract including batch, source, and operation identity.
 
 ```csharp
-internal static QueueItemRecord ToRecord(GuildQueueItemEntity entity);
+public static QueueItemRecord ToRecord(IQueueItemRow entity);
 ```
 
 **Usage:**

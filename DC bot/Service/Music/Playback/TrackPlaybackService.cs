@@ -8,8 +8,6 @@ using DC_bot.Interface.Service.Music.Queue;
 using DC_bot.Interface.Service.Music.Queue.Models;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Persistence.Exceptions;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Recovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;
@@ -17,6 +15,8 @@ using DC_bot.Wrapper.Lavalink;
 using Lavalink4NET.Players;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 

@@ -1,5 +1,6 @@
 using API.Handlers.Queue;
 using API.Validation;
+using MelodiasMario.MobileGateway.Features.Queue;
 
 namespace API.Endpoints;
 
@@ -16,10 +17,7 @@ public static class QueueEndpoints
     /// <returns>The supplied route group for additional endpoint registration.</returns>
     public static RouteGroupBuilder MapQueueEndpoints(this RouteGroupBuilder group)
     {
-        var queue = group.MapGroup("/guilds/{guildId}/queue")
-            .RequireAuthorization()
-            .AddEndpointFilter<GuildIdValidationFilter>();
-        queue.MapGet("", QueueHandlers.GetAsync);
+        var queue = group.MapQueueSnapshot<GuildIdValidationFilter>(QueueHandlers.GetAsync);
         queue.MapPost("/enqueue", QueueHandlers.EnqueueAsync)
             .AddEndpointFilter<MusicEnqueueValidationFilter>();
         queue.MapDelete("", QueueHandlers.ClearAsync);

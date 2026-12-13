@@ -103,16 +103,9 @@ Defines client-facing output for mobile user identity and optional preference up
 
 ---
 
-### Queue/
+### Queue
 
-Defines client-facing output for ordered queue entries, canonical batches, conditional start claims, and bounded playback history.
-
-**Files:**
-
-- `QueueResponse.cs`
-- `QueueTrackResponse.cs`
-
-**Purpose:** Handlers, mappers, and snapshot providers construct these records from shared contract values and return them through HTTP or matching realtime events.
+See `src/Services/Playback/MelodiasMario.Playback.Contracts/QueueSnapshot/` for the queue contracts.
 
 ---
 

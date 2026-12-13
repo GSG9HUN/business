@@ -1,6 +1,6 @@
 using API.Responses.Guilds;
 using API.Responses.Playback;
-using API.Responses.Queue;
+using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 namespace API.Realtime.Snapshots.Interface;
 

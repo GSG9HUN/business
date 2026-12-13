@@ -1,12 +1,11 @@
-using DC_bot.Entities.Queue;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 
-namespace DC_bot.Repositories.Queue;
+namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>
 /// Maps queue entities to immutable contracts while preserving source, batch, and playback-operation metadata.
 /// </summary>
-internal static class QueueItemMapper
+public static class QueueItemMapper
 {
 
     /// <summary>
@@ -14,7 +13,7 @@ internal static class QueueItemMapper
     /// </summary>
     /// <param name = "entity">The entity value used by this storage contract.</param>
     /// <returns>The mapped, normalized, or configured value described above.</returns>
-    internal static QueueItemRecord ToRecord(GuildQueueItemEntity entity)
+    public static QueueItemRecord ToRecord(IQueueItemRow entity)
     {
         return new QueueItemRecord(
             entity.Id,

@@ -1,7 +1,7 @@
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
 using DC_bot.Service.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Queue.Models;
 
 namespace DC_bot.Interface.Service.Music.Discovery;
 

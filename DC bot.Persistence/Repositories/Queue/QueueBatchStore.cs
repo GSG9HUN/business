@@ -1,7 +1,7 @@
 using DC_bot.Db;
 using DC_bot.Entities.Playback;
 using DC_bot.Entities.Queue;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Queue;

@@ -1,12 +1,13 @@
 using DC_bot.Entities.Guilds;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue;
 
 namespace DC_bot.Entities.Queue;
 
 /// <summary>
 /// Represents the persisted guild queue item row mapped by the EF Core model.
 /// </summary>
-public class GuildQueueItemEntity
+public class GuildQueueItemEntity : IQueueItemRow
 {
 
     /// <summary>Identifies one enqueue group within the canonical playback batch.</summary>

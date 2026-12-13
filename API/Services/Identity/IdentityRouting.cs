@@ -1,6 +1,8 @@
+using DC_bot.Repositories.MobileApps;
 using MelodiasMario.Identity.Core.Authentication.UseCases;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
 using MelodiasMario.Identity.Core.Profile.UseCases;
+using MelodiasMario.Identity.Core.Users;
 using MelodiasMario.Identity.Core.Users.UseCases;
 using MelodiasMario.InternalHttp.Clients;
 
@@ -12,6 +14,7 @@ internal static class IdentityRouting
     {
         if (!configuration.GetValue<bool>("IdentityOwner:Enabled"))
         {
+            services.AddScoped<IRequesterNameReader>(provider => provider.GetRequiredService<MobileAppUserRepository>());
             services.AddScoped<IStartDiscordLoginUseCase, StartDiscordLoginUseCase>();
             services.AddScoped<ICompleteDiscordLoginUseCase, CompleteDiscordLoginUseCase>();
             services.AddScoped<IExchangeAuthTicketUseCase, ExchangeAuthTicketUseCase>();
@@ -55,6 +58,7 @@ internal static class IdentityRouting
             })
             .RedactLoggedHeaders(_ => true);
 
+        services.AddScoped<IRequesterNameReader>(provider => provider.GetRequiredService<IdentityOwnerClient>());
         services.AddScoped<IStartDiscordLoginUseCase>(provider => provider.GetRequiredService<IdentityOwnerClient>());
         services.AddScoped<ICompleteDiscordLoginUseCase>(provider => provider.GetRequiredService<IdentityOwnerClient>());
         services.AddScoped<IExchangeAuthTicketUseCase>(provider => provider.GetRequiredService<IdentityOwnerClient>());

@@ -2,11 +2,10 @@ using API.Mapping;
 using API.Realtime.Snapshots.Interface;
 using API.Responses.Guilds;
 using API.Responses.Playback;
-using API.Responses.Queue;
 using API.Services.Playback;
 using API.Snapshots.Playback.Interface;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Queue;
+using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 namespace API.Realtime.Snapshots;
 
@@ -14,14 +13,12 @@ namespace API.Realtime.Snapshots;
 /// Assembles realtime queue, playback, and bot presence snapshots from persistence contracts.
 /// </summary>
 /// <param name="playbackSnapshotService">The injected playback snapshot service dependency.</param>
-/// <param name="queueRepository">The injected persistence contract used by this operation.</param>
 /// <param name="guildBotStatusRepository">The injected persistence contract used by this operation.</param>
-/// <param name="requesterDisplayNameResolver">Resolves plain requester names for realtime queue snapshots.</param>
+/// <param name="queueSnapshot">Shared mobile queue reader.</param>
 public sealed class RealtimeSnapshotProvider(
     IPlaybackSnapshotService playbackSnapshotService,
-    IQueueRepository queueRepository,
     IGuildBotStatusRepository guildBotStatusRepository,
-    RequesterDisplayNameResolver requesterDisplayNameResolver) : IRealtimeSnapshotProvider
+    QueueSnapshotService queueSnapshot) : IRealtimeSnapshotProvider
 {
 
     /// <summary>
@@ -41,17 +38,8 @@ public sealed class RealtimeSnapshotProvider(
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The computed get queue snapshot result.</returns>
-    public async Task<QueueResponse> GetQueueSnapshotAsync(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        var queueItems = await queueRepository.GetQueuedItemsAsync(
-            guildId,
-            cancellationToken);
-
-        var displayItems = await queueRepository.GetDisplayItemsAsync(guildId, cancellationToken);
-        var resolvedQueue = await requesterDisplayNameResolver.ResolveQueueAsync(queueItems, cancellationToken);
-        var resolvedHistory = await requesterDisplayNameResolver.ResolveQueueAsync(displayItems, cancellationToken);
-        return QueueResponseMapper.MapWithHistory(guildId, resolvedQueue, resolvedHistory);
-    }
+    public Task<QueueResponse> GetQueueSnapshotAsync(ulong guildId, CancellationToken cancellationToken = default) =>
+        queueSnapshot.ReadAsync(guildId, cancellationToken);
 
     /// <summary>
     /// Reads persisted bot presence and maps missing status to disconnected defaults.

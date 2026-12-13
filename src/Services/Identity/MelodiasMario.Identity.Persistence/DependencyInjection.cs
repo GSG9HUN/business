@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<IGuildRepository>(provider => provider.GetRequiredService<GuildRepository>());
         services.AddScoped<IGuildAccessRepository>(provider => provider.GetRequiredService<GuildRepository>());
         services.AddScoped<UserRepository>();
+        services.AddScoped<IRequesterNameReader>(provider => provider.GetRequiredService<UserRepository>());
         services.AddScoped<IUserRepository>(provider => provider.GetRequiredService<UserRepository>());
         services.AddScoped<ILoginUserRepository>(provider => provider.GetRequiredService<UserRepository>());
         services.AddScoped<IProfileSettingsRepository, ProfileSettingsRepository>();

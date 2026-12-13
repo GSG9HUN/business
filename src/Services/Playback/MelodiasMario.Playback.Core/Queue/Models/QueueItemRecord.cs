@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Queue;
+namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
 /// Carries immutable queue item values across the shared storage or mobile-command boundary.
@@ -33,14 +33,26 @@ public sealed record QueueItemRecord(
 {
 
     /// <summary>Identifies the originating enqueue operation.</summary>
-    public Guid EnqueueGroupId { get; init; }
+    public Guid EnqueueGroupId
+    {
+        get; init;
+    }
 
     /// <summary>Plain requester name captured alongside the Discord mention.</summary>
-    public string? RequestedByDisplayName { get; init; }
+    public string? RequestedByDisplayName
+    {
+        get; init;
+    }
 
     /// <summary>Gets the original position within the batch.</summary>
-    public int BatchPosition { get; init; }
+    public int BatchPosition
+    {
+        get; init;
+    }
 
     /// <summary>Identifies the playback attempt currently owning this occurrence.</summary>
-    public Guid? PlaybackOperationId { get; init; }
+    public Guid? PlaybackOperationId
+    {
+        get; init;
+    }
 }

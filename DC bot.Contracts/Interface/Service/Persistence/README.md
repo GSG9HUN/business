@@ -153,15 +153,9 @@ Defines repository operations for saved playlist metadata and ordered, serialize
 
 ---
 
-### Queue/
+### Queue
 
-Defines repository operations for ordered queue entries, canonical batches, conditional start claims, and bounded playback history.
-
-**Files:**
-
-- `IQueueRepository.cs`
-
-**Purpose:** The bot and API consume these interfaces; concrete implementations and DI registration live in DC bot.Persistence unless noted below.
+See `src/Services/Playback/MelodiasMario.Playback.Core/Queue/` for the queue contracts.
 
 ---
 

@@ -16,6 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Contracts/MelodiasMario.Playback.Contracts.csproj" />
       <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Infrastructure/MelodiasMario.Playback.Infrastructure.csproj" />
       <ProjectReference Include="..\DC bot.Contracts\DC bot.Contracts.csproj" />
       <ProjectReference Include="..\DC bot.Persistence\DC bot.Persistence.csproj" />
@@ -38,6 +39,7 @@
     </ItemGroup>
     <!-- Transitional public HTTP surface. Remove these links with the legacy API in phase 27. -->
     <ItemGroup>
+        <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Queue/QueueSnapshotEndpoints.cs" Link="Gateway/Queue/QueueSnapshotEndpoints.cs" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Discovery/DiscoveryEndpoints.cs" Link="Gateway/Discovery/DiscoveryEndpoints.cs" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Search/**/*.cs" Link="Gateway/Search/%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>

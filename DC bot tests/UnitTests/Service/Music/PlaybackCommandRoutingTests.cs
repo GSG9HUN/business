@@ -1,5 +1,7 @@
 using DC_bot.Commands.SlashCommands.Music;
+using DC_bot.Commands.SlashCommands.Queue;
 using DC_bot.Commands.TextCommands.Music;
+using DC_bot.Commands.TextCommands.Queue;
 using DC_bot.Constants;
 using DC_bot.Helper.Validation;
 using DC_bot.Interface.Core;
@@ -7,8 +9,13 @@ using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Music.Playback.Models;
+using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Interface.Service.SlashCommands;
+using DC_bot.Service.Presentation;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Queue.UseCases;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -24,6 +31,9 @@ public sealed class PlaybackCommandRoutingTests
         var context = Mock.Of<ISlashInteractionContext>();
         var factory = Mock.Of<ISlashInteractionContextFactory>();
 
+        await new QueueSlashCommand(executor.Object, factory).ExecuteAsync(context);
+        await new HistorySlashCommand(executor.Object, factory).ExecuteAsync(context);
+        await new QueueFindSlashCommand(executor.Object, factory).ExecuteAsync(context, "artist");
         await new SeekSlashCommand(executor.Object, factory).ExecuteAsync(context, "01:15");
         await new ForwardSlashCommand(executor.Object, factory).ExecuteAsync(context, "45");
         await new RewindSlashCommand(executor.Object, factory).ExecuteAsync(context, "20");
@@ -36,6 +46,7 @@ public sealed class PlaybackCommandRoutingTests
 
         foreach (var (name, value) in new (string, string?)[]
         {
+            (CommandNames.Queue, null), (CommandNames.History, null), (CommandNames.QueueFind, "artist"),
             (CommandNames.Seek, "01:15"), (CommandNames.Forward, "45"), (CommandNames.Rewind, "20"),
             (CommandNames.Restart, null), (CommandNames.NowPlaying, null), (CommandNames.Pause, null), (CommandNames.Resume, null),
             (CommandNames.Volume, null), (CommandNames.Volume, "120")
@@ -46,6 +57,50 @@ public sealed class PlaybackCommandRoutingTests
         }
 
         executor.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task QueueRequiresUserValidationAndHistoryOnlyRequiresGuild()
+    {
+        var queue = new Mock<IQueueRepository>(MockBehavior.Strict);
+        var tracks = Mock.Of<IQueueTrackReader<ILavaLinkTrack>>();
+        var responses = new Mock<IResponseBuilder>();
+        var localization = Mock.Of<ILocalizationService>();
+        var helper = new Mock<ICommandHelper>();
+        var validation = Mock.Of<IUserValidationService>();
+        await using var pagination = new DiscordPaginationService(responses.Object, localization,
+            NullLogger<DiscordPaginationService>.Instance, Mock.Of<IHelpResponseBuilder>());
+        var command = new QueueCommand(new GetQueueUseCase<ILavaLinkTrack>(queue.Object, tracks),
+            validation, NullLogger<QueueCommand>.Instance, responses.Object, localization, helper.Object, pagination);
+        var history = new HistoryCommand(new GetQueueHistoryUseCase(queue.Object), pagination, localization, responses.Object);
+        var message = Mock.Of<IDiscordMessage>(m => m.Content == "!queue" && m.Channel.Guild.Id == 7UL);
+
+        await command.ExecuteAsync(message);
+        helper.Verify(h => h.TryValidateUserAsync(validation, responses.Object, message, default), Times.Once);
+        queue.VerifyNoOtherCalls();
+        message.Content = "!queue extra";
+        await command.ExecuteAsync(message);
+        responses.Verify(r => r.SendUsageAsync(message, CommandNames.Queue, default), Times.Once);
+        queue.VerifyNoOtherCalls();
+
+        message.Content = "!history";
+        queue.Setup(q => q.GetRecentBatchesAsync(7, 25, default)).ReturnsAsync(Array.Empty<PlaybackBatchRecord>());
+        await history.ExecuteAsync(message);
+        responses.Verify(r => r.SendInfoAsync(message, LocalizationKeys.HistoryCommandEmpty), Times.Once);
+        helper.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task QueueFindTextForwardsTheFullQueryWithoutVoiceValidation()
+    {
+        var music = new Mock<ILavaLinkService>(MockBehavior.Strict);
+        var responses = new Mock<IResponseBuilder>();
+        var message = Mock.Of<IDiscordMessage>(m => m.Content == "!queuefind Artist Title");
+        music.Setup(m => m.QueueCommandAsync(message, null, CommandNames.QueueFind, "Artist Title", default))
+            .ReturnsAsync(PlaybackControlResult.Succeeded("match"));
+        await new QueueFindCommand(music.Object, NullLogger<QueueFindCommand>.Instance,
+            responses.Object, Mock.Of<ILocalizationService>()).ExecuteAsync(message);
+        responses.Verify(r => r.SendInfoAsync(message, LocalizationKeys.PlaybackCommandResponse, "match"), Times.Once);
     }
 
     [Fact]

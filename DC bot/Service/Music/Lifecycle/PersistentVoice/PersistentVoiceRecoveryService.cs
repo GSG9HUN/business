@@ -7,9 +7,7 @@ using DC_bot.Interface.Service.Music.Lifecycle;
 using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Persistence.Guilds;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
 using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Service.BotControl;
 using DC_bot.Service.Music.Controls;
 using DC_bot.Service.Music.Lifecycle.Cleanup;
@@ -20,6 +18,8 @@ using DSharpPlus;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

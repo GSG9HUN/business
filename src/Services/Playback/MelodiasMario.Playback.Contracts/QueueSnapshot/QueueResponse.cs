@@ -1,4 +1,4 @@
-namespace API.Responses.Queue;
+namespace MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 /// <summary>
 /// Carries the queue payload returned to HTTP and mobile clients.
@@ -9,6 +9,6 @@ namespace API.Responses.Queue;
 public sealed record QueueResponse(string GuildId, int TrackCount, IReadOnlyList<QueueTrackResponse> Tracks)
 {
 
-/// <summary>Includes current and completed occurrences from active batches for display only.</summary>
-public IReadOnlyList<QueueTrackResponse> DisplayTracks { get; init; } = [];
+    /// <summary>Includes current and completed occurrences from active batches for display only.</summary>
+    public IReadOnlyList<QueueTrackResponse> DisplayTracks { get; init; } = [];
 }

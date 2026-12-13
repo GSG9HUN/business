@@ -8,7 +8,6 @@ using DC_bot.Interface.Service.Persistence.MobileAppUserSettings;
 using DC_bot.Interface.Service.Persistence.MusicControl;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Persistence.Playlists;
-using DC_bot.Interface.Service.Persistence.Queue;
 using DC_bot.Interface.Service.Persistence.Status;
 using DC_bot.Repositories.BotControl;
 using DC_bot.Repositories.Discovery;
@@ -23,6 +22,7 @@ using DC_bot.Repositories.Queue;
 using DC_bot.Repositories.Shared;
 using DC_bot.Repositories.Status;
 using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Persistence.AudioEffects;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
@@ -82,7 +82,8 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<GetPlaylistDetailUseCase>()
             .AddSingleton<IRepeatListRepository, RepeatListRepository>()
             .AddSingleton<IDbStatusCheck, DbStatusCheck>()
-            .AddSingleton<IMobileAppUserRepository, MobileAppUserRepository>()
+            .AddSingleton<MobileAppUserRepository>()
+            .AddSingleton<IMobileAppUserRepository>(provider => provider.GetRequiredService<MobileAppUserRepository>())
             .AddSingleton<IMobileRealtimeMembershipRepository, MobileRealtimeMembershipRepository>()
             .AddSingleton<IMobileAppSessionRepository, MobileAppSessionRepository>()
             .AddSingleton<IGuildBotStatusRepository, GuildBotStatusRepository>()

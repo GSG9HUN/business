@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Queue;
+namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
 /// Identifies the persisted lifecycle stage of a queue item.

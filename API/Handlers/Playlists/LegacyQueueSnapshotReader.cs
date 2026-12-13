@@ -1,6 +1,6 @@
 using API.Mapping;
-using DC_bot.Interface.Service.Persistence.Queue;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
+using MelodiasMario.Playback.Core.Queue;
 
 namespace API.Handlers.Playlists;
 

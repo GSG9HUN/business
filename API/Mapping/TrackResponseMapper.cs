@@ -1,8 +1,8 @@
 using API.Responses.Playback;
 using API.Responses.Playlists;
-using API.Responses.Queue;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
 using Lavalink4NET.Tracks;
+using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 namespace API.Mapping;
 

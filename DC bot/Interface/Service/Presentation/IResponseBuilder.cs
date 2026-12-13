@@ -1,10 +1,10 @@
+using DC_bot.Interface.Discord;
+using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation.Models;
 using DSharpPlus.Entities;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Persistence.Models.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 
 namespace DC_bot.Interface.Service.Presentation;
 
@@ -23,11 +23,12 @@ public interface IResponseBuilder
         IReadOnlyCollection<ILavaLinkTrack> tracks,
         ILavaLinkTrack? current);
 
-    /// <summary>Presents batch history through the shared localized response and bounded fallback pipeline.</summary>
-    Task SendHistoryAsync(
-        IDiscordMessage message,
-        IReadOnlyCollection<PlaybackBatchRecord> batches,
+    /// <summary>Sends a short history with the existing embed and text fallback.</summary>
+    Task SendHistoryAsync(IDiscordMessage message, IReadOnlyCollection<PlaybackBatchRecord> batches,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Builds localized history pages from the guild's recent batches.</summary>
+    PaginationRequest BuildHistoryPages(ulong guildId, IReadOnlyCollection<PlaybackBatchRecord> batches);
 
     /// <summary>Creates a localized validation response using the shared user-condition/system-failure classification.</summary>
     DiscordEmbed CreateValidationEmbed(ulong? guildId, string errorKey);

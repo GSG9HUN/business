@@ -1,12 +1,11 @@
+using System.Text.Json;
 using API.Mapping;
 using API.Requests.Queue;
 using API.Services.Playback;
-using DC_bot.BotControl.Payloads;
 using DC_bot.BotControl;
+using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Queue;
-using System.Text.Json;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Queue;
@@ -22,15 +21,13 @@ public static class QueueHandlers
     /// </summary>
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="queueRepository">The injected persistence contract used by this operation.</param>
+    /// <param name="queueSnapshot">The shared HTTP and realtime read model.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
-    /// <param name="requesterDisplayNameResolver">Resolves names for queued and historical requester labels.</param>
     public static async Task<IResult> GetAsync(
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IQueueRepository queueRepository,
-        RequesterDisplayNameResolver requesterDisplayNameResolver,
+        QueueSnapshotService queueSnapshot,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -41,11 +38,7 @@ public static class QueueHandlers
             return accessError;
         }
 
-        var queueItems = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
-        var displayItems = await queueRepository.GetDisplayItemsAsync(guildId, cancellationToken);
-        var resolvedQueue = await requesterDisplayNameResolver.ResolveQueueAsync(queueItems, cancellationToken);
-        var resolvedHistory = await requesterDisplayNameResolver.ResolveQueueAsync(displayItems, cancellationToken);
-        return HttpResults.Ok(QueueResponseMapper.MapWithHistory(guildId, resolvedQueue, resolvedHistory));
+        return HttpResults.Ok(await queueSnapshot.ReadAsync(guildId, cancellationToken));
     }
 
     /// <summary>

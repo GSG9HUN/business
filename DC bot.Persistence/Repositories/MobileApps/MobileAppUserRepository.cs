@@ -3,6 +3,7 @@ using DC_bot.Entities.MobileApps;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.MobileApps;
 using DC_bot.Repositories.Shared;
+using MelodiasMario.Identity.Core.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.MobileApps;
@@ -11,8 +12,20 @@ namespace DC_bot.Repositories.MobileApps;
 /// Reads and mutates mobile app user state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IMobileAppUserRepository
+public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IMobileAppUserRepository, IRequesterNameReader
 {
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<ulong, string>> GetNamesAsync(ulong[] userIds, CancellationToken cancellationToken)
+    {
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var users = await db.MobileAppUsers.AsNoTracking()
+            .Where(user => userIds.Contains(user.DiscordUserId))
+            .Select(user => new { user.DiscordUserId, user.GlobalName, user.Username })
+            .ToListAsync(cancellationToken);
+        return users.ToDictionary(user => user.DiscordUserId,
+            user => RequesterName.Plain(user.GlobalName) ?? RequesterName.Plain(user.Username) ?? string.Empty);
+    }
+
 
     /// <inheritdoc/>
     public async Task UpsertUserAsync(MobileAppUserUpsertRecord user, CancellationToken cancellationToken = default)
