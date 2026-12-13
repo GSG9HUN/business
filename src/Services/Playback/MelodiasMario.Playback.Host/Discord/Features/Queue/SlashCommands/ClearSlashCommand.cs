@@ -1,4 +1,3 @@
-using DSharpPlus.Entities;
 using System.ComponentModel;
 using DC_bot.Constants;
 using DC_bot.Interface.Service.Localization;
@@ -6,6 +5,7 @@ using DC_bot.Interface.Service.Presentation;
 using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
+using DSharpPlus.Entities;
 
 namespace DC_bot.Commands.SlashCommands.Queue;
 

@@ -1,4 +1,3 @@
-using DSharpPlus.Entities;
 using DC_bot.Configuration;
 using DC_bot.Constants;
 using DC_bot.Exceptions;
@@ -9,6 +8,7 @@ using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Logging;
 using DSharpPlus;
+using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using Microsoft.Extensions.Logging;
 

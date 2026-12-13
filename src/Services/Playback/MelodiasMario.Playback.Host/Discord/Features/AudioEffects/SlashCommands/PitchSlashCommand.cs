@@ -1,6 +1,6 @@
-using DC_bot.Constants;
-using System.Globalization;
 using System.ComponentModel;
+using System.Globalization;
+using DC_bot.Constants;
 using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;

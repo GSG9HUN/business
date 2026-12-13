@@ -1,8 +1,8 @@
+using System.ComponentModel;
 using DC_bot.Constants;
 using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
-using System.ComponentModel;
 
 namespace DC_bot.Commands.SlashCommands.Music;
 
