@@ -1,0 +1,63 @@
+# Attach only to an isolated environment with the three prerequisite owners and Lavalink.
+# The gateway keeps its own legacy membership database. Never mount Playback credentials in it.
+services:
+  playback-db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: playback_db
+      POSTGRES_PASSWORD: "${PLAYBACK_ADMIN_PASSWORD:?}"
+    volumes:
+      - playback-data:/var/lib/postgresql/data
+    networks: [storage]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d playback_db"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  playback:
+    profiles: [owner]
+    build:
+      context: ..
+      dockerfile: DC bot/Dockerfile
+    depends_on:
+      playback-db:
+        condition: service_healthy
+    env_file: ["${PLAYBACK_HOST_ENV:?Supply the dedicated owner configuration}"]
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      PlaybackOwner__Enabled: "true"
+      IdentityOwner__Enabled: "true"
+      DiscoveryOwner__RemoteEnabled: "true"
+      PlaylistOwner__RemoteEnabled: "true"
+      InternalAuth__Enabled: "true"
+    networks: [storage, services]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+
+  gateway:
+    profiles: [gateway]
+    build:
+      context: ..
+      dockerfile: API/Dockerfile
+    env_file: ["${PLAYBACK_GATEWAY_ENV:?Supply the dedicated gateway configuration}"]
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      PlaybackOwner__RemoteEnabled: "true"
+      IdentityOwner__Enabled: "true"
+      DiscoveryOwner__RemoteEnabled: "true"
+      PlaylistOwner__RemoteEnabled: "true"
+    networks: [services]
+    ports:
+      - "127.0.0.1::8080"
+
+volumes:
+  playback-data:
+
+networks:
+  storage:
+    internal: true
+  services:
+    external: true
+    name: "${PLAYBACK_SERVICE_NETWORK:?Use an isolated test network}"

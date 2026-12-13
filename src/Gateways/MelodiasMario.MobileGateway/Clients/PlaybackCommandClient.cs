@@ -26,6 +26,7 @@ public sealed class PlaybackCommandClient(HttpClient client, InternalClientSetti
             AllowAutoRedirect = false,
             UseCookies = false
         }).RedactLoggedHeaders(_ => true);
+        services.AddSingleton(provider => new PlaybackOwnerTransport(provider.GetRequiredService<IHttpClientFactory>(), settings));
         services.AddScoped<IPlaybackCommandBridge>(provider => new PlaybackCommandClient(
             provider.GetRequiredService<IHttpClientFactory>().CreateClient("PlaybackCommands"), settings));
     }

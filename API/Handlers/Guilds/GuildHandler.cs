@@ -15,7 +15,7 @@ public static class GuildHandler
     public static async Task<IResult> Guilds(
         HttpContext httpContext,
         IGetGuildsUseCase getGuildsUseCase,
-        IGuildBotStatusRepository guildBotStatusRepository,
+        IGuildStatusReader guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
@@ -38,7 +38,7 @@ public static class GuildHandler
     public static async Task<IResult> Guild(
         HttpContext httpContext,
         IGetGuildUseCase getGuildUseCase,
-        IGuildBotStatusRepository guildBotStatusRepository,
+        IGuildStatusReader guildBotStatusRepository,
         CancellationToken cancellationToken)
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))

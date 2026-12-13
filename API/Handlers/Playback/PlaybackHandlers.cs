@@ -6,7 +6,7 @@ using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using MelodiasMario.Playback.Core.Playback.Models;
-using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Core.Views;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Playback;
@@ -116,25 +116,25 @@ public static class PlaybackHandlers
     /// <param name="httpContext">The current HTTP request, authenticated principal, and validated route values.</param>
     /// <param name="request">The client request to validate and process.</param>
     /// <param name="userRepository">The injected persistence contract used by this operation.</param>
-    /// <param name="setRepeatModeUseCase">Applies the requested mode in Playback.</param>
+    /// <param name="playback">Applies the requested mode in Playback.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> SetRepeatModeAsync(
         HttpContext httpContext,
         SetRepeatModeRequest request,
         IMobileAppUserRepository userRepository,
-        SetRepeatModeUseCase setRepeatModeUseCase,
+        IPlaybackView playback,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
-        var(_, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, userRepository, guildId, cancellationToken);
+        var(userId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, userRepository, guildId, cancellationToken);
 
         if (accessError is not null)
         {
             return accessError;
         }
 
-        var result = await setRepeatModeUseCase.ExecuteAsync(guildId, request.Mode, cancellationToken);
+        var result = await playback.SetRepeatAsync(guildId, userId, request.Mode, cancellationToken);
         if (result == RepeatChangeResult.Invalid)
         {
             return HttpResults.BadRequest(new { ErrorMessage = "Repeat mode must be one of: none, one, all." });

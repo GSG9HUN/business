@@ -26,4 +26,8 @@
         <Content Include="../../../../DC bot/guildFiles/**/*.json" Link="guildFiles/%(RecursiveDir)%(Filename)%(Extension)"
                  CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="DC bot tests" />
+        <InternalsVisibleTo Include="MelodiasMario" />
+    </ItemGroup>
 </Project>

@@ -5,8 +5,8 @@ using API.Snapshots.Playback.Interface;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.Playback;
-using DC_bot.Interface.Service.Persistence.Playback;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Views;
 
 namespace API.Snapshots.Playback;
 
@@ -20,9 +20,9 @@ namespace API.Snapshots.Playback;
 /// <param name="requesterDisplayNameResolver">Produces plain mobile requester labels.</param>
 public sealed class PlaybackSnapshotService(
     IMobileAppUserRepository mobileAppUserRepository,
-    IGuildBotStatusRepository guildBotStatusRepository,
-    IPlaybackStateRepository playbackStateRepository,
-    IQueueRepository queueRepository,
+    IGuildStatusReader guildBotStatusRepository,
+    IPlaybackView playbackStateRepository,
+    IQueueView queueRepository,
     RequesterDisplayNameResolver requesterDisplayNameResolver) : IPlaybackSnapshotService
 {
 
@@ -40,9 +40,9 @@ public sealed class PlaybackSnapshotService(
     {
         var guild = userId is null ? null : await mobileAppUserRepository.GetGuildForUserAsync(userId.Value, guildId, cancellationToken);
         var botStatuses = await guildBotStatusRepository.GetByGuildIdsAsync([guildId], cancellationToken);
-        var state = await playbackStateRepository.GetOrCreateAsync(guildId, cancellationToken);
+        var state = await playbackStateRepository.StateAsync(guildId, cancellationToken);
         var queuedItems = await queueRepository.GetQueuedItemsAsync(guildId, cancellationToken);
-        var currentQueueItem = state.QueueItemId is null ? null : await queueRepository.GetByIdAsync(state.QueueItemId.Value, cancellationToken);
+        var currentQueueItem = state.QueueItemId is null ? null : (await queueRepository.GetSnapshotItemsAsync(guildId, [state.QueueItemId.Value], cancellationToken)).SingleOrDefault();
         if (currentQueueItem?.GuildId != guildId)
         {
             currentQueueItem = null;

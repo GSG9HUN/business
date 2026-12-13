@@ -63,6 +63,25 @@ jobs:
           path: TestResults
           if-no-files-found: warn
 
+  playback-database-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COMPOSE_PROJECT_NAME: playback-check-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: deploy/compose.playback-rehearsal.yaml
+      PLAYBACK_FIXTURE_PASSWORD: isolated-playback-fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate owner stack
+        run: |
+          PLAYBACK_HOST_ENV=/dev/null PLAYBACK_GATEWAY_ENV=/dev/null PLAYBACK_SERVICE_NETWORK=isolated \
+            PLAYBACK_ADMIN_PASSWORD=fixture docker compose -f deploy/compose.playback-owner.yaml --profile owner --profile gateway config --quiet
+      - name: Rehearse transfer, parity checks and restore
+        run: docker compose run --rm transfer
+      - name: Dispose isolated database
+        if: always()
+        run: docker compose down -v
+
   compose-baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 35

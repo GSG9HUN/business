@@ -1,0 +1,15 @@
+SET LOCAL TIME ZONE 'UTC';
+SET LOCAL DateStyle = 'ISO, YMD';
+\copy (SELECT guild_id, updated_at_utc, is_twenty_four_seven_enabled, preferred_text_channel_id, preferred_voice_channel_id FROM public.guild_data ORDER BY guild_id) TO 'guild_data.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, connected_voice_channel_name, connected_voice_user_count, updated_at_utc FROM public.guild_bot_status ORDER BY guild_id) TO 'guild_bot_status.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, vote_skip_enabled, dj_role_id FROM public.guild_music_control_settings ORDER BY guild_id) TO 'guild_music_control_settings.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, autoplay_enabled FROM public.guild_music_settings ORDER BY guild_id) TO 'guild_music_settings.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, name, schema_version, definition, updated_by, updated_at_utc FROM public.filter_preset ORDER BY guild_id, name COLLATE "C") TO 'filter_preset.csv' WITH (FORMAT csv)
+\copy (SELECT id, guild_id, created_at_utc, completed_at_utc FROM public.playback_batches ORDER BY id) TO 'playback_batches.csv' WITH (FORMAT csv)
+\copy (SELECT id, batch_id, "position", track_identifier, source_query, source_search_mode, requested_by, added_at_utc, enqueue_group_id, is_removed, requested_by_display_name FROM public.playback_batch_items ORDER BY id) TO 'playback_batch_items.csv' WITH (FORMAT csv)
+\copy (SELECT id, guild_id, "position", track_identifier, state, added_at_utc, played_at_utc, skipped_at_utc, requested_by, source_query, source_search_mode, playback_operation_id, start_previous_operation_id, start_previous_state, playback_node_address, playback_node_session_id, playback_transport_confirmed, batch_id, batch_item_id, batch_position, enqueue_group_id, requested_by_display_name FROM public.guild_queue_item ORDER BY id) TO 'guild_queue_item.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, is_repeating, is_repeating_list, current_track_identifier, updated_at_utc, queue_item_id, is_paused, position_seconds, position_updated_at_utc, active_batch_id, volume_percent, audio_effects_json, skip_vote_count, skip_votes_required, skip_votes_updated_at_utc FROM public.guild_playback_state ORDER BY guild_id) TO 'guild_playback_state.csv' WITH (FORMAT csv)
+\copy (SELECT id, guild_id, "position", track_identifier, added_at_utc FROM public.guild_repeat_list_item ORDER BY id) TO 'guild_repeat_list_item.csv' WITH (FORMAT csv)
+\copy (SELECT command_id, guild_id, type, user_id, status, claimed_at_utc, completed_at_utc, created_at_utc, error_message, payload_json, result_json, playlist_saved_count FROM public.bot_control_commands ORDER BY command_id COLLATE "C") TO 'bot_control_commands.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, version FROM public.playback_streams ORDER BY guild_id) TO 'playback_streams.csv' WITH (FORMAT csv)
+\copy (SELECT guild_id, version, event_id, channel, event_name, command_json FROM public.playback_outbox ORDER BY guild_id, version) TO 'playback_outbox.csv' WITH (FORMAT csv)

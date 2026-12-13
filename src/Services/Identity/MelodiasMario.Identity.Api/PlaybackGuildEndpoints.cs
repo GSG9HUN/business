@@ -1,6 +1,7 @@
 using MelodiasMario.Identity.Contracts;
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Persistence;
 using MelodiasMario.Identity.Persistence.Language;
 using MelodiasMario.InternalHttp.Security;
 
@@ -10,6 +11,20 @@ internal static class PlaybackGuildEndpoints
 {
     internal static void MapPlaybackGuildEndpoints(this WebApplication app)
     {
+        app.MapGet("/internal/v1/identity/playback/entitlements", async Task<IResult> (
+            HttpContext context, LegacyProjectionReader reader, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            var caller = context.User;
+            if (caller.FindFirst("iss")?.Value != "playback"
+                || caller.HasClaim(claim => claim.Type is "sub" or "actor_id" or "guild_id"))
+            {
+                return Results.StatusCode(403);
+            }
+
+            return Results.Content(await reader.ReadPremiumAsync(ct), "application/json");
+        }).RequireAuthorization(InternalAuthentication.Policy);
+
         var routes = app.MapGroup("/internal/v1/identity/playback/{guildId}")
             .RequireAuthorization(InternalAuthentication.Policy)
             .AddEndpointFilter(async (context, next) =>

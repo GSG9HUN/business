@@ -19,6 +19,7 @@ COPY ["src/Services/Discovery/MelodiasMario.Discovery.Core/MelodiasMario.Discove
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/MelodiasMario.Discovery.Infrastructure.csproj", "src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Contracts/MelodiasMario.Playback.Contracts.csproj", "src/Services/Playback/MelodiasMario.Playback.Contracts/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Persistence/MelodiasMario.Playback.Persistence.csproj", "src/Services/Playback/MelodiasMario.Playback.Persistence/"]
+COPY ["src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj", "src/Services/Playback/MelodiasMario.Playback.Host/"]
 RUN dotnet restore "DC bot/DC bot.csproj"
 COPY . .
 WORKDIR "/src/DC bot"

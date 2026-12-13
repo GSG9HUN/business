@@ -5,9 +5,8 @@ using DC_bot.BotControl;
 using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Playback;
-using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Internal;
+using MelodiasMario.Playback.Core.Views;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.Playback;
@@ -19,8 +18,7 @@ public static class AudioEffectsHandlers
     /// <summary>Returns the last confirmed filter map and one page of guild presets; null filters require synchronization.</summary>
     public static async Task<IResult> GetAsync(
         HttpContext httpContext,
-        IPlaybackStateRepository playbackRepository,
-        IAudioEffectPresetRepository presetRepository,
+        IPlaybackView playbackRepository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct,
         int page = 1)
@@ -33,11 +31,8 @@ public static class AudioEffectsHandlers
             return accessError;
         }
 
-        var state = await playbackRepository.GetOrCreateAsync(guildId, ct);
-        var count = await presetRepository.CountAsync(guildId, ct);
-        var pages = Math.Max(1, (int)Math.Ceiling(count / 10d));
-        page = Math.Clamp(page, 1, pages);
-        var presets = await presetRepository.ListAsync(guildId, page, ct);
+        var state = await playbackRepository.StateAsync(guildId, ct);
+        var presets = await playbackRepository.PresetsAsync(guildId, page, ct);
         var guild = await userRepository.GetGuildForUserAsync(userId, guildId, ct);
         var canManage = guild is not null
             && (guild.IsOwner || (guild.Permissions & (8UL | 32UL)) != 0);
@@ -45,10 +40,10 @@ public static class AudioEffectsHandlers
         return HttpResults.Ok(new
         {
             Filters = filters,
-            Presets = presets.Select(preset => preset.Name),
+            Presets = presets.Names,
             CanManagePresets = canManage,
-            Page = page,
-            Pages = pages
+            presets.Page,
+            presets.Pages
         });
     }
 

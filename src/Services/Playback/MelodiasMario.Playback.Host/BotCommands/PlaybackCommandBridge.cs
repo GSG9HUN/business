@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Host.BotCommands;
 
-public sealed class PlaybackCommandBridge<TContext>(
+internal sealed class PlaybackCommandBridge<TContext>(
     SubmitBotCommandUseCase submit,
     GetBotCommandStatusUseCase status,
     IDbContextFactory<TContext> factory) : IPlaybackCommandBridge where TContext : DbContext

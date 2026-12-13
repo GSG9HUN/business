@@ -6,7 +6,7 @@ namespace API.Services.Playback;
 
 /// <summary>Shared, non-repairing HTTP and realtime snapshot for an already authorized guild.</summary>
 public sealed class QueueSnapshotService(
-    IQueueRepository queueRepository,
+    IQueueView queueRepository,
     RequesterDisplayNameResolver requesterNames)
 {
     public async Task<QueueResponse> ReadAsync(ulong guildId, CancellationToken cancellationToken)
