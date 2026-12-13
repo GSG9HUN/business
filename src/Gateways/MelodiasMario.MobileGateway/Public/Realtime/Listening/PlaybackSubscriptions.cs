@@ -8,7 +8,7 @@ public sealed class PlaybackSubscriptions
     private readonly Dictionary<ulong, PlaybackCursor> _streams = [];
     private readonly Channel<bool> _wake = Channel.CreateBounded<bool>(1);
 
-    public void Join(ulong guildId, string connectionId, long head)
+    public void Join(ulong guildId, string connectionId, long head, ulong userId = 0)
     {
         lock (_streams)
         {
@@ -18,7 +18,7 @@ public sealed class PlaybackSubscriptions
                 _streams.Add(guildId, stream);
             }
 
-            stream.Connections.Add(connectionId);
+            stream.Connections[connectionId] = userId;
             Interlocked.Increment(ref stream.Generation);
         }
 
@@ -44,6 +44,15 @@ public sealed class PlaybackSubscriptions
         }
     }
 
+    internal IReadOnlyList<ulong> Subscribers(ulong guildId)
+    {
+        lock (_streams)
+        {
+            return _streams.TryGetValue(guildId, out var stream)
+                ? stream.Connections.Values.Distinct().ToArray() : [];
+        }
+    }
+
     internal PlaybackCursor[] Active()
     {
         lock (_streams)
@@ -64,7 +73,7 @@ public sealed class PlaybackSubscriptions
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            // Poll even during LISTEN outages or when PostgreSQL coalesces notifications.
+            // Poll the durable stream even without a local wake-up.
         }
     }
 }

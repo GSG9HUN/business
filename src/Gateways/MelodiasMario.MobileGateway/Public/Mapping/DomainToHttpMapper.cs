@@ -26,5 +26,6 @@ public static class DomainToHttpMapper
         ApiErrorCode.NoActivePlayer => HttpResults.Problem(result.ErrorMessage, statusCode: 409),
         ApiErrorCode.Forbidden => HttpResults.Problem(result.ErrorMessage, statusCode: 403),
         ApiErrorCode.DbUnavailable => HttpResults.Problem(result.ErrorMessage, statusCode: 503),
-        _ => HttpResults.Problem(result.ErrorMessage ?? "Unknown error")};
+        _ => HttpResults.Problem(result.ErrorMessage ?? "Unknown error")
+    };
 }

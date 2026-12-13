@@ -1,9 +1,13 @@
 using System.Net;
 using System.Security.Claims;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
+using Lavalink4NET.Tracks;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Contracts.Owner.V1;
+using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.PlaylistIntegration;
+using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Views;
 
@@ -37,6 +41,22 @@ public static class PlaybackViewEndpoints
             }
 
             return await next(context);
+        });
+        reads.MapPost("/tracks", (TrackSelection request) =>
+        {
+            if (request.GuildId == 0 || request.Identifiers is null || request.Identifiers.Length > PageLimit)
+            {
+                return Results.BadRequest();
+            }
+            return Wrap(request.GuildId, request.Identifiers.Select(Decode).ToArray());
+        });
+        reads.MapGet("/effects/{guildId}", async (ulong guildId, IPlaybackView view, CancellationToken ct) =>
+        {
+            var json = (await view.StateAsync(guildId, ct)).AudioEffectsJson;
+            return Wrap(guildId, new
+            {
+                Filters = json is null ? null : AudioEffectsStorageCodec.NormalizeDecibels(json)
+            });
         });
         reads.MapGet("/state/{guildId}", async (ulong guildId, IPlaybackView view, CancellationToken ct) =>
             Wrap(guildId, await view.StateAsync(guildId, ct)));
@@ -80,6 +100,20 @@ public static class PlaybackViewEndpoints
                 return Results.StatusCode((int)error.StatusCode.Value);
             }
         });
+        views.MapPost("/capture", async Task<IResult> (QueueCaptureRequest request, ClaimsPrincipal user, IQueueView queue, CancellationToken ct) =>
+        {
+            if (!TryActor(user, request.GuildId, out var actor))
+            {
+                return Results.StatusCode(403);
+            }
+            var useCase = new CaptureQueueUseCase(new SnapshotReader(queue));
+            var capture = await useCase.ExecuteAsync(request.GuildId, actor, request.RequestId, request.Name,
+                request.QueueItemIds, request.TrackUrls, ct);
+            var result = capture.Result;
+            var items = capture.Snapshot?.Tracks.Select(x => new CapturedItem(x.OccurrenceId, x.Identifier, x.Url)).ToArray();
+            return Wrap(request.GuildId, new QueueCaptureReply(result.ErrorCode, result.TrackNumber, result.Duration, result.ArtworkUri, items ?? []));
+        });
+
         views.MapPut("/repeat", async Task<IResult> (RepeatRequest request, ClaimsPrincipal user, IPlaybackView view, CancellationToken ct) =>
         {
             if (!TryActor(user, request.GuildId, out var actor) || actor != request.UserId)
@@ -89,6 +123,39 @@ public static class PlaybackViewEndpoints
 
             return Wrap(request.GuildId, await view.SetRepeatAsync(request.GuildId, actor, request.Mode, ct));
         });
+    }
+
+    private sealed class SnapshotReader(IQueueView queue) : IQueueSnapshotReader
+    {
+        public async Task<IReadOnlyList<QueueOccurrence>> ReadAsync(ulong guildId, IReadOnlyCollection<long> ids, CancellationToken ct)
+        {
+            var result = new List<QueueOccurrence>();
+            foreach (var batch in ids.Chunk(PageLimit))
+            {
+                foreach (var item in await queue.GetSnapshotItemsAsync(guildId, batch, ct))
+                {
+                    var track = Decode(item.TrackIdentifier);
+                    result.Add(new QueueOccurrence(item.GuildId, item.Id, item.TrackIdentifier, track?.Uri,
+                        (int)Math.Clamp(track?.Duration.TotalSeconds ?? 0, 0, int.MaxValue), track?.ArtworkUri));
+                }
+            }
+            return result;
+        }
+    }
+
+    private static TrackMetadata? Decode(string identifier)
+    {
+        try
+        {
+            var track = LavalinkTrack.Parse(identifier, null);
+            return new(track.Title, track.Author, track.Identifier, track.SourceName, track.Uri?.ToString(),
+                track.ArtworkUri?.ToString(), track.Duration, track.IsSeekable, track.IsLiveStream);
+        }
+        catch (Exception)
+        {
+            // Historical queue or playlist rows can contain unsupported track encodings.
+            return null;
+        }
     }
 
     private static IResult Wrap<T>(ulong guildId, T value) => Results.Ok(new GuildView<T>(guildId, value));

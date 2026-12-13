@@ -24,7 +24,12 @@ public sealed class GuildIdValidationFilter : IEndpointFilter
             || !ulong.TryParse(guildIdString, out var guildId)
             || guildId == 0)
         {
-            return BadRequest(new { Code = ApiErrorCode.Validation, Message = "Invalid request.", Errors = new Dictionary<string, string> { ["guildId"] = "Invalid guild id." } });
+            return BadRequest(new
+            {
+                Code = ApiErrorCode.Validation,
+                Message = "Invalid request.",
+                Errors = new Dictionary<string, string> { ["guildId"] = "Invalid guild id." }
+            });
         }
 
         context.HttpContext.Items["guildId"] = guildId;

@@ -4,10 +4,22 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMigrationFoundation();
-InternalClientsRegistration.Register(builder.Services, builder.Configuration);
+var enabled = builder.Configuration.GetValue<bool>("Gateway:Enabled");
+if (enabled)
+{
+    MobileApi.Register(builder.Services, builder.Configuration);
+}
+else
+{
+    builder.Services.AddMigrationFoundation();
+    InternalClientsRegistration.Register(builder.Services, builder.Configuration);
+}
 
 var app = builder.Build();
+if (enabled)
+{
+    MobileApi.Map(app);
+}
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
