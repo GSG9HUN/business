@@ -79,6 +79,19 @@ public class BotControlResultFactory : IBotControlResultFactory
         ulong? textChannelId,
         bool discordNotificationSent)
     {
-        return JsonSerializer.Serialize(new { success, commandId = command.CommandId, type = command.Type, message, guildId = command.GuildId.ToString(), userId = command.UserId.ToString(), voiceChannelId = voiceChannelId?.ToString(), textChannelId = textChannelId?.ToString(), discordNotificationSent, errorCode, data });
+        return JsonSerializer.Serialize(new
+        {
+            success,
+            commandId = command.CommandId,
+            type = command.Type,
+            message,
+            guildId = command.GuildId.ToString(),
+            userId = command.UserId.ToString(),
+            voiceChannelId = voiceChannelId?.ToString(),
+            textChannelId = textChannelId?.ToString(),
+            discordNotificationSent,
+            errorCode,
+            data
+        });
     }
 }

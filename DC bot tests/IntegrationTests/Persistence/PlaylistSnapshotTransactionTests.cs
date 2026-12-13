@@ -1,10 +1,11 @@
 using DC_bot.BotControl;
-using DC_bot.Repositories.BotControl;
 using DC_bot.Configuration;
 using DC_bot.Db;
 using DC_bot.Interface.Service.Persistence.Models.Playlists;
+using DC_bot.Repositories.BotControl;
 using DC_bot.Repositories.Guilds;
 using DC_bot.Repositories.Playlists;
+using MelodiasMario.Playback.Persistence.Messaging;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.EntityFrameworkCore;
@@ -193,7 +194,7 @@ public sealed class PlaylistSnapshotTransactionTests
         await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine").Build();
         await postgresContainer.StartAsync();
         var factory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var commands = new BotControlCommandsRepository(factory);
+        var commands = new BotControlCommandsRepository<BotDbContext>(factory);
         var writer = new PlaylistTrackWriter(factory, Options.Create(new PlaylistOptions
         {
             MaxTracksPerPlaylist = 3,
@@ -324,6 +325,7 @@ public sealed class PlaylistSnapshotTransactionTests
         await using var dbContext = new BotDbContext(dbContextOptions);
 
         await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.ExecuteSqlRawAsync(PlaybackOutboxSchema.CreateV1);
 
         return dbContextFactory.Object;
     }

@@ -22,8 +22,29 @@ public sealed class GuildRealtimePublisher(
     IRealtimeSnapshotProvider snapshotProvider,
     IMobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
     ILogger<GuildRealtimePublisher> logger,
-    ICheckGuildAccessUseCase? checkGuildAccessUseCase = null) : IGuildRealtimePublisher
+    ICheckGuildAccessUseCase checkGuildAccessUseCase) : IGuildRealtimePublisher
 {
+
+    public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, CancellationToken cancellationToken)
+    {
+        var id = guildId.ToString();
+        var playback = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
+        var queue = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
+        var status = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        return async token =>
+        {
+            const string playbackEvent = MobileRealtimeEventNames.PlaybackSnapshotChanged;
+            const string queueEvent = MobileRealtimeEventNames.QueueSnapshotChanged;
+            const string statusEvent = MobileRealtimeEventNames.GuildBotStatusChanged;
+            await PublishGuildEventAsync(guildId, playbackEvent, playbackEvent,
+                new PlaybackSnapshotEvent(id, playbackEvent, now, playback), token);
+            await PublishGuildEventAsync(guildId, queueEvent, queueEvent,
+                new QueueSnapshotEvent(id, queueEvent, now, queue), token);
+            await PublishGuildEventAsync(guildId, statusEvent, statusEvent,
+                new GuildBotStatusEvent(id, statusEvent, now, status), token);
+        };
+    }
 
     /// <summary>
     /// Reads and publishes the current playback snapshot to authorized guild subscribers.
@@ -34,20 +55,9 @@ public sealed class GuildRealtimePublisher(
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
     public async Task PublishPlaybackAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
-            var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
-            await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to publish playback realtime event. GuildId: {GuildId}, EventName: {EventName}", guildId, eventName);
-        }
+        var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
+        var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
     }
 
     /// <summary>
@@ -59,20 +69,9 @@ public sealed class GuildRealtimePublisher(
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
     public async Task PublishQueueAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var snapshot = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
-            var payload = new QueueSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
-            await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.QueueSnapshotChanged, payload, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to publish queue realtime event. GuildId: {GuildId}, EventName: {EventName}", guildId, eventName);
-        }
+        var snapshot = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
+        var payload = new QueueSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.QueueSnapshotChanged, payload, cancellationToken);
     }
 
     /// <summary>
@@ -84,20 +83,9 @@ public sealed class GuildRealtimePublisher(
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
     public async Task PublishGuildBotStatusAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
-            var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
-            await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to publish guild bot status realtime event. GuildId: {GuildId}, EventName: {EventName}", guildId, eventName);
-        }
+        var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
+        var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
     }
 
     /// <summary>
@@ -120,14 +108,10 @@ public sealed class GuildRealtimePublisher(
 
         foreach (var userId in subscribedUserIds)
         {
-            if (checkGuildAccessUseCase is not null)
+            var access = await checkGuildAccessUseCase.ExecuteAsync(userId, guildId, cancellationToken);
+            if (access != GuildAccessStatus.Allowed)
             {
-                var access = await checkGuildAccessUseCase.ExecuteAsync(userId, guildId, cancellationToken);
-
-                if (access != GuildAccessStatus.Allowed)
-                {
-                    continue;
-                }
+                continue;
             }
 
             var group = MobileUpdateGroups.UserGuild(guildId, userId);

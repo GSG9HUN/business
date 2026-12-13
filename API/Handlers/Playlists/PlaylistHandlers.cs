@@ -330,7 +330,7 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
         GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
@@ -366,7 +366,7 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
         GetPlaylistMetadataUseCase getPlaylistMetadataUseCase,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var(playlist, accessError) = await RequirePlaylistAccessAsync(playlistId, httpContext, userRepository, getPlaylistMetadataUseCase, cancellationToken);
@@ -395,7 +395,7 @@ public static class PlaylistHandlers
         HttpContext httpContext,
         ImportPlaylistRequest request,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;

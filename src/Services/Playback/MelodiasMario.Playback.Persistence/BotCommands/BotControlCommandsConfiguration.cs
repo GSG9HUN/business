@@ -1,4 +1,3 @@
-using DC_bot.Configurations.Shared;
 using DC_bot.Entities.BotControl;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -31,11 +30,13 @@ public class BotControlCommandsConfiguration : IEntityTypeConfiguration<BotContr
             .IsRequired();
         builder.Property(entity => entity.GuildId)
             .HasColumnName("guild_id")
-            .HasGuildIdStorage()
+            .HasConversion<decimal>()
+            .HasColumnType("numeric(20,0)")
             .IsRequired();
         builder.Property(entity => entity.UserId)
             .HasColumnName("user_id")
-            .HasGuildIdStorage()
+            .HasConversion<decimal>()
+            .HasColumnType("numeric(20,0)")
             .IsRequired();
         builder.Property(entity => entity.ErrorMessage)
             .HasColumnName("error_message");

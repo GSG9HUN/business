@@ -10,21 +10,29 @@ using API.Realtime.Snapshots;
 using API.Realtime.Snapshots.Interface;
 using API.Services.Identity;
 using API.Services.MusicSearch;
+using API.Services.Playback;
 using API.Snapshots.Playback;
 using API.Snapshots.Playback.Interface;
 using API.Validation;
+using DC_bot.Db;
 using DC_bot.DependencyInjection;
+using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Repositories.Discovery;
 using DC_bot.Repositories.MobileApps;
 using DC_bot.Repositories.Playlists.Remote;
 using DotNetEnv;
 using MelodiasMario.Identity.Core.Authentication;
 using MelodiasMario.Identity.Infrastructure.Authentication;
+using MelodiasMario.MobileGateway.Clients;
 using MelodiasMario.MobileGateway.Features.GuildSettings;
+using MelodiasMario.Playback.Contracts.BotCommands.V1;
+using MelodiasMario.Playback.Core.BotCommands.UseCases;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using MelodiasMario.Playback.Core.DiscoveryIntegration.UseCases;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Infrastructure.Discord;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -70,6 +78,20 @@ if (!identityOwnerEnabled)
     builder.Services.AddScoped<ILoginUserRepository, LegacyLoginUserRepository>();
 }
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<GetBotStatusUseCase>();
+builder.Services.AddScoped<IBotCommandClient, MobileCommandClient>();
+if (builder.Configuration.GetValue<bool>("PlaybackCommands:Enabled"))
+{
+    PlaybackCommandClient.Register(builder.Services, builder.Configuration);
+}
+else
+{
+    builder.Services.AddScoped<SubmitBotCommandUseCase>();
+    builder.Services.AddScoped<GetBotCommandStatusUseCase>();
+    builder.Services.AddScoped<IPlaybackCommandBridge, PlaybackCommandBridge<BotDbContext>>();
+}
+
 builder.Services.AddIdentityRouting(builder.Configuration);
 builder.Services.AddMusicSearch(builder.Configuration);
 builder.Services.AddDiscoveryContent(builder.Configuration, mobileApi: true);
@@ -103,6 +125,9 @@ builder.Services.AddScoped<IRealtimeSnapshotProvider, RealtimeSnapshotProvider>(
     .AddScoped<IGuildRealtimePublisher, GuildRealtimePublisher>()
     .AddScoped<IPlaybackSnapshotService, PlaybackSnapshotService>()
     .AddSingleton(Options.Create(new PostgresRealtimeOptions(postgresConnectionString)))
+    .AddSingleton<PlaybackSubscriptions>()
+    .AddScoped<PlaybackEventConsumer>()
+    .AddHostedService<PlaybackEventWorker>()
     .AddHostedService<MobileRealtimePostgresListener>();
 
 var jwtKey = builder.Configuration["AppAuth:SigningKey"]
@@ -159,6 +184,12 @@ app.Use(async (httpContext, next) =>
     try
     {
         await next(httpContext);
+    }
+    catch (BadHttpRequestException error) when (!httpContext.Response.HasStarted)
+    {
+        httpContext.Response.Clear();
+        httpContext.Response.Headers.CacheControl = "no-store";
+        httpContext.Response.StatusCode = error.StatusCode;
     }
     catch (IdentityUnavailableException error) when (!httpContext.Response.HasStarted)
     {

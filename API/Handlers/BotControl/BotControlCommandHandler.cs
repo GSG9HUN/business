@@ -23,7 +23,7 @@ public static class BotControlCommandHandler
     public static async Task<IResult> GetStatusAsync(
         string commandId,
         HttpContext httpContext,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         IMobileAppUserRepository userRepository,
         CancellationToken cancellationToken)
     {

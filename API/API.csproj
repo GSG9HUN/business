@@ -39,6 +39,8 @@
     </ItemGroup>
     <!-- Transitional public HTTP surface. Remove these links with the legacy API in phase 27. -->
     <ItemGroup>
+        <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Clients/PlaybackCommandClient.cs" Link="Gateway/PlaybackCommandClient.cs" />
+        <Compile Include="../src/Services/Playback/MelodiasMario.Playback.Host/BotCommands/PlaybackCommandBridge.cs" Link="Playback/PlaybackCommandBridge.cs" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/GuildSettings/GuildSettingsEndpoints.cs" Link="Gateway/GuildSettings/GuildSettingsEndpoints.cs" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Queue/QueueSnapshotEndpoints.cs" Link="Gateway/Queue/QueueSnapshotEndpoints.cs" />
         <Compile Include="../src/Gateways/MelodiasMario.MobileGateway/Features/Discovery/DiscoveryEndpoints.cs" Link="Gateway/Discovery/DiscoveryEndpoints.cs" />

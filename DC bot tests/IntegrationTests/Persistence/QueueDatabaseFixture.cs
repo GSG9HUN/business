@@ -23,7 +23,8 @@ public sealed class QueueDatabaseFixture : IAsyncLifetime
         await _container.StartAsync();
         _services = new ServiceCollection().AddPersistenceServices(ConnectionString).BuildServiceProvider();
         await using var db = await OpenAsync();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
+        Assert.False(db.Database.HasPendingModelChanges());
     }
 
     public async Task DisposeAsync()

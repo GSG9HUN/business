@@ -2,9 +2,11 @@ using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using DC_bot.BotControl;
 using DC_bot.Interface.Service.BotControl;
+using DC_bot.Interface.Service.BotControl.Models;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using DC_bot.Repositories.Playlists.Remote;
+using MelodiasMario.Playback.Core.BotCommands.UseCases;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Service.BotControl;
@@ -28,6 +30,11 @@ public sealed class BotControlWorker(
     ILogger<BotControlWorker> logger,
     IPlaylistCommandRecovery? playlistRecovery = null) : IBotControlWorker
 {
+    private readonly ClaimBotCommandUseCase _claim = new(commandsRepository);
+    private readonly CompleteBotCommandUseCase _complete = new(commandsRepository);
+    private readonly FailBotCommandUseCase _fail = new(commandsRepository);
+    private readonly RecoverInterruptedCommandsUseCase _recover = new(commandsRepository);
+
     private sealed record Pending(BotControlCommandRecord Command, string Message, string Json);
     private readonly Channel<Pending> _settlements = Channel.CreateUnbounded<Pending>();
     private static readonly TimeSpan ErrorDelay = TimeSpan.FromSeconds(5);
@@ -70,11 +77,28 @@ public sealed class BotControlWorker(
         {
             try
             {
-                await notifier.EnsureListeningAsync(cancellationToken);
+                var listening = true;
+                try
+                {
+                    await notifier.EnsureListeningAsync(cancellationToken);
+                }
+                catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+                {
+                    logger.LogWarning(error, "LISTEN unavailable. Polling pending commands.");
+                    listening = false;
+                }
+
                 await DrainPendingCommandsAsync(cancellationToken);
-                await WaitForCommandOrTimeoutAsync(cancellationToken);
+                if (listening)
+                {
+                    await WaitForCommandOrTimeoutAsync(cancellationToken);
+                }
+                else
+                {
+                    await Task.Delay(ErrorDelay, cancellationToken);
+                }
             }
-            catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -96,32 +120,24 @@ public sealed class BotControlWorker(
     private async Task RecoverStartedCommandsAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var startedCommands = await commandsRepository.GetStartedAsync(cancellationToken);
-
-        foreach (var command in startedCommands)
+        var count = await _recover.ExecuteAsync(CompletePlaylistAsync, InterruptAsync, cancellationToken);
+        if (count > 0)
         {
-            if (command.PlaylistSavedCount is not null
-                && command.Type is BotControlCommandTypes.AddSong or BotControlCommandTypes.ImportPlaylist)
-            {
-                await CompletePlaylistAsync(command, cancellationToken);
-                continue;
-            }
-
-            var result = resultFactory.Failure(command, "Command was interrupted before completion.", "Interrupted", shouldNotifyDiscord: false);
-            await FailOrSettleAsync(command, result.Message, result.ResultJson, cancellationToken);
+            logger.LogWarning("Found {CommandCount} interrupted bot control commands.", count);
         }
+    }
 
-        if (startedCommands.Count > 0)
-        {
-            logger.LogWarning("Found {CommandCount} interrupted bot control commands.", startedCommands.Count);
-        }
+    private Task InterruptAsync(BotControlCommandRecord command, CancellationToken cancellationToken)
+    {
+        var result = resultFactory.Failure(command, "Command was interrupted before completion.", "Interrupted", shouldNotifyDiscord: false);
+        return FailOrSettleAsync(command, result.Message, result.ResultJson, cancellationToken);
     }
 
     private Task CompletePlaylistAsync(BotControlCommandRecord command, CancellationToken ct)
     {
         var message = command.Type == BotControlCommandTypes.AddSong ? "Track added to playlist." : "Playlist imported.";
         var result = resultFactory.Success(command, message, shouldNotifyDiscord: false);
-        return commandsRepository.MarkDoneAsync(command.CommandId, result.ResultJson, ct);
+        return _complete.ExecuteAsync(command.CommandId, result.ResultJson, ct);
     }
 
     private Task FailOrSettleAsync(BotControlCommandRecord command, string message, string json, CancellationToken ct)
@@ -132,7 +148,7 @@ public sealed class BotControlWorker(
             return _settlements.Writer.WriteAsync(new Pending(command, message, json), ct).AsTask();
         }
 
-        return commandsRepository.MarkFailedAsync(command.CommandId, message, json, ct);
+        return _fail.ExecuteAsync(command.CommandId, message, json, ct);
     }
 
     private async Task SettleAsync(CancellationToken ct)
@@ -151,7 +167,7 @@ public sealed class BotControlWorker(
                     }
                     else
                     {
-                        await commandsRepository.MarkFailedAsync(command.CommandId, pending.Message, pending.Json, ct);
+                        await _fail.ExecuteAsync(command.CommandId, pending.Message, pending.Json, ct);
                     }
                 }
                 catch (Exception exception) when (!ct.IsCancellationRequested)
@@ -182,9 +198,9 @@ public sealed class BotControlWorker(
         {
             await notifier.WaitForCommandAsync(waitCancellation.Token);
         }
-        catch (OperationCanceledException)when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-        // Bounded wait prevents missed notifications from leaving pending commands stuck forever.
+            // Bounded wait prevents missed notifications from leaving pending commands stuck forever.
         }
     }
 
@@ -199,47 +215,50 @@ public sealed class BotControlWorker(
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            var command = await commandsRepository.ClaimNextPendingAsync(cancellationToken);
+            var command = await _claim.ExecuteAsync(cancellationToken);
 
             if (command is null)
             {
                 return;
             }
 
+            BotControlCommandResult result;
             try
             {
-                var result = await dispatcher.DispatchAsync(command, cancellationToken);
-                var notificationSent = await discordResponseService.TrySendAsync(result, cancellationToken);
-                var resultJson = SetDiscordNotificationSent(result.ResultJson, notificationSent);
+                result = await dispatcher.DispatchAsync(command, cancellationToken);
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogError(ex, "Bot control command failed. CommandId: {CommandId}", command.CommandId);
+                result = resultFactory.Failure(command, "Command failed.", "UnexpectedError", shouldNotifyDiscord: false);
+            }
 
-                if (result.Success)
+            var sent = false;
+            if (result.ShouldNotifyDiscord)
+            {
+                try
                 {
-                    await commandsRepository.MarkDoneAsync(command.CommandId, resultJson, cancellationToken);
-                    continue;
+                    sent = await discordResponseService.TrySendAsync(result, cancellationToken);
                 }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    logger.LogWarning(ex, "Discord response failed for {CommandId}.", command.CommandId);
+                }
+            }
 
-                await FailOrSettleAsync(command, result.Message, resultJson, cancellationToken);
-            }
-            catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+            // A write with an unknown commit outcome must never be followed by a contradictory terminal write.
+            var json = SetDiscordNotificationSent(result.ResultJson, sent);
+            if (result.Success)
             {
-                throw;
+                await _complete.ExecuteAsync(command.CommandId, json, cancellationToken);
             }
-            catch (Exception ex)
+            else
             {
-                logger.LogError(ex, "Bot control command failed. CommandId: {CommandId}, Type: {Type}, GuildId: {GuildId}", command.CommandId, command.Type, command.GuildId);
-                var result = resultFactory.Failure(command, "Command failed.", "UnexpectedError", shouldNotifyDiscord: false);
-                await FailOrSettleAsync(command, result.Message, result.ResultJson, cancellationToken);
+                await FailOrSettleAsync(command, result.Message, json, cancellationToken);
             }
         }
-
     }
 
-    /// <summary>
-    /// Returns a result with its Discord-notification delivery state updated.
-    /// </summary>
-    /// <param name="resultJson">The result json supplied for this operation.</param>
-    /// <param name="sent">The sent supplied for this operation.</param>
-    /// <returns>The formatted, serialized, or resolved text value.</returns>
     private static string SetDiscordNotificationSent(string resultJson, bool sent)
     {
         var node = JsonNode.Parse(resultJson);

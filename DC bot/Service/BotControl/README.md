@@ -295,7 +295,7 @@ var result = botControlDiscordVoiceState.ToDiscordVoiceState();
 
 ### BotControlWorker
 
-**File:** `DC bot/Service/BotControl/BotControlWorker.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Infrastructure/BotCommands/BotControlWorker.cs`
 
 **Purpose:** Drains durable mobile commands and recovers work left running after a worker restart.
 
@@ -323,7 +323,7 @@ await botControlWorker.RunAsync(cancellationToken);
 
 ### BotControlResultFactory
 
-**File:** `DC bot/Service/BotControl/BotControlResultFactory.cs`
+**File:** `src/Services/Playback/MelodiasMario.Playback.Core/BotCommands/BotControlResultFactory.cs`
 
 **Purpose:** Builds mobile-command outcomes and optional Discord-notification context.
 

@@ -54,7 +54,7 @@ public static class GuildSettingsHandlers
         HttpContext context,
         GuildSettingsChange request,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandRepository,
+        IBotCommandClient commandRepository,
         IGuildSettingsAccess discordGuildSettingsClient,
         CancellationToken cancellationToken)
     {

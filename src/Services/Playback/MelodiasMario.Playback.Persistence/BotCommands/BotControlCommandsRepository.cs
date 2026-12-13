@@ -1,9 +1,12 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using DC_bot.BotControl;
-using DC_bot.Db;
 using DC_bot.Entities.BotControl;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.BotControl;
@@ -12,7 +15,7 @@ namespace DC_bot.Repositories.BotControl;
 /// Reads and mutates bot control commands state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IBotControlCommandsRepository
+public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> dbContextFactory) : IBotControlCommandsRepository where TContext : DbContext
 {
     private const string WorkerWakeUpChannel = "bot_control_commands";
     private const string MobileRealtimeCommandUpdatesChannel = "bot_control_command_updates";
@@ -26,7 +29,7 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var entity = await dbContext.BotControlCommands.AsNoTracking()
+        var entity = await dbContext.Set<BotControlCommandEntity>().AsNoTracking()
             .FirstOrDefaultAsync(command => command.CommandId == commandId, cancellationToken);
         return entity is null ? null : MapToRecord(entity);
     }
@@ -47,16 +50,45 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
         ulong userId,
         string type,
         string? payloadJson,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        await InsertAsync(guildId, userId, type, payloadJson, null, cancellationToken);
+
+    public Task<BotControlCommandRecord> EnqueueOnceAsync(
+        ulong guildId, ulong userId, string type, string? payloadJson, string key, CancellationToken cancellationToken) =>
+        InsertAsync(guildId, userId, type, payloadJson, key, cancellationToken);
+
+    private async Task<BotControlCommandRecord> InsertAsync(
+        ulong guildId, ulong userId, string type, string? payloadJson, string? key, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            var id = Guid.NewGuid();
+            if (key is not null)
+            {
+                var scope = FormattableString.Invariant($"mobile-gateway:{guildId}:{userId}:{type.Length}:{type}:{key}");
+                var hash = SHA256.HashData(Encoding.UTF8.GetBytes(scope));
+                id = new Guid(hash.AsSpan(0, 16));
+                // Serialize concurrent first attempts before checking the primary key at READ COMMITTED.
+                await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT pg_advisory_xact_lock({BitConverter.ToInt64(hash)});", cancellationToken);
+                var existing = await dbContext.Set<BotControlCommandEntity>().FindAsync([id.ToString()], cancellationToken);
+                if (existing is not null)
+                {
+                    if (existing.UserId != userId || existing.GuildId != guildId || existing.Type != type || !SamePayload(existing.PayloadJson, payloadJson))
+                    {
+                        throw new CommandKeyConflictException();
+                    }
+
+                    await transaction.CommitAsync(cancellationToken);
+                    return MapToRecord(existing);
+                }
+            }
+
             var botCommand = new BotControlCommandEntity
             {
-                CommandId = Guid.NewGuid()
-                    .ToString(),
+                CommandId = id.ToString(),
                 GuildId = guildId,
                 Type = type,
                 PayloadJson = payloadJson,
@@ -64,10 +96,10 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
                 Status = BotControlCommandState.Pending,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             };
-            dbContext.BotControlCommands.Add(botCommand);
+            dbContext.Set<BotControlCommandEntity>().Add(botCommand);
             await dbContext.SaveChangesAsync(cancellationToken);
             await NotifyWorkerAsync(dbContext, cancellationToken);
-            await NotifyCommandUpdatedAsync(dbContext, botCommand.CommandId, MobileRealtimeEventNames.BotControlCommandCreated, cancellationToken);
+            await NotifyCommandUpdatedAsync(dbContext, botCommand, MobileRealtimeEventNames.BotControlCommandCreated, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return MapToRecord(botCommand);
         }
@@ -88,7 +120,7 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
     public async Task<IReadOnlyList<BotControlCommandRecord>> GetStartedAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var commands = await dbContext.BotControlCommands.AsNoTracking()
+        var commands = await dbContext.Set<BotControlCommandEntity>().AsNoTracking()
             .Where(command => command.Status == BotControlCommandState.Started)
             .OrderBy(command => command.ClaimedAtUtc ?? command.CreatedAtUtc)
             .ToListAsync(cancellationToken);
@@ -115,11 +147,12 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>The matching value, or null when no value satisfies the documented lookup.</returns>
     private static async Task<BotControlCommandRecord?> ClaimNextPendingAsync(
-        BotDbContext dbContext,
+        TContext dbContext,
         CancellationToken cancellationToken)
     {
-        var command = await dbContext.BotControlCommands.Where(x => x.Status == BotControlCommandState.Pending)
+        var command = await dbContext.Set<BotControlCommandEntity>().Where(x => x.Status == BotControlCommandState.Pending)
             .OrderBy(x => x.CreatedAtUtc)
+            .ThenBy(x => x.CommandId)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (command is null)
@@ -130,7 +163,7 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
         command.Status = BotControlCommandState.Started;
         command.ClaimedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
-        await NotifyCommandUpdatedAsync(dbContext, command.CommandId, MobileRealtimeEventNames.BotControlCommandStarted, cancellationToken);
+        await NotifyCommandUpdatedAsync(dbContext, command, MobileRealtimeEventNames.BotControlCommandStarted, cancellationToken);
         return MapToRecord(command);
     }
 
@@ -156,13 +189,20 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var command = await db.BotControlCommands.FirstAsync(x => x.CommandId == commandId, cancellationToken);
+            var command = await db.Set<BotControlCommandEntity>()
+                .FromSql($"SELECT * FROM bot_control_commands WHERE command_id = {commandId} FOR UPDATE")
+                .SingleAsync(cancellationToken);
+            if (command.Status != BotControlCommandState.Started)
+            {
+                throw new InvalidOperationException("Only a claimed command can be completed.");
+            }
+
             command.Status = status;
             command.ErrorMessage = errorMessage;
             command.ResultJson = resultJson;
             command.CompletedAtUtc = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
-            await NotifyCommandUpdatedAsync(db, command.CommandId, eventName, cancellationToken);
+            await NotifyCommandUpdatedAsync(db, command, eventName, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)
@@ -179,54 +219,45 @@ public class BotControlCommandsRepository(IDbContextFactory<BotDbContext> dbCont
     /// <param name = "dbContext">The caller&apos;s EF context, whose current transaction remains owned by the caller.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    private static Task NotifyWorkerAsync(BotDbContext dbContext, CancellationToken cancellationToken)
+    private static Task NotifyWorkerAsync(TContext dbContext, CancellationToken cancellationToken)
     {
-        return NotifyAsync(dbContext, WorkerWakeUpChannel, null, cancellationToken);
+        return dbContext.Database.IsRelational()
+            ? dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({WorkerWakeUpChannel}, '');", cancellationToken)
+            : Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Publishes the command identifier and event name on the realtime command channel.
-    /// </summary>
-    /// <remarks>The notification is part of the current PostgreSQL transaction and becomes observable on commit. This method does not commit the caller&apos;s transaction.</remarks>
-    /// <param name = "dbContext">The caller&apos;s EF context, whose current transaction remains owned by the caller.</param>
-    /// <param name = "commandId">The command id value used by this storage contract.</param>
-    /// <param name = "eventName">The shared realtime event name, or the documented default when omitted.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>A task representing completion of the documented operation.</returns>
     private static Task NotifyCommandUpdatedAsync(
-        BotDbContext dbContext,
-        string commandId,
-        string eventName,
-        CancellationToken cancellationToken)
-    {
-        var payload = $"{commandId}|{eventName}";
-        return NotifyAsync(dbContext, MobileRealtimeCommandUpdatesChannel, payload, cancellationToken);
-    }
+        TContext dbContext, BotControlCommandEntity command, string eventName, CancellationToken cancellationToken) =>
+        OutboxRepository.AppendAsync(dbContext, command.GuildId, MobileRealtimeCommandUpdatesChannel,
+            eventName, MapToRecord(command) with
+            {
+                PayloadJson = null
+            }, cancellationToken);
 
-    /// <summary>
-    /// Publishes a parameterized PostgreSQL notification using the caller&apos;s current context and transaction.
-    /// </summary>
-    /// <remarks>The notification is part of the current PostgreSQL transaction and becomes observable on commit. This method does not commit the caller&apos;s transaction.</remarks>
-    /// <param name = "dbContext">The caller&apos;s EF context, whose current transaction remains owned by the caller.</param>
-    /// <param name = "channel">The channel value used by this storage contract.</param>
-    /// <param name = "payload">The payload value used by this storage contract.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>A task representing completion of the documented operation.</returns>
-    private static Task NotifyAsync(BotDbContext dbContext, string channel, string? payload, CancellationToken cancellationToken)
+    private static bool SamePayload(string? left, string? right)
     {
-        if (!dbContext.Database.IsRelational())
+        if (left == right)
         {
-            return Task.CompletedTask;
+            return true;
         }
 
-        return payload is null ? dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({channel}, '');", cancellationToken) : dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({channel}, {payload});", cancellationToken);
+        if (left is null || right is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var first = JsonDocument.Parse(left);
+            using var second = JsonDocument.Parse(right);
+            return JsonElement.DeepEquals(first.RootElement, second.RootElement);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
-    /// <summary>
-    /// Copies persisted entity values into an immutable storage contract without exposing EF tracking.
-    /// </summary>
-    /// <param name = "entity">The entity value used by this storage contract.</param>
-    /// <returns>The mapped, normalized, or configured value described above.</returns>
     private static BotControlCommandRecord MapToRecord(BotControlCommandEntity entity)
     {
         return new BotControlCommandRecord(entity.CommandId, entity.GuildId, entity.UserId, entity.Type, entity.Status, entity.PayloadJson, entity.ErrorMessage, entity.CreatedAtUtc, entity.ClaimedAtUtc, entity.CompletedAtUtc, entity.ResultJson)

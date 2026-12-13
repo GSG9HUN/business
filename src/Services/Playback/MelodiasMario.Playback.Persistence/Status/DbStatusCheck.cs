@@ -1,4 +1,3 @@
-using DC_bot.Db;
 using DC_bot.Interface.Service.Persistence.Status;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +7,7 @@ namespace DC_bot.Repositories.Status;
 /// Probes database connectivity without converting requested cancellation into a connectivity failure.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class DbStatusCheck(IDbContextFactory<BotDbContext> dbContextFactory) : IDbStatusCheck
+public class DbStatusCheck<TContext>(IDbContextFactory<TContext> dbContextFactory) : IDbStatusCheck where TContext : DbContext
 {
 
     /// <inheritdoc/>
@@ -22,7 +21,7 @@ public class DbStatusCheck(IDbContextFactory<BotDbContext> dbContextFactory) : I
             cancellationToken.ThrowIfCancellationRequested();
             return connected;
         }
-        catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }

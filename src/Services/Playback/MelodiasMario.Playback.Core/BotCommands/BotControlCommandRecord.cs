@@ -28,5 +28,8 @@ public sealed record BotControlCommandRecord(
     string? ResultJson)
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public int? PlaylistSavedCount { get; init; }
+    public int? PlaylistSavedCount
+    {
+        get; init;
+    }
 }

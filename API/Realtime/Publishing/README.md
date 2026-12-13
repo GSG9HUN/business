@@ -5,7 +5,7 @@ Targets authorized mobile subscribers with command progress and fresh guild snap
 ## Overview
 
 - Command updates target the submitting user's guild group. Guild updates resolve currently authorized subscribed users before sending payloads.
-- Requested cancellation propagates. Ordinary snapshot and transport errors are logged as best-effort publication failures; clients can still read REST state.
+- Cancellation and send failures propagate to the polling worker so the current event can be retried. Clients can also read REST state.
 
 ## Subfolders
 

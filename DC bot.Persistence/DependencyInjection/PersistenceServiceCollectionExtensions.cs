@@ -1,4 +1,5 @@
 using DC_bot.Db;
+using DC_bot.Entities.GuildBotStatus;
 using DC_bot.Entities.Guilds;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
@@ -91,14 +92,14 @@ public static class PersistenceServiceCollectionExtensions
             .AddSingleton<SetRepeatModeUseCase>()
             .AddSingleton<ToggleTrackRepeatUseCase>()
             .AddSingleton<ToggleListRepeatUseCase>()
-            .AddSingleton<IDbStatusCheck, DbStatusCheck>()
+            .AddSingleton<IDbStatusCheck, DbStatusCheck<BotDbContext>>()
             .AddSingleton<MobileAppUserRepository>()
             .AddSingleton<IMobileAppUserRepository>(provider => provider.GetRequiredService<MobileAppUserRepository>())
             .AddSingleton<IMobileRealtimeMembershipRepository, MobileRealtimeMembershipRepository>()
             .AddSingleton<IMobileAppSessionRepository, MobileAppSessionRepository>()
-            .AddSingleton<IGuildBotStatusRepository, GuildBotStatusRepository>()
+            .AddSingleton<IGuildBotStatusRepository, GuildBotStatusRepository<BotDbContext, GuildBotStatusEntity>>()
             .AddSingleton<IMobileAppUserSettingsRepository, MobileAppUserSettingsRepository>()
             .AddSingleton<IBotControlCommandNotifier>(provider => new PostgreSqlBotControlCommandNotifier(postgresConnectionString, provider.GetRequiredService<ILogger<PostgreSqlBotControlCommandNotifier>>()))
-            .AddSingleton<IBotControlCommandsRepository, BotControlCommandsRepository>();
+            .AddSingleton<IBotControlCommandsRepository, BotControlCommandsRepository<BotDbContext>>();
     }
 }

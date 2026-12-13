@@ -5,6 +5,8 @@ namespace API.Realtime.Publishing.Interface;
 /// </summary>
 public interface IGuildRealtimePublisher
 {
+    Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, CancellationToken cancellationToken);
+
 
     /// <summary>
     /// Reads and publishes the current playback snapshot to authorized guild subscribers.

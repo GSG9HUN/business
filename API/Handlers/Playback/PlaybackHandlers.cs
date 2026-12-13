@@ -27,7 +27,7 @@ public static class PlaybackHandlers
     public static async Task<IResult> SetVolumeAsync(
         HttpContext httpContext,
         SetVolumeRequest request,
-        IBotControlCommandsRepository repository,
+        IBotCommandClient repository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct)
     {
@@ -60,7 +60,7 @@ public static class PlaybackHandlers
     public static async Task<IResult> SeekAsync(
         HttpContext httpContext,
         SeekPlaybackRequest request,
-        IBotControlCommandsRepository repository,
+        IBotCommandClient repository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct)
     {
@@ -93,7 +93,7 @@ public static class PlaybackHandlers
     /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
     public static async Task<IResult> ExecuteAsync(
         HttpContext httpContext,
-        IBotControlCommandsRepository repository,
+        IBotCommandClient repository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct)
     {

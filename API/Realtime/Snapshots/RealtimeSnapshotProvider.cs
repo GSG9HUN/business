@@ -4,8 +4,8 @@ using API.Responses.Guilds;
 using API.Responses.Playback;
 using API.Services.Playback;
 using API.Snapshots.Playback.Interface;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
+using MelodiasMario.Playback.Core.Status;
 
 namespace API.Realtime.Snapshots;
 
@@ -17,7 +17,7 @@ namespace API.Realtime.Snapshots;
 /// <param name="queueSnapshot">Shared mobile queue reader.</param>
 public sealed class RealtimeSnapshotProvider(
     IPlaybackSnapshotService playbackSnapshotService,
-    IGuildBotStatusRepository guildBotStatusRepository,
+    GetBotStatusUseCase getBotStatus,
     QueueSnapshotService queueSnapshot) : IRealtimeSnapshotProvider
 {
 
@@ -51,7 +51,7 @@ public sealed class RealtimeSnapshotProvider(
         ulong guildId,
         CancellationToken cancellationToken = default)
     {
-        var statuses = await guildBotStatusRepository.GetByGuildIdsAsync([guildId], cancellationToken);
-        return GuildResponseMapper.MapBotStatus(statuses.GetValueOrDefault(guildId));
+        var status = await getBotStatus.ExecuteAsync(guildId, cancellationToken);
+        return GuildResponseMapper.MapBotStatus(status);
     }
 }
