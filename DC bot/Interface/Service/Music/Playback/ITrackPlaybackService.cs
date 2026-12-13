@@ -1,9 +1,9 @@
 using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Service.Music.Lifecycle.Models;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Playback.Models;
 
 namespace DC_bot.Interface.Service.Music.Playback;
 
@@ -79,25 +79,4 @@ public interface ITrackPlaybackService
         IReadOnlyList<long> expectedIds,
         ControlReservation reservation,
         CancellationToken cancellationToken = default);
-
-    /// <summary>Enqueues loaded tracks while retaining separate Discord and mobile requester labels.</summary>
-    /// <param name="loaded">Loaded tracks to insert next.</param>
-    /// <param name="session">Current player generation.</param>
-    /// <param name="channel">Response channel.</param>
-    /// <param name="query">Reloadable source query.</param>
-    /// <param name="searchMode">Source provider search mode.</param>
-    /// <param name="requestedBy">Discord requester label or mention.</param>
-    /// <param name="cancellationToken">Cancels supported queue and playback work.</param>
-    /// <param name="requestedByDisplayName">Plain requester name captured for mobile read models.</param>
-    /// <returns>The outcome of the captured enqueue or playback request.</returns>
-    Task<PlaybackStartResult> PlayNextLoadedAsync(
-        TrackLoadResult loaded,
-        PlaybackSession session,
-        IDiscordChannel channel,
-        string query,
-        TrackSearchMode searchMode,
-        string requestedBy,
-        CancellationToken cancellationToken = default,
-        string? requestedByDisplayName = null);
-
 }

@@ -4,16 +4,13 @@ using DC_bot.Configuration;
 using DC_bot.Constants;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Interface.Service.SlashCommands;
 using DC_bot.Service.Music;
 using DC_bot.Service.Music.Discovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;
-using Lavalink4NET.Players;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Discovery;
-using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -118,34 +115,6 @@ public sealed class SearchPickerHandlerTests
         await Assert.ThrowsAsync<TimeoutException>(() => other.WaitAsync(TimeSpan.Zero, default));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             other.WaitAsync(TimeSpan.FromSeconds(1), new CancellationToken(true)));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task DelayedPreferenceCannotResurrectCancelledOrReplacedSession(bool cancelRequest)
-    {
-        var player = Mock.Of<ILavalinkPlayer>();
-        var session = await _sessions.JoinAsync(123, () => Task.CompletedTask, () => Task.FromResult(player),
-            _ => Task.CompletedTask, (_, _) => throw new InvalidOperationException());
-        var reply = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _searchPickerClient.Setup(item => item.ConfigurePickerAsync(42, null, CancellationToken.None)).Returns(reply.Task);
-        var handler = Handler();
-        var pending = handler.SelectAsync(_message.Object, session, default!);
-
-        if (cancelRequest)
-        {
-            handler.CancelPending(123, 42);
-        }
-        else
-        {
-            var ok = LeavePhaseState.Succeeded;
-            await _sessions.LeaveAsync(123, _ => Task.FromResult(new LeaveResult(ok, ok, ok, ok, ok, ok, ok)));
-        }
-
-        reply.SetResult(false);
-        Assert.Null(await pending);
-        _searchPickerClient.VerifyAll();
     }
 
     public static IEnumerable<object[]> QueryModes =>

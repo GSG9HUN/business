@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.Playback.Models;
+namespace MelodiasMario.Playback.Core.Playback.Models;
 
 /// <summary>
 /// Reports the outcome and certainty of a playback start attempt.

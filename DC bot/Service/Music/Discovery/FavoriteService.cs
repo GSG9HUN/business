@@ -15,6 +15,7 @@ using DC_bot.Wrapper.Lavalink;
 using Lavalink4NET;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Core.Playback.Models;
 
 namespace DC_bot.Service.Music.Discovery;
 

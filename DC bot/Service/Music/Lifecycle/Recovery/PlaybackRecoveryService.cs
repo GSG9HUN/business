@@ -1,10 +1,11 @@
 using DC_bot.BotControl;
 using DC_bot.Configuration;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
@@ -27,8 +28,18 @@ public sealed class PlaybackRecoveryService(
     IAudioService audioService,
     IQueueRepository queueRepository,
     IOptions<PlaybackLifecycleOptions> options,
-    ILogger<PlaybackRecoveryService> logger)
+    ILogger<PlaybackRecoveryService> logger) : ITrackStartRecovery
 {
+    Task<bool> ITrackStartRecovery.TryConfirmAsync(TrackStartRequest request, ControlReservation reservation, long itemId, PreparedTrack track) =>
+        sessions.ToLegacy(request.Session) is { } session
+            ? TryConfirmStartAsync(session, reservation, request.OperationId, itemId, track.NodeSessionId, track.EncodedTrack, track.PreviousEncodedTrack)
+            : Task.FromResult(false);
+
+    Task<bool> ITrackStartRecovery.CommitAsync(TrackStartRequest request, long itemId, string serializedTrack) =>
+        sessions.ToLegacy(request.Session) is { } session
+            ? CommitKnownStartAsync(session, itemId, request.OperationId, serializedTrack, request.Reason,
+                request.Resume?.Position, request.Resume?.IsPaused ?? false)
+            : Task.FromResult(false);
 
     /// <summary>
     /// Checks remote player evidence to determine whether a durable pending start succeeded.
@@ -41,7 +52,7 @@ public sealed class PlaybackRecoveryService(
     /// <param name="encodedTrack">The encoded track supplied for this operation.</param>
     /// <param name="previousEncodedTrack">The previous encoded track supplied for this operation.</param>
     /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    public async Task<bool> TryConfirmStartAsync(
+    private async Task<bool> TryConfirmStartAsync(
         PlaybackSession session,
         ControlReservation reservation,
         Guid operationId,
@@ -85,7 +96,7 @@ public sealed class PlaybackRecoveryService(
     /// <param name="initialPosition">The recovery position to commit atomically with the confirmed start, or null for zero.</param>
     /// <param name="initiallyPaused">Whether the confirmed remote start was restored in a paused state.</param>
     /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    public async Task<bool> CommitKnownStartAsync(
+    private async Task<bool> CommitKnownStartAsync(
         PlaybackSession session,
         long queueItemId,
         Guid operationId,
@@ -95,48 +106,36 @@ public sealed class PlaybackRecoveryService(
         bool initiallyPaused = false)
     {
         using var deadline = new CancellationTokenSource(options.Value.LeaveDeadline);
-        try
+        // Idempotent persistence retry only. Never retry PlayAsync here.
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            // Idempotent persistence retry only. Never retry PlayAsync here.
-
-            for (var attempt = 0; attempt < 2; attempt++)
+            try
             {
-                try
+                return await sessions.MutateAsync(session, async () =>
                 {
-                    return await sessions.MutateAsync(session, async () =>
-                    {
-                        if (
-                            !await queueRepository.ConfirmStartTransportAsync(
-                            session.GuildId,
-                            queueItemId,
-                            operationId,
-                            deadline.Token))
-                        {
-                            return false;
-                        }
-
-                        return await queueRepository.CompleteStartAsync(session.GuildId, queueItemId, operationId, serializedTrack, reason == PlaybackStartReason.Previous ? MobileRealtimeEventNames.PlaybackPreviousStarted : MobileRealtimeEventNames.PlaybackStarted, clearSourceMetadata: reason == PlaybackStartReason.Reload, initialPosition: initialPosition, initiallyPaused: initiallyPaused, cancellationToken: deadline.Token);
-                    });
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(ex, "Known start commit pending. Guild={GuildId} OperationId={OperationId} Attempt={Attempt}", session.GuildId, operationId, attempt + 1);
-
-                    if (deadline.IsCancellationRequested || !sessions.IsCurrent(session))
+                    if (!await queueRepository.ConfirmStartTransportAsync(session.GuildId, queueItemId, operationId, deadline.Token))
                     {
                         return false;
                     }
+
+                    var eventName = reason == PlaybackStartReason.Previous
+                        ? MobileRealtimeEventNames.PlaybackPreviousStarted
+                        : MobileRealtimeEventNames.PlaybackStarted;
+                    return await queueRepository.CompleteStartAsync(session.GuildId, queueItemId, operationId, serializedTrack, eventName,
+                        clearSourceMetadata: reason == PlaybackStartReason.Reload, initialPosition: initialPosition,
+                        initiallyPaused: initiallyPaused, cancellationToken: deadline.Token);
+                });
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Known start commit pending. Guild={GuildId} OperationId={OperationId} Attempt={Attempt}", session.GuildId, operationId, attempt + 1);
+                if (deadline.IsCancellationRequested || !sessions.IsCurrent(session))
+                {
+                    return false;
                 }
             }
-
-            return false;
         }
-        finally
-        {
-            // Remote start is proven on both callers of this method.
-            // Release a queued early end event even if persistence is pending.
-            sessions.CompleteAttempt(session, operationId);
-        }
+        return false;
     }
 
     /// <summary>

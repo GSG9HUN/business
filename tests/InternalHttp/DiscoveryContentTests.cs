@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using MelodiasMario.Discovery.Api.Features;
 using MelodiasMario.Discovery.Api.Security;
 using MelodiasMario.Discovery.Contracts.Recommendations;
+using MelodiasMario.Discovery.Contracts.Search;
 using MelodiasMario.Discovery.Core.Favorites;
 using MelodiasMario.Discovery.Core.Favorites.Models;
 using MelodiasMario.Discovery.Infrastructure.Search;
@@ -25,6 +26,71 @@ public sealed class DiscoveryContentTests
 {
     private static readonly byte[] PlaybackKey = Enumerable.Range(1, 32).Select(value => (byte)value).ToArray();
     private static readonly byte[] GatewayKey = Enumerable.Range(33, 32).Select(value => (byte)value).ToArray();
+
+    [Fact]
+    public async Task PlaybackTrackLoadingRequiresASignedUserAndPreservesDuplicatePlaylistEntries()
+    {
+        const string url = "https://youtu.be/watch?v=one&list=two";
+        var calls = 0;
+        await using var app = await StartAsync(request =>
+        {
+            calls++;
+            Assert.Equal("/v4/loadtracks?identifier=" + Uri.EscapeDataString(url), request.RequestUri!.PathAndQuery);
+            var tracks = new[] { "one", "two", "one", "four", "five", "six" }.Select(encoded => new { encoded });
+            return new HttpResponseMessage { Content = JsonContent.Create(new { loadType = "playlist", data = new { tracks } }) };
+        });
+
+        using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            InternalTokenIssuer.Create("playback", "discovery", PlaybackKey));
+        using var denied = await client.PostAsJsonAsync("/internal/v1/playback/tracks", new PlaybackLoadRequest(url, "YouTube"));
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        await Assert.ThrowsAsync<DiscoveryUnavailableException>(() =>
+            Client(app, "mobile-gateway").LoadTracksAsync(42, url, "YouTube", default));
+        Assert.Equal(0, calls);
+        var result = await Client(app, "playback").LoadTracksAsync(42, url, "YouTube", default);
+        Assert.True(result.IsPlaylist);
+        Assert.Equal(["one", "two", "one", "four", "five", "six"], result.Tracks);
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData("artist name", "Spotify", "spsearch:artist name")]
+    [InlineData("ytsearch:artist name", "YouTube", "ytsearch:artist name")]
+    [InlineData("music", "YouTubeMusic", "ytmsearch:music")]
+    public async Task SearchReturnsOnlyTheFiveSelectableCandidates(string query, string mode, string identifier)
+    {
+        await using var app = await StartAsync(request =>
+        {
+            Assert.Equal("/v4/loadtracks?identifier=" + Uri.EscapeDataString(identifier), request.RequestUri!.PathAndQuery);
+            var data = Enumerable.Range(1, 7).Select(id => new { encoded = $"track{id}" });
+            return new HttpResponseMessage { Content = JsonContent.Create(new { loadType = "search", data }) };
+        });
+        var result = await Client(app, "playback").LoadTracksAsync(42, query, mode, default);
+        Assert.False(result.IsPlaylist);
+        Assert.Equal(["track1", "track2", "track3", "track4", "track5"], result.Tracks);
+    }
+
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("track")]
+    [InlineData("error")]
+    public async Task SingleEmptyAndFailedTrackLoadsRemainDistinct(string type)
+    {
+        await using var app = await StartAsync(_ => new HttpResponseMessage
+        {
+            Content = JsonContent.Create(new { loadType = type, data = new { encoded = "one" } })
+        });
+        var playback = Client(app, "playback");
+        if (type == "error")
+        {
+            await Assert.ThrowsAsync<DiscoveryUnavailableException>(() => playback.LoadTracksAsync(42, "artist", "YouTube", default));
+            return;
+        }
+
+        var result = await playback.LoadTracksAsync(42, "artist", "YouTube", default);
+        Assert.Equal(type == "empty" ? Array.Empty<string>() : ["one"], result.Tracks);
+    }
 
     [Fact]
     public async Task GatewayAndPlaybackShareOnlyTheSignedUsersFavorites()

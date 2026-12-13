@@ -12,7 +12,6 @@ using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
-using Lavalink4NET.Rest.Entities.Tracks;
 using Lavalink4NET.Tracks;
 using MelodiasMario.Playback.Core.Discovery;
 using Microsoft.Extensions.Logging;
@@ -34,7 +33,6 @@ public sealed class SearchPickerHandler(
 {
     private const string Prefix = "music-search:";
     private readonly ConcurrentDictionary<string, PendingChoice> _pending = new();
-    private readonly PickerSelections _selections = new();
 
     /// <summary>Retains one bounded live menu and its completion, without persistent SDK objects.</summary>
     private sealed class PendingChoice
@@ -45,12 +43,6 @@ public sealed class SearchPickerHandler(
         public required DateTimeOffset Expires;
         public required PickerSelections.Selection Selection;
         public DiscordMessage? Message;
-    }
-
-    /// <inheritdoc />
-    public void CancelPending(ulong guildId, ulong userId)
-    {
-        _selections.Cancel(guildId, userId);
     }
 
     private static bool IsUnavailable(Exception exception, CancellationToken token) =>
@@ -95,34 +87,15 @@ public sealed class SearchPickerHandler(
     }
 
     /// <inheritdoc />
-    public async Task<LavalinkTrack?> SelectAsync(
+    public async Task<int?> SelectAsync(
         IDiscordMessage message,
         PlaybackSession session,
-        TrackLoadResult loaded,
+        IReadOnlyList<string> encodedTracks,
+        PickerSelections.Selection selection,
         CancellationToken token = default)
     {
         var guildId = session.GuildId;
         var userId = message.Author.Id;
-        token.ThrowIfCancellationRequested();
-
-        if (!sessions.IsCurrent(session))
-        {
-            return null;
-        }
-
-        // Register before the remote read so an older slow request cannot replace a newer menu.
-        using var selection = _selections.Begin(guildId, userId);
-        bool enabled;
-        try
-        {
-            enabled = await searchPickerClient.ConfigurePickerAsync(userId, null, token);
-        }
-        catch (Exception exception) when (IsUnavailable(exception, token))
-        {
-            logger.LogWarning(exception, "Search picker preference unavailable. Guild={GuildId}", guildId);
-            return null;
-        }
-
         token.ThrowIfCancellationRequested();
 
         if (!selection.IsCurrent || !sessions.IsCurrent(session))
@@ -130,12 +103,7 @@ public sealed class SearchPickerHandler(
             return null;
         }
 
-        if (!enabled)
-        {
-            return loaded.Track;
-        }
-
-        var tracks = loaded.Tracks.Take(5).ToArray();
+        var tracks = encodedTracks.Take(5).Select(encoded => LavalinkTrack.Parse(encoded, null)).ToArray();
 
         if (tracks.Length == 0)
         {
@@ -198,7 +166,7 @@ public sealed class SearchPickerHandler(
             }
 
             selected = true;
-            return tracks[index.Value];
+            return index.Value;
         }
         catch (TimeoutException)
         {

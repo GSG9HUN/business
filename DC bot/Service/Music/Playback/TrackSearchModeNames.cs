@@ -1,0 +1,68 @@
+using Lavalink4NET.Rest.Entities.Tracks;
+
+namespace DC_bot.Service.Music.Playback;
+
+internal static class TrackSearchModeNames
+{
+    /// <summary>
+    /// Converts the selected provider to its persisted source-search-mode representation.
+    /// </summary>
+    /// <param name="sourceSearchMode">The source search mode supplied for this operation.</param>
+    /// <returns>The formatted, serialized, or resolved text value.</returns>
+    internal static string? Serialize(TrackSearchMode? sourceSearchMode)
+    {
+        if (sourceSearchMode is null)
+        {
+            return null;
+        }
+
+        var mode = sourceSearchMode.Value;
+
+        if (mode == TrackSearchMode.YouTube)
+        {
+            return nameof(TrackSearchMode.YouTube);
+        }
+
+        if (mode == TrackSearchMode.YouTubeMusic)
+        {
+            return nameof(TrackSearchMode.YouTubeMusic);
+        }
+
+        if (mode == TrackSearchMode.SoundCloud)
+        {
+            return nameof(TrackSearchMode.SoundCloud);
+        }
+
+        if (mode == TrackSearchMode.Spotify)
+        {
+            return nameof(TrackSearchMode.Spotify);
+        }
+
+        if (mode == TrackSearchMode.AppleMusic)
+        {
+            return nameof(TrackSearchMode.AppleMusic);
+        }
+
+        if (mode == TrackSearchMode.Deezer)
+        {
+            return nameof(TrackSearchMode.Deezer);
+        }
+
+        if (mode == TrackSearchMode.YandexMusic)
+        {
+            return nameof(TrackSearchMode.YandexMusic);
+        }
+
+        if (mode == TrackSearchMode.Bandcamp)
+        {
+            return nameof(TrackSearchMode.Bandcamp);
+        }
+
+        if (mode == TrackSearchMode.None)
+        {
+            return nameof(TrackSearchMode.None);
+        }
+
+        return null;
+    }
+}

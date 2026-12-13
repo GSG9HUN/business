@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.Playback.Models;
+namespace MelodiasMario.Playback.Core.Playback.Models;
 
 /// <summary>
 /// Identifies the action that requested a playback start.
@@ -40,7 +40,7 @@ public enum PlaybackStartReason
     /// Playback moves to the previous track in the active batch.
     /// </summary>
     Previous,
-    
+
     /// <summary>
     /// Restores an existing queue item after a confirmed voice disconnect.
     /// </summary>
