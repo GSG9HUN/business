@@ -91,7 +91,9 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<MusicControlSettingsService>()
             .AddSingleton<ICurrentTrackService, CurrentTrackService>()
             .AddSingleton<ITrackNotificationService, TrackNotificationService>()
-            .AddSingleton<ITrackFormatterService, TrackFormatterService>()
+            .AddSingleton<ITrackFormatterService>(provider => new TrackFormatterService(
+                provider.GetRequiredService<ICurrentTrackService>().GetCurrentTrackAsync,
+                provider.GetRequiredService<IMusicQueueService>().ViewQueue))
             .AddSingleton<PlayerConnectionRetryPolicy>()
             .AddSingleton<PlayerConnectionService>()
             .AddSingleton<IPlayerConnectionService>(provider => provider.GetRequiredService<PlayerConnectionService>())
