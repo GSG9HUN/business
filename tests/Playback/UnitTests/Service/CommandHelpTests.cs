@@ -1,18 +1,20 @@
-using DC_bot.Commands.TextCommands.Utility;
 using DC_bot.Configuration;
 using DC_bot.Constants;
 using DC_bot.Interface;
 using DC_bot.Interface.Core;
+using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Interface.Service.Presentation.Models;
 using DC_bot.Interface.Service.SlashCommands;
 using DC_bot.Service;
 using DC_bot.Service.Core;
+using DC_bot.Service.Music.Lifecycle.Recovery;
+using DC_bot.Service.ReactionHandler;
 using DC_bot.Service.SlashCommands;
-using DC_bot.Startup.DependencyInjection;
-using MelodiasMario.Playback.Host.Hosting.DependencyInjection;
-using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
+using DC_bot.Startup;
+using DSharpPlus.Clients;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 
 namespace DC_bot_tests.UnitTests.Service;
@@ -23,28 +25,21 @@ public sealed class CommandHelpTests
     [Fact]
     public async Task ProductionRegistrySharesFiftyCommandsAcrossSevenLocalizedCategories()
     {
-        var services = new ServiceCollection().AddLogging()
-            .AddDiscordPresentation(new BotSettings { Prefix = "?" }, identityOwnerEnabled: true)
-            .AddCommandServices()
-            .AddHttpClient()
-            .AddSingleton<PlaybackRemoteProbe>();
-        // Catalog tests need the registered names and description keys without opening Discord or Lavalink.
-        var adapters = services.Where(item => item.ServiceType == typeof(ICommand)).ToArray();
-        foreach (var adapter in adapters)
+        var services = BotServiceProviderFactory.Register(
+            new BotSettings { Token = "test-token", Prefix = "?" },
+            new LavalinkSettings { Hostname = "localhost", Password = "test" },
+            "Host=localhost;Database=offline;Username=test");
+        services.AddSingleton(Options.Create(new PlaybackLifecycleOptions
         {
-            if (adapter.ImplementationType == typeof(HelpCommand)
-                || adapter.ImplementationType == typeof(PingCommand)
-                || adapter.ImplementationType == typeof(TagCommand))
-            {
-                continue;
-            }
-
-            services.Remove(adapter);
-            var constructor = Assert.Single(adapter.ImplementationType!.GetConstructors());
-            services.AddSingleton((ICommand)constructor.Invoke(new object?[constructor.GetParameters().Length]));
-        }
-
+            JoinDeadline = TimeSpan.FromSeconds(30),
+            LeaveDeadline = TimeSpan.FromSeconds(15)
+        }));
+        services.AddSingleton(Mock.Of<IShardOrchestrator>());
         await using var provider = services.BuildServiceProvider();
+        // Resolve the complete startup graph without opening a Discord gateway or running either worker.
+        Assert.NotNull(provider.GetRequiredService<IBotControlWorker>());
+        Assert.NotNull(provider.GetRequiredService<PlaybackRecoveryWorker>());
+        Assert.NotNull(provider.GetRequiredService<ReactionHandlerService>());
         var registry = provider.GetRequiredService<ICommandRegistry>();
         var help = provider.GetRequiredService<IHelpResponseBuilder>();
         var names = typeof(CommandNames).GetFields().Where(field => field.IsLiteral)

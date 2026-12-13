@@ -41,7 +41,12 @@ internal static class BotServiceProviderFactory
         LavalinkSettings lavalinkSettings,
         string? postgresConnectionString = null)
     {
-        postgresConnectionString ??= BotConfigurationLoader.BuildPostgresConnectionString();
+        return Register(botSettings, lavalinkSettings,
+            postgresConnectionString ?? BotConfigurationLoader.BuildPostgresConnectionString()).BuildServiceProvider();
+    }
+
+    internal static IServiceCollection Register(BotSettings botSettings, LavalinkSettings lavalinkSettings, string postgresConnectionString)
+    {
         var discordToken = botSettings.Token ?? throw new Exception("DISCORD_TOKEN is not set.");
         var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         return new ServiceCollection().AddBotLogging()
@@ -58,7 +63,6 @@ internal static class BotServiceProviderFactory
             .AddCommandServices()
             .AddSingleton<IPlaybackView, PlaybackView>()
             .AddSingleton<GetGuildSettingsUseCase>()
-            .AddMusicServices()
-            .BuildServiceProvider();
+            .AddMusicServices();
     }
 }

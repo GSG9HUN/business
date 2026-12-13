@@ -138,7 +138,7 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<PlaybackFilterPresenter>()
             .AddSingleton<IPlaybackFilterService, PlaybackFilterService>()
             .AddSingleton<IPlaybackStartSessions>(provider => provider.GetRequiredService<GuildPlaybackSessions>().Store)
-            .AddSingleton<ITrackStartRecovery>(provider => provider.GetRequiredService<PlaybackRecoveryService>())
+            .AddSingleton<ITrackStartRecovery, TrackStartRecovery>()
             .AddSingleton<ITrackStartTransport>(provider => new LavalinkTrackStartTransport(
                 provider.GetRequiredService<GuildPlaybackSessions>().Players, provider.GetRequiredService<PlaybackRemoteProbe>()))
             .AddSingleton<TrackStarter>()
