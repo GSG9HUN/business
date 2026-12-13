@@ -16,7 +16,10 @@ public class BotControlCommandEntity
     /// <summary>
     /// The Discord guild identifier.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public ulong GuildId
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The command type dispatched to the bot.
@@ -26,20 +29,32 @@ public class BotControlCommandEntity
     /// <summary>
     /// The serialized command arguments, or null when no payload was supplied.
     /// </summary>
-    public string? PayloadJson { get; set; }
+    public string? PayloadJson
+    {
+        get; set;
+    }
 
     /// <summary>Committed in the same transaction as a durable playlist write.</summary>
-    public int? PlaylistSavedCount { get; set; }
+    public int? PlaylistSavedCount
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The identifier of the user who requested the command.
     /// </summary>
-    public ulong UserId { get; set; }
+    public ulong UserId
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The serialized execution result, or null before a result is available.
     /// </summary>
-    public string? ResultJson { get; set; }
+    public string? ResultJson
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The persisted command execution state.
@@ -49,20 +64,32 @@ public class BotControlCommandEntity
     /// <summary>
     /// The failure description, or null when no error was recorded.
     /// </summary>
-    public string? ErrorMessage { get; set; }
+    public string? ErrorMessage
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The UTC time at which this record was created.
     /// </summary>
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset CreatedAtUtc
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The UTC time at which a worker claimed the command, or null before it is claimed.
     /// </summary>
-    public DateTimeOffset? ClaimedAtUtc { get; set; }
+    public DateTimeOffset? ClaimedAtUtc
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The UTC completion time, or null while the operation remains open.
     /// </summary>
-    public DateTimeOffset? CompletedAtUtc { get; set; }
+    public DateTimeOffset? CompletedAtUtc
+    {
+        get; set;
+    }
 }

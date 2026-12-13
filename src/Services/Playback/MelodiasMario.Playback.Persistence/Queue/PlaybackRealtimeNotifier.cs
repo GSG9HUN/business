@@ -1,3 +1,4 @@
+using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.Playback;
@@ -24,12 +25,6 @@ public static class PlaybackRealtimeNotifier
         string eventName,
         CancellationToken cancellationToken)
     {
-        if (!dbContext.Database.IsRelational())
-        {
-            return Task.CompletedTask;
-        }
-
-        var payload = $"{guildId}|{eventName}";
-        return dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({PlaybackUpdatesChannel}, {payload});", cancellationToken);
+        return OutboxRepository.AppendAsync(dbContext, guildId, PlaybackUpdatesChannel, eventName, null, cancellationToken);
     }
 }

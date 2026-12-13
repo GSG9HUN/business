@@ -1,4 +1,4 @@
-using DC_bot.Db;
+using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Repositories.GuildBotStatus;
@@ -20,17 +20,11 @@ internal static class GuildBotStatusRealtimeNotifier
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
     public static Task NotifyGuildBotStatusUpdatedAsync(
-        BotDbContext dbContext,
+        DbContext dbContext,
         ulong guildId,
         string eventName,
         CancellationToken cancellationToken)
     {
-        if (!dbContext.Database.IsRelational())
-        {
-            return Task.CompletedTask;
-        }
-
-        var payload = $"{guildId}|{eventName}";
-        return dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({GuildBotStatusUpdatesChannel}, {payload});", cancellationToken);
+        return OutboxRepository.AppendAsync(dbContext, guildId, GuildBotStatusUpdatesChannel, eventName, null, cancellationToken);
     }
 }

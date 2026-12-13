@@ -1,3 +1,4 @@
+using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Queue;
@@ -24,12 +25,6 @@ internal static class QueueRealtimeNotifier
         string eventName,
         CancellationToken cancellationToken)
     {
-        if (!dbContext.Database.IsRelational())
-        {
-            return Task.CompletedTask;
-        }
-
-        var payload = $"{guildId}|{eventName}";
-        return dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({QueueUpdatesChannel}, {payload});", cancellationToken);
+        return OutboxRepository.AppendAsync(dbContext, guildId, QueueUpdatesChannel, eventName, null, cancellationToken);
     }
 }

@@ -6,7 +6,7 @@ Hosts authenticated SignalR subscriptions and forwards persisted state changes t
 
 - `MobileUpdatesHub.JoinGuildAsync` checks membership and active guild premium before adding groups or persisting subscriptions. Premium denial raises `HubException` with `PremiumRequired: not premium member`; leave and disconnect cleanup remain available.
 
-- Repositories publish PostgreSQL notifications; the listener loads snapshots and publishers send events to authorized per-user or per-user-guild groups.
+- Repositories append ordered events in the mutation transaction. The listener wakes the polling worker. Publishers recheck guild access before sending to a user group.
 - Subscription operations use Context.ConnectionAborted. Disconnect membership cleanup runs independently of that aborted token. Clients can refresh REST snapshots after reconnecting.
 
 ## Subfolders
@@ -33,10 +33,13 @@ Maintains a dedicated PostgreSQL LISTEN connection for command, playback, queue,
 **Files:**
 
 - `MobileRealtimePostgresListener.cs`
-- `PostgresNotification.cs`
+- `PlaybackEventWorker.cs`
+- `PlaybackEventConsumer.cs`
+- `PlaybackSubscriptions.cs`
+- `PlaybackCursor.cs`
 - `PostgresRealtimeOptions.cs`
 
-**Purpose:** MobileRealtimePostgresListener buffers channel/payload pairs, validates their identifiers, and creates a DI scope for publishing. It retries a failed listening connection until shutdown.
+**Purpose:** PlaybackEventWorker polls the durable feed for each locally subscribed guild. PostgreSQL notifications can wake it early.
 
 ---
 

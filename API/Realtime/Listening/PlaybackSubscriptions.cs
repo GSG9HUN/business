@@ -1,0 +1,70 @@
+using System.Threading.Channels;
+
+namespace API.Realtime.Listening;
+
+/// <summary>Track only groups with local connections. One background reader owns each cursor.</summary>
+public sealed class PlaybackSubscriptions
+{
+    private readonly Dictionary<ulong, PlaybackCursor> _streams = [];
+    private readonly Channel<bool> _wake = Channel.CreateBounded<bool>(1);
+
+    public void Join(ulong guildId, string connectionId, long head)
+    {
+        lock (_streams)
+        {
+            if (!_streams.TryGetValue(guildId, out var stream))
+            {
+                stream = new PlaybackCursor(guildId, head);
+                _streams.Add(guildId, stream);
+            }
+
+            stream.Connections.Add(connectionId);
+            Interlocked.Increment(ref stream.Generation);
+        }
+
+        Wake();
+    }
+
+    public void Leave(string connectionId, ulong? guildId = null)
+    {
+        lock (_streams)
+        {
+            foreach (var stream in _streams.Values.ToArray())
+            {
+                if (guildId.HasValue && guildId != stream.GuildId)
+                {
+                    continue;
+                }
+
+                if (stream.Connections.Remove(connectionId) && stream.Connections.Count == 0)
+                {
+                    _streams.Remove(stream.GuildId);
+                }
+            }
+        }
+    }
+
+    internal PlaybackCursor[] Active()
+    {
+        lock (_streams)
+        {
+            return _streams.Values.ToArray();
+        }
+    }
+
+    internal void Wake() => _wake.Writer.TryWrite(true);
+
+    internal async Task WaitAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            await _wake.Reader.ReadAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Poll even during LISTEN outages or when PostgreSQL coalesces notifications.
+        }
+    }
+}

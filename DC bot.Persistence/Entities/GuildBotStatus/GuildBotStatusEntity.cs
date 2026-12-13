@@ -5,7 +5,7 @@ namespace DC_bot.Entities.GuildBotStatus;
 /// <summary>
 /// Represents the persisted guild bot status row mapped by the EF Core model.
 /// </summary>
-public class GuildBotStatusEntity
+public class GuildBotStatusEntity : IGuildBotStatusRow
 {
 
     /// <summary>

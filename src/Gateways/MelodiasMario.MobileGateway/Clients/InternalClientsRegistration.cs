@@ -20,6 +20,7 @@ internal static class InternalClientsRegistration
             "discovery",
             "identity");
 
+        PlaybackCommandClient.Register(services, configuration);
         InternalClientRegistration.AddProbeClient<PlaybackServiceClient>(
             services,
             configuration,

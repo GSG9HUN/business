@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../../Services/Playback/MelodiasMario.Playback.Contracts/MelodiasMario.Playback.Contracts.csproj" />
         <ProjectReference Include="../../BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj" />
     </ItemGroup>
 </Project>

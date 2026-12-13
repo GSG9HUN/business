@@ -1,4 +1,5 @@
 using MelodiasMario.Playback.Host;
+using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Host.Security;
 using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -13,11 +14,22 @@ var internalEnabled = InternalRequestAuthentication.Register(
 
 builder.Services.ConfigurePlaylistTransport(builder.Configuration);
 
+var commandBridge = builder.Configuration.GetValue<bool>("PlaybackCommands:Enabled");
+if (commandBridge)
+{
+    PlaybackCommandEndpoints.Register(builder.Services, builder.Configuration, internalEnabled);
+}
+
 var app = builder.Build();
 
 if (internalEnabled)
 {
     InternalRequestAuthentication.Map(app);
+}
+
+if (commandBridge)
+{
+    PlaybackCommandEndpoints.Map(app);
 }
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions

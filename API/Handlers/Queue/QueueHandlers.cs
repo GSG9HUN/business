@@ -54,7 +54,7 @@ public static class QueueHandlers
         HttpContext httpContext,
         EnqueueRequest request,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -105,7 +105,7 @@ public static class QueueHandlers
     public static async Task<IResult> ClearAsync(
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -133,7 +133,7 @@ public static class QueueHandlers
         HttpContext httpContext,
         int trackNumber,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -165,7 +165,7 @@ public static class QueueHandlers
     public static async Task<IResult> ShuffleAsync(
         HttpContext httpContext,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;
@@ -195,7 +195,7 @@ public static class QueueHandlers
         int trackIndex,
         int targetIndex,
         IMobileAppUserRepository userRepository,
-        IBotControlCommandsRepository commandsRepository,
+        IBotCommandClient commandsRepository,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)httpContext.Items["guildId"]!;

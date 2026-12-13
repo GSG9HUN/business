@@ -7,6 +7,7 @@ using DC_bot.Entities.Queue;
 using DC_bot.Repositories.MobileApps;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -27,6 +28,7 @@ public sealed class QueueReadIntegrationTests
         var factory = services.GetRequiredService<IDbContextFactory<BotDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.EnsureCreatedAsync();
+        await db.Database.ExecuteSqlRawAsync(PlaybackOutboxSchema.CreateV1);
         var queue = services.GetRequiredService<IQueueRepository>();
         var now = DateTimeOffset.UtcNow;
         db.MobileAppUsers.Add(new MobileAppUserEntity { DiscordUserId = ulong.MaxValue, Username = "fallback" });

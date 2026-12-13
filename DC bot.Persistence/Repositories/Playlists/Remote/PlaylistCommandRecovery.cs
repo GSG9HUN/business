@@ -3,11 +3,6 @@ using MelodiasMario.Playlists.Contracts.Catalog;
 
 namespace DC_bot.Repositories.Playlists.Remote;
 
-public interface IPlaylistCommandRecovery
-{
-    Task<bool> SettleAsync(BotControlCommandRecord command, CancellationToken cancellationToken);
-}
-
 internal sealed class PlaylistCommandRecovery(PlaylistTransport transport) : IPlaylistCommandRecovery
 {
     public async Task<bool> SettleAsync(BotControlCommandRecord command, CancellationToken cancellationToken)

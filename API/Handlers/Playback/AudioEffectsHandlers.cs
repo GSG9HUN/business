@@ -56,7 +56,7 @@ public static class AudioEffectsHandlers
     public static async Task<IResult> ApplyAsync(
         HttpContext httpContext,
         AudioEffectsCommandPayload request,
-        IBotControlCommandsRepository commandRepository,
+        IBotCommandClient commandRepository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct)
     {
@@ -89,7 +89,7 @@ public static class AudioEffectsHandlers
     public static async Task<IResult> SavePresetAsync(
         HttpContext httpContext,
         SaveAudioEffectPresetRequest request,
-        IBotControlCommandsRepository commandRepository,
+        IBotCommandClient commandRepository,
         IMobileAppUserRepository userRepository,
         CancellationToken ct)
     {
