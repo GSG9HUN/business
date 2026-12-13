@@ -1,7 +1,7 @@
 using DC_bot.Db;
 using DC_bot.Entities.MobileApps;
-using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Models.MobileApps;
+using MelodiasMario.Identity.Core.Authentication;
+using MelodiasMario.Identity.Core.Authentication.Models;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +11,7 @@ namespace DC_bot.Repositories.MobileApps;
 /// Reads and mutates mobile app session state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class MobileAppSessionRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IMobileAppSessionRepository
+public class MobileAppSessionRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IAuthSessionRepository
 {
 
     /// <inheritdoc/>
@@ -38,12 +38,12 @@ public class MobileAppSessionRepository(IDbContextFactory<BotDbContext> dbContex
     }
 
     /// <inheritdoc/>
-    public async Task<MobileAppSessionRecord?> GetByRefreshTokenHashAsync(string refreshTokenHash, CancellationToken ct = default)
+    public async Task<StoredAuthSession?> GetByRefreshTokenHashAsync(string refreshTokenHash, CancellationToken ct = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(ct);
         return await db.MobileAppSessions.AsNoTracking()
             .Where(x => x.RefreshTokenHash == refreshTokenHash)
-            .Select(x => new MobileAppSessionRecord(x.SessionId, x.DiscordUserId, x.RefreshTokenHash, x.RefreshTokenExpiresAtUtc, x.RevokedAtUtc))
+            .Select(x => new StoredAuthSession(x.SessionId, x.DiscordUserId, x.RefreshTokenExpiresAtUtc, x.RevokedAtUtc))
             .FirstOrDefaultAsync(ct);
     }
 

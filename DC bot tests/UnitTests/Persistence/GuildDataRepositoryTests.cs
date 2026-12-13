@@ -1,5 +1,7 @@
 using DC_bot.Db;
+using DC_bot.Entities.Guilds;
 using DC_bot.Repositories.Guilds;
+using MelodiasMario.Playback.Persistence.Lifecycle;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 
@@ -17,9 +19,9 @@ public sealed class GuildDataRepositoryTests
     [Fact]
     public async Task IsPremiumAsync_MissingGuild_ReturnsFalse()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (identity, _) = CreateRepositories();
 
-        var isPremium = await guildDataRepository.IsPremiumAsync(GuildId);
+        var isPremium = await identity.IsPremiumAsync(GuildId);
 
         Assert.False(isPremium);
     }
@@ -32,32 +34,32 @@ public sealed class GuildDataRepositoryTests
     [InlineData(false, 60, false)]
     public async Task IsPremiumAsync_UsesFlagAndExpiry(bool enabled, int? expiryMinutes, bool expected)
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (identity, _) = CreateRepositories();
         var expiry = expiryMinutes.HasValue
             ? DateTimeOffset.UtcNow.AddMinutes(expiryMinutes.Value)
             : (DateTimeOffset?)null;
 
-        await guildDataRepository.UpsertPremiumAsync(GuildId, enabled, expiry);
+        await identity.UpsertPremiumAsync(GuildId, enabled, expiry);
 
-        var isPremium = await guildDataRepository.IsPremiumAsync(GuildId);
+        var isPremium = await identity.IsPremiumAsync(GuildId);
 
         Assert.Equal(expected, isPremium);
-        Assert.False(await guildDataRepository.IsPremiumAsync(OtherGuildId));
+        Assert.False(await identity.IsPremiumAsync(OtherGuildId));
     }
 
     [Fact]
     public async Task EnsureGuildExistsAsync_PreservesExistingPremiumAndVoiceSettings()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (identity, voice) = CreateRepositories();
 
-        await guildDataRepository.UpsertPremiumAsync(GuildId, true, null);
-        await guildDataRepository.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
+        await identity.UpsertPremiumAsync(GuildId, true, null);
+        await voice.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
 
-        await guildDataRepository.EnsureGuildExistsAsync(GuildId);
+        await identity.EnsureGuildExistsAsync(GuildId);
 
-        Assert.True(await guildDataRepository.IsPremiumAsync(GuildId));
+        Assert.True(await identity.IsPremiumAsync(GuildId));
 
-        var settings = await guildDataRepository.GetTwentyFourSevenSettingsAsync(GuildId);
+        var settings = await voice.GetTwentyFourSevenSettingsAsync(GuildId);
 
         Assert.True(settings.IsEnabled);
         Assert.Equal<ulong?>(100, settings.VoiceChannelId);
@@ -67,9 +69,9 @@ public sealed class GuildDataRepositoryTests
     [Fact]
     public async Task GetTwentyFourSevenSettingsAsync_MissingGuild_ReturnsDisabledDefaults()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (_, voice) = CreateRepositories();
 
-        var settings = await guildDataRepository.GetTwentyFourSevenSettingsAsync(GuildId);
+        var settings = await voice.GetTwentyFourSevenSettingsAsync(GuildId);
 
         Assert.False(settings.IsEnabled);
         Assert.Null(settings.VoiceChannelId);
@@ -79,47 +81,47 @@ public sealed class GuildDataRepositoryTests
     [Fact]
     public async Task SetTwentyFourSevenSettingsAsync_Disabling_PreservesChannelsAndPremium()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (identity, voice) = CreateRepositories();
 
-        await guildDataRepository.UpsertPremiumAsync(GuildId, true, null);
-        await guildDataRepository.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
+        await identity.UpsertPremiumAsync(GuildId, true, null);
+        await voice.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
 
-        await guildDataRepository.SetTwentyFourSevenSettingsAsync(GuildId, false, null, null);
+        await voice.SetTwentyFourSevenSettingsAsync(GuildId, false, null, null);
 
-        var settings = await guildDataRepository.GetTwentyFourSevenSettingsAsync(GuildId);
+        var settings = await voice.GetTwentyFourSevenSettingsAsync(GuildId);
 
         Assert.False(settings.IsEnabled);
         Assert.Equal<ulong?>(100, settings.VoiceChannelId);
         Assert.Equal<ulong?>(200, settings.TextChannelId);
-        Assert.True(await guildDataRepository.IsPremiumAsync(GuildId));
+        Assert.True(await identity.IsPremiumAsync(GuildId));
     }
 
     [Fact]
     public async Task UpsertPremiumAsync_PreservesVoiceSettings()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (identity, voice) = CreateRepositories();
 
-        await guildDataRepository.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
+        await voice.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
 
-        await guildDataRepository.UpsertPremiumAsync(GuildId, true, null);
-        await guildDataRepository.UpsertPremiumAsync(GuildId, false, null);
+        await identity.UpsertPremiumAsync(GuildId, true, null);
+        await identity.UpsertPremiumAsync(GuildId, false, null);
 
-        var settings = await guildDataRepository.GetTwentyFourSevenSettingsAsync(GuildId);
+        var settings = await voice.GetTwentyFourSevenSettingsAsync(GuildId);
 
         Assert.True(settings.IsEnabled);
         Assert.Equal<ulong?>(100, settings.VoiceChannelId);
         Assert.Equal<ulong?>(200, settings.TextChannelId);
-        Assert.False(await guildDataRepository.IsPremiumAsync(GuildId));
+        Assert.False(await identity.IsPremiumAsync(GuildId));
     }
 
     [Fact]
     public async Task SetTwentyFourSevenSettingsAsync_UpdatesOnlyRequestedGuild()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (_, voice) = CreateRepositories();
 
-        await guildDataRepository.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
+        await voice.SetTwentyFourSevenSettingsAsync(GuildId, true, 100, 200);
 
-        var otherSettings = await guildDataRepository.GetTwentyFourSevenSettingsAsync(OtherGuildId);
+        var otherSettings = await voice.GetTwentyFourSevenSettingsAsync(OtherGuildId);
 
         Assert.False(otherSettings.IsEnabled);
         Assert.Null(otherSettings.VoiceChannelId);
@@ -135,16 +137,16 @@ public sealed class GuildDataRepositoryTests
         int? voiceChannelId,
         int? textChannelId)
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (_, voice) = CreateRepositories();
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            guildDataRepository.SetTwentyFourSevenSettingsAsync(
+            voice.SetTwentyFourSevenSettingsAsync(
                 GuildId,
                 true,
                 (ulong?)voiceChannelId,
                 (ulong?)textChannelId));
 
-        var settings = await guildDataRepository.GetTwentyFourSevenSettingsAsync(GuildId);
+        var settings = await voice.GetTwentyFourSevenSettingsAsync(GuildId);
 
         Assert.False(settings.IsEnabled);
     }
@@ -152,13 +154,13 @@ public sealed class GuildDataRepositoryTests
     [Fact]
     public async Task SetTwentyFourSevenSettingsAsync_ZeroGuildId_IsRejected()
     {
-        var guildDataRepository = CreateGuildDataRepository();
+        var (_, voice) = CreateRepositories();
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            guildDataRepository.SetTwentyFourSevenSettingsAsync(0, true, 100, 200));
+            voice.SetTwentyFourSevenSettingsAsync(0, true, 100, 200));
     }
 
-    private static GuildDataRepository CreateGuildDataRepository()
+    private static (GuildIdentityRepository Identity, PersistentVoiceRepository<BotDbContext, GuildDataEntity> Voice) CreateRepositories()
     {
         var dbContextOptions = new DbContextOptionsBuilder<BotDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
@@ -169,6 +171,8 @@ public sealed class GuildDataRepositoryTests
         dbContextFactory.Setup(item => item.CreateDbContextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new BotDbContext(dbContextOptions));
 
-        return new GuildDataRepository(dbContextFactory.Object);
+        var identity = new GuildIdentityRepository(dbContextFactory.Object);
+        var voice = new PersistentVoiceRepository<BotDbContext, GuildDataEntity>(dbContextFactory.Object, identity.EnsureGuildExistsAsync);
+        return (identity, voice);
     }
 }

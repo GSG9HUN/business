@@ -78,7 +78,7 @@ if (!identityOwnerEnabled)
 {
     builder.Services.AddIdentityAuthentication();
     builder.Services.AddIdentityProfile();
-    builder.Services.AddScoped<IAuthSessionRepository, LegacyAuthSessionRepository>();
+    builder.Services.AddScoped<IAuthSessionRepository, MobileAppSessionRepository>();
     builder.Services.AddScoped<ILoginUserRepository, LegacyLoginUserRepository>();
 }
 

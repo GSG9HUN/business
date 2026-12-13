@@ -1,13 +1,13 @@
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Logging;
 using DC_bot.Service.Localization;
 using DC_bot.Service.Music.Controls;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +17,7 @@ namespace DC_bot.Wrapper.Discord;
 /// Isolates event failures while maintaining gateway recovery and persisted bot voice state.
 /// </summary>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
-/// <param name="guildDataRepository">The guild data repository dependency used by this boundary.</param>
+/// <param name="guildRepository">The guild data repository dependency used by this boundary.</param>
 /// <param name="localizationService">The localization service dependency used by this boundary.</param>
 /// <param name="lavaLinkService">The lava link service dependency used by this boundary.</param>
 /// <param name="gatewayRecovery">The gateway recovery supplied for this operation.</param>
@@ -25,7 +25,7 @@ namespace DC_bot.Wrapper.Discord;
 /// <param name="guildBotStatusRepository">The guild bot status repository dependency used by this boundary.</param>
 public class DiscordClientEventHandler(
     ILogger<DiscordClientEventHandler> logger,
-    IGuildDataRepository guildDataRepository,
+    IGuildRepository guildRepository,
     ILocalizationService localizationService,
     ILavaLinkService lavaLinkService,
     DiscordPlaybackRecoveryService gatewayRecovery,
@@ -128,7 +128,7 @@ public class DiscordClientEventHandler(
         await HandleEventAsync(nameof(OnGuildAvailable), async () =>
         {
             logger.DiscordClientGuildAvailable(e.Guild.Name);
-            await guildDataRepository.EnsureGuildExistsAsync(e.Guild.Id, CancellationToken.None);
+            await guildRepository.EnsureGuildExistsAsync(e.Guild.Id, CancellationToken.None);
             if (identityLanguageClient is null)
             {
                 localizationService.LoadLanguage(e.Guild.Id);

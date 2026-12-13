@@ -2,8 +2,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using API.Handlers.Playback;
 using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
+using MelodiasMario.Identity.Core.Guilds;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,14 +44,14 @@ public sealed class GuildPremiumAccessTests
     {
         var context = CreateContext(authenticated: true);
         var mobileAppUserRepository = new Mock<IMobileAppUserRepository>(MockBehavior.Strict);
-        var guildDataRepository = new Mock<IGuildDataRepository>(MockBehavior.Strict);
+        var guildRepository = new Mock<IGuildRepository>(MockBehavior.Strict);
         var botControlCommandsRepository = new Mock<IBotControlCommandsRepository>(MockBehavior.Strict);
 
         mobileAppUserRepository.Setup(repository => repository.HasGuildAccessAsync(UserId, GuildId, CancellationToken.None))
             .ReturnsAsync(false);
 
         using var services = new ServiceCollection()
-            .AddSingleton(guildDataRepository.Object)
+            .AddSingleton(guildRepository.Object)
             .BuildServiceProvider();
 
         context.RequestServices = services;
@@ -65,7 +65,7 @@ public sealed class GuildPremiumAccessTests
         Assert.IsType<ForbidHttpResult>(result);
 
         mobileAppUserRepository.Verify(repository => repository.HasGuildAccessAsync(UserId, GuildId, CancellationToken.None), Times.Once);
-        guildDataRepository.VerifyNoOtherCalls();
+        guildRepository.VerifyNoOtherCalls();
         botControlCommandsRepository.VerifyNoOtherCalls();
     }
 
@@ -74,7 +74,7 @@ public sealed class GuildPremiumAccessTests
     {
         var context = CreateContext(authenticated: true);
         var mobileAppUserRepository = new Mock<IMobileAppUserRepository>(MockBehavior.Strict);
-        var guildDataRepository = new Mock<IGuildDataRepository>(MockBehavior.Strict);
+        var guildRepository = new Mock<IGuildRepository>(MockBehavior.Strict);
         var botControlCommandsRepository = new Mock<IBotControlCommandsRepository>(MockBehavior.Strict);
 
         var sequence = new MockSequence();
@@ -83,12 +83,12 @@ public sealed class GuildPremiumAccessTests
             .Setup(repository => repository.HasGuildAccessAsync(UserId, GuildId, CancellationToken.None))
             .ReturnsAsync(true);
 
-        guildDataRepository.InSequence(sequence)
+        guildRepository.InSequence(sequence)
             .Setup(repository => repository.IsPremiumAsync(GuildId, CancellationToken.None))
             .ReturnsAsync(false);
 
         using var services = new ServiceCollection()
-            .AddSingleton(guildDataRepository.Object)
+            .AddSingleton(guildRepository.Object)
             .BuildServiceProvider();
 
         context.RequestServices = services;
@@ -111,7 +111,7 @@ public sealed class GuildPremiumAccessTests
         Assert.Equal("not premium member", json.GetProperty("ErrorMessage").GetString());
 
         mobileAppUserRepository.Verify(repository => repository.HasGuildAccessAsync(UserId, GuildId, CancellationToken.None), Times.Once);
-        guildDataRepository.Verify(repository => repository.IsPremiumAsync(GuildId, CancellationToken.None), Times.Once);
+        guildRepository.Verify(repository => repository.IsPremiumAsync(GuildId, CancellationToken.None), Times.Once);
         botControlCommandsRepository.VerifyNoOtherCalls();
     }
 

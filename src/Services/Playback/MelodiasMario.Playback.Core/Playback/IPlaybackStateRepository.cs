@@ -3,7 +3,7 @@ using DC_bot.Interface.Service.Persistence.Models.Playback;
 namespace DC_bot.Interface.Service.Persistence.Playback;
 
 /// <summary>
-/// Defines shared storage operations for playback state repository, including caller cancellation and immutable result contracts.
+/// Persists playback state and projects position, votes and audio changes for a guild.
 /// </summary>
 public interface IPlaybackStateRepository
 {
@@ -99,7 +99,7 @@ public interface IPlaybackStateRepository
         bool isPaused,
         string? realtimeEventName = null,
         CancellationToken cancellationToken = default);
-    
+
     /// <summary>Invalidates filter snapshots after the process-local player checkpoints have been lost.</summary>
     /// <param name="cancellationToken">Cancels the database operation.</param>
     /// <returns>Completion of snapshot invalidation.</returns>

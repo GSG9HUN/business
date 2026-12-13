@@ -24,16 +24,15 @@ public sealed class PlaylistSnapshotTransactionTests
     [Fact]
     public async Task CreatePlaylist_ConcurrentDuplicateNames_OnlyOneCreates()
     {
-        await using var postgresContainer = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var guildDataRepository = new GuildDataRepository(dbContextFactory);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory);
 
-        await guildDataRepository.EnsureGuildExistsAsync(123);
+        await guildIdentityRepository.EnsureGuildExistsAsync(123);
 
         var playlistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 5);
         var createPlaylistUseCase = new CreatePlaylistUseCase(playlistRepository);
@@ -56,17 +55,16 @@ public sealed class PlaylistSnapshotTransactionTests
     [Fact]
     public async Task CreatePlaylist_ConcurrentFreeTierCreates_EnforcesCapAndGuildIsolation()
     {
-        await using var postgresContainer = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgresContainer = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var guildDataRepository = new GuildDataRepository(dbContextFactory);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory);
 
-        await guildDataRepository.EnsureGuildExistsAsync(123);
-        await guildDataRepository.EnsureGuildExistsAsync(456);
+        await guildIdentityRepository.EnsureGuildExistsAsync(123);
+        await guildIdentityRepository.EnsureGuildExistsAsync(456);
 
         var playlistRepository = CreatePlaylistRepository(dbContextFactory, maxPlaylists: 1);
         var createPlaylistUseCase = new CreatePlaylistUseCase(playlistRepository);
@@ -87,14 +85,14 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.Equal(PlaylistCreationStatus.Created, otherGuildResult.Status);
         Assert.NotEqual(originalPlaylist.Id, otherGuildResult.PlaylistId);
 
-        await guildDataRepository.UpsertPremiumAsync(123, true, null);
+        await guildIdentityRepository.UpsertPremiumAsync(123, true, null);
 
         var premiumResult = await createPlaylistUseCase.ExecuteAsync(123, "Premium", CancellationToken.None);
 
         Assert.Equal(PlaylistCreationStatus.Created, premiumResult.Status);
         Assert.Equal(2, (await getPlaylistsUseCase.ExecuteAsync(123, CancellationToken.None)).Count);
 
-        await guildDataRepository.UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddMinutes(-1));
+        await guildIdentityRepository.UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddMinutes(-1));
 
         var expiredPremiumResult = await createPlaylistUseCase.ExecuteAsync(
             123, "Expired", CancellationToken.None);
@@ -113,8 +111,8 @@ public sealed class PlaylistSnapshotTransactionTests
         await postgresContainer.StartAsync();
 
         var dbContextFactory = await CreateDatabaseAsync(postgresContainer.GetConnectionString());
-        var guildDataRepository = new GuildDataRepository(dbContextFactory);
-        await guildDataRepository.EnsureGuildExistsAsync(123);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory);
+        await guildIdentityRepository.EnsureGuildExistsAsync(123);
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
 
         // A deferred trigger runs at COMMIT. Sequence advances survive rollback,
@@ -244,7 +242,7 @@ public sealed class PlaylistSnapshotTransactionTests
         Assert.Single(attempts, result => result.Status == TrackChangeStatus.Added);
         Assert.Single(attempts, result => result.Status == TrackChangeStatus.TrackLimitReached);
 
-        await new GuildDataRepository(factory).UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddHours(1));
+        await new GuildIdentityRepository(factory).UpsertPremiumAsync(123, true, DateTimeOffset.UtcNow.AddHours(1));
         var append = writer.AppendAsync(target, track with { TrackIdentifier = "last" }, null, ct);
         var remove = writer.RemoveAsync(target, 1, ct);
         await Task.WhenAll(append, remove);

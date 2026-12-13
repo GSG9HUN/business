@@ -18,8 +18,7 @@ public sealed class ProfileSettingsOwnershipIntegrationTests
         const ulong userId = 42;
         const ulong otherUserId = 43;
 
-        await using var postgres = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgres.StartAsync();
@@ -43,8 +42,7 @@ public sealed class ProfileSettingsOwnershipIntegrationTests
 
         await dbContext.SaveChangesAsync();
 
-        var profileSettingsRepository = new LegacyProfileSettingsRepository(
-            new MobileAppUserSettingsRepository(dbContextFactory.Object));
+        var profileSettingsRepository = new MobileAppUserSettingsRepository(dbContextFactory.Object);
 
         var defaults = await profileSettingsRepository.GetOrCreateAsync(userId, CancellationToken.None);
         await profileSettingsRepository.GetOrCreateAsync(otherUserId, CancellationToken.None);

@@ -1,8 +1,10 @@
 using DC_bot.Db;
 using DC_bot.Entities.MobileApps;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.Models.MobileApps;
+using MelodiasMario.Identity.Core.Authentication.Models;
+using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Core.Users;
+using MelodiasMario.Identity.Core.Users.Models;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,8 +29,8 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
     }
 
 
-    /// <inheritdoc/>
-    public async Task UpsertUserAsync(MobileAppUserUpsertRecord user, CancellationToken cancellationToken = default)
+    /// <summary>Refreshes the local profile from the OAuth login.</summary>
+    public async Task UpsertUserAsync(DiscordLoginUser user, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
@@ -41,7 +43,7 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
                 DiscordUserId = user.DiscordUserId,
                 Username = user.Username,
                 GlobalName = user.GlobalName,
-                AvatarHash = user.AvatarHash,
+                AvatarHash = user.Avatar,
                 CreatedAtUtc = now,
                 LastLoginAtUtc = now
             };
@@ -60,10 +62,10 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Reconciles visible guilds with the locally known guild IDs.</summary>
     public async Task SyncUserGuildsAsync(
         ulong discordUserId,
-        IReadOnlyCollection<MobileAppUserGuildUpsertRecord> guilds,
+        IReadOnlyCollection<DiscordLoginGuild> guilds,
         CancellationToken cancellationToken = default)
     {
         await PostgreSqlConcurrencyHelper.ExecuteWithUniqueViolationRetryAsync(ct => SyncUserGuildsOnceAsync(discordUserId, guilds, ct), cancellationToken);
@@ -78,7 +80,7 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
     /// <returns>A task representing completion of the documented operation.</returns>
     private async Task SyncUserGuildsOnceAsync(
         ulong discordUserId,
-        IReadOnlyCollection<MobileAppUserGuildUpsertRecord> guilds,
+        IReadOnlyCollection<DiscordLoginGuild> guilds,
         CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -132,17 +134,17 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
     }
 
     /// <inheritdoc/>
-    public async Task<MobileAppUserRecord?> GetUserAsync(ulong discordUserId, CancellationToken cancellationToken = default)
+    public async Task<UserProfile?> GetUserAsync(ulong discordUserId, CancellationToken cancellationToken = default)
     {
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await db.MobileAppUsers.AsNoTracking()
             .Where(x => x.DiscordUserId == discordUserId)
-            .Select(x => new MobileAppUserRecord(x.DiscordUserId, x.Username, x.GlobalName, x.AvatarHash, x.CreatedAtUtc, x.LastLoginAtUtc))
+            .Select(x => new UserProfile(x.DiscordUserId, x.Username, x.GlobalName, x.AvatarHash, x.CreatedAtUtc, x.LastLoginAtUtc))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<MobileAppUserGuildRecord>> GetGuildsForUserAsync(
+    public async Task<IReadOnlyList<GuildMembership>> GetGuildsForUserAsync(
         ulong discordUserId,
         CancellationToken cancellationToken = default)
     {
@@ -150,12 +152,12 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
         return await dbContext.UserGuilds.AsNoTracking()
             .Where(g => g.DiscordUserId == discordUserId)
             .OrderBy(g => g.GuildId)
-            .Select(g => new MobileAppUserGuildRecord(g.GuildId, g.Name, g.IconHash, g.Permissions, g.IsOwner, g.LastSeenAtUtc))
+            .Select(g => new GuildMembership(g.GuildId, g.Name, g.IconHash, g.Permissions, g.IsOwner, g.LastSeenAtUtc))
             .ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task<MobileAppUserGuildRecord?> GetGuildForUserAsync(
+    public async Task<GuildMembership?> GetGuildForUserAsync(
         ulong discordUserId,
         ulong guildId,
         CancellationToken cancellationToken = default)
@@ -163,7 +165,7 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await dbContext.UserGuilds.AsNoTracking()
             .Where(g => g.DiscordUserId == discordUserId && g.GuildId == guildId)
-            .Select(g => new MobileAppUserGuildRecord(g.GuildId, g.Name, g.IconHash, g.Permissions, g.IsOwner, g.LastSeenAtUtc))
+            .Select(g => new GuildMembership(g.GuildId, g.Name, g.IconHash, g.Permissions, g.IsOwner, g.LastSeenAtUtc))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -181,11 +183,11 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
     /// <param name = "entity">The entity value used by this storage contract.</param>
     /// <param name = "user">The user value used by this storage contract.</param>
     /// <param name = "now">The now value used by this storage contract.</param>
-    private static void ApplyUser(MobileAppUserEntity entity, MobileAppUserUpsertRecord user, DateTimeOffset now)
+    private static void ApplyUser(MobileAppUserEntity entity, DiscordLoginUser user, DateTimeOffset now)
     {
         entity.Username = user.Username;
         entity.GlobalName = user.GlobalName;
-        entity.AvatarHash = user.AvatarHash;
+        entity.AvatarHash = user.Avatar;
         entity.LastLoginAtUtc = now;
     }
 
@@ -195,7 +197,7 @@ public class MobileAppUserRepository(IDbContextFactory<BotDbContext> dbContextFa
     /// <param name = "entity">The entity value used by this storage contract.</param>
     /// <param name = "update">The update value used by this storage contract.</param>
     /// <param name = "now">The now value used by this storage contract.</param>
-    private static void ApplyUserGuild(UserGuildEntity entity, MobileAppUserGuildUpsertRecord update, DateTimeOffset now)
+    private static void ApplyUserGuild(UserGuildEntity entity, DiscordLoginGuild update, DateTimeOffset now)
     {
         entity.Permissions = update.Permissions;
         entity.IsOwner = update.IsOwner;

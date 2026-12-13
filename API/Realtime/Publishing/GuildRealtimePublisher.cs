@@ -2,7 +2,7 @@ using API.Realtime.Events;
 using API.Realtime.Publishing.Interface;
 using API.Realtime.Snapshots.Interface;
 using DC_bot.BotControl;
-using DC_bot.Interface.Service.Persistence.MobileApps;
+using DC_bot.Repositories.MobileApps;
 using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
 using Microsoft.AspNetCore.SignalR;
@@ -20,7 +20,7 @@ namespace API.Realtime.Publishing;
 public sealed class GuildRealtimePublisher(
     IHubContext<MobileUpdatesHub> hubContext,
     IRealtimeSnapshotProvider snapshotProvider,
-    IMobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
+    MobileRealtimeMembershipRepository mobileRealtimeMembershipRepository,
     ILogger<GuildRealtimePublisher> logger,
     ICheckGuildAccessUseCase checkGuildAccessUseCase) : IGuildRealtimePublisher
 {

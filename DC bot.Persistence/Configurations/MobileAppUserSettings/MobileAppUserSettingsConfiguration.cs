@@ -1,6 +1,7 @@
 using DC_bot.Configurations.Shared;
 using DC_bot.Entities.MobileAppUserSettings;
-using DC_bot.Interface.Service.Persistence.Models.MobileAppUserSettings;
+using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Core.Profile;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Configurations.MobileAppUserSettings;
@@ -23,12 +24,12 @@ public class MobileAppUserSettingsConfiguration : IEntityTypeConfiguration<Mobil
         builder.Property(entity => entity.LanguageCode)
             .HasColumnName("language_code")
             .HasMaxLength(10)
-            .HasDefaultValue(MobileAppLanguageCode.English)
+            .HasDefaultValue(LanguageCode.English)
             .IsRequired();
         builder.Property(entity => entity.Theme)
             .HasColumnName("theme")
             .HasMaxLength(20)
-            .HasDefaultValue("system")
+            .HasDefaultValue(ProfileTheme.System)
             .IsRequired();
         builder.Property(entity => entity.HapticFeedbackEnabled)
             .HasColumnName("haptic_feedback_enabled")

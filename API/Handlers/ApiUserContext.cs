@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Repositories.Guilds;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
@@ -42,7 +42,7 @@ internal static class ApiUserContext
         // Compatibility for callers still accepting the original membership repository.
         var guildAccessRepository = new LegacyGuildAccessRepository(
             userRepository,
-            () => httpContext.RequestServices!.GetRequiredService<IGuildDataRepository>());
+            () => httpContext.RequestServices!.GetRequiredService<IGuildRepository>());
 
         var checkGuildAccessUseCase = new CheckGuildAccessUseCase(guildAccessRepository);
         var access = await checkGuildAccessUseCase.ExecuteAsync(discordUserId, guildId, cancellationToken);

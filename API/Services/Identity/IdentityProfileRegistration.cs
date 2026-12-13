@@ -1,4 +1,3 @@
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Repositories.Guilds;
 using DC_bot.Repositories.MobileApps;
@@ -19,11 +18,11 @@ internal static class IdentityProfileRegistration
 {
     internal static IServiceCollection AddIdentityProfile(this IServiceCollection services)
     {
-        services.AddScoped<IUserRepository, LegacyUserRepository>();
-        services.AddScoped<IProfileSettingsRepository, LegacyProfileSettingsRepository>();
+        services.AddScoped<IUserRepository>(provider => provider.GetRequiredService<MobileAppUserRepository>());
+        services.AddScoped<IProfileSettingsRepository>(provider => provider.GetRequiredService<MobileAppUserSettingsRepository>());
         services.AddScoped<IGuildAccessRepository>(provider => new LegacyGuildAccessRepository(
             provider.GetRequiredService<IMobileAppUserRepository>(),
-            () => provider.GetRequiredService<IGuildDataRepository>()));
+            () => provider.GetRequiredService<IGuildRepository>()));
 
         services.AddScoped<GetCurrentUserUseCase>();
         services.AddScoped<GetProfileUseCase>();

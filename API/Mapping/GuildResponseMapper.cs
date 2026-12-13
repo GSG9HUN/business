@@ -1,6 +1,5 @@
 using API.Responses.Guilds;
 using DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Models.MobileApps;
 using MelodiasMario.Identity.Core.Guilds.Models;
 
 namespace API.Mapping;
@@ -11,17 +10,6 @@ namespace API.Mapping;
 internal static class GuildResponseMapper
 {
     private const ulong AdministratorPermission = 1UL << 3;
-
-    public static GuildSummaryResponse MapGuild(MobileAppUserGuildRecord guild, GuildBotStatusRecord? botStatus = null)
-    {
-        return MapGuild(
-            guild.GuildId,
-            guild.Name,
-            guild.IconHash,
-            guild.IsOwner,
-            guild.Permissions,
-            botStatus);
-    }
 
     public static GuildSummaryResponse MapGuild(GuildMembership guild, GuildBotStatusRecord? botStatus = null)
     {
@@ -47,7 +35,7 @@ internal static class GuildResponseMapper
             botStatus.ConnectedVoiceUserCount);
     }
 
-    public static string? MapGuildIconUrl(MobileAppUserGuildRecord guild)
+    public static string? MapGuildIconUrl(GuildMembership guild)
     {
         return BuildGuildIconUrl(guild.GuildId, guild.IconHash);
     }

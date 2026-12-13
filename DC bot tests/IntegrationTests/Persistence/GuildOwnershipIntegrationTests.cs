@@ -18,8 +18,7 @@ public sealed class GuildOwnershipIntegrationTests
     {
         const ulong guildId = 123;
 
-        await using var postgres = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        await using var postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .Build();
 
         await postgres.StartAsync();
@@ -37,9 +36,9 @@ public sealed class GuildOwnershipIntegrationTests
 
         await dbContext.Database.EnsureCreatedAsync();
 
-        var guildDataRepository = new GuildDataRepository(dbContextFactory.Object);
+        var guildIdentityRepository = new GuildIdentityRepository(dbContextFactory.Object);
 
-        await guildDataRepository.EnsureGuildExistsAsync(guildId);
+        await guildIdentityRepository.EnsureGuildExistsAsync(guildId);
 
         var playlist = new PlaylistEntity
         {
@@ -68,6 +67,6 @@ public sealed class GuildOwnershipIntegrationTests
 
         Assert.False(await dbContext.Playlists.AnyAsync());
         Assert.False(await dbContext.PlaylistTracks.AnyAsync());
-        Assert.False(await guildDataRepository.IsPremiumAsync(guildId));
+        Assert.False(await guildIdentityRepository.IsPremiumAsync(guildId));
     }
 }

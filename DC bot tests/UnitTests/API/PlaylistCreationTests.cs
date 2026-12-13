@@ -3,8 +3,8 @@ using System.Text.Json;
 using API.Handlers.Playlists;
 using API.Requests.Playlists;
 using API.Responses.Playlists;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
@@ -55,12 +55,12 @@ public sealed class PlaylistCreationTests
         string expectedMessage)
     {
         var mobileAppUserRepository = new Mock<IMobileAppUserRepository>(MockBehavior.Strict);
-        var guildDataRepository = new Mock<IGuildDataRepository>(MockBehavior.Strict);
+        var guildRepository = new Mock<IGuildRepository>(MockBehavior.Strict);
         var playlistRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
 
         mobileAppUserRepository.Setup(item => item.HasGuildAccessAsync(UserId, GuildId, CancellationToken.None))
             .ReturnsAsync(true);
-        guildDataRepository.Setup(item => item.IsPremiumAsync(GuildId, CancellationToken.None))
+        guildRepository.Setup(item => item.IsPremiumAsync(GuildId, CancellationToken.None))
             .ReturnsAsync(true);
         playlistRepository.Setup(item => item.ExistsAsync(GuildId, "Mix", CancellationToken.None))
             .ReturnsAsync(false);
@@ -68,7 +68,7 @@ public sealed class PlaylistCreationTests
             .ReturnsAsync(new PlaylistCreationResult(status, "Mix", null));
 
         using var services = new ServiceCollection()
-            .AddSingleton(guildDataRepository.Object)
+            .AddSingleton(guildRepository.Object)
             .BuildServiceProvider();
 
         var context = CreateContext();
@@ -100,12 +100,12 @@ public sealed class PlaylistCreationTests
     public async Task CreateAsync_ValidName_PreservesCreatedResponseAndLocation()
     {
         var mobileAppUserRepository = new Mock<IMobileAppUserRepository>(MockBehavior.Strict);
-        var guildDataRepository = new Mock<IGuildDataRepository>(MockBehavior.Strict);
+        var guildRepository = new Mock<IGuildRepository>(MockBehavior.Strict);
         var playlistRepository = new Mock<IPlaylistRepository>(MockBehavior.Strict);
 
         mobileAppUserRepository.Setup(item => item.HasGuildAccessAsync(UserId, GuildId, CancellationToken.None))
             .ReturnsAsync(true);
-        guildDataRepository.Setup(item => item.IsPremiumAsync(GuildId, CancellationToken.None))
+        guildRepository.Setup(item => item.IsPremiumAsync(GuildId, CancellationToken.None))
             .ReturnsAsync(true);
         playlistRepository.Setup(item => item.ExistsAsync(GuildId, "Mix", CancellationToken.None))
             .ReturnsAsync(false);
@@ -113,7 +113,7 @@ public sealed class PlaylistCreationTests
             .ReturnsAsync(new PlaylistCreationResult(PlaylistCreationStatus.Created, "Mix", 17));
 
         using var services = new ServiceCollection()
-            .AddSingleton(guildDataRepository.Object)
+            .AddSingleton(guildRepository.Object)
             .BuildServiceProvider();
 
         var context = CreateContext();
