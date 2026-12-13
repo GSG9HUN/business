@@ -1,13 +1,12 @@
 using System.Text.Json;
 using API.Mapping;
-using API.Services.GuildSettings;
 using DC_bot.BotControl;
-using DC_bot.BotControl.Payloads;
 using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Discovery;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.MobileApps;
-using DC_bot.Interface.Service.Persistence.MusicControl;
+using MelodiasMario.Playback.Contracts.GuildSettings;
+using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.MusicSettings.Models;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace API.Handlers.GuildSettings;
@@ -19,10 +18,7 @@ public static class GuildSettingsHandlers
     public static async Task<IResult> GetAsync(
         HttpContext context,
         IMobileAppUserRepository userRepository,
-        IGuildDataRepository guildRepository,
-        IDiscoverySettingsRepository discoverySettingsRepository,
-        IGuildMusicControlSettingsRepository controlSettingsRepository,
-        DiscordGuildSettingsClient discordGuildSettingsClient,
+        GetGuildSettingsUseCase getGuildSettingsUseCase,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)context.Items["guildId"]!;
@@ -37,20 +33,10 @@ public static class GuildSettingsHandlers
 
         try
         {
-            var access = await discordGuildSettingsClient.ReadAsync(guildId, userId, cancellationToken);
-            var persistent = await guildRepository.GetTwentyFourSevenSettingsAsync(guildId, cancellationToken);
-            var controls = await controlSettingsRepository.GetAsync(guildId, cancellationToken);
-            var autoplay = await discoverySettingsRepository.GetAutoplayAsync(guildId, cancellationToken);
-            return HttpResults.Ok(new
-            {
-                GuildName = access.Name,
-                access.CanManage,
-                access.Roles,
-                Persistent = persistent.IsEnabled,
-                Autoplay = autoplay,
-                VoteSkip = controls.VoteSkipEnabled,
-                DjRoleId = controls.DjRoleId?.ToString()
-            });
+            var snapshot = await getGuildSettingsUseCase.ExecuteAsync(guildId, userId, cancellationToken);
+            return HttpResults.Ok(new GuildSettingsContract(snapshot.Access.Name, snapshot.Access.CanManage,
+                snapshot.Access.Roles.Select(role => new GuildRoleContract(role.Id, role.Name)).ToArray(),
+                snapshot.Persistent, snapshot.Autoplay, snapshot.Controls.VoteSkipEnabled, snapshot.Controls.DjRoleId?.ToString()));
         }
         catch (HttpRequestException exception)
         {
@@ -66,10 +52,10 @@ public static class GuildSettingsHandlers
     /// <summary>Requires live Manage Guild and validates guild-local roles before accepting a durable command.</summary>
     public static async Task<IResult> UpdateAsync(
         HttpContext context,
-        GuildSettingsCommandPayload request,
+        GuildSettingsChange request,
         IMobileAppUserRepository userRepository,
         IBotControlCommandsRepository commandRepository,
-        DiscordGuildSettingsClient discordGuildSettingsClient,
+        IGuildSettingsAccess discordGuildSettingsClient,
         CancellationToken cancellationToken)
     {
         var guildId = (ulong)context.Items["guildId"]!;
@@ -89,16 +75,10 @@ public static class GuildSettingsHandlers
         {
             var access = await discordGuildSettingsClient.ReadAsync(guildId, userId, cancellationToken);
 
-            if (!access.CanManage)
+            var errorCode = access.Validate(request);
+            if (errorCode is not null)
             {
-                return HttpResults.Forbid();
-            }
-
-            if (request.Setting == "djRole"
-                && request.RoleId is not null
-                && !access.Roles.Any(role => role.Id == request.RoleId))
-            {
-                return HttpResults.BadRequest(new { ErrorCode = "UnknownGuildRole" });
+                return errorCode == "ManageGuildRequired" ? HttpResults.Forbid() : HttpResults.BadRequest(new { ErrorCode = errorCode });
             }
 
             var command = await commandRepository.EnqueueAsync(guildId, userId,

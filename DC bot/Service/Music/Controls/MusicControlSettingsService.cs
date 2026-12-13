@@ -1,20 +1,21 @@
-using System.Collections.Concurrent;
-using System.Globalization;
 using DC_bot.Constants;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Persistence.Guilds;
-using DC_bot.Interface.Service.Persistence.MusicControl;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Service.BotControl;
 using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Wrapper.Discord;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Core.Lifecycle;
+using MelodiasMario.Playback.Core.Lifecycle.Internal;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
+using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.MusicSettings.Models;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Queue;
 using Microsoft.Extensions.Logging;
@@ -27,31 +28,36 @@ namespace DC_bot.Service.Music.Controls;
 /// <param name="queue">Reads authoritative requester and waiting-track information.</param>
 /// <param name="sessions">Owns player and track-attempt identity.</param>
 /// <param name="client">Provides the current gateway voice membership.</param>
-/// <param name="leave">Executes the established full leave path.</param>
+/// <param name="leaveVoiceChannelUseCase">Executes the established full leave path.</param>
 /// <param name="localization">Resolves all user-visible text.</param>
 /// <param name="logger">Records background control and notification failures.</param>
 /// <param name="playbackStateRepository">Publishes expiring read-only mobile vote counts.</param>
 /// <param name="notifications">Owns background response styling, delivery and text fallback.</param>
 /// <param name="skipVoting">Holds the active listener votes for each playback attempt.</param>
+/// <param name="configureMusicUseCase">Checks and saves configuration changes.</param>
+/// <param name="getMusicStatusUseCase">Reads the queue and node status.</param>
+/// <param name="countdown">Tracks uninterrupted empty listening time.</param>
 public sealed class MusicControlSettingsService(
+    EmptyChannelCountdown countdown,
+    ConfigureMusicUseCase configureMusicUseCase,
+    GetMusicStatusUseCase getMusicStatusUseCase,
     SkipVoting skipVoting,
-    IGuildMusicControlSettingsRepository settings,
-    IGuildDataRepository guildSettings,
+    IMusicSettingsRepository settings,
+    IPersistentVoiceRepository guildSettings,
     IQueueRepository queue,
     GuildPlaybackSessions sessions,
     DiscordClient client,
-    PersistentVoiceLeaveService leave,
+    LeaveVoiceChannelUseCase leaveVoiceChannelUseCase,
     ILocalizationService localization,
     ILogger<MusicControlSettingsService> logger,
     ITrackNotificationService notifications,
     IPlaybackStateRepository playbackStateRepository)
 {
-    private readonly ConcurrentDictionary<ulong, (long Generation, DateTimeOffset Since)> _empty = new();
 
     /// <summary>Cancels an empty-channel countdown immediately when persistent voice is enabled.</summary>
     public void CancelEmptyCountdown(ulong guildId)
     {
-        _empty.TryRemove(guildId, out _);
+        countdown.Cancel(guildId);
     }
 
     /// <summary>Observes gateway membership so even a brief returning listener cancels the countdown.</summary>
@@ -61,7 +67,7 @@ public sealed class MusicControlSettingsService(
 
         if (session is null)
         {
-            _empty.TryRemove(guildId, out _);
+            countdown.Cancel(guildId);
             skipVoting.Forget(guildId);
             return;
         }
@@ -70,7 +76,7 @@ public sealed class MusicControlSettingsService(
             && client.Guilds.TryGetValue(guildId, out var guild)
             && (!guild.Members.TryGetValue(userId, out var member) || !member.IsBot))
         {
-            _empty.TryRemove(guildId, out _);
+            countdown.Cancel(guildId);
         }
 
         if (beforeChannelId == session.Player.VoiceChannelId
@@ -175,63 +181,21 @@ public sealed class MusicControlSettingsService(
         CancellationToken cancellationToken = default)
     {
         var guildId = message.Channel.Guild.Id;
-        var parts = arguments.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-
-        if (parts.Length == 0 || parts is ["show"])
+        var (current, changed, error) = await configureMusicUseCase.ExecuteAsync(guildId, message.Author.Id, arguments, cancellationToken);
+        if (current is null)
         {
-            var current = await settings.GetAsync(guildId, cancellationToken);
-            return PlaybackControlResult.Information(localization.Get(guildId, LocalizationKeys.MusicConfigResponse,
-                Enabled(guildId, current.VoteSkipEnabled), Role(guildId, current.DjRoleId)));
-        }
-
-        var member = await message.Channel.Guild.GetMemberAsync(message.Author.Id).WaitAsync(cancellationToken);
-        var permissions = member.ToDiscordMember().Permissions;
-
-        if (!permissions.HasPermission(DiscordPermission.ManageGuild)
-            && !permissions.HasPermission(DiscordPermission.Administrator))
-        {
-            return PlaybackControlResult.Failed("Manage Guild required.", LocalizationKeys.MusicConfigForbidden);
-        }
-
-        if (parts.Length != 2)
-        {
-            return PlaybackControlResult.Failed("Invalid settings.", LocalizationKeys.MusicConfigUsage);
-        }
-
-        if (parts[0].Equals("vote-skip", StringComparison.OrdinalIgnoreCase)
-            && TrySwitch(parts[1], out var enabled))
-        {
-            await settings.SetVoteSkipAsync(guildId, enabled, cancellationToken);
-            skipVoting.Forget(guildId);
-        }
-        else if (parts[0].Equals("dj-role", StringComparison.OrdinalIgnoreCase))
-        {
-            ulong? roleId = null;
-
-            if (!parts[1].Equals("clear", StringComparison.OrdinalIgnoreCase))
+            var key = error switch
             {
-                var value = parts[1].Trim('<', '@', '&', '>');
-
-                if (!ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed)
-                    || !client.Guilds.TryGetValue(guildId, out var guild)
-                    || parsed == guildId
-                    || !guild.Roles.ContainsKey(parsed))
-                {
-                    return PlaybackControlResult.Failed("Unknown role.", LocalizationKeys.MusicConfigUsage);
-                }
-
-                roleId = parsed;
-            }
-
-            await settings.SetDjRoleAsync(guildId, roleId, cancellationToken);
-        }
-        else
-        {
-            return PlaybackControlResult.Failed("Invalid settings.", LocalizationKeys.MusicConfigUsage);
+                "InvalidGuildSettings" or "UnknownGuildRole" => LocalizationKeys.MusicConfigUsage,
+                "GuildSettingsUnavailable" => LocalizationKeys.MusicConfigUnavailable,
+                "PremiumRequired" => LocalizationKeys.MusicConfigPremiumRequired,
+                _ => LocalizationKeys.MusicConfigForbidden
+            };
+            return PlaybackControlResult.Failed(error ?? "Invalid settings.", key);
         }
 
-        var result = await ConfigureAsync(message, "show", cancellationToken);
-        return result with { IsInformational = false };
+        return PlaybackControlResult.Information(localization.Get(guildId, LocalizationKeys.MusicConfigResponse,
+            Enabled(guildId, current.VoteSkipEnabled), Role(guildId, current.DjRoleId))) with { IsInformational = !changed };
     }
 
     /// <summary>Performs one maintenance pass using the existing five-second recovery worker lifetime.</summary>
@@ -245,7 +209,7 @@ public sealed class MusicControlSettingsService(
         if (session is null)
         {
             skipVoting.Forget(guildId);
-            _empty.TryRemove(guildId, out _);
+            countdown.Cancel(guildId);
             return;
         }
 
@@ -264,27 +228,23 @@ public sealed class MusicControlSettingsService(
 
         if (config.IsEnabled || humans.Count > 0)
         {
-            _empty.TryRemove(guildId, out _);
+            countdown.Cancel(guildId);
         }
         else
         {
-            var deadline = _empty.AddOrUpdate(guildId,
-                _ => (session.Generation, DateTimeOffset.UtcNow),
-                (_, old) => old.Generation == session.Generation ? old : (session.Generation, DateTimeOffset.UtcNow));
-
-            if (DateTimeOffset.UtcNow - deadline.Since >= TimeSpan.FromMinutes(5))
+            if (countdown.IsDue(guildId, session.Generation))
             {
-                var result = await leave.LeaveIfEligibleAsync(guildId, async token =>
+                var result = await leaveVoiceChannelUseCase.ExecuteAsync(guildId, async token =>
                     sessions.IsCurrent(session)
-                        && _empty.TryGetValue(guildId, out var activeDeadline)
-                        && activeDeadline == deadline
-                        && (await GetListenersAsync(session, token)).Count == 0,
+                        && (await GetListenersAsync(session, token)).Count == 0
+                        && sessions.IsCurrent(session)
+                        && countdown.StillDue(guildId, session.Generation),
                     cancellationToken);
 
                 if (result is not null)
                 {
                     skipVoting.Forget(guildId);
-                    _empty.TryRemove(guildId, out _);
+                    countdown.Cancel(guildId);
 
                     logger.LogInformation("Empty-channel leave completed. Guild={GuildId} Complete={Complete}",
                         guildId, result.FullySucceeded);
@@ -327,46 +287,25 @@ public sealed class MusicControlSettingsService(
     public async Task<PlaybackControlResult> StatusAsync(IDiscordMessage message, CancellationToken cancellationToken = default)
     {
         var guildId = message.Channel.Guild.Id;
-        var session = sessions.CaptureCurrent(guildId);
-        var waiting = await queue.GetQueuedItemsAsync(guildId, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (session is not null && !sessions.IsCurrent(session))
+        var status = await getMusicStatusUseCase.ExecuteAsync(guildId, async (captured, token) =>
+        {
+            var active = sessions.ToLegacy(captured) ?? throw new InvalidOperationException("Superseded playback.");
+            await active.Player.ApiClient.RetrieveServerInformationAsync(token);
+        }, cancellationToken);
+        if (status is null)
         {
             return PlaybackControlResult.Failed("Session changed.", ValidationErrorKeys.PlaybackSuperseded);
         }
 
-        var healthKey = LocalizationKeys.MusicStatusUnchecked;
-
-        if (session is not null)
+        var healthKey = status.Value.Health switch
         {
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            deadline.CancelAfter(TimeSpan.FromSeconds(3));
-
-            try
-            {
-                await session.Player.ApiClient.RetrieveServerInformationAsync(deadline.Token).AsTask().WaitAsync(deadline.Token);
-                healthKey = LocalizationKeys.MusicStatusReady;
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                logger.LogDebug(exception, "Lavalink health query failed. Guild={GuildId}", guildId);
-                healthKey = LocalizationKeys.MusicStatusUnavailable;
-            }
-
-            if (!sessions.IsCurrent(session))
-            {
-                return PlaybackControlResult.Failed("Session changed.", ValidationErrorKeys.PlaybackSuperseded);
-            }
-        }
-
+            MusicHealth.Ready => LocalizationKeys.MusicStatusReady,
+            MusicHealth.Unavailable => LocalizationKeys.MusicStatusUnavailable,
+            _ => LocalizationKeys.MusicStatusUnchecked
+        };
         return PlaybackControlResult.Information(localization.Get(guildId, LocalizationKeys.MusicStatusDesignBody,
             localization.Get(guildId, "music_connection_" + sessions.GetConnectionPhase(guildId)),
-            localization.Get(guildId, healthKey), waiting.Count));
+            localization.Get(guildId, healthKey), status.Value.Waiting));
     }
 
     /// <summary>Publishes a fresh eligible count without persisting voter identities or reviving a prior attempt.</summary>
@@ -436,13 +375,4 @@ public sealed class MusicControlSettingsService(
     /// <summary>Formats an optional configured role.</summary>
     private string Role(ulong guildId, ulong? roleId) => roleId is { } id ? $"<@&{id}>"
         : localization.Get(guildId, LocalizationKeys.PlaybackDetailsNone);
-
-    /// <summary>Accepts explicit text and slash boolean spellings.</summary>
-    private static bool TrySwitch(string value, out bool enabled)
-    {
-        enabled = value.Equals("on", StringComparison.OrdinalIgnoreCase)
-            || value.Equals("true", StringComparison.OrdinalIgnoreCase);
-        return enabled || value.Equals("off", StringComparison.OrdinalIgnoreCase)
-            || value.Equals("false", StringComparison.OrdinalIgnoreCase);
-    }
 }

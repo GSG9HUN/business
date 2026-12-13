@@ -1,7 +1,6 @@
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Discovery;
 using DC_bot.Service.Music.Discovery;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
@@ -11,6 +10,9 @@ using Lavalink4NET.Players;
 using MelodiasMario.Discovery.Core.Recommendations;
 using MelodiasMario.Discovery.Core.Recommendations.UseCases;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -39,14 +41,15 @@ public sealed class RecommendationServiceTests
     [Fact]
     public async Task UnavailableRadioReturnsToManualPlaybackWithoutQueueWrites()
     {
-        var settings = new Mock<IDiscoverySettingsRepository>();
+        var settings = new Mock<IMusicSettingsRepository>();
         settings.Setup(item => item.GetAutoplayAsync(123, default)).ReturnsAsync(true);
         var queue = new Mock<IQueueRepository>(MockBehavior.Strict);
         var discoveryClient = new Mock<IDiscoveryClient>(MockBehavior.Strict);
         discoveryClient.Setup(item => item.RecommendAsync(null, "youtube", "id", It.IsAny<CancellationToken>()))
             .ThrowsAsync(new DiscoveryUnavailableException("ProviderTimeout", 504));
         var service = new RecommendationService(Mock.Of<IAudioService>(), discoveryClient.Object, Mock.Of<ITrackSearchResolverService>(),
-            new LavalinkTrackSerializer(), settings.Object, queue.Object, new GuildPlaybackSessions(), Mock.Of<ILocalizationService>(),
+            new LavalinkTrackSerializer(), new SetAutoplayUseCase(settings.Object, Mock.Of<IPlaybackControlSessions>(), Mock.Of<IPlaybackControlTransport>()),
+            settings.Object, queue.Object, new GuildPlaybackSessions(), Mock.Of<ILocalizationService>(),
             NullLogger<RecommendationService>.Instance);
         var session = new PlaybackSession(123, 1, Mock.Of<ILavalinkPlayer>());
         const string encoded = "QAAAQwIABFNvbmcABkF1dGhvcgAAAAAAACcQAAJpZAABABNodHRwczovL3lvdXR1LmJlL2lkAAd5b3V0dWJlAAAAAAAAAAA=";
@@ -61,13 +64,14 @@ public sealed class RecommendationServiceTests
     [Fact]
     public async Task DisabledAutoplayDoesNotReadTracksOrTouchQueue()
     {
-        var settings = new Mock<IDiscoverySettingsRepository>();
+        var settings = new Mock<IMusicSettingsRepository>();
         settings.Setup(item => item.GetAutoplayAsync(123, default)).ReturnsAsync(false);
         var queue = new Mock<IQueueRepository>(MockBehavior.Strict);
         var discoveryClient = new Mock<IDiscoveryClient>(MockBehavior.Strict);
         var serializer = new Mock<ITrackSerializer>(MockBehavior.Strict);
         var service = new RecommendationService(Mock.Of<IAudioService>(), discoveryClient.Object, Mock.Of<ITrackSearchResolverService>(),
-            serializer.Object, settings.Object, queue.Object, new GuildPlaybackSessions(), Mock.Of<ILocalizationService>(),
+            serializer.Object, new SetAutoplayUseCase(settings.Object, Mock.Of<IPlaybackControlSessions>(), Mock.Of<IPlaybackControlTransport>()),
+            settings.Object, queue.Object, new GuildPlaybackSessions(), Mock.Of<ILocalizationService>(),
             NullLogger<RecommendationService>.Instance);
         var session = new PlaybackSession(123, 1, Mock.Of<ILavalinkPlayer>());
         var item = new QueueItemRecord(1, 123, 1, "encoded", null, null, null, default, null, null, default, null, null);

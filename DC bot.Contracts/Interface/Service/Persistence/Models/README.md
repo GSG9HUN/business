@@ -9,17 +9,9 @@ Groups immutable records and state enums passed across repository boundaries.
 
 ## Subfolders
 
-### MusicControl/
+### Playback music settings
 
-Carries immutable VoteSkipEnabled and DjRoleId values across the shared persistence boundary without Discord SDK dependencies.
-
-**Files:**
-
-- `GuildMusicControlSettingsRecord.cs`
-
-**Purpose:** Carries immutable VoteSkipEnabled and DjRoleId values across the shared persistence boundary without Discord SDK dependencies.
-
----
+Playback.Core owns IMusicSettingsRepository and the settings models. Playback.Persistence maps the existing autoplay, vote and DJ fields. See docs/architecture/PlaybackLifecycleMigration.md.
 
 ### Discovery/
 

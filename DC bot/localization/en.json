@@ -298,6 +298,8 @@
   "music_config_description":  "Show or change this server\u0027s vote-skip and DJ-role settings.",
   "music_status_description":  "Show music and voice connection status.",
   "music_config_response":  "Vote skip: {0}\nDJ role: {1}",
+  "music_config_premium_required":  "Changing music settings requires an active server premium subscription.",
+  "music_config_unavailable":  "Could not verify server permissions or premium status. Please try again later.",
   "music_config_forbidden":  "Manage Server permission is required to change server settings.",
   "music_vote_progress":  "Skip vote recorded: {0}/{1}.",
   "music_empty_leave":  "Nobody has been in the voice channel for five minutes, so I left and cleared playback.",

@@ -31,6 +31,9 @@ using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using MelodiasMario.Playback.Core.AudioEffects.UseCases;
 using MelodiasMario.Playback.Core.Discovery;
 using MelodiasMario.Playback.Core.Lifecycle;
+using MelodiasMario.Playback.Core.Lifecycle.Internal;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Playback.UseCases;
@@ -69,6 +72,7 @@ public static class MusicServiceCollectionExtensions
             .Validate(options => options.LeaveDeadline > TimeSpan.Zero
             && options.LeaveDeadline.TotalMilliseconds <= uint.MaxValue - 1, "Leave deadline must be a positive supported timer duration.")
             .ValidateOnStart();
+        services.AddHttpClient("GuildSettings", client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddHttpClient("PlaybackRecovery", client =>
         {
             client.Timeout = Timeout.InfiniteTimeSpan;
@@ -80,7 +84,9 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<ITrackSerializer, LavalinkTrackSerializer>()
             .AddSingleton<PlaybackRemoteProbe>()
             .AddSingleton<PlaybackRecoveryService>()
+            .AddSingleton<IPlaybackRecoveryProbe>(provider => provider.GetRequiredService<PlaybackRemoteProbe>())
             .AddSingleton<PlaybackCleanupService>()
+            .AddSingleton<LavalinkCleanupAdapter>()
             .AddSingleton<GuildPlaybackSessions>()
             .AddSingleton<MusicControlSettingsService>()
             .AddSingleton<ICurrentTrackService, CurrentTrackService>()
@@ -145,6 +151,10 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<PlaybackContinuation>()
             .AddSingleton<HandleTrackEndedUseCase>()
             .AddSingleton<PreviousTrackUseCase>()
+            .AddSingleton<UpdateGuildSettingsUseCase>()
+            .AddSingleton<ConfigureMusicUseCase>()
+            .AddSingleton<SetAutoplayUseCase>()
+            .AddSingleton<GetMusicStatusUseCase>()
             .AddSingleton<SkipVoting>()
             .AddSingleton<SkipTrackUseCase>()
             .AddSingleton<SkipToQueueItemUseCase>()
@@ -159,11 +169,21 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<RemoveQueueItemUseCase>()
             .AddSingleton<ShuffleQueueUseCase<ILavaLinkTrack>>()
             .AddSingleton<IMusicQueueService, MusicQueueService>()
-            .AddSingleton<DisconnectedPlayerCleanupService>()
+            .AddSingleton<ILifecycleSessions>(provider => provider.GetRequiredService<GuildPlaybackSessions>().Store)
+            .AddSingleton<IVoiceLifecycleTransport, VoiceLifecycleTransport>()
+            .AddSingleton<JoinVoiceChannelUseCase>()
+            .AddSingleton<RecoverPlaybackUseCase>()
+            .AddSingleton<CleanupDisconnectedPlayerUseCase>()
             .AddSingleton<TwentyFourSevenService>()
+            .AddSingleton<SetPersistentVoiceUseCase>()
+            .AddSingleton<EmptyChannelCountdown>()
             .AddSingleton<PersistentVoiceGate>()
-            .AddSingleton<PersistentVoiceLeaveService>()
+            .AddSingleton<LeaveVoiceChannelUseCase>()
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton<RecoverPersistentVoiceUseCase>()
+            .AddSingleton<PlaybackRecoveryWorker>()
             .AddSingleton<PersistentVoiceRecoveryService>()
+            .AddSingleton<IDiscordVoiceTransport, DiscordVoiceTransport>()
             .AddSingleton<DiscordPlaybackRecoveryService>()
             .AddSingleton<PlaylistTrackLoader>()
             .AddSingleton<PlaylistTrackDisplayMapper>()

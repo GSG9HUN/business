@@ -21,9 +21,7 @@ Maps favorites and discovery preferences to PostgreSQL tables.
 
 ---
 
-### GuildMusicSettingsConfiguration
-
-**Purpose:** Maps guild_music_settings with a non-generated guild_id key and autoplay_enabled default false.
+Guild autoplay now lives in Playback.Persistence/MusicSettings.
 
 ## Related Components
 

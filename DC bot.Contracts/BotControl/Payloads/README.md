@@ -4,7 +4,7 @@ Defines the serialized arguments stored with durable commands submitted by the A
 
 ## Overview
 
-GuildSettingsCommandPayload identifies exactly one absolute toggle or DJ-role update. Null RoleId explicitly clears the DJ role. Invalid or contradictory payloads fail validation before command acceptance and again before execution.
+Playback.Core/MusicSettings/Models/GuildSettingsChange identifies exactly one absolute toggle or DJ-role update. Null RoleId explicitly clears the DJ role. Invalid or contradictory payloads fail validation before command acceptance and again before execution.
 
 Custom presets can save the edited draft without an earlier Apply and without changing live audio. Mobile sends the validated setting operations followed by `custom save <name> [overwrite]`; the bot composes a definition from the authoritative snapshot under the existing save reservation, rechecks management/voice permissions, and persists it without committing filters to Lavalink. The dirty draft remains available for a later Apply. The custom-preset page follows the HTML callout/compact-row layout and ends with the create button and muted volume/24-7 exclusion note.
 

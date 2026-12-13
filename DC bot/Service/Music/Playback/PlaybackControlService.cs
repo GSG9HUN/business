@@ -14,10 +14,10 @@ using DC_bot.Logging;
 using DC_bot.Service.Music.Controls;
 using DC_bot.Service.Music.Events;
 using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.PersistentVoice;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DC_bot.Service.Music.Presentation;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
@@ -38,7 +38,7 @@ namespace DC_bot.Service.Music.Playback;
 /// <param name="trackNotificationService">The track notification service dependency used by this boundary.</param>
 /// <param name="playerConnectionService">The player connection service dependency used by this boundary.</param>
 /// <param name="skipToQueueItemUseCase">Handles the corresponding playback operation.</param>
-/// <param name="persistentVoiceLeaveService">Disables persistent voice before owned cleanup and batch closure.</param>
+/// <param name="leaveVoiceChannelUseCase">Disables persistent voice before owned cleanup and batch closure.</param>
 /// <param name="lifecycleOptions">The configured typed options consumed by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="musicControls">Applies guild voting and DJ skip policy.</param>
@@ -65,7 +65,7 @@ public class PlaybackControlService(
     ITrackNotificationService trackNotificationService,
     IPlayerConnectionService playerConnectionService,
     SkipToQueueItemUseCase skipToQueueItemUseCase,
-    PersistentVoiceLeaveService persistentVoiceLeaveService,
+    LeaveVoiceChannelUseCase leaveVoiceChannelUseCase,
     IOptions<PlaybackLifecycleOptions> lifecycleOptions,
     ILogger<PlaybackControlService> logger,
     PlaybackContinuationContextFactory continuationFactory,
@@ -473,12 +473,12 @@ public class PlaybackControlService(
         }
 
         var guildId = channel.Guild.Id;
-        var leaving = persistentVoiceLeaveService.LeaveAsync(guildId);
+        var leaving = leaveVoiceChannelUseCase.ExecuteAsync(guildId, null, CancellationToken.None);
         try
         {
             var result = await leaving.WaitAsync(lifecycleOptions.Value.LeaveDeadline);
 
-            if (!result.FullySucceeded)
+            if (result?.FullySucceeded != true)
             {
                 await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.LavalinkError, cancellationToken);
             }
@@ -495,7 +495,7 @@ public class PlaybackControlService(
             await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.LavalinkError, cancellationToken);
         }
 
-        async Task ObserveLeaveAsync(Task<LeaveResult> task)
+        async Task ObserveLeaveAsync(Task<LeaveResult?> task)
         {
             try
             {

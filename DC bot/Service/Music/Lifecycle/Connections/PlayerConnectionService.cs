@@ -10,13 +10,13 @@ using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Interface.Service.Presentation;
 using DC_bot.Service.Music.Lifecycle.Cleanup;
 using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Recovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -30,7 +30,7 @@ namespace DC_bot.Service.Music.Lifecycle.Connections;
 /// <param name="playbackStateRepository">Publishes the observed player output volume after joining.</param>
 /// <param name="audioService">The audio service dependency used by this boundary.</param>
 /// <param name="lavalinkNodeConnectionService">The lavalink node connection service dependency used by this boundary.</param>
-/// <param name="disconnectedPlayerCleanupService">Reconciles owned players removed from the SDK before another join.</param>
+/// <param name="cleanupDisconnectedPlayerUseCase">Reconciles owned players removed from the SDK before another join.</param>
 /// <param name="validationService">The validation service dependency used by this boundary.</param>
 /// <param name="responseBuilder">The response builder dependency used by this boundary.</param>
 /// <param name="guildBotStatusRepository">The guild bot status repository dependency used by this boundary.</param>
@@ -38,22 +38,22 @@ namespace DC_bot.Service.Music.Lifecycle.Connections;
 /// <param name="sessions">The sessions supplied for this operation.</param>
 /// <param name="gatewayRecovery">The gateway recovery supplied for this operation.</param>
 /// <param name="playbackCleanupService">The playback cleanup service supplied for this operation.</param>
-/// <param name="playbackRecoveryService">The playback recovery service supplied for this operation.</param>
+/// <param name="recoverPlaybackUseCase">The playback recovery service supplied for this operation.</param>
 /// <param name="options">The configured typed options consumed by this boundary.</param>
 /// <param name="filterService">Restores acknowledged filters before publishing a replacement player.</param>
 /// <param name="retryPolicy">The injected joined-player readiness policy.</param>
 public sealed class PlayerConnectionService(
     IAudioService audioService,
     ILavalinkNodeConnectionService lavalinkNodeConnectionService,
-    DisconnectedPlayerCleanupService disconnectedPlayerCleanupService,
+    CleanupDisconnectedPlayerUseCase cleanupDisconnectedPlayerUseCase,
     IValidationService validationService,
     IResponseBuilder responseBuilder,
     IGuildBotStatusRepository guildBotStatusRepository,
     ILogger<PlayerConnectionService> logger,
     GuildPlaybackSessions sessions,
     DiscordPlaybackRecoveryService gatewayRecovery,
-    PlaybackCleanupService playbackCleanupService,
-    PlaybackRecoveryService playbackRecoveryService,
+    LavalinkCleanupAdapter playbackCleanupService,
+    RecoverPlaybackUseCase recoverPlaybackUseCase,
     IOptions<PlaybackLifecycleOptions> options,
     PlayerConnectionRetryPolicy retryPolicy,
     IPlaybackFilterService filterService,
@@ -96,10 +96,10 @@ public sealed class PlayerConnectionService(
         deadline.CancelAfter(options.Value.JoinDeadline);
         try
         {
-            await disconnectedPlayerCleanupService.ReconcileBeforeJoinAsync(guildId, deadline.Token);
+            await cleanupDisconnectedPlayerUseCase.ExecuteAsync(guildId, deadline.Token);
             // A failed startup recovery must block only this guild's join.
 
-            if (!await playbackRecoveryService.RecoverBeforeJoinAsync(guildId, deadline.Token))
+            if (!await recoverPlaybackUseCase.ExecuteAsync(guildId, deadline.Token))
             {
                 logger.LogWarning(
                     "Join blocked by pending playback reconciliation. "
@@ -184,7 +184,7 @@ public sealed class PlayerConnectionService(
                 return (null, channel, guildId, false);
             }
 
-            gatewayRecovery.Remember(session, channel.Id);
+            gatewayRecovery.Remember(sessions.ToCore(session), channel.Id);
             sessions.RememberRecoveryChannels(session, channel.Id, message.Channel.Id);
             return (session.Player, channel, guildId, true);
         }

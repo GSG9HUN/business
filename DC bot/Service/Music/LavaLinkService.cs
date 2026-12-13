@@ -7,9 +7,12 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Playback.Models;
 using DC_bot.Interface.Service.Music.Presentation;
 using DC_bot.Interface.Service.Persistence.Playback;
+using DC_bot.Service.Music.Events;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus.Entities;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Playback.Models;
 using Microsoft.Extensions.Logging;
 
@@ -26,7 +29,8 @@ namespace DC_bot.Service.Music;
 /// <param name="playbackEventHandlerService">The playback event handler service dependency used by this boundary.</param>
 /// <param name="playbackRequestService">The playback request service dependency used by this boundary.</param>
 /// <param name="lavalinkNodeConnectionService">The lavalink node connection service dependency used by this boundary.</param>
-/// <param name="trackPlaybackService">The track playback service dependency used by this boundary.</param>
+/// <param name="joinVoiceChannelUseCase">Starts waiting playback after a validated join.</param>
+/// <param name="continuationFactory">Binds feedback to the response channel.</param>
 /// <param name="sessions">The sessions supplied for this operation.</param>
 /// <param name="playbackControlService">The playback control service dependency used by this boundary.</param>
 public class LavaLinkService(
@@ -37,7 +41,8 @@ public class LavaLinkService(
     IPlaybackEventHandlerService playbackEventHandlerService,
     IPlaybackRequestService playbackRequestService,
     ILavalinkNodeConnectionService lavalinkNodeConnectionService,
-    ITrackPlaybackService trackPlaybackService,
+    JoinVoiceChannelUseCase joinVoiceChannelUseCase,
+    PlaybackContinuationContextFactory continuationFactory,
     GuildPlaybackSessions sessions,
     IPlaybackControlService playbackControlService,
     IPlaybackFilterService filterService) : ILavaLinkService
@@ -318,28 +323,21 @@ public class LavaLinkService(
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var(connection, _, guildId, valid) = await playerConnectionService.TryJoinAndValidateAsync(message, member?.VoiceState?.Channel, cancellationToken: cancellationToken);
-
-        if (!valid || connection is null)
+        return await joinVoiceChannelUseCase.ExecuteAsync(message.Channel.Guild.Id, async token =>
         {
-            return new(PlaybackStartStatus.NotStarted, Guid.NewGuid());
-        }
+            var (connection, _, guildId, valid) = await playerConnectionService.TryJoinAndValidateAsync(message, member?.VoiceState?.Channel, token);
+            if (!valid || connection is null)
+            {
+                return null;
+            }
 
-        var session = sessions.Capture(guildId, connection);
-
-        if (session is null)
+            return sessions.ToCore(sessions.Capture(guildId, connection) ?? throw new PlaybackSessionExpiredException());
+        }, session =>
         {
-            return new(PlaybackStartStatus.Superseded, Guid.NewGuid());
-        }
-
-        playbackEventHandlerService.RegisterPlaybackFinishedHandler(guildId, connection, textChannel);
-
-        if (connection.CurrentTrack is not null)
-        {
-            return new(PlaybackStartStatus.Busy, Guid.NewGuid());
-        }
-
-        return await trackPlaybackService.TryPlayNextTrackAsync(session, textChannel, PlaybackStartReason.JoinQueue, default, cancellationToken: cancellationToken);
+            var current = sessions.ToLegacy(session) ?? throw new PlaybackSessionExpiredException();
+            playbackEventHandlerService.RegisterPlaybackFinishedHandler(session.GuildId, current.Player, textChannel);
+        }, session => continuationFactory.Create(sessions.ToLegacy(session) ?? throw new PlaybackSessionExpiredException(), textChannel).Feedback,
+            cancellationToken);
     }
 
     /// <inheritdoc />

@@ -10,53 +10,9 @@ Coordinates saved twenty-four-seven preferences, periodic connection recovery, a
 
 ## Persistent Voice Services
 
-### PersistentVoiceGate
+### Playback.Core lifecycle
 
-**File:** `PersistentVoiceGate.cs`
-
-**Purpose:** Shares one semaphore per guild between setting changes, automatic recovery, and explicit leave.
-
-**Methods:**
-
-```csharp
-public SemaphoreSlim Get(ulong guildId);
-```
-
-Every successful acquisition has exactly one release. A setting change must not wait twice on the same non-reentrant semaphore.
-
----
-
-### PersistentVoiceLeaveService
-
-**File:** `PersistentVoiceLeaveService.cs`
-
-**Purpose:** Disables persistent voice before owned leave cleanup and closes the active batch only after a fully successful result.
-
-`LeaveIfEligibleAsync` rechecks persisted 24/7 mode, session ownership and human presence under `PersistentVoiceGate`. Admitted automatic leave uses full explicit-leave cleanup and batch closure. Temporary audio is cleared; saved custom presets remain stored.
-
-**Methods:**
-
-```csharp
-public Task<LeaveResult> LeaveAsync(ulong guildId);
-```
-
-**Usage:**
-
-```csharp
-var leaving = persistentVoiceLeaveService.LeaveAsync(guildId);
-var result = await leaving.WaitAsync(callerCancellationToken);
-// The owner must also observe late failures if the caller stops waiting.
-```
-
-**Validation Checks:**
-
-- Acquire the same guild gate as recovery and preference changes.
-- Persist disabled mode before invalidating the player; a failed preference write prevents cleanup.
-- Cleanup and batch persistence own independent deadlines rather than using the command caller's cancellation.
-- Retain the gate until the admitted operation completes, even if the command stops waiting.
-- Retry batch closure after a previously completed shared leave without requiring another remote disconnect.
-
----
+SetPersistentVoiceUseCase, LeaveVoiceChannelUseCase and RecoverPersistentVoiceUseCase share PersistentVoiceGate. Disable preserves preferred channels. Explicit leave disables persistent voice and forgets recovery intent before cleanup. An automatic leave rechecks the mode and current listeners under the gate.
 
 ### PersistentVoiceRecoveryService
 
@@ -68,17 +24,7 @@ The five-second worker runs music-control maintenance before recovery. Empty cha
 
 Without 24/7, recovery requires a playing occurrence, waiting track or nonempty repeated batch plus process-local remembered channels. Explicit leave clears that intent. Recovery restores a checkpoint or starts/refills an eligible queue; unknown starts remain fenced.
 
-**Methods:**
-
-```csharp
-public Task RunAsync(CancellationToken cancellationToken);
-```
-
-**Usage:**
-
-```csharp
-await persistentVoiceRecovery.RunAsync(stoppingToken);
-```
+PlaybackRecoveryWorker invokes MaintainAsync once per pass and owns shutdown.
 
 **Validation Checks:**
 

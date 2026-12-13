@@ -5,7 +5,6 @@ using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Music.Events;
 using DC_bot.Interface.Service.Music.Lifecycle;
 using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Persistence.Guilds;
 using DC_bot.Interface.Service.Persistence.Playback;
 using DC_bot.Service.BotControl;
 using DC_bot.Service.Music.Controls;
@@ -17,6 +16,7 @@ using DSharpPlus;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
@@ -34,7 +34,7 @@ namespace DC_bot.Service.Music.Lifecycle.PersistentVoice;
 /// </remarks>
 /// <param name="discordClient">Provides available guilds and saved target channels.</param>
 /// <param name="audioService">Provides registered Lavalink players.</param>
-/// <param name="guildRepository">Reads persistent voice preferences.</param>
+/// <param name="recoverPersistentVoiceUseCase">Selects the current voice destination under the guild gate.</param>
 /// <param name="playbackRepository">Reads and saves playback checkpoints.</param>
 /// <param name="queueRepository">Validates queue ownership and pending starts.</param>
 /// <param name="connectionService">Creates validated, owned voice players.</param>
@@ -43,7 +43,6 @@ namespace DC_bot.Service.Music.Lifecycle.PersistentVoice;
 /// <param name="validationService">Checks actual voice readiness.</param>
 /// <param name="sessions">Coordinates player generations and cleanup.</param>
 /// <param name="cleanupService">Confirms old player termination.</param>
-/// <param name="persistentVoiceGate">Serializes recovery, settings, and explicit leave.</param>
 /// <param name="options">Provides the configured join and cleanup deadlines for each recovery pass.</param>
 /// <param name="musicControls">Maintains votes and empty-channel deadlines.</param>
 /// <param name="playbackControls">Executes approved skips through the shared control path.</param>
@@ -51,7 +50,7 @@ namespace DC_bot.Service.Music.Lifecycle.PersistentVoice;
 public sealed class PersistentVoiceRecoveryService(
     DiscordClient discordClient,
     IAudioService audioService,
-    IGuildDataRepository guildRepository,
+    RecoverPersistentVoiceUseCase recoverPersistentVoiceUseCase,
     IPlaybackStateRepository playbackRepository,
     IQueueRepository queueRepository,
     IPlayerConnectionService connectionService,
@@ -59,170 +58,77 @@ public sealed class PersistentVoiceRecoveryService(
     IPlaybackEventHandlerService eventHandlers,
     IValidationService validationService,
     GuildPlaybackSessions sessions,
-    PlaybackCleanupService cleanupService,
-    PersistentVoiceGate persistentVoiceGate,
+    LavalinkCleanupAdapter cleanupService,
     IOptions<PlaybackLifecycleOptions> options,
     ILogger<PersistentVoiceRecoveryService> logger,
     MusicControlSettingsService musicControls,
     IPlaybackControlService playbackControls)
 {
     private readonly ConcurrentDictionary<ulong, DateTimeOffset> _disconnectedSince = new();
-    private readonly ConcurrentDictionary<ulong, DateTimeOffset> _retryAfter = new();
     private readonly ConcurrentDictionary<ulong, long> _restoreGeneration = new();
 
-    /// <summary>
-    /// Periodically reconciles available guilds until application shutdown.
-    /// </summary>
-    /// <param name="cancellationToken">Stops scheduling checks and waiting on supported work at shutdown.</param>
-    /// <returns>The worker lifetime task; owned cleanup may outlive a cancelled check.</returns>
-    /// <remarks>Checks every five seconds. Disabled persistent voice requires remembered destinations and remaining music.</remarks>
-    public async Task RunAsync(CancellationToken cancellationToken)
+    /// <summary>One non-overlapping pass over current guilds for the shared worker.</summary>
+    internal async Task MaintainAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
-
-        do
+        var jobs = discordClient.Guilds.Keys.Select(async guildId =>
         {
-            var jobs = discordClient.Guilds.Keys.Select(async guildId =>
+            try
             {
-                try
-                {
-                    using var maintenanceDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                    maintenanceDeadline.CancelAfter(options.Value.JoinDeadline + options.Value.LeaveDeadline);
-                    await musicControls.MaintainAsync(guildId,
-                        (message, member, attempt) => playbackControls.SkipVotedAttemptAsync(
-                            message, member, attempt, maintenanceDeadline.Token),
-                        maintenanceDeadline.Token);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception exception)
-                {
-                    logger.LogWarning(exception, "Music control maintenance deferred. Guild={GuildId}", guildId);
-                }
+                using var maintenanceDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                maintenanceDeadline.CancelAfter(options.Value.JoinDeadline + options.Value.LeaveDeadline);
+                await musicControls.MaintainAsync(guildId,
+                    (message, member, attempt) => playbackControls.SkipVotedAttemptAsync(
+                        message, member, attempt, maintenanceDeadline.Token),
+                    maintenanceDeadline.Token);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Music control maintenance deferred. Guild={GuildId}", guildId);
+            }
 
-                await ReconcileSafelyAsync(guildId, cancellationToken);
-            });
+            await ReconcileSafelyAsync(guildId, cancellationToken);
+        });
 
-            await Task.WhenAll(jobs);
-        }
-        while (await timer.WaitForNextTickAsync(cancellationToken));
-
+        await Task.WhenAll(jobs);
     }
 
-    /// <summary>
-    /// Bounds one guild reconciliation and delays retries after failures.
-    /// </summary>
-    /// <param name="guildId">The guild selected from the available Discord guild cache.</param>
-    /// <param name="cancellationToken">The application lifetime cancellation request.</param>
-    /// <returns>A task that completes when the check finishes, is deferred, or loses ownership.</returns>
-    private async Task ReconcileSafelyAsync(
-        ulong guildId,
-        CancellationToken cancellationToken)
+    private async Task ReconcileSafelyAsync(ulong guildId, CancellationToken cancellationToken)
     {
-        if (_retryAfter.TryGetValue(guildId, out var retryAt)
-            && retryAt > DateTimeOffset.UtcNow)
-        {
-            return;
-        }
-
-        var gate = persistentVoiceGate.Get(guildId);
-
-        if (!await gate.WaitAsync(0, cancellationToken))
-        {
-            return;
-        }
-
         try
         {
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken);
-
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(options.Value.JoinDeadline + options.Value.LeaveDeadline);
-
-            await ReconcileAsync(guildId, deadline.Token);
-            _retryAfter.TryRemove(guildId, out _);
+            await recoverPersistentVoiceUseCase.ExecuteAsync(guildId, async token =>
+            {
+                var state = await playbackRepository.GetOrCreateAsync(guildId, token);
+                return (state.QueueItemId, state.IsRepeatingList);
+            }, (target, token) => ReconcileAsync(guildId, target, token), deadline.Token);
         }
-        catch (OperationCanceledException)
-            when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch (PlaybackSessionExpiredException)
-        {
-            // A newer lifecycle operation owns the guild; re-evaluate on the next pass.
-        }
-        catch (PlaybackOperationBusyException)
-        {
-            _retryAfter[guildId] = DateTimeOffset.UtcNow.AddSeconds(5);
-        }
         catch (Exception exception)
         {
-            _retryAfter[guildId] = DateTimeOffset.UtcNow.AddSeconds(30);
-
-            logger.LogWarning(
-                exception,
-                "Persistent voice recovery deferred. Guild={GuildId}",
-                guildId);
-        }
-        finally
-        {
-            gate.Release();
+            logger.LogWarning(exception, "Persistent voice recovery deferred. Guild={GuildId}", guildId);
         }
     }
 
-    /// <summary>
-    /// Preserves healthy players or creates a replacement after confirmed cleanup.
-    /// </summary>
-    /// <param name="guildId">The guild whose saved target and owned player are reconciled.</param>
-    /// <param name="cancellationToken">Bounds channel resolution, validation, and waiting for cleanup or join.</param>
-    /// <returns>A task that completes after preserving or restoring the guild connection.</returns>
-    private async Task ReconcileAsync(
-        ulong guildId,
-        CancellationToken cancellationToken)
+    private async Task ReconcileAsync(ulong guildId, VoiceRecoveryDestination? target, CancellationToken cancellationToken)
     {
-        var settings = await guildRepository.GetTwentyFourSevenSettingsAsync(
-            guildId,
-            cancellationToken);
-        var recoveryChannels = sessions.GetRecoveryChannels(guildId);
-
-        if (!settings.IsEnabled)
+        if (target is null)
         {
-            if (recoveryChannels is null)
-            {
-                _disconnectedSince.TryRemove(guildId, out _);
-                _restoreGeneration.TryRemove(guildId, out _);
-                return;
-            }
-
-            var playback = await playbackRepository.GetOrCreateAsync(guildId, cancellationToken);
-            var current = playback.QueueItemId is { } currentId
-                ? await queueRepository.GetByIdAsync(currentId, cancellationToken)
-                : null;
-            var hasCurrent = current is not null
-                && current.GuildId == guildId
-                && current.State == QueueItemState.Playing;
-            var hasQueued = await queueRepository.AnyQueuedItemsAsync(guildId, cancellationToken);
-            var hasRepeat = !hasCurrent
-                && !hasQueued
-                && playback.IsRepeatingList
-                && (await queueRepository.GetActiveBatchItemsAsync(guildId, cancellationToken)).Count > 0;
-
-            if (!hasCurrent && !hasQueued && !hasRepeat)
-            {
-                _disconnectedSince.TryRemove(guildId, out _);
-                _restoreGeneration.TryRemove(guildId, out _);
-                return;
-            }
+            _disconnectedSince.TryRemove(guildId, out _);
+            _restoreGeneration.TryRemove(guildId, out _);
+            return;
         }
 
-        var targetVoice = settings.IsEnabled ? settings.VoiceChannelId : recoveryChannels?.VoiceChannelId;
-        var targetText = settings.IsEnabled ? settings.TextChannelId : recoveryChannels?.TextChannelId;
-
-        if (targetVoice is not { } voiceChannelId
-            || targetText is not { } textChannelId
-            || !discordClient.Guilds.TryGetValue(guildId, out var guild))
+        var (voiceChannelId, textChannelId, persistent) = target;
+        if (!discordClient.Guilds.TryGetValue(guildId, out var guild))
         {
             return;
         }
@@ -280,7 +186,7 @@ public sealed class PersistentVoiceRecoveryService(
             {
                 _disconnectedSince.TryRemove(guildId, out _);
 
-                if ((!settings.IsEnabled && session.Player.CurrentTrack is null)
+                if ((!persistent && session.Player.CurrentTrack is null)
                     || (_restoreGeneration.TryGetValue(guildId, out var generation)
                         && generation == session.Generation))
                 {

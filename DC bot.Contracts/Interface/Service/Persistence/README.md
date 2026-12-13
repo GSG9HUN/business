@@ -10,23 +10,9 @@ Defines the shared storage vocabulary for guild data, commands, queues, playback
 
 ## Subfolders
 
-### MusicControl/
+### Playback music settings
 
-Stores default-disabled vote skip and an optional DJ role independently of 24/7, autoplay and presets. GetAsync returns disabled/null defaults; SetVoteSkipAsync and SetDjRoleAsync update only their own field.
-
-**Files:**
-
-- `IGuildMusicControlSettingsRepository.cs`
-
-**Purpose:** Stores default-disabled vote skip and an optional DJ role independently of 24/7, autoplay and presets. GetAsync returns disabled/null defaults; SetVoteSkipAsync and SetDjRoleAsync update only their own field.
-
----
-
-### Discovery/
-
-`IDiscoverySettingsRepository.cs` stores the guild autoplay preference. Discovery Core owns personal preferences and favorites.
-
----
+Playback.Core owns IMusicSettingsRepository and the settings models. Playback.Persistence maps the existing autoplay, vote and DJ fields. See docs/architecture/PlaybackLifecycleMigration.md.
 
 ### BotControl/
 

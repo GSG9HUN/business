@@ -298,6 +298,8 @@
   "music_config_description":  "Megjeleníti vagy módosítja a szerver szavazásos léptetésének és DJ-szerepkörének beállításait.",
   "music_status_description":  "Zenelejátszás és hangkapcsolat állapotának megjelenítése.",
   "music_config_response":  "Szavazásos léptetés: {0}\nDJ-szerepkör: {1}",
+  "music_config_premium_required":  "A zenei beállítások módosításához aktív szerverprémium szükséges.",
+  "music_config_unavailable":  "Nem sikerült ellenőrizni a jogosultságokat vagy a prémium állapotát. Próbáld újra később.",
   "music_config_forbidden":  "A szerver beállításaihoz kezelési jog kell.",
   "music_vote_progress":  "Léptetési szavazat rögzítve: {0}/{1}.",
   "music_empty_leave":  "Öt perce senki nincs a hangcsatornában, ezért kiléptem és töröltem a lejátszás állapotát.",

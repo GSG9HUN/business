@@ -190,7 +190,13 @@ public static class LocalizationKeys
     /// <summary>Localization key for music_config_response.</summary>
     public const string MusicConfigResponse = "music_config_response";
 
-    /// <summary>Localization key for music_config_forbidden.</summary>
+    /// <summary>An active server premium subscription is required.</summary>
+    public const string MusicConfigPremiumRequired = "music_config_premium_required";
+
+    /// <summary>Guild settings could not be verified.</summary>
+    public const string MusicConfigUnavailable = "music_config_unavailable";
+
+    /// <summary>Manage Server permission is required.</summary>
     public const string MusicConfigForbidden = "music_config_forbidden";
 
     /// <summary>Localization key for canonical music-config usage.</summary>

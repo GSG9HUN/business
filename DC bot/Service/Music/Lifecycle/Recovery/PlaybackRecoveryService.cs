@@ -2,8 +2,8 @@ using DC_bot.BotControl;
 using DC_bot.Configuration;
 using DC_bot.Service.Music.Lifecycle.Models;
 using DC_bot.Service.Music.Lifecycle.Sessions;
-using Lavalink4NET;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
@@ -18,14 +18,14 @@ namespace DC_bot.Service.Music.Lifecycle.Recovery;
 /// </summary>
 /// <param name="sessions">The sessions supplied for this operation.</param>
 /// <param name="probe">The probe supplied for this operation.</param>
-/// <param name="audioService">The audio service dependency used by this boundary.</param>
 /// <param name="queueRepository">The queue repository dependency used by this boundary.</param>
 /// <param name="options">The configured typed options consumed by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
+/// <param name="recoverPlaybackUseCase">Reconciles pending starts inside the guild lifecycle.</param>
 public sealed class PlaybackRecoveryService(
+    RecoverPlaybackUseCase recoverPlaybackUseCase,
     GuildPlaybackSessions sessions,
     PlaybackRemoteProbe probe,
-    IAudioService audioService,
     IQueueRepository queueRepository,
     IOptions<PlaybackLifecycleOptions> options,
     ILogger<PlaybackRecoveryService> logger) : ITrackStartRecovery
@@ -139,99 +139,6 @@ public sealed class PlaybackRecoveryService(
     }
 
     /// <summary>
-    /// Reconciles stale local and remote playback state before a new join is permitted.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task yielding whether the requested check or operation succeeded.</returns>
-    public async Task<bool> RecoverBeforeJoinAsync(ulong guildId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var pending = await queueRepository.GetPendingStartsAsync(guildId, cancellationToken);
-
-        if (pending.Count == 0)
-        {
-            return true;
-        }
-
-        return await sessions.RecoverWithoutPlayerAsync(guildId, async () =>
-        {
-            // Re-read after entering the lifecycle boundary.
-
-            if (
-                await audioService.Players.GetPlayerAsync(
-                guildId,
-                cancellationToken)is not null)
-            {
-                return false;
-            }
-
-            var current = await queueRepository.GetPendingStartsAsync(guildId, cancellationToken);
-
-            foreach (var item in current)
-            {
-                if (item.OperationId == Guid.Empty
-                    || string.IsNullOrWhiteSpace(item.NodeAddress)
-                    || string.IsNullOrWhiteSpace(item.NodeSessionId)
-                    || !await probe.IsSessionGoneAsync(item.NodeAddress, item.NodeSessionId, cancellationToken))
-                {
-                    logger.LogWarning("Pending start requires remote evidence. Guild={GuildId} QueueItemId={QueueItemId} OperationId={OperationId}", guildId, item.QueueItemId, item.OperationId);
-                    return false;
-                }
-
-                if (
-                    !await queueRepository.ResolveDisconnectedStartAsync(
-                    guildId,
-                    item.QueueItemId,
-                    item.OperationId,
-                    cancellationToken))
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        });
-    }
-
-    /// <summary>
-    /// Periodically reconciles durable pending playback starts until application shutdown, logging failed scans without ending the loop.
-    /// </summary>
-    /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
-    /// <returns>A task representing completion of this operation.</returns>
-    public async Task RunAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RecoverPendingAsync(cancellationToken);
-            }
-            catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Pending playback recovery scan failed.");
-            }
-
-            try
-            {
-                // Polling interval is scheduling, never evidence to release a claim.
-                await Task.Delay(TimeSpan.FromSeconds(30), cancellationToken);
-            }
-            catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
-            {
-                return;
-            }
-        }
-
-    }
-
-    /// <summary>
     /// Reconciles unresolved durable starts against the current player and remote node state.
     /// </summary>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
@@ -248,7 +155,10 @@ public sealed class PlaybackRecoveryService(
             deadline.CancelAfter(options.Value.LeaveDeadline);
             try
             {
-                await RecoverBeforeJoinAsync(guildId, deadline.Token);
+                if (!await recoverPlaybackUseCase.ExecuteAsync(guildId, deadline.Token))
+                {
+                    logger.LogWarning("Pending start requires remote evidence. Guild={GuildId}", guildId);
+                }
             }
             catch (OperationCanceledException)when (cancellationToken.IsCancellationRequested)
             {

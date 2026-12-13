@@ -3,6 +3,8 @@ using DC_bot.DependencyInjection;
 using DC_bot.Repositories.Discovery;
 using DC_bot.Repositories.Playlists.Remote;
 using DC_bot.Startup.DependencyInjection;
+using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Infrastructure.Discord;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -41,6 +43,8 @@ internal static class BotServiceProviderFactory
         var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         return new ServiceCollection().AddBotLogging()
             .AddCoreBotServices(botSettings)
+            .AddSingleton<IGuildSettingsAccess>(provider => new DiscordGuildSettingsClient(
+                provider.GetRequiredService<IHttpClientFactory>().CreateClient("GuildSettings"), discordToken))
             .AddDiscordRuntime(discordToken)
             .AddLavalinkRuntime(lavalinkSettings, localDiscovery: !configuration.GetValue<bool>("DiscoveryOwner:RemoteEnabled")
                 && !configuration.GetValue<bool>("DiscoveryContent:RemoteEnabled"))
