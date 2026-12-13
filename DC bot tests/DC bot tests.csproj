@@ -110,4 +110,8 @@
       <Folder Include="UnitTests\Wrapper\" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Include="../tests/Playback/**/*.cs" Exclude="../tests/Playback/**/obj/**;../tests/Playback/**/bin/**"
+                 Link="Playback/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
 </Project>
