@@ -9,7 +9,8 @@ namespace DC_bot.Configurations.Playback;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for playback batch.
 /// </summary>
-public class PlaybackBatchConfiguration : IEntityTypeConfiguration<PlaybackBatchEntity>
+public class PlaybackBatchConfiguration<TGuild> : IEntityTypeConfiguration<PlaybackBatchEntity>
+    where TGuild : PlaybackGuild
 {
 
     /// <inheritdoc/>
@@ -30,7 +31,7 @@ public class PlaybackBatchConfiguration : IEntityTypeConfiguration<PlaybackBatch
             .IsUnique()
             .HasFilter("completed_at_utc IS NULL");
         builder.HasIndex(x => new { x.GuildId, x.CreatedAtUtc });
-        builder.HasOne<GuildDataEntity>(nameof(PlaybackBatchEntity.Guild))
+        builder.HasOne<TGuild>(nameof(PlaybackBatchEntity.Guild))
             .WithMany()
             .HasForeignKey(x => x.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

@@ -1,4 +1,4 @@
-using DC_bot.Entities.Guilds;
+using MelodiasMario.Playback.Persistence.Queue;
 
 namespace DC_bot.Entities.GuildBotStatus;
 
@@ -11,25 +11,37 @@ public class GuildBotStatusEntity : IGuildBotStatusRow
     /// <summary>
     /// The Discord guild identifier.
     /// </summary>
-    public ulong GuildId { get; set; }
+    public ulong GuildId
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The connected voice channel name, or null when the bot is disconnected.
     /// </summary>
-    public string? ConnectedVoiceChannelName { get; set; }
+    public string? ConnectedVoiceChannelName
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The persisted number of users in the bot's voice channel.
     /// </summary>
-    public int ConnectedVoiceUserCount { get; set; }
+    public int ConnectedVoiceUserCount
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The UTC time of the most recent persisted update.
     /// </summary>
-    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public DateTimeOffset UpdatedAtUtc
+    {
+        get; set;
+    }
 
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public GuildDataEntity Guild { get; set; } = null !;
+    public IQueueGuild Guild { get; set; } = null!;
 }

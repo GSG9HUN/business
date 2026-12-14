@@ -61,7 +61,7 @@ internal static class BotServiceProviderFactory
             .AddSearchPicker(configuration)
             .AddDiscoveryContent(configuration, mobileApi: false)
             .AddCommandServices()
-            .AddSingleton<IPlaybackView, PlaybackView>()
+            .AddSingleton<IPlaybackView, PlaybackView<DC_bot.Db.BotDbContext>>()
             .AddSingleton<GetGuildSettingsUseCase>()
             .AddMusicServices();
     }

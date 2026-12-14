@@ -1,3 +1,4 @@
+using DC_bot.Entities.Guilds;
 using DC_bot.Configurations.Shared;
 using DC_bot.Entities.GuildBotStatus;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,8 @@ namespace DC_bot.Configurations.GuildBotStatus;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild bot status.
 /// </summary>
-public class GuildBotStatusConfiguration : IEntityTypeConfiguration<GuildBotStatusEntity>
+public class GuildBotStatusConfiguration<TGuild> : IEntityTypeConfiguration<GuildBotStatusEntity>
+    where TGuild : PlaybackGuild
 {
 
     /// <inheritdoc/>
@@ -33,7 +35,7 @@ public class GuildBotStatusConfiguration : IEntityTypeConfiguration<GuildBotStat
             .IsRequired()
             .HasDefaultValueSql("now()")
             .ValueGeneratedNever();
-        builder.HasOne(entity => entity.Guild)
+        builder.HasOne<TGuild>(nameof(GuildBotStatusEntity.Guild))
             .WithOne(guild => guild.BotStatus)
             .HasForeignKey<GuildBotStatusEntity>(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

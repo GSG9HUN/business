@@ -3,9 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using API.Services.Playback;
-using DC_bot.DependencyInjection;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Repositories.Playback;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.MobileGateway.Clients;
@@ -128,8 +126,7 @@ public sealed class PlaybackOwnerTests
             ["InternalClients:playback:Key"] = key
         });
         var services = builder.Services;
-        services.AddPersistenceServices(connection);
-        services.AddSingleton<IPlaybackView, PlaybackView>();
+        services.AddPlaybackStorage(connection);
         services.AddSingleton<IQueueView>(provider => provider.GetRequiredService<IQueueRepository>());
         services.AddSingleton<IGuildStatusReader>(provider => provider.GetRequiredService<IGuildBotStatusRepository>());
         services.AddSingleton<IGuildSettingsReader, GetGuildSettingsUseCase>();

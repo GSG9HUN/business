@@ -10,7 +10,8 @@ namespace DC_bot.Configurations.Queue;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild queue item.
 /// </summary>
-public class GuildQueueItemConfiguration : IEntityTypeConfiguration<GuildQueueItemEntity>
+public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<GuildQueueItemEntity>
+    where TGuild : PlaybackGuild
 {
 
     /// <inheritdoc/>
@@ -97,7 +98,7 @@ public class GuildQueueItemConfiguration : IEntityTypeConfiguration<GuildQueueIt
             .HasColumnName("playback_transport_confirmed")
             .HasDefaultValue(false);
         builder.HasIndex(entity => new { entity.GuildId, entity.State, entity.Position });
-        builder.HasOne<GuildDataEntity>(nameof(GuildQueueItemEntity.Guild))
+        builder.HasOne<TGuild>(nameof(GuildQueueItemEntity.Guild))
             .WithMany(guild => guild.QueueItems)
             .HasForeignKey(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

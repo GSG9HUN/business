@@ -1,9 +1,7 @@
 using DC_bot.BotControl;
-using DC_bot.Db;
 using DC_bot.Entities.Playback;
 using DC_bot.Interface.Service.Persistence.Models.Playback;
 using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Repositories.Guilds;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,7 +11,8 @@ namespace DC_bot.Repositories.Playback;
 /// Reads and mutates playback state state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFactory) : IPlaybackStateRepository
+public class PlaybackStateRepository<TContext>(IDbContextFactory<TContext> dbContextFactory) : IPlaybackStateRepository
+    where TContext : DbContext, IQueueDbContext
 {
 
     /// <inheritdoc/>
@@ -71,7 +70,7 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
 
         try
         {
-            await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
+            await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
             var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
                 playbackState => playbackState.GuildId == guildId, cancellationToken);
 
@@ -110,7 +109,7 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
 
         try
         {
-            await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
+            await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
             var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
                 playbackState => playbackState.GuildId == guildId, cancellationToken);
 
@@ -138,7 +137,7 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
     public async Task<PlaybackStateRecord> GetOrCreateAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
+        await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
         var state = await dbContext.GuildPlaybackStates.AsNoTracking()
             .FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
 
@@ -195,7 +194,7 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
+            await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
             var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
 
             if (state is null)
@@ -242,7 +241,7 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            await GuildDataBootstrapper.EnsureExistsAsync(dbContext, guildId, cancellationToken);
+            await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
             var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
 
             if (state is null)
@@ -274,7 +273,7 @@ public class PlaybackStateRepository(IDbContextFactory<BotDbContext> dbContextFa
             throw;
         }
     }
-    
+
     /// <inheritdoc />
     public async Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default)
     {

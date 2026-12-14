@@ -143,31 +143,31 @@ done	DELETE	DC bot.Contracts/Interface/Service/Persistence/Playlists/IPlaylistTr
 done	DELETE	DC bot.Contracts/Validation/PlaylistNameValidator.cs	Playlists.Core/PlaylistName
 open	DELETE	DC bot.Persistence/Configurations/Discovery/FavoriteTrackConfiguration.cs	Discovery owner after bot routing verification
 open	DELETE	DC bot.Persistence/Configurations/Discovery/UserMusicSettingsConfiguration.cs	Discovery owner after bot routing verification
-open	AUDIT	DC bot.Persistence/Configurations/Filters/FilterPresetConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/GuildBotStatus/GuildBotStatusConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	SPLIT	DC bot.Persistence/Configurations/Guilds/GuildDataConfiguration.cs	Identity entitlement and Playback guild projection
+done	AUDIT	DC bot.Persistence/Configurations/Filters/FilterPresetConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/FilterPresetConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/GuildBotStatus/GuildBotStatusConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildBotStatusConfiguration.cs
+done	SPLIT	DC bot.Persistence/Configurations/Guilds/GuildDataConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildDataConfiguration.cs
 open	SPLIT	DC bot.Persistence/Configurations/Guilds/GuildPremiumAuditConfiguration.cs	Identity entitlement and Playback guild projection
 open	DELETE	DC bot.Persistence/Configurations/MobileAppUserSettings/MobileAppUserSettingsConfiguration.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/MobileAppSessionsConfiguration.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/MobileAppUsersConfiguration.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/MobileRealtimeGuildMembershipsConfiguration.cs	Retire with legacy SignalR subscription storage
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/UserGuildsConfiguration.cs	Identity owner after local login and profile retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/GuildPlaybackStateConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/GuildRepeatListItemConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchItemConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
+done	AUDIT	DC bot.Persistence/Configurations/Playback/GuildPlaybackStateConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildPlaybackStateConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/Playback/GuildRepeatListItemConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildRepeatListItemConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/PlaybackBatchConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchItemConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/PlaybackBatchItemConfiguration.cs
 open	DELETE	DC bot.Persistence/Configurations/Playlists/PlaylistConfiguration.cs	Playlists owner after source write freeze
 open	DELETE	DC bot.Persistence/Configurations/Playlists/PlaylistSnapshotReceiptConfiguration.cs	Playlists owner after source write freeze
 open	DELETE	DC bot.Persistence/Configurations/Playlists/PlaylistTrackConfiguration.cs	Playlists owner after source write freeze
-open	AUDIT	DC bot.Persistence/Configurations/Queue/GuildQueueItemConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	SPLIT	DC bot.Persistence/Configurations/Shared/GuildIdPropertyBuilderExtensions.cs	Owner database composition and migration checks
+done	AUDIT	DC bot.Persistence/Configurations/Queue/GuildQueueItemConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildQueueItemConfiguration.cs
+done	SPLIT	DC bot.Persistence/Configurations/Shared/GuildIdPropertyBuilderExtensions.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/GuildIdPropertyBuilderExtensions.cs
 open	SPLIT	DC bot.Persistence/Db/BotDbContext.cs	Owner database composition and migration checks
 open	SPLIT	DC bot.Persistence/Db/BotDbContextFactory.cs	Owner database composition and migration checks
 open	SPLIT	DC bot.Persistence/Db/DatabaseMigrationRunner.cs	Owner database composition and migration checks
 open	SPLIT	DC bot.Persistence/DependencyInjection/PersistenceServiceCollectionExtensions.cs	Owner database composition and migration checks
 open	DELETE	DC bot.Persistence/Entities/Discovery/FavoriteTrackEntity.cs	Discovery owner after bot routing verification
 open	DELETE	DC bot.Persistence/Entities/Discovery/UserMusicSettingsEntity.cs	Discovery owner after bot routing verification
-open	AUDIT	DC bot.Persistence/Entities/GuildBotStatus/GuildBotStatusEntity.cs	Compare Playback persistence with source EF behavior before retirement
+done	AUDIT	DC bot.Persistence/Entities/GuildBotStatus/GuildBotStatusEntity.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Status/GuildBotStatusEntity.cs
 open	SPLIT	DC bot.Persistence/Entities/Guilds/GuildDataEntity.cs	Identity entitlement and Playback guild projection
 open	SPLIT	DC bot.Persistence/Entities/Guilds/GuildPremiumAuditEntity.cs	Identity entitlement and Playback guild projection
 open	DELETE	DC bot.Persistence/Entities/MobileAppUserSettings/MobileAppUserSettingsEntity.cs	Identity owner after local login and profile retirement
@@ -275,8 +275,8 @@ done	DELETE	DC bot.Persistence/Repositories/MobileApps/LegacyUserRepository.cs	M
 open	DELETE	DC bot.Persistence/Repositories/MobileApps/MobileAppSessionRepository.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Repositories/MobileApps/MobileAppUserRepository.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Repositories/MobileApps/MobileRealtimeMembershipRepository.cs	Retire with legacy SignalR subscription storage
-open	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackStateRepository.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackView.cs	Compare Playback persistence with source EF behavior before retirement
+done	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackStateRepository.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Playback/PlaybackStateRepository.cs
+done	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackView.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Playback/PlaybackView.cs
 open	DELETE	DC bot.Persistence/Repositories/Playlists/LegacyPlaylistClient.cs	Playlists owner after source write freeze
 done	DELETE	DC bot.Persistence/Repositories/Playlists/LegacyPlaylistRepository.cs	PlaylistRepository implements the Playlists catalog
 open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistRepository.cs	Playlists owner after source write freeze

@@ -1,4 +1,4 @@
-using DC_bot.Db;
+using MelodiasMario.Playback.Persistence.Database;
 using DC_bot.Interface.Service.Persistence.Models.Playback;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.Playback.Models;
@@ -9,10 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace DC_bot.Repositories.Playback;
 
 /// <summary>Read-only snapshots never bootstrap guilds. Explicit repeat changes use the same transaction as the bot.</summary>
-public sealed class PlaybackView(
-    IDbContextFactory<BotDbContext> factory,
+public sealed class PlaybackView<TContext>(
+    IDbContextFactory<TContext> factory,
     IAudioEffectPresetRepository presets,
     SetRepeatModeUseCase setRepeat) : IPlaybackView
+    where TContext : DbContext, IQueueDbContext
 {
     public async Task<PlaybackStateRecord> StateAsync(ulong guildId, CancellationToken cancellationToken)
     {

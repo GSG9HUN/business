@@ -9,7 +9,8 @@ namespace DC_bot.Configurations.Playback;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild playback state.
 /// </summary>
-public class GuildPlaybackStateConfiguration : IEntityTypeConfiguration<GuildPlaybackStateEntity>
+public class GuildPlaybackStateConfiguration<TGuild> : IEntityTypeConfiguration<GuildPlaybackStateEntity>
+    where TGuild : PlaybackGuild
 {
 
     /// <inheritdoc/>
@@ -64,7 +65,7 @@ public class GuildPlaybackStateConfiguration : IEntityTypeConfiguration<GuildPla
             .HasColumnName("updated_at_utc")
             .HasDefaultValueSql("now()")
             .IsRequired();
-        builder.HasOne<GuildDataEntity>(nameof(GuildPlaybackStateEntity.Guild))
+        builder.HasOne<TGuild>(nameof(GuildPlaybackStateEntity.Guild))
             .WithOne(guild => guild.PlaybackState)
             .HasForeignKey<GuildPlaybackStateEntity>(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

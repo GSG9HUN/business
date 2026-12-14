@@ -9,7 +9,8 @@ namespace DC_bot.Configurations.Playback;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild repeat list item.
 /// </summary>
-public class GuildRepeatListItemConfiguration : IEntityTypeConfiguration<GuildRepeatListItemEntity>
+public class GuildRepeatListItemConfiguration<TGuild> : IEntityTypeConfiguration<GuildRepeatListItemEntity>
+    where TGuild : PlaybackGuild
 {
 
     /// <inheritdoc/>
@@ -36,7 +37,7 @@ public class GuildRepeatListItemConfiguration : IEntityTypeConfiguration<GuildRe
             .IsRequired();
         builder.HasIndex(entity => new { entity.GuildId, entity.Position })
             .IsUnique();
-        builder.HasOne<GuildDataEntity>(nameof(GuildRepeatListItemEntity.Guild))
+        builder.HasOne<TGuild>(nameof(GuildRepeatListItemEntity.Guild))
             .WithMany(guild => guild.RepeatListItems)
             .HasForeignKey(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

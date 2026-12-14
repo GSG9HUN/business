@@ -137,12 +137,12 @@ public class BotDbContext(DbContextOptions<BotDbContext> options) : DbContext(op
     /// <inheritdoc/>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfiguration(new GuildDataConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration());
-        modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildDataConfiguration<GuildDataEntity>());
+        modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration<GuildDataEntity>());
+        modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration<GuildDataEntity>());
+        modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration<GuildDataEntity>());
         modelBuilder.ApplyConfiguration(new PlaybackBatchItemConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildRepeatListItemConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildRepeatListItemConfiguration<GuildDataEntity>());
         modelBuilder.ApplyConfiguration(new GuildPremiumAuditConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistSnapshotReceiptConfiguration());
@@ -153,7 +153,7 @@ public class BotDbContext(DbContextOptions<BotDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new MobileAppSessionsConfiguration());
         modelBuilder.ApplyConfiguration(new UserGuildsConfiguration());
         modelBuilder.ApplyConfiguration(new MobileRealtimeGuildMembershipsConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration<GuildDataEntity>());
         modelBuilder.ApplyConfiguration(new FavoriteTrackConfiguration());
         modelBuilder.ApplyConfiguration(new UserMusicSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicSettingsConfiguration());
