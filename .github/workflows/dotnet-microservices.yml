@@ -17,6 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  local-microservices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the isolated stack and persistent restart
+        run: bash tests/LocalStack/verify.sh
+
   legacy-baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 30
