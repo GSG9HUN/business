@@ -23,10 +23,6 @@ public interface IQueueDbContext
     {
         get;
     }
-    DbSet<GuildRepeatListItemEntity> GuildRepeatListItems
-    {
-        get;
-    }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
     Task EnsureGuildExistsAsync(ulong guildId, CancellationToken cancellationToken);

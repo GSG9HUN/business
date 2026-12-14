@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Playback;
 
-/// <summary>Serializes repeat decisions, legacy snapshots and realtime publication with the active batch.</summary>
+/// <summary>Serializes repeat decisions and realtime publication with the active batch.</summary>
 public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> factory) : IRepeatModeRepository
     where TContext : DbContext, IQueueDbContext
 {
-    private const int FreeSnapshotLimit = 50;
+    private const int FreeRepeatLimit = 50;
 
     public async Task<RepeatMode> GetAsync(ulong guildId, CancellationToken cancellationToken)
     {
@@ -53,14 +53,9 @@ public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> f
                 db.GuildPlaybackStates.Add(state);
             }
 
-            // Explicit API requests retain the legacy snapshot for pre-batch playback and rollback.
-            if (!toggle || target != RepeatMode.All)
+            if (!toggle && target == RepeatMode.All)
             {
-                await db.GuildRepeatListItems.Where(row => row.GuildId == guildId).ExecuteDeleteAsync(token);
-                if (target == RepeatMode.All)
-                {
-                    await SaveSnapshotAsync(db, state, token);
-                }
+                await EnsureRepeatLimitAsync(db, state, token);
             }
 
             state.IsRepeating = target == RepeatMode.One;
@@ -76,28 +71,19 @@ public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> f
             };
         }, cancellationToken);
 
-    private static async Task SaveSnapshotAsync(TContext db, GuildPlaybackStateEntity state, CancellationToken token)
+    private static async Task EnsureRepeatLimitAsync(TContext db, GuildPlaybackStateEntity state, CancellationToken token)
     {
-        var tracks = await db.GuildQueueItems.Where(row => row.GuildId == state.GuildId
-                && (row.State == QueueItemState.Queued || row.State == QueueItemState.Starting))
-            .OrderBy(row => row.Position).ThenBy(row => row.Id).Select(row => row.TrackIdentifier).ToListAsync(token);
+        var count = await db.GuildQueueItems.CountAsync(row => row.GuildId == state.GuildId
+            && (row.State == QueueItemState.Queued || row.State == QueueItemState.Starting), token);
+
         if (!string.IsNullOrWhiteSpace(state.CurrentTrackIdentifier))
         {
-            tracks.Insert(0, state.CurrentTrackIdentifier);
+            count++;
         }
 
-        if (tracks.Count > FreeSnapshotLimit && !await db.IsPremiumAsync(state.GuildId, token))
+        if (count > FreeRepeatLimit && !await db.IsPremiumAsync(state.GuildId, token))
         {
-            throw new InvalidOperationException($"Repeat list cannot contain more than {FreeSnapshotLimit} tracks.");
+            throw new InvalidOperationException($"Repeat list cannot contain more than {FreeRepeatLimit} tracks.");
         }
-
-        var now = DateTimeOffset.UtcNow;
-        db.GuildRepeatListItems.AddRange(tracks.Select((track, index) => new GuildRepeatListItemEntity
-        {
-            GuildId = state.GuildId,
-            Position = index,
-            TrackIdentifier = track,
-            AddedAtUtc = now
-        }));
     }
 }

@@ -20,7 +20,7 @@ public sealed class PlaybackStorageTests
         string[] tables =
         [
             "bot_control_commands", "filter_preset", "guild_bot_status", "guild_data", "guild_music_control_settings",
-            "guild_music_settings", "guild_playback_state", "guild_queue_item", "guild_repeat_list_item",
+            "guild_music_settings", "guild_playback_state", "guild_queue_item",
             "playback_batch_items", "playback_batches"
         ];
         Assert.Equal(tables, context.Model.GetEntityTypes().Select(entity => entity.GetTableName()).Order(StringComparer.Ordinal));

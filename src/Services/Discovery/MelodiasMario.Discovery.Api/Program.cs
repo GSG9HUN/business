@@ -1,4 +1,3 @@
-using MelodiasMario.InternalHttp.Hosting;
 using MelodiasMario.Discovery.Api;
 using MelodiasMario.Discovery.Api.Features;
 using MelodiasMario.Discovery.Api.Search;
@@ -10,6 +9,7 @@ using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Discovery.Infrastructure.Tracks;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.Discovery.Persistence.Search;
+using MelodiasMario.InternalHttp.Hosting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 

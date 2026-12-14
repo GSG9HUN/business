@@ -1,5 +1,4 @@
 using DC_bot.Entities.Playback;
-using DC_bot.Entities.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
@@ -7,13 +6,13 @@ using Microsoft.EntityFrameworkCore;
 namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>
-/// Maintains canonical batch membership and legacy adoption within the caller&apos;s current database context and transaction.
+/// Maintains canonical batch membership within the caller&apos;s current database context and transaction.
 /// </summary>
 internal static class QueueBatchStore
 {
 
     /// <summary>
-    /// Resolves or creates the active batch, adopting eligible legacy queue and repeat-snapshot entries when necessary.
+    /// Resolves the active batch or creates one for an enqueue operation.
     /// </summary>
     /// <param name = "db">The caller&apos;s EF context, whose current transaction remains owned by the caller.</param>
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
@@ -44,16 +43,7 @@ internal static class QueueBatchStore
             state.ActiveBatchId = null;
         }
 
-        var legacy = await db.GuildQueueItems.Where(x => x.GuildId == guildId
-            && x.BatchId == null
-            && (x.State == QueueItemState.Queued
-            || x.State == QueueItemState.Playing
-            || x.State == QueueItemState.Starting))
-            .OrderBy(x => x.Position)
-            .ThenBy(x => x.Id)
-            .ToListAsync(ct);
-
-        if (!create && legacy.Count == 0)
+        if (!create)
         {
             return null;
         }
@@ -77,47 +67,6 @@ internal static class QueueBatchStore
         db.PlaybackBatches.Add(batch);
         await db.SaveChangesAsync(ct);
         state.ActiveBatchId = batch.Id;
-        var saved = state.IsRepeatingList ? await db.GuildRepeatListItems.Where(x => x.GuildId == guildId)
-            .OrderBy(x => x.Position)
-            .ToListAsync(ct) : [];
-        var canonical = saved.Select((x, i) => new PlaybackBatchItemEntity { BatchId = batch.Id, Position = i, TrackIdentifier = x.TrackIdentifier, AddedAtUtc = x.AddedAtUtc })
-            .ToList();
-        var assigned = new HashSet<PlaybackBatchItemEntity>();
-        var pendingAssignments = new List<(GuildQueueItemEntity Row, PlaybackBatchItemEntity Item)>();
-
-        foreach (var row in legacy)
-        {
-            var item = canonical.FirstOrDefault(x => x.TrackIdentifier == row.TrackIdentifier && !assigned.Contains(x));
-
-            if (item is null)
-            {
-                item = new PlaybackBatchItemEntity
-                {
-                    BatchId = batch.Id,
-                    Position = canonical.Count,
-                    TrackIdentifier = row.TrackIdentifier,
-                    SourceQuery = row.SourceQuery,
-                    SourceSearchMode = row.SourceSearchMode,
-                    RequestedBy = row.RequestedBy,
-                    RequestedByDisplayName = row.RequestedByDisplayName,
-                    AddedAtUtc = row.AddedAtUtc
-                };
-                canonical.Add(item);
-            }
-
-            assigned.Add(item);
-            row.BatchId = batch.Id;
-            pendingAssignments.Add((row, item));
-        }
-
-        db.PlaybackBatchItems.AddRange(canonical);
-        await db.SaveChangesAsync(ct);
-
-        foreach (var (row, item) in pendingAssignments)
-        {
-            row.BatchItemId = item.Id;
-        }
-
         await db.SaveChangesAsync(ct);
         return batch;
     }
@@ -182,8 +131,6 @@ internal static class QueueBatchStore
 
             state.IsRepeatingList = false;
             state.IsRepeating = false;
-            db.GuildRepeatListItems.RemoveRange(await db.GuildRepeatListItems.Where(x => x.GuildId == guildId)
-                .ToListAsync(ct));
         }
 
         batch.CompletedAtUtc = DateTimeOffset.UtcNow;

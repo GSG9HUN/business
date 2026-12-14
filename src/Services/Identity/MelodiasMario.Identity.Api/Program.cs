@@ -1,6 +1,6 @@
-using MelodiasMario.InternalHttp.Hosting;
 using MelodiasMario.Identity.Api;
 using MelodiasMario.Identity.Api.Security;
+using MelodiasMario.InternalHttp.Hosting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);

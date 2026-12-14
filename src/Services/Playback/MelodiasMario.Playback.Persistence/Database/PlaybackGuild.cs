@@ -88,9 +88,4 @@ public class PlaybackGuild : IQueueGuild, IPersistentVoiceGuild
     /// The queue entries associated with the guild.
     /// </summary>
     public ICollection<GuildQueueItemEntity> QueueItems { get; set; } = new List<GuildQueueItemEntity>();
-
-    /// <summary>
-    /// The guild's persisted repeat-list snapshot entries.
-    /// </summary>
-    public ICollection<GuildRepeatListItemEntity> RepeatListItems { get; set; } = new List<GuildRepeatListItemEntity>();
 }

@@ -12,7 +12,6 @@ INSERT INTO guild_queue_item(id,guild_id,position,track_identifier,state,playbac
 VALUES (13,43,1,'pending',4,gen_random_uuid(),'http://node','old-session');
 INSERT INTO guild_playback_state(guild_id,queue_item_id,active_batch_id,current_track_identifier,position_seconds,volume_percent,audio_effects_json)
 VALUES (42,12,10,'track',29,80,'{}');
-INSERT INTO guild_repeat_list_item(guild_id,position,track_identifier) VALUES (42,1,'track');
 INSERT INTO bot_control_commands(command_id,guild_id,type,user_id,status,created_at_utc,completed_at_utc,result_json)
 VALUES ('history',42,'pause',19,2,now(),now(),'{}'),('in-flight',42,'skip',19,1,now(),NULL,NULL);
 INSERT INTO playback_streams VALUES (42,1);

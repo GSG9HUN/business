@@ -1,6 +1,6 @@
 namespace MelodiasMario.Playback.Persistence.Lifecycle;
 
-/// <summary>Playback-owned columns in the shared guild row during migration.</summary>
+/// <summary>Voice preferences stored in the Playback guild row.</summary>
 public interface IPersistentVoiceGuild
 {
     ulong GuildId

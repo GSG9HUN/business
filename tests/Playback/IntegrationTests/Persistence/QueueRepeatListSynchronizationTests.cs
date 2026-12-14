@@ -24,7 +24,7 @@ public sealed class QueueRepeatListSynchronizationTests(PlaybackDatabaseFixture 
     }
 
     [Fact]
-    public async Task MobileModeReplacesBothFlagsAndSnapshotWithoutToggling()
+    public async Task MobileRepeatUsesTheSameBatchAcrossModeChangesWithoutToggling()
     {
         var set = database.Get<SetRepeatModeUseCase>();
         Assert.Equal(RepeatChangeResult.Empty, await database.Get<ToggleListRepeatUseCase>().ExecuteAsync(18, default));
@@ -32,11 +32,11 @@ public sealed class QueueRepeatListSynchronizationTests(PlaybackDatabaseFixture 
         Assert.Equal(RepeatChangeResult.ListEnabled, await set.ExecuteAsync(18, " ALL ", default));
         Assert.Equal(RepeatChangeResult.ListEnabled, await set.ExecuteAsync(18, "all", default));
         Assert.Equal(RepeatChangeResult.Invalid, await set.ExecuteAsync(18, "invalid", default));
-        await using var db = await database.OpenAsync();
-        Assert.Equal(2, db.GuildRepeatListItems.Count(row => row.GuildId == 18));
+        var batch = await database.Queue.GetActiveBatchItemsAsync(18);
+        Assert.Equal(["a", "a"], batch.Select(item => item.TrackIdentifier));
         Assert.Equal(RepeatChangeResult.TrackEnabled, await set.ExecuteAsync(18, "one", default));
         Assert.Equal(RepeatMode.One, await database.Get<IRepeatModeRepository>().GetAsync(18, default));
-        Assert.False(db.GuildRepeatListItems.Any(row => row.GuildId == 18));
+        Assert.Equal(batch.ToArray(), (await database.Queue.GetActiveBatchItemsAsync(18)).ToArray());
         Assert.Equal(RepeatChangeResult.Disabled, await set.ExecuteAsync(18, "none", default));
         Assert.Equal(RepeatMode.None, await database.Get<IRepeatModeRepository>().GetAsync(18, default));
     }

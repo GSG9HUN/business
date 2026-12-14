@@ -78,7 +78,7 @@ internal static class PlaybackGuildEndpoints
             ulong guildId,
             HttpContext httpContext,
             GuildLanguageChange change,
-            SetGuildLanguageUseCase setLanguage,
+            SetGuildLanguageUseCase setGuildLanguageUseCase,
             CancellationToken cancellationToken) =>
         {
             // Playback authorizes the live Discord command. Mobile OAuth membership is independent.
@@ -87,7 +87,7 @@ internal static class PlaybackGuildEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            var normalized = await setLanguage.ExecuteAsync(guildId, change.Language, cancellationToken);
+            var normalized = await setGuildLanguageUseCase.ExecuteAsync(guildId, change.Language, cancellationToken);
             if (normalized is null)
             {
                 return Results.BadRequest();
