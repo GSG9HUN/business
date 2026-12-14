@@ -1,8 +1,8 @@
-using DC_bot.Interface.Service.Music.Search;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Discovery.Contracts.Providers;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Parses and validates a mobile play query, URL, and optional provider override.

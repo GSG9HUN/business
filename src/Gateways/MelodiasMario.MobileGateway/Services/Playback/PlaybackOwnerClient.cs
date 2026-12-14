@@ -1,6 +1,6 @@
-using API.Mapping;
+using MelodiasMario.MobileGateway.Mapping;
 
-namespace API.Services.Playback;
+namespace MelodiasMario.MobileGateway.Services.Playback;
 
 public sealed class PlaybackOwnerClient(PlaybackOwnerTransport transport)
 {

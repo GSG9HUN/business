@@ -1,6 +1,6 @@
 using Lavalink4NET.Tracks;
 
-namespace DC_bot.Interface.Service.Music.Tracks;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 /// <summary>
 /// Defines the lava link track boundary so callers are independent of its concrete implementation.

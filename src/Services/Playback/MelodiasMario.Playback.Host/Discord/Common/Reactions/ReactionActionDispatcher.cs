@@ -1,11 +1,10 @@
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Interface.Service.Presentation;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
-namespace DC_bot.Service.ReactionHandler;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 /// <summary>
 /// Maps supported reaction emojis to music controls and localized responses.

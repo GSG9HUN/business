@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.BotRuntimeStatus;
+namespace MelodiasMario.Playback.Core.Status;
 
 /// <summary>
 /// Carries immutable bot runtime status values across the shared storage or mobile-command boundary.

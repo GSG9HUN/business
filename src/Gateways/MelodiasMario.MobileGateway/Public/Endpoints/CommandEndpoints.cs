@@ -1,6 +1,6 @@
-using API.Handlers.BotControl;
+using MelodiasMario.MobileGateway.Handlers.BotControl;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the command HTTP routes and their authorization and validation filters.

@@ -1,7 +1,8 @@
-using API.Realtime.Events;
+using MelodiasMario.MobileGateway.Public.Realtime;
+using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using Microsoft.AspNetCore.SignalR;
 
-namespace API.Realtime.Publishing;
+namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 
 public class BotControlRealtimePublisher(
     IHubContext<MobileUpdatesHub> hubContext,

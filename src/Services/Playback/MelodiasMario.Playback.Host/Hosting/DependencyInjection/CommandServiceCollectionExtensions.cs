@@ -1,12 +1,16 @@
-using DC_bot.Commands.TextCommands.Music;
-using DC_bot.Commands.TextCommands.Playlist;
-using DC_bot.Commands.TextCommands.Queue;
-using DC_bot.Commands.TextCommands.Utility;
-using DC_bot.Interface;
-using MelodiasMario.Playback.Host.Hosting.DependencyInjection;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.AudioEffects.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Discovery.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Lifecycle.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.MusicSettings.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Queue.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Search.Commands;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DC_bot.Startup.DependencyInjection;
+namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
 /// <summary>
 /// Registers the command runtime dependencies at the composition root.

@@ -1,6 +1,6 @@
-using API.Handlers.Auth;
+using MelodiasMario.MobileGateway.Handlers.Auth;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the auth HTTP routes and their authorization and validation filters.

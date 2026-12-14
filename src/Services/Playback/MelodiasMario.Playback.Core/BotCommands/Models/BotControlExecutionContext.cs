@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.BotControl.Models;
+namespace MelodiasMario.Playback.Core.BotCommands.Models;
 
 /// <summary>
 /// Contains guild, user, channel, and notification permissions resolved for a mobile command.

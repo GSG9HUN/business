@@ -1,15 +1,16 @@
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Queue.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service.Music.Playback;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Core.Queue.UseCases;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue.Models;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Music.Playback;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace DC_bot.Service.Music.Queue;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Queue;
 
 /// <summary>
 /// Restores durable queue entries and applies queue edits and canonical batch-repeat operations.

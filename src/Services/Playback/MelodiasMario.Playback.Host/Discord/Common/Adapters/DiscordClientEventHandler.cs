@@ -1,16 +1,16 @@
-using DC_bot.Interface.Service.Music;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Logging;
-using DC_bot.Service.Localization;
-using DC_bot.Service.Music.Controls;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
+using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using MelodiasMario.Playback.Host.Owner;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
+using MelodiasMario.Playback.Host.Runtime.Localization;
+using MelodiasMario.Playback.Host.Runtime.Music.Controls;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Wrapper.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Isolates event failures while maintaining gateway recovery and persisted bot voice state.

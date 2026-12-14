@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Defines the discord user boundary so callers are independent of its concrete implementation.

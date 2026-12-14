@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Defines the versioned help interaction actions carried by component IDs.</summary>
 public enum HelpNavigationAction

@@ -1,4 +1,6 @@
-namespace DC_bot.Exceptions.Music;
+using MelodiasMario.Playback.Host.Discord.Common.Errors;
+
+namespace MelodiasMario.Playback.Host.Runtime.Exceptions.Music;
 
 /// <summary>
 ///     Exception thrown when Lavalink operations fail.

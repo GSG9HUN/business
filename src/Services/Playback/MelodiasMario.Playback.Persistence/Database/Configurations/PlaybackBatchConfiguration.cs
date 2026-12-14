@@ -1,10 +1,8 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.Guilds;
-using DC_bot.Entities.Playback;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Playback;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for playback batch.

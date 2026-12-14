@@ -1,11 +1,11 @@
-using API.Errors;
-using API.Mapping;
-using API.Requests.Auth;
-using API.Responses.Auth;
-using API.Results;
+using MelodiasMario.MobileGateway.Public.Errors;
+using MelodiasMario.MobileGateway.Public.Mapping;
+using MelodiasMario.MobileGateway.Public.Requests.Auth;
+using MelodiasMario.MobileGateway.Public.Responses.Auth;
+using MelodiasMario.MobileGateway.Public.Results;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Auth;
+namespace MelodiasMario.MobileGateway.Handlers.Auth;
 
 public static class AuthHandler
 {

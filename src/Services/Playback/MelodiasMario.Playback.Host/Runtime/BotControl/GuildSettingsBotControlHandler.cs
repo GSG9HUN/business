@@ -1,15 +1,14 @@
 using System.Text.Json;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Service.Music.Lifecycle.PersistentVoice;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>Rechecks live guild permissions and applies one durable mobile preference through owned music services.</summary>
 public sealed class GuildSettingsBotControlHandler(

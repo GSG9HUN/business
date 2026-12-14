@@ -1,9 +1,11 @@
-using API.Errors;
-using API.Mapping;
-using API.Results;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Errors;
+using MelodiasMario.MobileGateway.Public.Mapping;
+using MelodiasMario.MobileGateway.Public.Results;
+using MelodiasMario.MobileGateway.Services.Playback;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Guilds;
+namespace MelodiasMario.MobileGateway.Handlers.Guilds;
 
 public static class GuildHandler
 {

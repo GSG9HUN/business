@@ -1,7 +1,7 @@
-using DC_bot.Interface.Discord;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Adapts discord message data and operations to the bot&apos;s Discord boundary.

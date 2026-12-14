@@ -2,7 +2,7 @@ using DSharpPlus;
 using DSharpPlus.EventArgs;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Wrapper.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Records voice changes while tolerating missing event entities.

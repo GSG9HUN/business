@@ -1,14 +1,14 @@
-using DC_bot.Configuration;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Sessions;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Cleanup;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
 
 internal sealed class VoiceLifecycleTransport(
     IAudioService audioService,

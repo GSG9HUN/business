@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Identifies the user-facing command categories of interactive help.</summary>
 public enum HelpCategory

@@ -1,9 +1,8 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.Filters;
+using MelodiasMario.Playback.Persistence.AudioEffects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Filters;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>Maps guild-local versioned filter presets to PostgreSQL.</summary>
 public sealed class FilterPresetConfiguration : IEntityTypeConfiguration<FilterPresetEntity>

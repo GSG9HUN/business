@@ -1,21 +1,20 @@
 using System.Globalization;
 using System.Text.Json;
-using DC_bot.BotControl;
-using DC_bot.BotControl.Payloads;
-using DC_bot.Exceptions.Music;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.BotControl;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Exceptions.Music;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Dispatches durable mobile commands to playback services and produces structured outcomes.

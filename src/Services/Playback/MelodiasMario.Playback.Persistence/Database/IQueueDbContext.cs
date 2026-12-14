@@ -1,5 +1,4 @@
-using DC_bot.Entities.Playback;
-using DC_bot.Entities.Queue;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Database;

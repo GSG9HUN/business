@@ -1,5 +1,3 @@
-global using API.Services.Playback;
-global using API.Snapshots.Playback;
 global using MelodiasMario.Discovery.Contracts.Providers;
 global using MelodiasMario.MobileGateway.Clients;
 global using MelodiasMario.MobileGateway.Clients.Models;

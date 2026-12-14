@@ -1,6 +1,4 @@
-using DC_bot.Interface;
-
-namespace DC_bot.Service.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Keeps the materialized commands and their name lookup together after registry initialization.

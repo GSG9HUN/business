@@ -1,6 +1,6 @@
-using DC_bot.Interface.Discord;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Helper.Validation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands.Models;
 
 /// <summary>
 /// Carries outcome and response data for user validation operations.

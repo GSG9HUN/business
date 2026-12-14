@@ -1,6 +1,6 @@
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers;
+namespace MelodiasMario.MobileGateway.Handlers;
 
 internal static class ApiUserContext
 {

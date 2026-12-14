@@ -1,29 +1,28 @@
 using System.Collections.Concurrent;
-using DC_bot.Configuration;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Service.BotControl;
-using DC_bot.Service.Music.Controls;
-using DC_bot.Service.Music.Lifecycle.Cleanup;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
+using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.BotControl;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Controls;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.PersistentVoice;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 
 /// <summary>
 /// Maintains persistent voice or active music connections and restores confirmed playback checkpoints.

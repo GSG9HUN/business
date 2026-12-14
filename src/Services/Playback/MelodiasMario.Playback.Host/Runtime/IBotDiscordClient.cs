@@ -1,4 +1,4 @@
-namespace DC_bot.Service;
+namespace MelodiasMario.Playback.Host.Runtime;
 
 /// <summary>
 /// Defines the bot discord client boundary so callers are independent of its concrete implementation.

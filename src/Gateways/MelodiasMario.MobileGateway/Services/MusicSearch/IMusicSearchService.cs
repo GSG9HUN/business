@@ -1,4 +1,4 @@
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.MobileGateway.Services.MusicSearch;
 
 public interface IMusicSearchService
 {

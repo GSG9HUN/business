@@ -1,4 +1,4 @@
-namespace DC_bot.Entities.GuildBotStatus;
+namespace MelodiasMario.Playback.Persistence.Status;
 
 public interface IGuildBotStatusRow
 {

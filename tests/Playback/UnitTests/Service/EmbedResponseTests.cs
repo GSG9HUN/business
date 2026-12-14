@@ -1,7 +1,7 @@
-using DC_bot.Constants;
-using DC_bot.Service.Presentation;
-using DC_bot.Wrapper.SlashCommands;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 namespace MelodiasMario.Playback.Tests.UnitTests.Service;
 

@@ -1,8 +1,7 @@
-using DC_bot.Entities.BotControl;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.BotControl;
+namespace MelodiasMario.Playback.Persistence.BotCommands;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for bot control commands.

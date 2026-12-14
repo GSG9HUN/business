@@ -7,7 +7,7 @@ namespace MelodiasMario.Playback.Persistence.Database;
 /// </summary>
 public static class TransactionCleanup
 {
-    public const string RollbackFailureKey = "DC_bot.TransactionRollbackFailure";
+    public const string RollbackFailureKey = "MelodiasMario.Playback.Persistence.TransactionRollbackFailure";
     private static readonly TimeSpan RollbackDeadline = TimeSpan.FromSeconds(5);
 
     /// <summary>

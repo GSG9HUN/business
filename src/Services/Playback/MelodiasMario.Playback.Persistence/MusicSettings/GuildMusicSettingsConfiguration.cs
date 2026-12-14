@@ -1,8 +1,7 @@
-using DC_bot.Entities.Discovery;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Discovery;
+namespace MelodiasMario.Playback.Persistence.MusicSettings;
 
 /// <summary>Maps durable discovery opt-in settings independently of runtime player state.</summary>
 public sealed class GuildMusicSettingsConfiguration : IEntityTypeConfiguration<GuildMusicSettingsEntity>

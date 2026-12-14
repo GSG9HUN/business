@@ -1,4 +1,4 @@
-namespace API.Requests.Profile;
+namespace MelodiasMario.MobileGateway.Public.Requests.Profile;
 
 /// <summary>
 /// Carries client input for update profile settings processing; handlers and endpoint filters validate its values.

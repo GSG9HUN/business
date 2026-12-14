@@ -1,12 +1,12 @@
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Presentation.Models;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Queue.Presentation;
 
 internal sealed class QueuePresenter(ILocalizationService localization)
 {

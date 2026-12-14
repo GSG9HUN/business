@@ -1,7 +1,7 @@
-using API.Mapping;
+using MelodiasMario.MobileGateway.Mapping;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
-namespace API.Services.Playback;
+namespace MelodiasMario.MobileGateway.Services.Playback;
 
 public sealed class QueueSnapshotService(
     PlaybackOwnerClient playback,

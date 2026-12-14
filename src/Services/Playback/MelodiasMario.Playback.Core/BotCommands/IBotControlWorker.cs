@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Defines the bot control worker boundary so callers are independent of its concrete implementation.

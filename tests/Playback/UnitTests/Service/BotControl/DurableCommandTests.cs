@@ -1,9 +1,7 @@
 using System.Text.Json;
-using DC_bot.BotControl;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Service.BotControl;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Host.Runtime.BotControl;
+using MelodiasMario.Playback.Infrastructure.BotCommands;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

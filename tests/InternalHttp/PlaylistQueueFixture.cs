@@ -1,10 +1,10 @@
 using System.Net.Http.Json;
 using System.Security.Cryptography;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using MelodiasMario.Identity.Contracts;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playlists.Api;

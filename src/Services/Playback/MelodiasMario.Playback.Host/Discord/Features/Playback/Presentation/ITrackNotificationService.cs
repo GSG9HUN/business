@@ -1,8 +1,7 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Tracks;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Interface.Service.Music.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 /// <summary>
 /// Defines the track notification service boundary so callers are independent of its concrete implementation.

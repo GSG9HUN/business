@@ -1,11 +1,11 @@
 using System.ComponentModel;
-using DC_bot.Constants;
-using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
 
-namespace DC_bot.Commands.SlashCommands.Music;
+namespace MelodiasMario.Playback.Host.Discord.Features.MusicSettings.SlashCommands;
 
 /// <summary>Exposes guild voting settings and the native Discord DJ-role picker.</summary>
 /// <param name="executor">Executes the existing shared command pipeline.</param>

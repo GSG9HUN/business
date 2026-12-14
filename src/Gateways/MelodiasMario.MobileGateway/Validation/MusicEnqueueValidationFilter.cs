@@ -1,8 +1,8 @@
-using API.Requests.Queue;
+using MelodiasMario.MobileGateway.Public.Requests.Queue;
 using Microsoft.Extensions.Options;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Validation;
+namespace MelodiasMario.MobileGateway.Validation;
 
 public sealed class MusicEnqueueValidationFilter(IOptions<MusicSearchOptions> options) : IEndpointFilter
 {

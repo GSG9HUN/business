@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using API.Handlers;
 using MelodiasMario.Discovery.Contracts.Search;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
+using MelodiasMario.MobileGateway.Handlers;
 
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.MobileGateway.Services.MusicSearch;
 
 internal sealed class RemoteMusicSearchProvider(IHttpContextAccessor httpContextAccessor, IHttpClientFactory httpClientFactory,
     InternalClientSettings settings) : IMusicSearchService

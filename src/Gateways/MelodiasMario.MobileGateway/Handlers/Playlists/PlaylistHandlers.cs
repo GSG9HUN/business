@@ -1,12 +1,13 @@
 using System.Text.Json;
-using API.Mapping;
-using API.Requests.Playlists;
-using API.Responses.Playlists;
-using DC_bot.BotControl.Payloads;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Requests.Playlists;
+using MelodiasMario.MobileGateway.Public.Responses.Playlists;
+using MelodiasMario.MobileGateway.Services.Playback;
+using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 using Catalog = MelodiasMario.Playlists.Contracts.Catalog;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Playlists;
+namespace MelodiasMario.MobileGateway.Handlers.Playlists;
 
 public static class PlaylistHandlers
 {

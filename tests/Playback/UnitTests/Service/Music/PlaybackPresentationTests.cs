@@ -1,8 +1,7 @@
-using DC_bot.Constants;
-using DC_bot.Interface.Service.IO;
-using DC_bot.Service;
-using DC_bot.Service.Music.Presentation;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

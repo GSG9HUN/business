@@ -1,7 +1,7 @@
-using DC_bot.Interface.Service.Presentation.Models;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
-namespace DC_bot.Interface.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>Builds and navigates localized help views; message delivery and lifetime belong to pagination.</summary>
 public interface IHelpResponseBuilder

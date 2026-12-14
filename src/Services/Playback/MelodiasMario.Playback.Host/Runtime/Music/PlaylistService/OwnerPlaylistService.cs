@@ -1,12 +1,13 @@
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Repositories.Playlists.Remote;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface.Models;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 using MelodiasMario.Playlists.Contracts.Catalog;
 using MelodiasMario.Playlists.Contracts.ReadModels;
 
-namespace DC_bot.Service.Music.PlaylistService;
+namespace MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
 
 /// <summary>Maps the playlist owner's responses to the existing Discord and queued command results.</summary>
 internal sealed class OwnerPlaylistService(

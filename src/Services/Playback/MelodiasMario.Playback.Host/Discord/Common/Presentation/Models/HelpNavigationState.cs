@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Retains typed help navigation independently of the formatted page text.</summary>
 /// <param name="View">The displayed view.</param>

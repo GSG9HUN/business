@@ -1,6 +1,6 @@
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
-namespace API.Mapping;
+namespace MelodiasMario.MobileGateway.Mapping;
 
 public sealed class QueueResponseMapper(TrackResponseMapper mapper)
 {

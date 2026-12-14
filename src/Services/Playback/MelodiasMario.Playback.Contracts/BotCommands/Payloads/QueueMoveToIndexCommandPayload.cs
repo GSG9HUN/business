@@ -1,4 +1,4 @@
-namespace DC_bot.BotControl.Payloads;
+namespace MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 
 /// <summary>
 /// Carries immutable queue move to index command values across the shared storage or mobile-command boundary.

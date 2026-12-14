@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
-using API.Handlers;
+using MelodiasMario.MobileGateway.Handlers;
 
-namespace API.Services.Playback;
+namespace MelodiasMario.MobileGateway.Services.Playback;
 
 public sealed class MobileCommandClient(IPlaybackCommandBridge bridge, IHttpContextAccessor accessor)
 {

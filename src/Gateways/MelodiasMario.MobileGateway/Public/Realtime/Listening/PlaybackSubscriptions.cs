@@ -1,6 +1,6 @@
 using System.Threading.Channels;
 
-namespace API.Realtime.Listening;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
 /// <summary>Track only groups with local connections. One background reader owns each cursor.</summary>
 public sealed class PlaybackSubscriptions

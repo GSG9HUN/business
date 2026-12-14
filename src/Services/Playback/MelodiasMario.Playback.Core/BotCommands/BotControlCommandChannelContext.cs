@@ -1,4 +1,4 @@
-namespace DC_bot.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Carries immutable bot control command channel context values across the shared storage or mobile-command boundary.

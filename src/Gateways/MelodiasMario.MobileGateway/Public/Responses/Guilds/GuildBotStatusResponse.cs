@@ -1,4 +1,4 @@
-namespace API.Responses.Guilds;
+namespace MelodiasMario.MobileGateway.Public.Responses.Guilds;
 
 /// <summary>
 /// Carries the guild bot status payload returned to HTTP and mobile clients.

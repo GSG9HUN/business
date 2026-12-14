@@ -1,8 +1,8 @@
-using API.Requests.Playlists;
-using API.Responses.Playlists;
+using MelodiasMario.MobileGateway.Public.Requests.Playlists;
+using MelodiasMario.MobileGateway.Public.Responses.Playlists;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Playlists;
+namespace MelodiasMario.MobileGateway.Handlers.Playlists;
 
 public static class QueuePlaylistHandlers
 {

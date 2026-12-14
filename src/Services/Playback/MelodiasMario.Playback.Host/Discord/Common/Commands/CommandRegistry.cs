@@ -1,7 +1,4 @@
-using DC_bot.Interface;
-using DC_bot.Interface.Core;
-
-namespace DC_bot.Service.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Builds a lazy, name-indexed snapshot of registered commands for discovery and dispatch.

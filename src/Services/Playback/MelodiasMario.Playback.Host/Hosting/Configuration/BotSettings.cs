@@ -1,4 +1,4 @@
-namespace DC_bot.Configuration;
+namespace MelodiasMario.Playback.Host.Hosting.Configuration;
 
 /// <summary>
 /// Defines Discord authentication and the text-command prefix.

@@ -1,7 +1,7 @@
-using API.Errors;
+using MelodiasMario.MobileGateway.Public.Errors;
 using static Microsoft.AspNetCore.Http.Results;
 
-namespace API.Validation;
+namespace MelodiasMario.MobileGateway.Validation;
 
 public class CommandNameValidationFilter : IEndpointFilter
 {

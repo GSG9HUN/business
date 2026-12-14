@@ -1,12 +1,11 @@
-using DC_bot.Constants;
-using DC_bot.Interface;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Service.Presentation;
 using MelodiasMario.Playback.Core.Queue.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
-namespace DC_bot.Commands.TextCommands.Queue;
+namespace MelodiasMario.Playback.Host.Discord.Features.Queue.Commands;
 
 /// <summary>
 /// Handles the history text command through validation, service, and localized response boundaries.

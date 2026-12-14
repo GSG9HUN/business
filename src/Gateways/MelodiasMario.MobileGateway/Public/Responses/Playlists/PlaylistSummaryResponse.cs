@@ -1,4 +1,4 @@
-namespace API.Responses.Playlists;
+namespace MelodiasMario.MobileGateway.Public.Responses.Playlists;
 
 /// <summary>Describes a saved playlist in a guild playlist listing.</summary>
 /// <param name="Id">The playlist identifier.</param>

@@ -1,10 +1,10 @@
-using API.Errors;
-using API.Mapping;
-using API.Requests.Profile;
-using API.Responses.Profile;
-using API.Results;
+using MelodiasMario.MobileGateway.Public.Errors;
+using MelodiasMario.MobileGateway.Public.Mapping;
+using MelodiasMario.MobileGateway.Public.Requests.Profile;
+using MelodiasMario.MobileGateway.Public.Responses.Profile;
+using MelodiasMario.MobileGateway.Public.Results;
 
-namespace API.Handlers.Profile;
+namespace MelodiasMario.MobileGateway.Handlers.Profile;
 
 public static class ProfileHandler
 {

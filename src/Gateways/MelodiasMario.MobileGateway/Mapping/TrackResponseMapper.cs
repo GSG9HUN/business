@@ -1,8 +1,8 @@
-using API.Responses.Playback;
-using API.Responses.Playlists;
+using MelodiasMario.MobileGateway.Public.Responses.Playback;
+using MelodiasMario.MobileGateway.Public.Responses.Playlists;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
-namespace API.Mapping;
+namespace MelodiasMario.MobileGateway.Mapping;
 
 public sealed class TrackResponseMapper(IReadOnlyDictionary<string, TrackMetadata?> metadata)
 {

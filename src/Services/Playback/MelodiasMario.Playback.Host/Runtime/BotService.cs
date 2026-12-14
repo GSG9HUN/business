@@ -1,9 +1,9 @@
-using DC_bot.Logging;
 using DSharpPlus;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace DC_bot.Service;
+namespace MelodiasMario.Playback.Host.Runtime;
 
 /// <summary>
 /// Starts the Discord client and keeps the application alive until lifetime cancellation.

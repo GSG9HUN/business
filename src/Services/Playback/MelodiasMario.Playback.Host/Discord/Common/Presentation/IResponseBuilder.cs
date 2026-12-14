@@ -1,12 +1,11 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Presentation.Models;
 using DSharpPlus.Entities;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
 
-namespace DC_bot.Interface.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>
 /// Defines the response builder boundary so callers are independent of its concrete implementation.

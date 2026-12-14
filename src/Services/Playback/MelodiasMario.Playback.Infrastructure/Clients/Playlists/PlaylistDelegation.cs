@@ -1,4 +1,4 @@
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
 /// <summary>Bind the authenticated origin to one asynchronous command, including singleton use cases.</summary>
 public sealed class PlaylistDelegation : IDisposable

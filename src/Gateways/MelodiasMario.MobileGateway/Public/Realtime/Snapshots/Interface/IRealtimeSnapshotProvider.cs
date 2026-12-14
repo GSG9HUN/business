@@ -1,8 +1,8 @@
-using API.Responses.Guilds;
-using API.Responses.Playback;
+using MelodiasMario.MobileGateway.Public.Responses.Guilds;
+using MelodiasMario.MobileGateway.Public.Responses.Playback;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
-namespace API.Realtime.Snapshots.Interface;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Snapshots.Interface;
 
 /// <summary>
 /// Defines snapshot reads shared by realtime publishers.

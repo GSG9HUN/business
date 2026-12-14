@@ -1,6 +1,7 @@
+using MelodiasMario.MobileGateway.Snapshots.Playback;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Player;
+namespace MelodiasMario.MobileGateway.Handlers.Player;
 
 public static class PlayerHandler
 {

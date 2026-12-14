@@ -1,6 +1,4 @@
-using DC_bot.Interface.Service.Persistence.Models.BotRuntimeStatus;
-
-namespace DC_bot.Interface.Service.Persistence.BotRuntimeStatus;
+namespace MelodiasMario.Playback.Core.Status;
 
 /// <summary>
 /// Defines shared storage operations for bot runtime status repository, including caller cancellation and immutable result contracts.

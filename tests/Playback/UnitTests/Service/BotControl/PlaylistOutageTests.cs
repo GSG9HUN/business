@@ -1,13 +1,11 @@
-using DC_bot.BotControl;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Repositories.Playlists.Remote;
-using DC_bot.Service.BotControl;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.BotControl;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
+using MelodiasMario.Playback.Host.Runtime.BotControl;
+using MelodiasMario.Playback.Infrastructure.BotCommands;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

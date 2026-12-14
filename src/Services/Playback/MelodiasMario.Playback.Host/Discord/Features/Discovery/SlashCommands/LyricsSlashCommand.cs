@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
 
-namespace DC_bot.Commands.SlashCommands.Music;
+namespace MelodiasMario.Playback.Host.Discord.Features.Discovery.SlashCommands;
 
 /// <summary>Adapts lyrics query and pagination to the shared text pipeline.</summary>
 /// <param name="executor">Executes localized shared commands.</param>

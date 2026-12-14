@@ -1,4 +1,6 @@
-namespace API.Realtime.Listening;
+using MelodiasMario.MobileGateway.Realtime.Listening;
+
+namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
 public sealed class PlaybackEventWorker(
     PlaybackSubscriptions subscriptions,

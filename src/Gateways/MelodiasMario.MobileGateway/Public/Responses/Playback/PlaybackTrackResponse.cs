@@ -1,4 +1,4 @@
-namespace API.Responses.Playback;
+namespace MelodiasMario.MobileGateway.Public.Responses.Playback;
 
 /// <summary>
 /// Carries the playback track payload returned to HTTP and mobile clients.

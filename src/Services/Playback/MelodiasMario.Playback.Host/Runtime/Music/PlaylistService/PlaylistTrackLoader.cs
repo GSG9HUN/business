@@ -1,10 +1,10 @@
-using DC_bot.Exceptions.Music;
-using DC_bot.Logging;
 using Lavalink4NET;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Host.Hosting.Logging;
+using MelodiasMario.Playback.Host.Runtime.Exceptions.Music;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.PlaylistService;
+namespace MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
 
 /// <summary>
 /// Loads source tracks through Lavalink and translates source failures into playlist load errors.

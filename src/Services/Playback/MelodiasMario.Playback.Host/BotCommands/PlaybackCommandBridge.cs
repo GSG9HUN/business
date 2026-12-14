@@ -1,6 +1,6 @@
 using System.Text.Json;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
 using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;

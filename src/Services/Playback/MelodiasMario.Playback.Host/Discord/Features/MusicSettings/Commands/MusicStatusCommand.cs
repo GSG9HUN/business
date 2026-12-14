@@ -1,13 +1,13 @@
-using DC_bot.Constants;
-using DC_bot.Interface;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Logging;
-using DC_bot.Service.Music.Controls;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Hosting.Logging;
+using MelodiasMario.Playback.Host.Runtime.Music.Controls;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Commands.TextCommands.Music;
+namespace MelodiasMario.Playback.Host.Discord.Features.MusicSettings.Commands;
 
 /// <summary>Routes music-status through the guild music-control service.</summary>
 /// <param name="service">Executes guild controls and validation.</param>

@@ -1,11 +1,9 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.Guilds;
-using DC_bot.Entities.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Queue;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild queue item.
@@ -22,11 +20,11 @@ public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<Guil
         builder.Property(x => x.BatchItemId)
             .HasColumnName("batch_item_id");
         builder.HasIndex(x => new { x.BatchId, x.State, x.Position });
-        builder.HasOne<DC_bot.Entities.Playback.PlaybackBatchEntity>()
+        builder.HasOne<MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchEntity>()
             .WithMany()
             .HasForeignKey(x => x.BatchId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<DC_bot.Entities.Playback.PlaybackBatchItemEntity>()
+        builder.HasOne<MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchItemEntity>()
             .WithMany()
             .HasForeignKey(x => x.BatchItemId)
             .OnDelete(DeleteBehavior.Restrict);

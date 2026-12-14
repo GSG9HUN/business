@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
+namespace MelodiasMario.Playback.Core.Status;
 
 /// <summary>
 /// Carries immutable guild bot status values across the shared storage or mobile-command boundary.

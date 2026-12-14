@@ -1,8 +1,9 @@
-using API.Handlers.Queue;
-using API.Validation;
 using MelodiasMario.MobileGateway.Features.Queue;
+using MelodiasMario.MobileGateway.Handlers.Queue;
+using MelodiasMario.MobileGateway.Public.Validation;
+using MelodiasMario.MobileGateway.Validation;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the queue HTTP routes and their authorization and validation filters.

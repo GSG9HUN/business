@@ -1,8 +1,8 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Interface.Service.Music;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 public interface IReactionPlayback
 {

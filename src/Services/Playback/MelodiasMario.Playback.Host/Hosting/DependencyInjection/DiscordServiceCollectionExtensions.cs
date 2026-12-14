@@ -1,13 +1,13 @@
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Service.Core;
-using DC_bot.Service.Presentation;
-using DC_bot.Service.ReactionHandler;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus;
 using DSharpPlus.Extensions;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Reactions;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DC_bot.Startup.DependencyInjection;
+namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
 /// <summary>
 /// Registers the discord runtime dependencies at the composition root.

@@ -1,7 +1,8 @@
-using API.Mapping;
-using API.Responses.Playback;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Responses.Playback;
+using MelodiasMario.MobileGateway.Services.Playback;
 
-namespace API.Snapshots.Playback;
+namespace MelodiasMario.MobileGateway.Snapshots.Playback;
 
 public sealed class PlaybackSnapshotService(
     IdentityClient identity,

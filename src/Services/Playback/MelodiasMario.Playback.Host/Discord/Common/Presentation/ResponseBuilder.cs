@@ -1,22 +1,20 @@
-using DC_bot.Configuration;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Interface.Service.Presentation.Models;
-using DC_bot.Logging;
 using DSharpPlus.Entities;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Queue.Presentation;
+using MelodiasMario.Playback.Host.Hosting.Configuration;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>
 /// Builds localized usage, success, warning, validation, and error responses.

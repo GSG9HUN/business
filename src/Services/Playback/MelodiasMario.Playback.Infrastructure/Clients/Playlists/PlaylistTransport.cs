@@ -4,9 +4,8 @@ using System.Net.Http.Json;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
-using MelodiasMario.Playback.Infrastructure.Clients;
 
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
 internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClientSettings mobile, InternalClientSettings discord)
     : IPlaylistClient

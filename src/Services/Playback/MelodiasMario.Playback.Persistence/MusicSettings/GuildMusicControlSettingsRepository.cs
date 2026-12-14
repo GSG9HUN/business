@@ -1,5 +1,3 @@
-using DC_bot.Entities.Discovery;
-using DC_bot.Entities.MusicControl;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Persistence.Database;

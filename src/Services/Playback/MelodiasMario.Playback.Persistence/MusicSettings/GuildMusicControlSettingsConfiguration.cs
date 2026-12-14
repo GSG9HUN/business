@@ -1,8 +1,7 @@
-using DC_bot.Entities.MusicControl;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.MusicControl;
+namespace MelodiasMario.Playback.Persistence.MusicSettings;
 
 /// <summary>Maps the independent music-control preferences.</summary>
 public sealed class GuildMusicControlSettingsConfiguration : IEntityTypeConfiguration<GuildMusicControlSettingsEntity>

@@ -1,17 +1,18 @@
-using DC_bot.Configuration;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
-using DC_bot.Repositories.Playlists.Remote;
-using DC_bot.Service.Localization;
-using DC_bot.Service.Music.PlaylistService;
-using DC_bot.Startup.DependencyInjection;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Host.Hosting.Configuration;
+using MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 using MelodiasMario.Playback.Host.Owner;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Localization;
+using MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
 using MelodiasMario.Playback.Infrastructure.Clients;
+using MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 using MelodiasMario.Playback.Infrastructure.Discord;
 
-namespace DC_bot.Startup;
+namespace MelodiasMario.Playback.Host.Hosting;
 
 internal static class OwnerRuntimeRegistration
 {

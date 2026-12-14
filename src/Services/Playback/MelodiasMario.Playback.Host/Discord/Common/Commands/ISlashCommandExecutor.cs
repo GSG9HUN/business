@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.SlashCommands;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Defines the slash command executor boundary so callers are independent of its concrete implementation.

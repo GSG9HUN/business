@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface.Models;
 
-namespace DC_bot.Service.Music.PlaylistService;
+namespace MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
 
 public interface IQueuedPlaylistWriter
 {

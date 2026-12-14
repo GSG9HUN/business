@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace DC_bot.Helper;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>
 /// Escapes user-controlled text that could trigger unintended Discord mentions.

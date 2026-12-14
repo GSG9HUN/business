@@ -1,6 +1,6 @@
 using DSharpPlus.Entities;
 
-namespace DC_bot.Wrapper.SlashCommands;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Defines the slash command context adapter boundary so callers are independent of its concrete implementation.

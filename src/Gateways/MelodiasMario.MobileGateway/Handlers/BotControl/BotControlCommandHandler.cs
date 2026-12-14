@@ -1,7 +1,8 @@
-using API.Mapping;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Services.Playback;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.BotControl;
+namespace MelodiasMario.MobileGateway.Handlers.BotControl;
 
 public static class BotControlCommandHandler
 {

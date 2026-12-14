@@ -1,4 +1,4 @@
-namespace DC_bot.Exceptions.Messaging;
+namespace MelodiasMario.Playback.Host.Discord.Common.Errors;
 
 /// <summary>
 ///     Exception thrown when Discord message operations fail.

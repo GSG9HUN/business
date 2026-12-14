@@ -1,11 +1,11 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service.Music.Lifecycle.Models;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 
-namespace DC_bot.Interface.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
 
 /// <summary>
 /// Defines the track playback service boundary so callers are independent of its concrete implementation.

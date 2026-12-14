@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Contains a help view, its immutable command snapshot and presentation text.</summary>
 /// <param name="GuildId">The guild language and ownership scope.</param>

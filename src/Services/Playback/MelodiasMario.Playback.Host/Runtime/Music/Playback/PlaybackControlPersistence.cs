@@ -1,8 +1,7 @@
-using DC_bot.BotControl;
-using DC_bot.Interface.Service.Persistence.Playback;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Playback;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>Maps the confirmed action to the existing playback repository and mobile event contract.</summary>
 public sealed class PlaybackControlPersistence(IPlaybackStateRepository playbackStateRepository) : IPlaybackControlPersistence

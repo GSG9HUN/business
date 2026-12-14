@@ -1,8 +1,8 @@
-using API.Validation;
 using MelodiasMario.MobileGateway.Features.Search;
-using MusicSearchHandlers = API.Handlers.MusicSearch.MusicSearchHandlers;
+using MelodiasMario.MobileGateway.Public.Validation;
+using MusicSearchHandlers = MelodiasMario.MobileGateway.Handlers.MusicSearch.MusicSearchHandlers;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 public static class MusicSearchEndpoints
 {

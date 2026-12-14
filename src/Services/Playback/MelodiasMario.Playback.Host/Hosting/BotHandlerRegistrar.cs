@@ -1,9 +1,9 @@
-using DC_bot.Service.Core;
-using DC_bot.Service.ReactionHandler;
 using DSharpPlus;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Reactions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DC_bot.Startup;
+namespace MelodiasMario.Playback.Host.Hosting;
 
 /// <summary>
 /// Activates and registers runtime handlers after dependency injection is composed.

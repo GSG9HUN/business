@@ -1,10 +1,10 @@
-using DC_bot.Configuration;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Recovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 
 /// <summary>Scans durable attempts independently of the track starter used by event subscriptions.</summary>
 public sealed class PlaybackRecoveryService(

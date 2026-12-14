@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace API.Services.Playback;
+namespace MelodiasMario.MobileGateway.Services.Playback;
 
 public sealed class RequesterDisplayNameResolver(IdentityClient requesterNames)
 {

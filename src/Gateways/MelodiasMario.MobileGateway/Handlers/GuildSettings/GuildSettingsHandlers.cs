@@ -1,9 +1,10 @@
 using System.Text.Json;
-using API.Mapping;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Services.Playback;
 using MelodiasMario.Playback.Contracts.GuildSettings;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.GuildSettings;
+namespace MelodiasMario.MobileGateway.Handlers.GuildSettings;
 
 public static class GuildSettingsHandlers
 {

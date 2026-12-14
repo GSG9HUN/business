@@ -1,8 +1,8 @@
-using API.Errors;
-using API.Results;
+using MelodiasMario.MobileGateway.Public.Errors;
+using MelodiasMario.MobileGateway.Public.Results;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Mapping;
+namespace MelodiasMario.MobileGateway.Public.Mapping;
 
 /// <summary>
 /// Translates API success and error results into HTTP status codes and response bodies.

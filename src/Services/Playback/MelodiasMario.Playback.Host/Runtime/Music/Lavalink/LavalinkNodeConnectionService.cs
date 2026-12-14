@@ -1,10 +1,10 @@
-using DC_bot.Exceptions.Music;
-using DC_bot.Interface.Service.Music.Lavalink;
-using DC_bot.Logging;
 using Lavalink4NET;
+using MelodiasMario.Playback.Host.Hosting.Logging;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lavalink;
+using MelodiasMario.Playback.Host.Runtime.Exceptions.Music;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Lavalink;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lavalink;
 
 /// <summary>
 /// Connects the configured Lavalink node and records connection failures.

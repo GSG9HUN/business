@@ -1,7 +1,6 @@
 using MelodiasMario.Playback.Core.Queue.Models;
-using MelodiasMario.Playback.Persistence.Queue;
 
-namespace DC_bot.Entities.Queue;
+namespace MelodiasMario.Playback.Persistence.Queue.Entities;
 
 /// <summary>
 /// Represents the persisted guild queue item row mapped by the EF Core model.

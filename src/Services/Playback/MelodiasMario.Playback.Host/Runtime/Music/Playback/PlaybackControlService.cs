@@ -1,31 +1,28 @@
 using System.Globalization;
-using DC_bot.Configuration;
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Logging;
-using DC_bot.Service.Music.Controls;
-using DC_bot.Service.Music.Events;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Service.Music.Presentation;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Hosting.Logging;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Controls;
+using MelodiasMario.Playback.Host.Runtime.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>
 /// Inspects playback and applies audio, position, skip, previous, pause, resume, and leave controls under session ownership.
@@ -377,7 +374,7 @@ public class PlaybackControlService(
             var response = started is null
                 ? localizationService.Get(guildId, LocalizationKeys.SkipCommandResponse)
                 : localizationService.Get(guildId, LocalizationKeys.SkipDesignNext,
-                    DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(started.Title), PlaybackControlPresenter.FormatPlaybackTimestamp(started.Duration));
+                    MelodiasMario.Playback.Host.Discord.Common.Presentation.DiscordTextSanitizer.EscapeMentions(started.Title), PlaybackControlPresenter.FormatPlaybackTimestamp(started.Duration));
             return PlaybackControlResult.Succeeded(response);
         }
         catch (PlaybackSessionExpiredException)

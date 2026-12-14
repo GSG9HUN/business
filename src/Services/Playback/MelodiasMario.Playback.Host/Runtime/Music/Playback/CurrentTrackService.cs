@@ -1,11 +1,12 @@
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Wrapper.Lavalink;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>
 /// Reads and persists the current track and formats it for command responses.

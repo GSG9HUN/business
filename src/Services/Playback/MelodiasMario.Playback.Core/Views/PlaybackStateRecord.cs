@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Playback;
+namespace MelodiasMario.Playback.Core.Views;
 
 /// <summary>
 /// Carries immutable playback state values across the shared storage or mobile-command boundary.

@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using MelodiasMario.Playback.Core.BotCommands;
 
-namespace DC_bot.Entities.BotControl;
+namespace MelodiasMario.Playback.Persistence.BotCommands;
 
 /// <summary>
 /// Represents the persisted bot control command row mapped by the EF Core model.

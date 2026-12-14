@@ -1,8 +1,7 @@
-using DC_bot.Entities.Queue;
-using DC_bot.Repositories.Playback;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Queue;
@@ -332,13 +331,13 @@ public sealed class QueueRepository<TContext> : IQueueRepository
         var addedAtUtc = DateTimeOffset.UtcNow;
         var enqueueGroupId = Guid.NewGuid();
         var entities = new List<GuildQueueItemEntity>(queueItems.Count);
-        var canonical = new List<DC_bot.Entities.Playback.PlaybackBatchItemEntity>(queueItems.Count);
+        var canonical = new List<MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchItemEntity>(queueItems.Count);
 
         for (var index = 0; index < queueItems.Count; index++)
         {
             var queueItem = queueItems[index];
             ArgumentException.ThrowIfNullOrWhiteSpace(queueItem.TrackIdentifier);
-            var batchItem = new DC_bot.Entities.Playback.PlaybackBatchItemEntity
+            var batchItem = new MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchItemEntity
             {
                 BatchId = batch.Id,
                 EnqueueGroupId = enqueueGroupId,

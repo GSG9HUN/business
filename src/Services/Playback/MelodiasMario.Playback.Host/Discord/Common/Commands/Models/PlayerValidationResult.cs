@@ -1,6 +1,6 @@
 using Lavalink4NET.Players;
 
-namespace DC_bot.Helper.Validation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands.Models;
 
 /// <summary>
 /// Carries outcome and response data for player validation operations.

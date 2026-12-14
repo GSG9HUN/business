@@ -1,6 +1,7 @@
-using DC_bot.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 internal static class PlaybackPresenter
 {

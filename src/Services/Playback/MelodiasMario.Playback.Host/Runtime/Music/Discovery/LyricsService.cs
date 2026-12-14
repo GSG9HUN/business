@@ -1,18 +1,18 @@
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Service.Presentation;
 using Lavalink4NET;
 using Lavalink4NET.Tracks;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Discovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Discovery;
 
 /// <summary>Retrieves paginated lyrics from the configured LavaLyrics plugin, without changing playback.</summary>
 /// <param name="discoveryClient">Requests lyrics for the captured playable source.</param>
@@ -80,14 +80,14 @@ public sealed class LyricsService(
             }
 
             var snapshot = DiscordPaginationService.FromText(localization.Get(guildId, LocalizationKeys.ResponseLyricsTitle), text, page);
-            var request = new DC_bot.Interface.Service.Presentation.Models.PaginationRequest(async (number, token) =>
+            var request = new MelodiasMario.Playback.Host.Discord.Common.Presentation.Models.PaginationRequest(async (number, token) =>
             {
                 var content = await snapshot.LoadPageAsync(number, token);
                 return content with
                 {
                     Description = localization.Get(guildId, LocalizationKeys.LyricsDesignBody,
-                        DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(track.Title),
-                        DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(track.Author),
+                        MelodiasMario.Playback.Host.Discord.Common.Presentation.DiscordTextSanitizer.EscapeMentions(track.Title),
+                        MelodiasMario.Playback.Host.Discord.Common.Presentation.DiscordTextSanitizer.EscapeMentions(track.Author),
                         content.Number, content.PageCount, content.Description)
                 };
             }, page);

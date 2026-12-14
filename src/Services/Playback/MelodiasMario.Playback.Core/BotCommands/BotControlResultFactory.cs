@@ -1,9 +1,7 @@
 using System.Text.Json;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Builds mobile-command outcomes and optional Discord-notification context.

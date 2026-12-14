@@ -1,13 +1,12 @@
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Presentation;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Publishes mobile-command outcomes to the selected Discord channel when requested.

@@ -1,4 +1,4 @@
-namespace DC_bot.Service.ReactionHandler;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 /// <summary>
 /// Defines the emojis recognized by reaction-based music controls.

@@ -1,11 +1,10 @@
-using DC_bot.Helper;
-using DC_bot.Interface.Discord;
-using DC_bot.Logging;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace DC_bot.Wrapper.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Adapts discord channel data and operations to the bot&apos;s Discord boundary.

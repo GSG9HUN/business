@@ -1,22 +1,21 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using Lavalink4NET.Tracks;
 using MelodiasMario.Playback.Core.Discovery;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Discovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Discovery;
 
 /// <summary>Owns expiring, single-use Discord search menus scoped to user, guild, message and player generation.</summary>
 /// <param name="searchPickerClient">Persists personal opt-in preferences.</param>
@@ -127,7 +126,7 @@ public sealed class SearchPickerHandler(
             var menu = new DiscordSelectComponent(Prefix + nonce,
                 localization.Get(guildId, LocalizationKeys.SearchPickerPlaceholder), options);
             var rows = string.Join("\n", tracks.Select((track, index) =>
-                $"**{index + 1}.** {DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(track.Title)}"));
+                $"**{index + 1}.** {MelodiasMario.Playback.Host.Discord.Common.Presentation.DiscordTextSanitizer.EscapeMentions(track.Title)}"));
             var prompt = localization.Get(guildId, LocalizationKeys.SearchPickerDesignBody, rows);
             var channel = message.Channel.ToDiscordChannel();
             token.ThrowIfCancellationRequested();

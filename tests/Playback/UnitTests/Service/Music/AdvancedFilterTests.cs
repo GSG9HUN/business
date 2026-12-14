@@ -1,4 +1,4 @@
-using DC_bot.BotControl.Payloads;
+using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using MelodiasMario.Playback.Core.AudioEffects.Models;

@@ -1,7 +1,7 @@
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Host.Security;

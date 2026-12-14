@@ -1,8 +1,8 @@
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Service.BotControl;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
+using MelodiasMario.Playback.Host.Runtime.BotControl;
 
-namespace DC_bot.Interface.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.BotControl;
 
 public interface IBotControlRuntimeResolver
 {

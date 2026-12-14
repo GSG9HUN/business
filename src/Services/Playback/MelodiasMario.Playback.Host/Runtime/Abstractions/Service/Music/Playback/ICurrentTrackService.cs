@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Interface.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
 
 /// <summary>
 /// Defines the current track service boundary so callers are independent of its concrete implementation.

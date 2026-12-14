@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using API.Services.Playback;
+using MelodiasMario.MobileGateway.Services.Playback;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 using MelodiasMario.Playback.Core.Queue.Models;
 using Microsoft.Extensions.DependencyInjection;

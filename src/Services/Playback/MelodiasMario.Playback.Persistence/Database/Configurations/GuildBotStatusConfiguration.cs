@@ -1,9 +1,7 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.GuildBotStatus;
-using DC_bot.Entities.Guilds;
+using MelodiasMario.Playback.Persistence.Status;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Configurations.GuildBotStatus;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild bot status.

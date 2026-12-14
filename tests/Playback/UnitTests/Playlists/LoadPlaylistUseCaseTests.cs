@@ -1,17 +1,17 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Queue;
-using DC_bot.Interface.Service.Music.Queue.Models;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Service.Music.PlaylistService;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue.Models;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
+using MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

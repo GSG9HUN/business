@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Defines shared storage operations for bot control command notifier, including caller cancellation and immutable result contracts.

@@ -1,15 +1,16 @@
-using DC_bot.Configuration;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Service;
-using DC_bot.Service.BotControl;
-using DC_bot.Service.Localization;
-using DC_bot.Wrapper.Discord;
-using MelodiasMario.Playback.Host.Hosting.DependencyInjection;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Reactions;
+using MelodiasMario.Playback.Host.Hosting.Configuration;
+using MelodiasMario.Playback.Host.Runtime;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.BotControl;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
+using MelodiasMario.Playback.Host.Runtime.BotControl;
+using MelodiasMario.Playback.Infrastructure.BotCommands;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DC_bot.Startup.DependencyInjection;
+namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
 public static class RuntimeRegistration
 {

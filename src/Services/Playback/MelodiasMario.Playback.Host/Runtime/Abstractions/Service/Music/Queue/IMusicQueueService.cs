@@ -1,8 +1,8 @@
-using DC_bot.Interface.Service.Music.Queue.Models;
-using DC_bot.Interface.Service.Music.Tracks;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue.Models;
 
-namespace DC_bot.Interface.Service.Music.Queue;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue;
 
 /// <summary>
 /// Defines the music queue service boundary so callers are independent of its concrete implementation.

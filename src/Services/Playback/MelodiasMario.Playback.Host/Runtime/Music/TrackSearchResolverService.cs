@@ -1,9 +1,9 @@
-using DC_bot.Configuration;
-using DC_bot.Interface.Service.Music.Search;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music;
+namespace MelodiasMario.Playback.Host.Runtime.Music;
 
 /// <summary>
 /// Selects a search provider from a prefix, URL, or configured default.

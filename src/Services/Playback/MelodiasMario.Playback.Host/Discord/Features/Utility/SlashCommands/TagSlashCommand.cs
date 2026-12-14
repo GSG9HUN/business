@@ -1,11 +1,11 @@
 using System.ComponentModel;
-using DC_bot.Constants;
-using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
 
-namespace DC_bot.Commands.SlashCommands.Utility;
+namespace MelodiasMario.Playback.Host.Discord.Features.Utility.SlashCommands;
 
 /// <summary>
 /// Adapts the tag slash command to shared command execution and interaction acknowledgement.

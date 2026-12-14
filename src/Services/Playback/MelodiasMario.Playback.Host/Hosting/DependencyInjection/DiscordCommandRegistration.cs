@@ -1,14 +1,17 @@
-using DC_bot.Commands.SlashCommands.Music;
-using DC_bot.Commands.SlashCommands.Playlist;
-using DC_bot.Commands.SlashCommands.Queue;
-using DC_bot.Commands.SlashCommands.Utility;
-using DC_bot.Commands.TextCommands.Utility;
-using DC_bot.Interface;
-using DC_bot.Interface.Service.SlashCommands;
-using DC_bot.Service.SlashCommands;
-using DC_bot.Wrapper.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.AudioEffects.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Discovery.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Lifecycle.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.MusicSettings.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Queue.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Search.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Utility.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Utility.SlashCommands;
 using MelodiasMario.Playback.Host.Discord.Features.Utility.UseCases;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,12 +1,12 @@
-using DC_bot.Configuration;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Sessions;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Recovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 
 internal sealed class DiscordVoiceTransport(
     IAudioService audioService,

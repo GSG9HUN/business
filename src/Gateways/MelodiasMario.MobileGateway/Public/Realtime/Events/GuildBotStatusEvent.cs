@@ -1,6 +1,6 @@
-using API.Responses.Guilds;
+using MelodiasMario.MobileGateway.Public.Responses.Guilds;
 
-namespace API.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Carries the guild bot status payload sent to authorized mobile realtime subscribers.

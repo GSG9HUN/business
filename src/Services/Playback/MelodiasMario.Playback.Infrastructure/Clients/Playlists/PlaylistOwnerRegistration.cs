@@ -1,9 +1,10 @@
 using MelodiasMario.InternalHttp.Clients;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
 public static class PlaylistOwnerRegistration
 {

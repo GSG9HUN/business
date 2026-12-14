@@ -1,6 +1,6 @@
 using DSharpPlus.Commands;
 
-namespace DC_bot.Interface.Service.SlashCommands;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Defines the slash interaction context factory boundary so callers are independent of its concrete implementation.

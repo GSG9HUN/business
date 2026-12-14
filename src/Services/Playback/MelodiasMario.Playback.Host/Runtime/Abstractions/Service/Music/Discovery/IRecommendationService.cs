@@ -1,9 +1,9 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Service.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 
-namespace DC_bot.Interface.Service.Music.Discovery;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
 
 /// <summary>Provides provider recommendations and bounded opt-in autoplay without another playback controller.</summary>
 public interface IRecommendationService

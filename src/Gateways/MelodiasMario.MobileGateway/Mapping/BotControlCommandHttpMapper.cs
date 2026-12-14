@@ -1,7 +1,7 @@
-using API.Responses.BotControl;
+using MelodiasMario.MobileGateway.Public.Responses.BotControl;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Mapping;
+namespace MelodiasMario.MobileGateway.Mapping;
 
 internal static class BotControlCommandHttpMapper
 {

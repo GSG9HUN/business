@@ -1,8 +1,7 @@
-using DC_bot.Helper.Factory;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Service.ReactionHandler;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 /// <summary>
 /// Resolves the Discord entities required for a supported music-control reaction.

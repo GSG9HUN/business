@@ -142,9 +142,9 @@ services.AddLogging(builder =>
         options.UseUtcTimestamp = true;
     })
         .SetMinimumLevel(LogLevel.Warning)
-        .AddFilter("DC_bot.Service.Core.ValidationService", LogLevel.Debug)
-        .AddFilter("DC_bot.Wrapper.Discord.DiscordClientEventHandler", LogLevel.Information)
-        .AddFilter("DC_bot.Service.Music.Lifecycle", LogLevel.Information)
+        .AddFilter("MelodiasMario.Playback.Host.Discord.Common.Commands.ValidationService", LogLevel.Debug)
+        .AddFilter("MelodiasMario.Playback.Host.Discord.Common.Adapters.DiscordClientEventHandler", LogLevel.Information)
+        .AddFilter("MelodiasMario.Playback.Host.Runtime.Music.Lifecycle", LogLevel.Information)
         .AddFilter("DSharpPlus", LogLevel.Debug)
         .AddFilter("Lavalink4NET", LogLevel.Debug);
 });
@@ -153,13 +153,13 @@ services.AddLogging(builder =>
 | Category | Minimum level |
 |---|---|
 | Categories without a matching override | Warning |
-| `DC_bot.Service.Core.ValidationService` | Debug |
-| `DC_bot.Wrapper.Discord.DiscordClientEventHandler` | Information |
-| `DC_bot.Service.Music.Lifecycle` | Information |
+| `MelodiasMario.Playback.Host.Discord.Common.Commands.ValidationService` | Debug |
+| `MelodiasMario.Playback.Host.Discord.Common.Adapters.DiscordClientEventHandler` | Information |
+| `MelodiasMario.Playback.Host.Runtime.Music.Lifecycle` | Information |
 | `DSharpPlus` | Debug |
 | `Lavalink4NET` | Debug |
 
-The event level comes from its declaration, while visibility depends on the category of the calling logger. Calling an extension method does not change that category to `DC_bot.Logging`. For example, command invocation and completion events are Debug and are normally hidden by the default Warning threshold. Their absence alone does not prove that a command was never executed.
+The event level comes from its declaration, while visibility depends on the category of the calling logger. Calling an extension method does not change that category to `MelodiasMario.Playback.Host.Hosting.Logging`. For example, command invocation and completion events are Debug and are normally hidden by the default Warning threshold. Their absence alone does not prove that a command was never executed.
 
 ## Usage Examples
 

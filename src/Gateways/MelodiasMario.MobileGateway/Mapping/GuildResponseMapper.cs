@@ -1,6 +1,6 @@
-using API.Responses.Guilds;
+using MelodiasMario.MobileGateway.Public.Responses.Guilds;
 
-namespace API.Mapping;
+namespace MelodiasMario.MobileGateway.Mapping;
 
 internal static class GuildResponseMapper
 {

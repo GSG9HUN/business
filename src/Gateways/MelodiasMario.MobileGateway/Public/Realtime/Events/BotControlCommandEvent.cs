@@ -1,4 +1,4 @@
-namespace API.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Carries the bot control command payload sent to authorized mobile realtime subscribers.

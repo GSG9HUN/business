@@ -1,11 +1,9 @@
-using DC_bot.BotControl;
-using DC_bot.Entities.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.GuildBotStatus;
+namespace MelodiasMario.Playback.Persistence.Status;
 
 /// <summary>
 /// Reads and mutates guild bot status state using short-lived contexts from the injected EF factory.

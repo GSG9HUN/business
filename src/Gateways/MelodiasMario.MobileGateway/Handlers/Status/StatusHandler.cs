@@ -1,6 +1,6 @@
 using MelodiasMario.InternalHttp.Clients;
 
-namespace API.Handlers.Status;
+namespace MelodiasMario.MobileGateway.Handlers.Status;
 
 public static class StatusHandler
 {

@@ -1,7 +1,7 @@
-using DC_bot.Interface.Discord;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Interface.Service.Music.Events;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
 
 /// <summary>
 /// Defines the playback event handler service boundary so callers are independent of its concrete implementation.

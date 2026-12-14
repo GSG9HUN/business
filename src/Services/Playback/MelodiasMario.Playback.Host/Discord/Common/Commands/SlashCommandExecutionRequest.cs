@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.SlashCommands;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Specifies command arguments and the acknowledgement policy for slash execution.

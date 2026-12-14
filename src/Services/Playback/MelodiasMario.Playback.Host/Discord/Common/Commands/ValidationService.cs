@@ -1,14 +1,12 @@
-using DC_bot.Constants;
-using DC_bot.Helper.Validation;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Discord;
-using DC_bot.Logging;
-using DC_bot.Service.Music.Lifecycle.Connections;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Checks voice membership and Lavalink connection readiness before music operations are accepted.

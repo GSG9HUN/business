@@ -1,4 +1,4 @@
-namespace API.Responses.Playlists;
+namespace MelodiasMario.MobileGateway.Public.Responses.Playlists;
 
 /// <summary>Describes a saved playlist track and its optional source artwork.</summary>
 /// <param name="OrderNumber">The saved track position.</param>

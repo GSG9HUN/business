@@ -1,15 +1,15 @@
-using DC_bot.Constants;
-using DC_bot.Exceptions.Messaging;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Logging;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Errors;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace DC_bot.Service.ReactionHandler;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 /// <summary>
 /// Sends track control messages and attaches supported control reactions.

@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Carries immutable bot control command values across the shared storage or mobile-command boundary.

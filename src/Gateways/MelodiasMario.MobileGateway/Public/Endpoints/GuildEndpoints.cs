@@ -1,7 +1,7 @@
-using API.Handlers.Guilds;
-using API.Validation;
+using MelodiasMario.MobileGateway.Handlers.Guilds;
+using MelodiasMario.MobileGateway.Public.Validation;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the guild HTTP routes and their authorization and validation filters.

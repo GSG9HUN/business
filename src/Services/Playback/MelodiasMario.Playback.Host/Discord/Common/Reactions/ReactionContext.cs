@@ -1,6 +1,6 @@
-using DC_bot.Interface.Discord;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Service.ReactionHandler;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 /// <summary>
 /// Carries the message, guild, member, and channel used by a music-control reaction.

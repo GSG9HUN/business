@@ -1,10 +1,10 @@
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.BotControl;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 internal sealed class BotControlRuntimeResolver(DiscordClient discordClient) : IBotControlRuntimeResolver
 {

@@ -1,15 +1,15 @@
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Music.Tracks;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>Formats messages only after the queue or playback operation has succeeded.</summary>
 internal sealed class DiscordPlaybackFeedback(

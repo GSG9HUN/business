@@ -1,13 +1,13 @@
-using DC_bot.Configuration;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Service;
-using DC_bot.Service.Music.Lifecycle.Recovery;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Host.Owner;
+using MelodiasMario.Playback.Host.Runtime;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Startup;
+namespace MelodiasMario.Playback.Host.Hosting;
 
 /// <summary>The owner uses a pre-migrated database and keeps all SDK objects in one provider.</summary>
 internal sealed class DiscordRuntime : IPlaybackRuntime

@@ -1,17 +1,17 @@
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Core.Discovery;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
-using MelodiasMario.Playback.Core.Lifecycle.Sessions;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
+using PlaybackSession = MelodiasMario.Playback.Core.Lifecycle.Sessions.PlaybackSession;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>Joins the requested voice channel and binds the captured Discord player to the Core generation.</summary>
 internal sealed class DiscordPlaybackRequestContext(

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Logging;
+namespace MelodiasMario.Playback.Host.Hosting.Logging;
 
 /// <summary>
 /// Attaches command and guild identifiers to the logging scope of an operation.

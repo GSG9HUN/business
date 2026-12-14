@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Defines the command registry boundary so callers are independent of its concrete implementation.

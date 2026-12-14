@@ -1,6 +1,3 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
 using Lavalink4NET.Events;
 using Lavalink4NET.Events.Players;
@@ -9,9 +6,12 @@ using Lavalink4NET.Protocol.Payloads.Events;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Events;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Events;
 
 /// <summary>
 /// Correlates SDK end events to current attempts and retires previous player subscriptions safely.

@@ -1,10 +1,3 @@
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service.Music.Discovery;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Service.Music.Tracks;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Discovery.Core.Recommendations;
@@ -15,6 +8,13 @@ using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
+using MelodiasMario.Playback.Host.Runtime.Music.Tracks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

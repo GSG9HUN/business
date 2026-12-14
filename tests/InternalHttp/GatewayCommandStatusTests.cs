@@ -1,10 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
+using MelodiasMario.Playback.Core.BotCommands;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;

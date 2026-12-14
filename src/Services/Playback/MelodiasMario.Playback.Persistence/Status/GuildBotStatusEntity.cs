@@ -1,6 +1,6 @@
 using MelodiasMario.Playback.Persistence.Queue;
 
-namespace DC_bot.Entities.GuildBotStatus;
+namespace MelodiasMario.Playback.Persistence.Status;
 
 /// <summary>
 /// Represents the persisted guild bot status row mapped by the EF Core model.

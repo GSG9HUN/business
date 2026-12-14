@@ -1,8 +1,9 @@
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Wrapper.Lavalink;
 using Lavalink4NET.Tracks;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
 
-namespace DC_bot.Service.Music.Tracks;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Tracks;
 
 /// <summary>
 /// Serializes track identities and restores tracks with their optional queue-item identity.

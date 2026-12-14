@@ -1,4 +1,4 @@
-namespace DC_bot.Constants;
+namespace MelodiasMario.Playback.Host.Discord.Common.Constants;
 
 /// <summary>Defines canonical Discord text command names, independently of durable API command identifiers.</summary>
 public static class CommandNames

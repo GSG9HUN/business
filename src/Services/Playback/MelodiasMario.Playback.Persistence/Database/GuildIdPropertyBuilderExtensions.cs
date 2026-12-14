@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Shared;
+namespace MelodiasMario.Playback.Persistence.Database;
 
 /// <summary>
 /// Provides the shared PostgreSQL representation for unsigned Discord guild identifiers.

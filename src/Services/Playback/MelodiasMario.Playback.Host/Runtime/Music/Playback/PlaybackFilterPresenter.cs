@@ -1,14 +1,14 @@
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Presentation.Models;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>Localizes filter results and renders lazy custom preset pages for Discord.</summary>
 public sealed class PlaybackFilterPresenter(

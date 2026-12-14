@@ -1,6 +1,4 @@
-using DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
-
-namespace DC_bot.Interface.Service.Persistence.GuildBotStatus;
+namespace MelodiasMario.Playback.Core.Status;
 
 /// <summary>
 /// Defines shared storage operations for guild bot status repository, including caller cancellation and immutable result contracts.

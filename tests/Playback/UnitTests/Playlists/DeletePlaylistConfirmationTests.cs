@@ -1,9 +1,9 @@
-using DC_bot.Commands.SlashCommands.Playlist;
-using DC_bot.Constants;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.SlashCommands;
 using Moq;
 
 namespace MelodiasMario.Playback.Tests.UnitTests.Playlists;
