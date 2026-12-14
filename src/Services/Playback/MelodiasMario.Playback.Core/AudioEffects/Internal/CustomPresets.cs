@@ -22,7 +22,7 @@ internal static class CustomPresets
     {
         snapshot = null;
 
-        if (version is not (1 or AudioEffectsStorageCodec.SchemaVersion)
+        if (version != AudioEffectsStorageCodec.SchemaVersion
             || definition is not { Length: > 0 and <= 32768 })
         {
             return false;
@@ -30,14 +30,7 @@ internal static class CustomPresets
 
         try
         {
-            if (version == 1)
-            {
-                // Check required band fields before SDK deserialization can default a missing number to zero.
-                _ = AudioEffectsStorageCodec.NormalizeDecibels(definition);
-            }
-
-            var wireDefinition = version == AudioEffectsStorageCodec.SchemaVersion
-                ? AudioEffectsStorageCodec.ToLavalinkFilters(definition) : definition;
+            var wireDefinition = AudioEffectsStorageCodec.ToLavalinkFilters(definition);
             var filters = codec.Deserialize(wireDefinition);
 
             if (!IsValidCustomState(filters))

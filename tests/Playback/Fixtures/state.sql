@@ -3,7 +3,7 @@ VALUES (42,false,true,72),(43,false,false,NULL);
 INSERT INTO guild_music_control_settings VALUES (42,true,333);
 INSERT INTO guild_music_settings VALUES (42,true);
 INSERT INTO guild_bot_status VALUES (42,'Listening',3,now());
-INSERT INTO filter_preset VALUES (42,'test',1,'{}',19,now());
+INSERT INTO filter_preset VALUES (42,'test',2,'{"equalizerUnit":"dB"}',19,now());
 INSERT INTO playback_batches(id,guild_id,created_at_utc) VALUES (10,42,now());
 INSERT INTO playback_batch_items(id,batch_id,position,track_identifier,added_at_utc) VALUES (11,10,1,'track',now());
 INSERT INTO guild_queue_item(id,guild_id,position,track_identifier,state,playback_operation_id,batch_id,batch_item_id)

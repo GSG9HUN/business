@@ -50,6 +50,7 @@ history = call("/api/commands/history")
 assert history["commandId"] == "history" and history["state"] == "done" and history["resultJson"] == "{}"
 call("/api/commands/foreign", 403)
 if sys.argv[3] == "create":
-    assert call(guild + "/playlists", 201, {"name": "Local"})["name"] == "Local"
+    call(guild + "/playlists", 400, {"name": "Ignored"})
+    assert call(guild + "/playlists", 201, {"playlistName": "Local"})["name"] == "Local"
 assert call("/api/playlists/1")["name"] == "Local"
 print("Gateway, Identity, Playback, Discovery and Playlists verified", sys.argv[3])

@@ -9,6 +9,10 @@ Stop the previous stack with its original Compose file and credentials before st
 - Already using the five services? Keep the existing project name (default `melodias-microservices`) and all generated secrets. Move any unrelated `.env` to a secure location before renaming `.env.microservices` to `.env`. Alternatively, pass `--env-file .env.microservices` to each Compose command. Do not generate replacement credentials.
 - Coming from the shared database? Securely archive its `.env` outside the repository and follow the first-start steps below. The new databases start empty. The old volume is neither imported nor deleted.
 
+## Client and preset formats
+
+Use `playlistName` in playlist creation requests. A request with only `name` returns HTTP 400. Saved audio presets use schema 2 with integer dB values. Schema 1 presets are unsupported and are never applied or converted. Recreate any that you still need.
+
 ## First start with empty databases
 
 1. Run `python3 deploy/local/configure.py`. It generates unique internal keys and passwords in a private `.env` and refuses to replace it. Keep this file with the volumes. Editing a password does not rotate a PostgreSQL role. Never commit the generated file or print expanded Compose settings to shared logs.

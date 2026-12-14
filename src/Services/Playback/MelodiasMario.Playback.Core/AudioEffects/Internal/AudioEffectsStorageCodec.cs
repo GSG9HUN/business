@@ -11,7 +11,7 @@ public static class AudioEffectsStorageCodec
     public const int SchemaVersion = 2;
 
     /// <summary>Normalizes a Lavalink filter map or an already tagged storage map to integer-decibel storage.</summary>
-    /// <param name="definitionJson">A filter-map JSON object; untagged maps use legacy Lavalink gains.</param>
+    /// <param name="definitionJson">A filter-map JSON object; raw node responses use Lavalink gains.</param>
     /// <returns>A JSON object with equalizerUnit=dB and integer gainDb fields, with no raw EQ gain fields.</returns>
     public static string NormalizeDecibels(string definitionJson)
     {
