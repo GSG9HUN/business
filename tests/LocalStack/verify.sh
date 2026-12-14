@@ -60,8 +60,14 @@ check restart
 "${stack[@]}" stop mobile-gateway playback discovery playlists identity
 playback_id=$("${stack[@]}" ps -aq playback)
 test "$(docker inspect --format '{{.State.ExitCode}}' "$playback_id")" = 0
+failures=0
 for db in "${databases[@]}"; do
-    "${stack[@]}" exec -T "$db" bash -s -- restore < tests/LocalStack/restore.sh > "$work/$db.final"
-    diff -u "$work/$db.initial" "$work/$db.final"
-    echo "Verified $db migration history, schema, restored rows and sequences"
+    if "${stack[@]}" exec -T "$db" bash -s -- restore < tests/LocalStack/restore.sh > "$work/$db.final" &&
+        diff -u "$work/$db.initial" "$work/$db.final"; then
+        echo "Verified $db migration history, schema, restored rows and sequences"
+    else
+        echo "Restore check failed for $db" >&2
+        failures=$((failures + 1))
+    fi
 done
+test "$failures" = 0

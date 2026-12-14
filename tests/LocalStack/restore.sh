@@ -14,7 +14,7 @@ esac
 
 schema() {
     # Compare logical definitions and effective grants, independent of dump ordering, OIDs and restore DB name.
-    psql -XAt -v ON_ERROR_STOP=1 -d "$1" <<'SQL' | LC_ALL=C sort | sha256sum
+    psql -XAt -v ON_ERROR_STOP=1 -d "$1" <<'SQL' | LC_ALL=C sort
 SELECT 'table', tablename, tableowner, rowsecurity FROM pg_tables WHERE schemaname = 'public';
 SELECT 'column', table_name, ordinal_position, column_name, data_type, udt_name,
     is_nullable, column_default, character_maximum_length, numeric_precision, numeric_scale,
@@ -32,14 +32,16 @@ WHERE NOT t.tgisinternal AND c.relnamespace = 'public'::regnamespace;
 SELECT 'view', viewname, viewowner, definition FROM pg_views WHERE schemaname = 'public';
 SELECT 'column grant', table_name, column_name, grantee, privilege_type, is_grantable
 FROM information_schema.column_privileges WHERE table_schema = 'public';
-SELECT 'object grant', c.relname, a.grantee, a.privilege_type, a.is_grantable
-FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a WHERE c.relnamespace = 'public'::regnamespace;
+SELECT 'object grant', c.relname, a.grantee::regrole, a.privilege_type, a.is_grantable
+FROM pg_class c CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,
+    acldefault(CASE WHEN c.relkind = 'S' THEN 's'::"char" ELSE 'r'::"char" END, c.relowner))) a
+WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'S', 'v');
 SELECT 'schema grant', a.grantee, a.privilege_type, a.is_grantable
-FROM pg_namespace s CROSS JOIN LATERAL aclexplode(s.nspacl) a WHERE s.nspname = 'public';
+FROM pg_namespace s CROSS JOIN LATERAL aclexplode(coalesce(s.nspacl, acldefault('n', s.nspowner))) a WHERE s.nspname = 'public';
 SELECT 'function grant', p.proname, a.grantee, a.privilege_type, a.is_grantable
-FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a WHERE p.pronamespace = 'public'::regnamespace;
+FROM pg_proc p CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a WHERE p.pronamespace = 'public'::regnamespace;
 SELECT 'database grant', a.grantee, a.privilege_type, a.is_grantable
-FROM pg_database d CROSS JOIN LATERAL aclexplode(d.datacl) a WHERE d.datname = current_database();
+FROM pg_database d CROSS JOIN LATERAL aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a WHERE d.datname = current_database();
 SQL
 }
 
@@ -60,7 +62,7 @@ actual=$(psql -XAt -v ON_ERROR_STOP=1 -d "$POSTGRES_DB" \
     -c "SELECT string_agg(version::text, ',' ORDER BY version) FROM public.$history")
 [[ "$actual" == "$versions" ]] || { echo "Unexpected migration history in $POSTGRES_DB" >&2; exit 1; }
 if [[ "$1" == baseline ]]; then
-    schema "$POSTGRES_DB"
+    schema "$POSTGRES_DB" | sha256sum
     exit 0
 fi
 [[ "$1" == restore ]]
@@ -73,10 +75,13 @@ REVOKE ALL ON DATABASE :"db" FROM PUBLIC;
 GRANT CONNECT ON DATABASE :"db" TO :"runtime";
 SQL
 pg_dump --format=custom "$POSTGRES_DB" | pg_restore --exit-on-error --single-transaction --dbname="$scratch"
-source_schema=$(schema "$POSTGRES_DB")
-restored_schema=$(schema "$scratch")
-[[ "$source_schema" == "$restored_schema" ]] || { echo "Restored schema mismatch in $POSTGRES_DB" >&2; exit 1; }
+work=$(mktemp -d)
+trap 'dropdb "$scratch"; rm -rf "$work"' EXIT
+schema "$POSTGRES_DB" > "$work/source"
+schema "$scratch" > "$work/restored"
+# Print only differences in fixture metadata, never table contents or credentials.
+diff -u "$work/source" "$work/restored" >&2
 before=$(snapshot "$POSTGRES_DB")
 after=$(snapshot "$scratch")
 [[ -n "$before" && "$before" == "$after" ]] || { echo "Data or sequence mismatch in $POSTGRES_DB" >&2; exit 1; }
-echo "$source_schema"
+sha256sum < "$work/source"
