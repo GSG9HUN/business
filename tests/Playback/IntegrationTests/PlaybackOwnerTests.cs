@@ -57,10 +57,19 @@ public sealed class PlaybackOwnerTests
         await RunAsync("CREATE ROLE playback_runtime LOGIN PASSWORD 'only-for-this-container'");
         await RunAsync(Script("001_initial_schema"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => PlaybackLease.AcquireAsync(runtime, default));
+        await using var restricted = new NpgsqlConnection(runtime);
+        await restricted.OpenAsync();
+        await using var premature = new NpgsqlCommand("SELECT * FROM guild_playback_state", restricted);
+        var deniedBeforeActivation = await Assert.ThrowsAsync<PostgresException>(() => premature.ExecuteReaderAsync());
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedBeforeActivation.SqlState);
         await RunAsync(Script("state"));
         await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("validate")));
         await RunAsync("UPDATE bot_control_commands SET status=3,completed_at_utc=now() WHERE command_id='in-flight'");
-        await RunAsync(Script("activate").Replace("\\ir validate.sql", Script("validate")));
+        var activation = Script("activate").Replace("\\ir validate.sql", Script("validate"));
+        await RunAsync(activation);
+        await Assert.ThrowsAsync<PostgresException>(() => RunAsync(activation));
+        await using var sequence = new NpgsqlCommand("SELECT nextval(pg_get_serial_sequence('guild_queue_item','id'))", restricted);
+        Assert.Equal(901L, await sequence.ExecuteScalarAsync());
 
         Guid attempt;
         await using (var lease = await PlaybackLease.AcquireAsync(runtime, default))

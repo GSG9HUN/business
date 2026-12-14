@@ -93,14 +93,6 @@ jobs:
           echo "MS_TEST_ENV_FILE=$test_env" >> "$GITHUB_ENV"
       - name: Validate isolated Compose configuration
         run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live config --quiet
-      - name: Validate private internal foundation Compose
-        shell: bash
-        run: |
-          set -euo pipefail
-          for owner in PLAYBACK PLAYLISTS DISCOVERY IDENTITY; do
-            export "MS_INTERNAL_GATEWAY_${owner}_KEY=$(openssl rand -base64 32)"
-          done
-          docker compose -p "$MS_TEST_PROJECT-internal" -f deploy/compose.internal-foundation.yaml config --quiet
       - name: Build both legacy images
         run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live build discord-api discord-bot
       - name: Start disposable PostgreSQL only

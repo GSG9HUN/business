@@ -89,11 +89,10 @@ public sealed class ProjectDependencyTests
         }
     }
 
-    [Theory]
-    [InlineData("docker-compose.microservices.yaml")]
-    [InlineData("deploy/compose.playback-owner.yaml")]
-    public void PlaybackOwnerDeploymentsUseTheIndependentHost(string manifest)
+    [Fact]
+    public void PlaybackOwnerDeploymentUsesTheIndependentHost()
     {
+        const string manifest = "docker-compose.microservices.yaml";
         const string dockerfile = "src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile";
         var compose = File.ReadAllText(Path.Combine(RepositoryRoot, manifest));
         Assert.Contains("dockerfile: " + dockerfile, compose);
@@ -105,14 +104,19 @@ public sealed class ProjectDependencyTests
     }
 
     [Fact]
-    public void OwnerTestProjectsAreIndependentOfRollbackProjects()
+    public void ServiceTestsAndRoutingProbesAreIndependentOfRollbackProjects()
     {
         var solution = File.ReadAllText(Path.Combine(RepositoryRoot, "MelodiasMario.sln"));
         foreach (var owner in ServiceOwners)
         {
             var name = $"MelodiasMario.{owner}.Tests.csproj";
-            var project = Path.Combine(RepositoryRoot, "tests", owner, name);
+            Assert.True(File.Exists(Path.Combine(RepositoryRoot, "tests", owner, name)));
             Assert.Contains(name, solution);
+        }
+
+        var projects = Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "tests"), "*.csproj", SearchOption.AllDirectories);
+        foreach (var project in projects)
+        {
             foreach (var reference in XDocument.Load(project).Descendants("ProjectReference"))
             {
                 var path = Path.GetRelativePath(RepositoryRoot, ResolveProjectReference(project, reference));

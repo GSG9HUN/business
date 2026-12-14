@@ -97,7 +97,9 @@ public sealed class PlaylistSnapshotEndpointTests
         using var anonymous = await client.GetAsync(path + "?playlistId=17");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
 
-        using var anonymousWrite = await client.PostAsJsonAsync(path, new { });
+        using var anonymousWrite = await client.PostAsJsonAsync(path, new
+        {
+        });
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousWrite.StatusCode);
         var token = InternalTokenIssuer.Create("playback-mobile", "playlists", QueuedKey, new InternalActor(42, 123));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
