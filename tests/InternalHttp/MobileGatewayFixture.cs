@@ -39,7 +39,8 @@ internal static class MobileGatewayFixture
         Func<HttpRequestMessage, HttpResponseMessage> send,
         WebApplication? playback = null,
         WebApplication? playlists = null,
-        WebApplication? identity = null)
+        WebApplication? identity = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -78,6 +79,7 @@ internal static class MobileGatewayFixture
                     _ => new StubHttpMessageHandler((request, _) => Task.FromResult(send(request)))
                 });
         }
+        configureServices?.Invoke(builder.Services);
         var app = builder.Build();
         MobileApi.Map(app);
         await app.StartAsync();

@@ -1,7 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using Microsoft.AspNetCore.Authorization;
@@ -266,46 +264,16 @@ public sealed class MobileGatewayTests
                     }),
                 _ => throw new InvalidOperationException("Unexpected owner request.")
             });
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            var ct = timeout.Token;
-            var client = app.GetTestServer().CreateWebSocketClient();
-            using var socket = await client.ConnectAsync(new Uri("ws://localhost/hubs/mobile?access_token=" + Token()), ct);
-            await SendAsync("""{"protocol":"json","version":1}""");
-            var buffer = new byte[16384];
-            var handshake = await socket.ReceiveAsync(buffer.AsMemory(), ct);
-            Assert.StartsWith("{}", Encoding.UTF8.GetString(buffer, 0, handshake.Count));
-            await SendAsync("""{"type":1,"invocationId":"1","target":"JoinGuildAsync","arguments":["123"]}""");
+            var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 3);
             var seen = new HashSet<string>();
-            var pending = "";
-            while (seen.Count < 3)
+            foreach (var (name, payload) in messages)
             {
-                var response = await socket.ReceiveAsync(buffer.AsMemory(), ct);
-                Assert.Equal(WebSocketMessageType.Text, response.MessageType);
-                var frames = (pending + Encoding.UTF8.GetString(buffer, 0, response.Count)).Split('\u001e');
-                pending = frames[^1];
-                foreach (var frame in frames[..^1])
-                {
-                    using var document = JsonDocument.Parse(frame);
-                    var message = document.RootElement;
-                    Assert.False(message.TryGetProperty("error", out _), frame);
-                    if (message.GetProperty("type").GetInt32() != 1)
-                    {
-                        continue;
-                    }
-                    var payload = message.GetProperty("arguments")[0];
-                    Assert.Equal("123", payload.GetProperty("guildId").GetString());
-                    var name = message.GetProperty("target").GetString()!;
-                    Assert.Equal(name, payload.GetProperty("eventName").GetString());
-                    Assert.Equal(JsonValueKind.Object, payload.GetProperty("snapshot").ValueKind);
-                    seen.Add(name);
-                }
+                Assert.Equal(name, payload.GetProperty("eventName").GetString());
+                Assert.Equal(JsonValueKind.Object, payload.GetProperty("snapshot").ValueKind);
+                seen.Add(name);
             }
             Assert.True(seen.SetEquals(["PlaybackSnapshotChanged", "QueueSnapshotChanged", "GuildBotStatusChanged"]));
             Assert.True(polls >= 3 && checks >= 4);
-            await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, ct);
-
-            ValueTask SendAsync(string frame) => socket.SendAsync(Encoding.UTF8.GetBytes(frame + "\u001e").AsMemory(),
-                WebSocketMessageType.Text, true, ct);
         }
     }
 }

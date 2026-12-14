@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
@@ -12,12 +11,9 @@ using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Views;
-using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Host.Owner;
-using MelodiasMario.Playback.Host.Security;
 using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -86,7 +82,7 @@ internal sealed class GuildSettingsFixture : IAsyncDisposable
             change, setPersistentAsync, invalidateAutoplay, CancellationToken.None);
     }
 
-    private async Task<WebApplication> StartPlaybackAsync(WebApplication identity)
+    private Task<WebApplication> StartPlaybackAsync(WebApplication identity)
     {
         Discord.Setup(discord => discord.ReadAsync(123, 42, It.IsAny<CancellationToken>())).ReturnsAsync(Manager);
         var voice = new Mock<IPersistentVoiceRepository>(MockBehavior.Strict);
@@ -96,35 +92,26 @@ internal sealed class GuildSettingsFixture : IAsyncDisposable
             .ReturnsAsync(new GuildMusicControlSettingsRecord(true, ulong.MaxValue));
         Settings.Setup(repository => repository.GetAutoplayAsync(123, It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
-        var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseTestServer();
-        var config = builder.Configuration;
-        config["InternalAuth:Enabled"] = "true";
-        config["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        config["InternalClients:identity:Key"] = identity.Configuration["InternalAuth:Callers:playback"];
-        config["InternalClients:identity:BaseAddress"] = "https://identity.invalid";
-        config["ConnectionStrings:Playback"] = "Host=unused.invalid;Database=playback_db;Username=playback_runtime";
-        var services = builder.Services;
-        PlaybackCommandEndpoints.Register(services, config, InternalRequestAuthentication.Register(services, config));
-        services.AddSingleton(Commands.Object);
-        services.AddPlaybackIdentityClient(config);
-        services.AddHttpClient(IdentityClientRegistration.ClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => identity.GetTestServer().CreateHandler());
-        services.AddSingleton(Discord.Object);
-        services.AddSingleton(voice.Object);
-        services.AddSingleton(Settings.Object);
-        services.AddSingleton<SkipVoting>();
-        services.AddSingleton<UpdateGuildSettingsUseCase>();
-        services.AddSingleton<IGuildSettingsReader, GetGuildSettingsUseCase>();
-        services.AddSingleton(Mock.Of<IPlaybackView>(MockBehavior.Strict));
-        services.AddSingleton(Mock.Of<IQueueView>(MockBehavior.Strict));
-        services.AddSingleton(Mock.Of<IGuildStatusReader>(MockBehavior.Strict));
-
-        var app = builder.Build();
-        PlaybackViewEndpoints.Map(app);
-        PlaybackCommandEndpoints.Map(app);
-        await app.StartAsync();
-        return app;
+        return PlaybackCommandFixture.StartAsync(builder =>
+        {
+            var config = builder.Configuration;
+            config["InternalClients:identity:Key"] = identity.Configuration["InternalAuth:Callers:playback"];
+            config["InternalClients:identity:BaseAddress"] = "https://identity.invalid";
+            var services = builder.Services;
+            services.AddSingleton(Commands.Object);
+            services.AddPlaybackIdentityClient(config);
+            services.AddHttpClient(IdentityClientRegistration.ClientName)
+                .ConfigurePrimaryHttpMessageHandler(() => identity.GetTestServer().CreateHandler());
+            services.AddSingleton(Discord.Object);
+            services.AddSingleton(voice.Object);
+            services.AddSingleton(Settings.Object);
+            services.AddSingleton<SkipVoting>();
+            services.AddSingleton<UpdateGuildSettingsUseCase>();
+            services.AddSingleton<IGuildSettingsReader, GetGuildSettingsUseCase>();
+            services.AddSingleton(Mock.Of<IPlaybackView>(MockBehavior.Strict));
+            services.AddSingleton(Mock.Of<IQueueView>(MockBehavior.Strict));
+            services.AddSingleton(Mock.Of<IGuildStatusReader>(MockBehavior.Strict));
+        }, PlaybackViewEndpoints.Map);
     }
 
     public async ValueTask DisposeAsync()
