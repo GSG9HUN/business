@@ -65,7 +65,7 @@ open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueRepeatListSynchronizati
 open	MOVE	DC bot tests/IntegrationTests/Persistence/SearchSettingsTests.cs	Discovery tests
 done	SPLIT	DC bot tests/UnitTests/API/AuthHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/DiscoveryHandlerTests.cs	tests/InternalHttp/GatewayDiscoveryTests.cs and owner coverage
-open	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	tests/InternalHttp/GatewaySearchRoutingTests.cs and Playback startup registration tests
 done	SPLIT	DC bot tests/UnitTests/API/GuildHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/GuildPremiumAccessTests.cs	tests/InternalHttp/GatewayGuildAccessTests.cs and Identity membership checks
 done	SPLIT	DC bot tests/UnitTests/API/GuildSettingsHandlerTests.cs	tests/InternalHttp/GatewayGuildSettingsTests.cs and Playback settings tests

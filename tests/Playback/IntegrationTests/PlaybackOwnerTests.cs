@@ -13,7 +13,7 @@ using MelodiasMario.Playback.Contracts.Owner.V1;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
-using MelodiasMario.Playback.Core.Playback.Models;
+using RepeatChangeResult = MelodiasMario.MobileGateway.Clients.Models.RepeatChangeResult;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
@@ -77,7 +77,7 @@ public sealed class PlaybackOwnerTests
             Assert.Equal(12, Assert.Single(await view.GetDisplayItemsAsync(42)).Id);
             Assert.Empty(await view.GetSnapshotItemsAsync(42, [13], default));
             Assert.Equal("Listening", (await view.GetByGuildIdsAsync([42, 43]))[42].ConnectedVoiceChannelName);
-            Assert.True((await view.ExecuteAsync(42, 19, default)).Persistent);
+            Assert.True((await view.GetGuildSettingsAsync(42, 19, default)).Persistent);
             Assert.Equal(RepeatChangeResult.Invalid, await view.SetRepeatAsync(42, 19, "bad", default));
             Assert.Equal(RepeatChangeResult.TrackEnabled, await view.SetRepeatAsync(42, 19, "one", default));
             Assert.Equal(RepeatChangeResult.TrackEnabled, await view.SetRepeatAsync(42, 19, "one", default));

@@ -77,8 +77,9 @@ public sealed class ProjectDependencyTests
     public void MigrationTestsDoNotReferenceTheLegacyApi()
     {
         var legacyApi = Path.Combine(RepositoryRoot, "API", "API.csproj");
-        var tests = Path.Combine(RepositoryRoot, "tests");
-        foreach (var project in Directory.EnumerateFiles(tests, "*.csproj", SearchOption.AllDirectories))
+        var projects = Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "tests"), "*.csproj", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "DC bot tests"), "*.csproj"));
+        foreach (var project in projects)
         {
             foreach (var reference in XDocument.Load(project).Descendants("ProjectReference"))
             {

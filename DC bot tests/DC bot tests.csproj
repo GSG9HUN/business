@@ -50,6 +50,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../src/Gateways/MelodiasMario.MobileGateway/MelodiasMario.MobileGateway.csproj" />
         <ProjectReference Include="../src/Services/Discovery/MelodiasMario.Discovery.Persistence/MelodiasMario.Discovery.Persistence.csproj" />
         <None Include="../deploy/migrations/discovery/002_favorites.sql" Link="002_favorites.sql" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../deploy/migrations/discovery/001_search_picker.sql" Link="001_search_picker.sql" CopyToOutputDirectory="PreserveNewest" />
@@ -58,7 +59,6 @@
         <ProjectReference Include="../src/Services/Playback/MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj" />
         <ProjectReference Include="..\DC bot.Persistence\DC bot.Persistence.csproj" />
         <ProjectReference Include="..\DC bot\DC bot.csproj" />
-        <ProjectReference Include="..\API\API.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -79,7 +79,6 @@
       <Folder Include="IntegrationTests\Service\Music\" />
       <Folder Include="IntegrationTests\Service\ReactionHandler\" />
       <Folder Include="TestHelperFiles\" />
-      <Folder Include="UnitTests\API\" />
       <Folder Include="UnitTests\Commands\SlashCommands\Music\" />
       <Folder Include="UnitTests\Commands\SlashCommands\Playlist\" />
       <Folder Include="UnitTests\Commands\SlashCommands\Queue\" />
