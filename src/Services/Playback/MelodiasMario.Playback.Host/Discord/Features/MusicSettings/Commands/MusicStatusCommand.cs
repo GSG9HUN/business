@@ -3,8 +3,8 @@ using DC_bot.Interface;
 using DC_bot.Interface.Discord;
 using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Presentation;
-using DC_bot.Service.Music.Controls;
 using DC_bot.Logging;
+using DC_bot.Service.Music.Controls;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Commands.TextCommands.Music;

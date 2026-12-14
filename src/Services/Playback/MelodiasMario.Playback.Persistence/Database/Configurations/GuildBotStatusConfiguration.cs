@@ -1,6 +1,6 @@
-using DC_bot.Entities.Guilds;
 using DC_bot.Configurations.Shared;
 using DC_bot.Entities.GuildBotStatus;
+using DC_bot.Entities.Guilds;
 using Microsoft.EntityFrameworkCore;
 
 namespace DC_bot.Configurations.GuildBotStatus;

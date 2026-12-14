@@ -7,8 +7,8 @@ using DC_bot.Service.Music.Controls;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
-using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
+using MelodiasMario.Playback.Host.Owner;
 using Microsoft.Extensions.Logging;
 
 namespace DC_bot.Wrapper.Discord;

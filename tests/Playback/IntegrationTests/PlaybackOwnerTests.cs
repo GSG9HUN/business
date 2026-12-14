@@ -11,7 +11,6 @@ using MelodiasMario.Playback.Contracts.Owner.V1;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
-using RepeatChangeResult = MelodiasMario.MobileGateway.Clients.Models.RepeatChangeResult;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
@@ -23,6 +22,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
+using RepeatChangeResult = MelodiasMario.MobileGateway.Clients.Models.RepeatChangeResult;
 
 namespace DC_bot_tests.IntegrationTests.Playback;
 

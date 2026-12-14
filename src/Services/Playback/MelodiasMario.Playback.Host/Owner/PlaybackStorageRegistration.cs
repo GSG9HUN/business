@@ -14,6 +14,7 @@ using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Persistence.AudioEffects;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Lifecycle;
@@ -23,7 +24,6 @@ using MelodiasMario.Playback.Persistence.Queue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using MelodiasMario.Playback.Core.Views;
 
 namespace MelodiasMario.Playback.Host.Owner;
 
