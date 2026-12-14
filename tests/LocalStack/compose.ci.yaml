@@ -1,0 +1,21 @@
+# External systems are simulated only in this test overlay.
+services:
+  playback:
+    build:
+      dockerfile: tests/LocalStack/Dockerfile
+    stop_grace_period: 5s
+  yt-cipher:
+    image: python:3.13-alpine
+    command: ["sleep", "infinity"]
+  lavalink:
+    image: python:3.13-alpine
+    volumes:
+      - ./deploy/migrations/discovery/provider.py:/provider.py:ro
+    environment:
+      DISCOVERY_REST_KEY: ${MS_NODE_KEY:?}
+    command: ["python", "/provider.py"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',2333),2).close()"]
+      interval: 3s
+  mobile-gateway:
+    ports: !override ["127.0.0.1::8080"]

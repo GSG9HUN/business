@@ -141,6 +141,8 @@ dotnet build "DC bot.sln"
 
 ### Docker Compose
 
+For the five-service staging stack and four isolated databases, follow the [local microservices guide](deploy/local/README.md). The commands below use the shared database.
+
 Docker Compose builds the bot from `DC bot/Dockerfile`, reads local secrets from the repository-root `.env` file, and passes them to the container as environment variables. PostgreSQL and Lavalink host ports are bound to `127.0.0.1`; inside the Compose network the bot reaches them as `postgres` and `lavalink`. Lavalink configuration is sourced from `lavalink-server/application.yaml`.
 
 ---

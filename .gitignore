@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.microservices.example
 
 # IDE and editor state
 /.idea/
