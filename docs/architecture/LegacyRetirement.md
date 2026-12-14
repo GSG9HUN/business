@@ -1,8 +1,8 @@
-# Legacy retirement, phases 28A–28E
+# Legacy retirement, phases 28A–28F
 
 [File inventory](LegacyRetirement.tsv) · [Release gate](ReleaseGate.md) · [Baseline tests](BaselineTests.md)
 
-The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phases 28B and 28D each retire four legacy test files. Phase 28E retires two more. The 413 open paths include 50 API sources, 162 bot sources, 144 persistence sources (78 migration files) and 57 tests. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
+The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phases 28B and 28D each retire four legacy test files. Phases 28E and 28F each retire two more. The 411 open paths include 50 API sources, 162 bot sources, 144 persistence sources (78 migration files) and 55 tests. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
 
 ## Phase 28A
 
@@ -47,6 +47,18 @@ dotnet test tests/InternalHttp --filter 'FullyQualifiedName~GatewayGuild'
 dotnet test "DC bot tests" --filter 'FullyQualifiedName~GuildPremiumRegistrationTests|FullyQualifiedName~ConfigureMusicUseCaseTests'
 ```
 
+## Phase 28F
+
+[Command status tests](../../tests/InternalHttp/GatewayCommandStatusTests.cs) follow the public HTTP 202 Location through MobileGateway. They exercise signed Playback and Identity requests with simulated storage. They check the command key, successful and failed results, missing or foreign commands, inconsistent owner replies and loss of membership or premium between polls.
+
+[Playback event tests](../../tests/InternalHttp/GatewayPlaybackEventTests.cs) serve scripted event pages through the authenticated Playback endpoint. The gateway retries failed sends, skips duplicate IDs and versions, drains partial pages and discards a snapshot when the stream changes during capture. Tests also cover invalid streams, cross-guild events, reconnects and access checks before each command notification.
+
+The WebSocket case runs the gateway worker and SignalR hub in TestServer. A subscriber receives the original command event and its generic update for their own commands. HTTP status remains lowercase while the SignalR payload keeps the original state casing. The scripted feed does not exercise PostgreSQL outbox delivery or a physical mobile device.
+
+```sh
+dotnet test tests/InternalHttp --filter 'FullyQualifiedName~GatewayCommandStatus|FullyQualifiedName~GatewayPlaybackEvent|FullyQualifiedName~ReconnectAfterGatewayRestart'
+```
+
 ## Updating the inventory
 
 Each row identifies one repository-relative source path. Keep historical paths as `done` after removal. Add a separate `open` row for any new legacy path, including a move between legacy projects. The architecture tests compare open paths with all C# files under the five roots, excluding bin and obj.
@@ -61,7 +73,7 @@ Each row identifies one repository-relative source path. Keep historical paths a
 
 ## Remaining sequence
 
-1. Move the three remaining API test files covering search routing, command polling and realtime delivery to MobileGateway and their owners. Keep legacy registration checks while the old hosts run. Compare HTTP responses, authorization and realtime events. Switch both Compose entry points after parity checks, then remove the API and unused reads.
+1. Move the remaining API test file, `DiscoveryRoutingTests.cs`, to the gateway and Discovery or Playback tests as appropriate. Keep legacy registration checks while the old hosts run. Remove the test project’s API reference once its last caller is gone. Compare HTTP responses, authorization and realtime events. Switch both Compose entry points after parity checks, then remove the API and unused reads.
 2. Transfer the remaining bot host responsibilities and local storage callers. Rehearse each owner database cutover with one writer at a time. Preserve a tested rollback path.
 3. Move remaining regression tests to their owners. Retire unused projects, solution entries, images and CI jobs together. Archive migration history after backup and restore checks.
 4. Verify the gateway and four service images, migration drift on all four databases, mobile and Discord smoke tests, and rollback before release.
