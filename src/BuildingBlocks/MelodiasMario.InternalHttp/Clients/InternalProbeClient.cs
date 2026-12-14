@@ -7,7 +7,7 @@ using MelodiasMario.InternalHttp.Security;
 namespace MelodiasMario.InternalHttp.Clients;
 
 /// <summary>
-/// Sends read-only migration probes. Business calls belong to the owning feature's typed client.
+/// Sends read-only service probes. Business calls belong to the owning feature's typed client.
 /// </summary>
 public abstract class InternalProbeClient
 {

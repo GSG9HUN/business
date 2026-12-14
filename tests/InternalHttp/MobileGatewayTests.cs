@@ -161,7 +161,7 @@ public sealed class MobileGatewayTests
         using var http = Authorized(app);
         var result = await http.PostAsJsonAsync("/api/guilds/123/playlists", new
         {
-            name = " Mix "
+            playlistName = " Mix "
         });
         Assert.Equal(HttpStatusCode.Created, result.StatusCode);
         Assert.Equal("/api/playlists/5", result.Headers.Location!.OriginalString);

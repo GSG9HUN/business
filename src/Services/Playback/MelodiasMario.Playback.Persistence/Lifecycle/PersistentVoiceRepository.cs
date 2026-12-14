@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Lifecycle;
 
-/// <summary>Owns persistent voice fields. Identity bootstraps the shared guild row.</summary>
+/// <summary>Owns persistent voice fields in Playback.</summary>
 public sealed class PersistentVoiceRepository<TContext, TGuild>(
     IDbContextFactory<TContext> factory,
     Func<ulong, CancellationToken, Task> ensureGuildAsync) : IPersistentVoiceRepository
@@ -46,8 +46,6 @@ public sealed class PersistentVoiceRepository<TContext, TGuild>(
             throw new ArgumentException("Enabling twenty-four-seven mode requires voice and text channels.");
         }
 
-        // The shared schema still requires a guild row before saving preferences.
-        // Keep the existing separate context boundary until the Playback database owns this data.
         await ensureGuildAsync(guildId, cancellationToken);
 
         await using var dbContext = await factory.CreateDbContextAsync(cancellationToken);

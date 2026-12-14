@@ -9,6 +9,7 @@ using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Discovery.Infrastructure.Tracks;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.Discovery.Persistence.Search;
+using MelodiasMario.InternalHttp.Hosting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 
@@ -20,38 +21,19 @@ if (staging && !builder.Environment.IsStaging())
     throw new InvalidOperationException("Discovery staging writes require the Staging environment.");
 }
 
-builder.Services.AddDiscoveryReadiness(staging);
-
-var internalEnabled = InternalRequestAuthentication.Register(
-    builder.Services,
-    builder.Configuration);
-
-var enableSearch = staging || builder.Configuration.GetValue<bool>("DiscoverySearch:Enabled");
-var enablePicker = staging || builder.Configuration.GetValue<bool>("DiscoveryPicker:Enabled");
-var enableContent = staging || builder.Configuration.GetValue<bool>("DiscoveryContent:Enabled");
-
-if ((enableSearch || enablePicker || enableContent) && !internalEnabled)
+var internalEnabled = InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
+if (staging)
 {
-    throw new InvalidOperationException("Discovery operations require internal authentication.");
-}
+    if (!internalEnabled)
+    {
+        throw new InvalidOperationException("Discovery operations require internal authentication.");
+    }
 
-if (enableSearch || enableContent)
-{
     RequireCaller("mobile-gateway");
-    builder.Services.AddDiscoveryProvider(builder.Configuration, staging);
-    if (enableSearch)
-    {
-        builder.Services.AddSearchProvider();
-    }
-    else
-    {
-        builder.Services.AddLavalinkReader();
-    }
-}
-
-if (enablePicker || enableContent)
-{
     RequireCaller("playback");
+    builder.Services.AddDiscoveryReadiness();
+    builder.Services.AddDiscoveryProvider(builder.Configuration);
+    builder.Services.AddSearchProvider();
     var database = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Discovery"));
     if (database.Database != "discovery_db" || database.Username != "discovery_runtime")
     {
@@ -60,18 +42,14 @@ if (enablePicker || enableContent)
 
     database.SearchPath = "pg_catalog,public";
     builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
-}
-
-if (enablePicker)
-{
     builder.Services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
     builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
-}
-
-if (enableContent)
-{
     builder.Services.AddSingleton<IFavoriteRepository, FavoriteRepository>();
     builder.Services.AddFavoriteOperations().AddTrackProviders();
+}
+else
+{
+    builder.Services.AddUnconfiguredHealthCheck();
 }
 
 var app = builder.Build();
@@ -81,18 +59,10 @@ if (internalEnabled)
     InternalRequestAuthentication.Map(app);
 }
 
-if (enableSearch)
+if (staging)
 {
     app.MapDiscoverySearch();
-}
-
-if (enablePicker)
-{
     app.MapSearchPicker();
-}
-
-if (enableContent)
-{
     app.MapDiscoveryContent();
 }
 

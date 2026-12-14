@@ -67,6 +67,28 @@ public sealed class GatewayPlaylistTests
         fixture.Catalog.VerifyAll();
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public async Task MissingPlaylistNameNeverFallsBackToName(string? playlistName)
+    {
+        await using var app = await StartAsync(request =>
+        {
+            Assert.Equal("/internal/v1/identity/guilds/access", request.RequestUri!.AbsolutePath);
+            return Reply(new
+            {
+                value = GuildAccessStatus.Allowed
+            });
+        });
+        using var http = Authorized(app);
+        using var response = await http.PostAsJsonAsync(CollectionPath, new
+        {
+            playlistName,
+            name = "Mix"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task CreateAndReadEmptyPlaylistPreserveLocationAndCustomArtwork()
     {
@@ -80,7 +102,7 @@ public sealed class GatewayPlaylistTests
 
         using var created = await http.PostAsJsonAsync(CollectionPath, new
         {
-            name = " Mix "
+            playlistName = " Mix "
         });
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -183,7 +205,7 @@ public sealed class GatewayPlaylistTests
 
         using var response = await http.PostAsJsonAsync(CollectionPath, new
         {
-            name = "Mix"
+            playlistName = "Mix"
         });
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

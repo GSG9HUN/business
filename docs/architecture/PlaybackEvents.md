@@ -1,6 +1,6 @@
 # Event ID Reference Table
 
-This reference lists the 38 source-generated `LoggerMessage` declarations in `LogExtensions.cs`, including their exact event IDs, levels, method names, and message templates.
+This reference lists the 37 source-generated `LoggerMessage` declarations in `LogExtensions.cs`, including their exact event IDs, levels, method names, and message templates.
 
 It covers these application declarations only. Direct `ILogger.Log*` calls, API or persistence logging, and DSharpPlus/Lavalink4NET events are not a complete part of this catalog. A declaration does not guarantee that its method is called or that the configured filter displays it. Gaps between IDs do not imply missing declarations.
 
@@ -50,7 +50,6 @@ It covers these application declarations only. Direct `ILogger.Log*` calls, API 
 |    1301 | Information | `LocalizationLoading`     | Loading localization for {LanguageCode} |
 |    1302 | Information | `LocalizationLoaded`      | Localization loaded.                    |
 |    1303 | Error       | `LocalizationReadFailed`  | Localization read failed: {FilePath}    |
-|    1304 | Error       | `LocalizationWriteFailed` | Localization write failed: {FilePath}   |
 
 **Usage:** Monitor language file loading and persistence.
 
@@ -131,7 +130,7 @@ These ranges describe this application's extension methods. An event ID from a f
 
 ## Current Startup Configuration
 
-`DC bot/Startup/DependencyInjection/LoggingServiceCollectionExtensions.cs` configures the simple console provider, scope inclusion, UTC timestamps, and category filters:
+`src/Services/Playback/MelodiasMario.Playback.Host/Hosting/DependencyInjection/LoggingServiceCollectionExtensions.cs` configures the simple console provider, scope inclusion, UTC timestamps, and category filters:
 
 ```csharp
 services.AddLogging(builder =>

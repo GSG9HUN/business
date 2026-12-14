@@ -31,7 +31,7 @@ using MelodiasMario.Playback.Core.Queue.UseCases;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class DiscoveryPlaybackRequestTests

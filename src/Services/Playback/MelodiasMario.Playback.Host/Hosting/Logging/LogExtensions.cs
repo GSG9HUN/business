@@ -171,15 +171,6 @@ public static partial class LogExtensions
     public static partial void LocalizationReadFailed(this ILogger logger, Exception exception, string filePath);
 
     /// <summary>
-    /// Writes the structured log event: Localization write failed: {FilePath}.
-    /// </summary>
-    /// <param name="logger">The structured logger used at this operation boundary.</param>
-    /// <param name="exception">The exception supplied for this operation.</param>
-    /// <param name="filePath">The file path supplied for this operation.</param>
-    [LoggerMessage(EventId = 1304, Level = LogLevel.Error, Message = "Localization write failed: {FilePath}")]
-    public static partial void LocalizationWriteFailed(this ILogger logger, Exception exception, string filePath);
-
-    /// <summary>
     /// Writes the structured log event: User is Bot..
     /// </summary>
     /// <param name="logger">The structured logger used at this operation boundary.</param>

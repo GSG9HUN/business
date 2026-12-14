@@ -1,7 +1,7 @@
 using DC_bot.Entities.Guilds;
 using MelodiasMario.Playback.Core.Queue.Models;
 
-namespace DC_bot_tests.IntegrationTests.Persistence;
+namespace MelodiasMario.Playback.Tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
 public sealed class QueueBatchPersistenceTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>

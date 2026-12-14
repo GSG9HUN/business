@@ -5,5 +5,5 @@ namespace MelodiasMario.Identity.Core.Language;
 /// </summary>
 public interface IGuildLanguageRepository
 {
-    void SaveLanguage(ulong guildId, string language);
+    Task SaveAsync(ulong guildId, string language, CancellationToken cancellationToken);
 }

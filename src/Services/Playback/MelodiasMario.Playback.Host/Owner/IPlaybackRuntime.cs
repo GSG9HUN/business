@@ -1,6 +1,6 @@
 namespace MelodiasMario.Playback.Host.Owner;
 
-/// <summary>Adapter for the SDK composition root while legacy projects are being retired.</summary>
+/// <summary>Provides the Discord connection and workers governed by the Playback lease.</summary>
 public interface IPlaybackRuntime : IAsyncDisposable
 {
     IServiceProvider Services

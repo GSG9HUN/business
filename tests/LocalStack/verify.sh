@@ -4,10 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 project="mm-check-$RANDOM-$$"
-env_file="$work/.env.microservices"
+env_file="$work/.env"
 mkdir -p "$work/deploy/local"
 cp deploy/local/configure.py "$work/deploy/local/"
-cp .env.microservices.example "$work/"
+cp .env.example "$work/"
 python3 "$work/deploy/local/configure.py"
 if python3 "$work/deploy/local/configure.py"; then exit 1; fi
 sed -i -e 's/^MS_DISCORD_TOKEN=.*/MS_DISCORD_TOKEN=test-only/' \
@@ -15,8 +15,7 @@ sed -i -e 's/^MS_DISCORD_TOKEN=.*/MS_DISCORD_TOKEN=test-only/' \
     -e 's/^MS_DISCORD_OAUTH_CLIENT_SECRET=.*/MS_DISCORD_OAUTH_CLIENT_SECRET=fixture/' \
     -e 's|^MS_DISCORD_OAUTH_ANDROID_REDIRECT_URI=.*|MS_DISCORD_OAUTH_ANDROID_REDIRECT_URI=mobile://login|' "$env_file"
 
-base=(docker compose --env-file "$env_file" -p "$project" -f docker-compose.microservices.yaml)
-stack=("${base[@]}" -f tests/LocalStack/compose.ci.yaml)
+stack=(docker compose --env-file "$env_file" -p "$project" -f docker-compose.yaml -f tests/LocalStack/compose.ci.yaml)
 cleanup() {
     if [ "$?" != 0 ]; then
         "${stack[@]}" ps -a || true
@@ -26,7 +25,9 @@ cleanup() {
     rm -rf "$work"
 }
 trap cleanup EXIT
-"${base[@]}" config --quiet
+# Check default file and environment discovery without loading developer credentials.
+cp docker-compose.yaml "$work/"
+(cd "$work" && docker compose config --quiet)
 databases=(identity-db playlist-db discovery-db playback-db)
 "${stack[@]}" up -d --wait --wait-timeout 120 "${databases[@]}"
 for db in "${databases[@]}"; do

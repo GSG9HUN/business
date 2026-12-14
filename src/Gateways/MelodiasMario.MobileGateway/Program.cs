@@ -1,5 +1,5 @@
+using MelodiasMario.InternalHttp.Hosting;
 using MelodiasMario.MobileGateway;
-using MelodiasMario.MobileGateway.Clients;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,8 +11,7 @@ if (enabled)
 }
 else
 {
-    builder.Services.AddMigrationFoundation();
-    InternalClientsRegistration.Register(builder.Services, builder.Configuration);
+    builder.Services.AddUnconfiguredHealthCheck();
 }
 
 var app = builder.Build();

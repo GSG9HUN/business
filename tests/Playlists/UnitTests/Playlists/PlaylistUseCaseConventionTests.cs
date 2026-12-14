@@ -2,7 +2,7 @@ using System.Reflection;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 
-namespace DC_bot_tests.UnitTests.Playlists;
+namespace MelodiasMario.Playlists.Tests.UnitTests.Playlists;
 
 [Trait("Category", "Unit")]
 public sealed class PlaylistUseCaseConventionTests

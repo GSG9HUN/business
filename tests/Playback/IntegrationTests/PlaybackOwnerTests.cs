@@ -24,7 +24,7 @@ using Npgsql;
 using Testcontainers.PostgreSql;
 using RepeatChangeResult = MelodiasMario.MobileGateway.Clients.Models.RepeatChangeResult;
 
-namespace DC_bot_tests.IntegrationTests.Playback;
+namespace MelodiasMario.Playback.Tests.IntegrationTests.Playback;
 
 [Trait("Category", "Integration")]
 public sealed class PlaybackOwnerTests

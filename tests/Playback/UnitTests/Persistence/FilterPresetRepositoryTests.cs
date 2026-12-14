@@ -3,7 +3,7 @@ using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Persistence;
+namespace MelodiasMario.Playback.Tests.UnitTests.Persistence;
 
 [Trait("Category", "Unit")]
 public sealed class FilterPresetRepositoryTests
@@ -27,8 +27,8 @@ public sealed class FilterPresetRepositoryTests
     [Fact]
     public async Task OverwriteAndDeleteStayWithinGuildAndPreserveSchemaAndAuthor()
     {
-        Assert.True(await _presets.SaveAsync(7, "demo", 1, "{}", 42, false));
-        Assert.True(await _presets.SaveAsync(8, "demo", 1, "{}", 12, false));
+        Assert.True(await _presets.SaveAsync(7, "demo", 2, "{\"equalizerUnit\":\"dB\"}", 42, false));
+        Assert.True(await _presets.SaveAsync(8, "demo", 2, "{\"equalizerUnit\":\"dB\"}", 12, false));
         const string definition = "{\"equalizerUnit\":\"dB\"}";
         Assert.False(await _presets.SaveAsync(7, "demo", 2, definition, 56, false));
         Assert.Equal(42UL, (await _presets.GetAsync(7, "demo"))!.UpdatedBy);
@@ -49,10 +49,10 @@ public sealed class FilterPresetRepositoryTests
     {
         for (var index = 11; index >= 1; index--)
         {
-            await _presets.SaveAsync(7, $"item{index:00}", 1, "{}", 42, false);
+            await _presets.SaveAsync(7, $"item{index:00}", 2, "{\"equalizerUnit\":\"dB\"}", 42, false);
         }
 
-        await _presets.SaveAsync(8, "aaa", 1, "{}", 42, false);
+        await _presets.SaveAsync(8, "aaa", 2, "{\"equalizerUnit\":\"dB\"}", 42, false);
         Assert.Equal(11, await _presets.CountAsync(7));
         var first = await _presets.ListAsync(7, 1);
         Assert.Equal(10, first.Count);

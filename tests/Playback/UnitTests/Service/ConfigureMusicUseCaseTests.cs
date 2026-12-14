@@ -4,7 +4,7 @@ using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service;
 
 [Trait("Category", "Unit")]
 public sealed class ConfigureMusicUseCaseTests

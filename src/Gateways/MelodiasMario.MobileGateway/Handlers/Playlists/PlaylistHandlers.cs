@@ -107,7 +107,15 @@ public static class PlaylistHandlers
             return accessError;
         }
 
-        var name = request.GetPlaylistName()?.Trim() ?? "";
+        var name = request.PlaylistName?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            return HttpResults.BadRequest(new
+            {
+                ErrorMessage = "Invalid playlist name."
+            });
+        }
+
         var result = await catalog.CreateAsync(guildId, name, cancellationToken);
         switch (result.Status)
         {

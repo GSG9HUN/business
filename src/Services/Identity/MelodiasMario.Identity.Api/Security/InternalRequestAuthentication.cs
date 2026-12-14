@@ -12,7 +12,6 @@ public static class InternalRequestAuthentication
             configuration,
             "identity",
             "mobile-gateway",
-            "legacy-projection",
             "playback",
             "playlists",
             "discovery");

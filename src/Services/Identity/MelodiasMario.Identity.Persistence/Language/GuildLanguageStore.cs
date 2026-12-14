@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MelodiasMario.Identity.Persistence.Language;
 
 /// <summary>Stores Discord guild preferences independently of mobile profile settings.</summary>
-public sealed class GuildLanguageStore
+public sealed class GuildLanguageStore : IGuildLanguageRepository
 {
     private readonly IDbContextFactory<IdentityDbContext> _identityDbContextFactory;
 

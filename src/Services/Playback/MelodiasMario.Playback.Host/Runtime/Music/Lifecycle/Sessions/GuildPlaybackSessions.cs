@@ -27,7 +27,7 @@ public sealed class GuildPlaybackSessions
         new(session.GuildId, session.Generation,
             Players.Find(session.GuildId, session.Player) ?? new PlayerHandle(session.GuildId));
 
-    internal PlaybackSession? ToLegacy(CoreSession? session) =>
+    internal PlaybackSession? ResolvePlayerSession(CoreSession? session) =>
         session is not null && Players.TryResolve(session.Player) is { } player
             ? new PlaybackSession(session.GuildId, session.Generation, player)
             : null;
@@ -73,7 +73,7 @@ public sealed class GuildPlaybackSessions
         Store.ForgetRecoveryChannels(guildId);
 
     public PlaybackSession? Capture(ulong guildId, ILavalinkPlayer player) =>
-        Players.Find(guildId, player) is { } handle ? ToLegacy(Store.Capture(guildId, handle)) : null;
+        Players.Find(guildId, player) is { } handle ? ResolvePlayerSession(Store.Capture(guildId, handle)) : null;
 
     public bool IsCurrent(PlaybackSession session) =>
         Store.IsCurrent(ToCore(session));
@@ -108,7 +108,7 @@ public sealed class GuildPlaybackSessions
             handle => validate(Players.Resolve(handle)),
             (handle, invoked) => cleanupFailedJoin(handle is null ? null : Players.Resolve(handle), invoked))
             .ConfigureAwait(false);
-        return ToLegacy(session) ?? throw new PlaybackSessionExpiredException();
+        return ResolvePlayerSession(session) ?? throw new PlaybackSessionExpiredException();
     }
 
     public Task<LeaveResult> LeaveAsync(
@@ -159,7 +159,7 @@ public sealed class GuildPlaybackSessions
         Store.CleanupUnownedPlayerAsync(guildId, () => Players.Bind(guildId, player), Adapt(cleanup));
 
     public PlaybackSession? CaptureCurrent(ulong guildId) =>
-        ToLegacy(Store.CaptureCurrent(guildId));
+        ResolvePlayerSession(Store.CaptureCurrent(guildId));
 
     public string DescribeLifecycleState(ulong guildId) =>
         Store.DescribeLifecycleState(guildId);

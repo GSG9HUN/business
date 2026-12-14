@@ -22,8 +22,7 @@ public class LanguageCommand : ICommand
     private readonly IResponseBuilder _responseBuilder;
     private readonly ILocalizationService _localizationService;
     private readonly ICommandHelper _commandHelper;
-    private readonly IdentityLanguageClient? _identityLanguageClient;
-    private readonly Func<ulong, string, bool>? _saveLocal;
+    private readonly IdentityLanguageClient _identityLanguageClient;
 
     public LanguageCommand(
         ILogger<LanguageCommand> logger,
@@ -31,8 +30,7 @@ public class LanguageCommand : ICommand
         IResponseBuilder responseBuilder,
         ILocalizationService localizationService,
         ICommandHelper commandHelper,
-        Func<ulong, string, bool>? saveLocal = null,
-        IdentityLanguageClient? identityLanguageClient = null)
+        IdentityLanguageClient identityLanguageClient)
     {
         _identityLanguageClient = identityLanguageClient;
         _logger = logger;
@@ -40,7 +38,6 @@ public class LanguageCommand : ICommand
         _responseBuilder = responseBuilder;
         _localizationService = localizationService;
         _commandHelper = commandHelper;
-        _saveLocal = saveLocal;
     }
 
     public string Name => CommandNames.Language;
@@ -83,15 +80,7 @@ public class LanguageCommand : ICommand
 
         try
         {
-            if (_identityLanguageClient is null)
-            {
-                var save = _saveLocal ?? throw new InvalidOperationException("Missing language writer.");
-                save(message.Channel.Guild.Id, normalized);
-            }
-            else
-            {
-                await _identityLanguageClient.SaveAsync(message.Channel.Guild.Id, message.Author.Id, normalized, default);
-            }
+            await _identityLanguageClient.SaveAsync(message.Channel.Guild.Id, message.Author.Id, normalized, default);
         }
         catch (LocalizationException ex)
         {

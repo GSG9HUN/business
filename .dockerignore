@@ -1,5 +1,6 @@
 .git/
 .github/
+MobileApp/
 .idea/
 .vs/
 .vscode/
@@ -25,6 +26,3 @@ logs/
 
 docker-compose.override.yml
 docker-compose.override.yaml
-
-DC bot.sln.DotSettings.user
-DC bot/refactor walktrought.txt

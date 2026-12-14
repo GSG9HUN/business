@@ -1,5 +1,6 @@
 using MelodiasMario.Identity.Api;
 using MelodiasMario.Identity.Api.Security;
+using MelodiasMario.InternalHttp.Hosting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,7 +22,7 @@ if (ownerEnabled)
 }
 else
 {
-    builder.Services.AddMigrationFoundation();
+    builder.Services.AddUnconfiguredHealthCheck();
 }
 
 var app = builder.Build();

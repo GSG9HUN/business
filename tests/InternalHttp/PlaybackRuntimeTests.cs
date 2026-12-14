@@ -1,14 +1,18 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Security.Cryptography;
 using DC_bot.Configuration;
 using DC_bot.Constants;
+using DC_bot.Exceptions.Localization;
 using DC_bot.Interface;
 using DC_bot.Interface.Service.BotControl;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface;
 using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
 using DC_bot.Repositories.Playlists.Remote;
+using DC_bot.Service;
+using DC_bot.Service.Localization;
 using DC_bot.Service.Music.PlaylistService;
 using DC_bot.Startup;
 using MelodiasMario.Playback.Core.Discovery;
@@ -50,6 +54,39 @@ public sealed class PlaybackRuntimeTests
         Assert.NotNull(provider.GetRequiredService<IDbContextFactory<PlaybackDbContext>>());
         Assert.DoesNotContain(typeof(DiscordRuntime).Assembly.GetReferencedAssemblies(),
             reference => reference.Name is "DC bot.Persistence" or "API" or "MelodiasMario");
+    }
+
+    [Fact]
+    public async Task GuildLanguageChangesOnlyAfterIdentityAcknowledgesTheWrite()
+    {
+        var requests = new List<string>();
+        var handler = new StubHttpMessageHandler((request, _) =>
+        {
+            requests.Add(request.RequestUri!.AbsolutePath);
+            var caller = new JwtSecurityTokenHandler().ReadJwtToken(request.Headers.Authorization!.Parameter);
+            Assert.Equal("playback", caller.Issuer);
+            if (request.Method == HttpMethod.Post)
+            {
+                return Task.FromResult(new HttpResponseMessage { Content = JsonContent.Create(new { value = "hu" }) });
+            }
+
+            Assert.Equal(HttpMethod.Put, request.Method);
+            Assert.Equal("42", caller.Payload["actor_id"].ToString());
+            Assert.Equal("123", caller.Payload["guild_id"].ToString());
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        });
+
+        await using var provider = CreateRuntime(Configuration(), identityHandler: handler);
+        var identity = provider.GetRequiredService<IdentityLanguageClient>();
+        var localization = provider.GetRequiredService<LocalizationService>();
+        var defaultText = localization.Get(LocalizationKeys.PingCommandDescription);
+        await identity.LoadAsync(123, default);
+        var translated = localization.Get(123, LocalizationKeys.PingCommandDescription);
+        Assert.NotEqual(defaultText, translated);
+        await Assert.ThrowsAsync<LocalizationException>(() => identity.SaveAsync(123, 42, "en", default));
+        Assert.Equal(translated, localization.Get(123, LocalizationKeys.PingCommandDescription));
+        Assert.Equal(defaultText, localization.Get(456, LocalizationKeys.PingCommandDescription));
+        Assert.Equal(["/internal/v1/identity/playback/123/available", "/internal/v1/identity/playback/123/language"], requests);
     }
 
     [Theory]
@@ -124,7 +161,8 @@ public sealed class PlaybackRuntimeTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => playlists.ListPlaylistsAsync(123, new CancellationToken(true)));
     }
 
-    private static ServiceProvider CreateRuntime(IConfiguration config, HttpMessageHandler? handler = null)
+    private static ServiceProvider CreateRuntime(IConfiguration config, HttpMessageHandler? handler = null,
+        HttpMessageHandler? identityHandler = null)
     {
         var services =
         OwnerRuntimeRegistration.Register(new BotSettings { Token = "test-only", Prefix = "!" },
@@ -134,6 +172,10 @@ public sealed class PlaybackRuntimeTests
         if (handler is not null)
         {
             services.AddHttpClient("playlist-owner").ConfigurePrimaryHttpMessageHandler(() => handler);
+        }
+        if (identityHandler is not null)
+        {
+            services.AddHttpClient(IdentityClientRegistration.ClientName).ConfigurePrimaryHttpMessageHandler(() => identityHandler);
         }
         return services.BuildServiceProvider();
     }

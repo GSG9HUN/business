@@ -39,9 +39,7 @@
         <Content Update="localization/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="DC bot tests" />
         <InternalsVisibleTo Include="MelodiasMario.Playback.Tests" />
-        <InternalsVisibleTo Include="MelodiasMario" />
         <InternalsVisibleTo Include="MelodiasMario.LocalStack.Tests" />
         <InternalsVisibleTo Include="MelodiasMario.InternalHttp.IntegrationTests" />
     </ItemGroup>

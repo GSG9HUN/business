@@ -2,7 +2,6 @@
 .env
 .env.*
 !.env.example
-!.env.microservices.example
 
 # IDE and editor state
 /.idea/
@@ -43,9 +42,6 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
-# Local scratch notes
-/DC bot/refactor walktrought.txt
-
 #agents
 .codex
 .agents
@@ -72,5 +68,3 @@ Directory.Build.props
 
 # OMX local runtime files
 .omx/
-
-/DC bot/logs

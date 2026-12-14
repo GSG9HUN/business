@@ -9,7 +9,6 @@ using MelodiasMario.Identity.Core.Profile.UseCases;
 using MelodiasMario.Identity.Core.Users;
 using MelodiasMario.Identity.Core.Users.Models;
 using MelodiasMario.Identity.Core.Users.UseCases;
-using MelodiasMario.Identity.Persistence;
 using MelodiasMario.InternalHttp.Security;
 
 namespace MelodiasMario.Identity.Api;
@@ -20,25 +19,6 @@ public static class IdentityEndpoints
     public static void MapIdentityEndpoints(this WebApplication app)
     {
         app.MapPlaybackGuildEndpoints();
-
-        app.MapPost("/internal/v1/identity/projection", async (
-            HttpContext httpContext,
-            LegacyProjectionReader legacyProjectionReader,
-            CancellationToken cancellationToken) =>
-        {
-            httpContext.Response.Headers.CacheControl = "no-store";
-            var caller = httpContext.User;
-
-            if (caller.FindFirst("iss")?.Value != "legacy-projection"
-                || caller.HasClaim(claim => claim.Type is "sub" or "actor_id" or "guild_id"))
-            {
-                return Results.StatusCode(StatusCodes.Status403Forbidden);
-            }
-
-            var snapshot = await legacyProjectionReader.ReadAsync(cancellationToken);
-
-            return Results.Content(snapshot, "application/json");
-        }).RequireAuthorization(InternalAuthentication.Policy);
 
         var ownerRoutes = app.MapGroup("/internal/v1/identity")
             .RequireAuthorization(InternalAuthentication.Policy)

@@ -3,7 +3,7 @@ using MelodiasMario.Discovery.Persistence.Search;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
-namespace DC_bot_tests.IntegrationTests.Persistence;
+namespace MelodiasMario.Discovery.Tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
 public sealed class SearchSettingsTests

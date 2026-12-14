@@ -6,7 +6,7 @@ using MelodiasMario.Playback.Core.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class PlayerConnectionTests

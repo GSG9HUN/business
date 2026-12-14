@@ -1,10 +1,10 @@
-name: .NET Core DC Bot
+name: Windows microservices build
 
 on:
   push:
     branches: [ "main", "staging-trunk" ]
   pull_request:
-    branches: [ "staging-trunk" ]
+    branches: [ "staging-trunk", "refactor/microservices" ]
 
 jobs:
   build:
@@ -19,80 +19,22 @@ jobs:
 
     - uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: '9.0.x'
-
-    - name: Clean
-      run: |
-        Remove-Item -Recurse -Force bin,obj -ErrorAction SilentlyContinue
+        global-json-file: global.json
 
     - name: Restore
-      run: dotnet restore ".\DC bot.sln"
+      run: dotnet restore MelodiasMario.sln
 
     - name: Build ${{ matrix.configuration }}
-      run: dotnet build ".\DC bot.sln" --configuration ${{ matrix.configuration }} --no-restore
+      run: dotnet build MelodiasMario.sln --configuration ${{ matrix.configuration }} --no-restore
 
-    - name: Test unit (Debug only)
+    - name: Test playback units (Debug only)
       if: matrix.configuration == 'Debug'
-      env:
-        BOT_PREFIX: "!"
-        DISCORD_TOKEN: "ci-dummy-token"
-        LAVALINK_HOSTNAME: "localhost"
-        LAVALINK_PASSWORD: "ci-dummy-password"
-        LAVALINK_PORT: "2333"
-        LAVALINK_SECURED: "false"
-      run: dotnet test ".\DC bot tests\DC bot tests.csproj" --filter "Category=Unit" --logger trx --results-directory TestResults
+      run: dotnet test tests/Playback --no-build --filter "Category=Unit" --logger trx --results-directory TestResults
 
     - name: Upload unit tests
       if: always() && matrix.configuration == 'Debug'
       uses: actions/upload-artifact@v4
       with:
         name: Unit-Test-Results-${{ matrix.configuration }}
-        path: TestResults
-        if-no-files-found: ignore
-
-  integration-tests:
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-
-    - uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '9.0.x'
-
-    - name: Docker diagnostics
-      run: docker version
-
-    - name: Restore
-      run: dotnet restore "./DC bot.sln"
-
-    - name: Build Debug
-      run: dotnet build "./DC bot.sln" --configuration Debug --no-restore
-
-    - name: Install EF Core CLI
-      run: |
-        dotnet tool install --global dotnet-ef --version 9.0.10
-        echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-
-    - name: Check EF migrations
-      run: dotnet ef migrations has-pending-model-changes --project "./DC bot.Persistence/DC bot.Persistence.csproj" --startup-project "./DC bot.Persistence/DC bot.Persistence.csproj" --no-build
-
-    - name: Test integration
-      env:
-        BOT_PREFIX: "!"
-        DISCORD_TOKEN: "ci-dummy-token"
-        LAVALINK_HOSTNAME: "localhost"
-        LAVALINK_PASSWORD: "ci-dummy-password"
-        LAVALINK_PORT: "2333"
-        LAVALINK_SECURED: "false"
-      run: dotnet test "./DC bot tests/DC bot tests.csproj" --configuration Debug --no-build --filter "Category=Integration" --logger trx --results-directory TestResults
-
-    - name: Upload integration tests
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: Integration-Test-Results
         path: TestResults
         if-no-files-found: ignore

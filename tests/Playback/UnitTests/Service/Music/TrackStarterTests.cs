@@ -9,7 +9,7 @@ using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Core.Queue.UseCases;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class TrackStarterTests

@@ -3,7 +3,7 @@ using DC_bot.Service.Presentation;
 using DC_bot.Wrapper.SlashCommands;
 using DSharpPlus.Entities;
 
-namespace DC_bot_tests.UnitTests.Service;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service;
 
 [Trait("Category", "Unit")]
 public sealed class EmbedResponseTests

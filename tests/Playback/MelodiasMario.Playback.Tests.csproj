@@ -14,10 +14,6 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.10" />
         <PackageReference Include="Moq" Version="4.20.72" />
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.12.0" />
-        <Compile Remove="IntegrationTests/LegacyGuildMembershipTests.cs" />
-        <Compile Remove="UnitTests/Service/CommandHelpTests.cs" />
-        <Compile Remove="UnitTests/Service/GuildPremiumRegistrationTests.cs" />
-        <Compile Remove="UnitTests/Startup/DiscoveryRegistrationTests.cs" />
         <None Include="../../deploy/migrations/playback/*.sql" Link="PlaybackSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <None Update="Fixtures/state.sql" Link="PlaybackSql/state.sql" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>

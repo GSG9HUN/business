@@ -9,25 +9,6 @@ public sealed class PhysicalFileSystem : IFileSystem
 {
 
     /// <summary>
-    /// Checks whether the supplied directory path exists.
-    /// </summary>
-    /// <param name="path">The path supplied for this operation.</param>
-    /// <returns>Whether the requested check or operation succeeded.</returns>
-    public bool DirectoryExists(string path)
-    {
-        return Directory.Exists(path);
-    }
-
-    /// <summary>
-    /// Creates a directory required for subsequent file writes.
-    /// </summary>
-    /// <param name="path">The path supplied for this operation.</param>
-    public void CreateDirectory(string path)
-    {
-        Directory.CreateDirectory(path);
-    }
-
-    /// <summary>
     /// Checks whether the supplied file path exists.
     /// </summary>
     /// <param name="path">The path supplied for this operation.</param>
@@ -45,15 +26,5 @@ public sealed class PhysicalFileSystem : IFileSystem
     public string ReadAllText(string path)
     {
         return File.ReadAllText(path);
-    }
-
-    /// <summary>
-    /// Writes complete file text through the file-system boundary.
-    /// </summary>
-    /// <param name="path">The path supplied for this operation.</param>
-    /// <param name="contents">The contents supplied for this operation.</param>
-    public void WriteAllText(string path, string contents)
-    {
-        File.WriteAllText(path, contents);
     }
 }

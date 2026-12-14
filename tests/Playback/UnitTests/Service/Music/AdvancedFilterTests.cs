@@ -10,7 +10,7 @@ using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Infrastructure.Lavalink.AudioEffects;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class AdvancedFilterTests
@@ -85,14 +85,15 @@ public sealed class AdvancedFilterTests
     [Theory]
     [InlineData(0, "{}")]
     [InlineData(3, "{}")]
-    [InlineData(1, "{")]
-    [InlineData(1, "{\"timescale\":{\"pitch\":9}}")]
-    [InlineData(1, "{\"equalizer\":[null]}")]
-    [InlineData(1, "{\"equalizer\":[{\"band\":1}]}")]
-    [InlineData(1, "{\"plugin\":{\"value\":1}}")]
+    [InlineData(1, "{\"equalizer\":[{\"band\":1,\"gain\":1}]}")]
+    [InlineData(2, "{")]
+    [InlineData(2, "{\"equalizerUnit\":\"dB\",\"timescale\":{\"pitch\":9}}")]
+    [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[null]}")]
+    [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[{\"band\":1}]}")]
+    [InlineData(2, "{\"equalizerUnit\":\"dB\",\"plugin\":{\"value\":1}}")]
     [InlineData(2, "{}")]
     [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[{\"band\":0,\"gainDb\":13}]}")]
-    public async Task MalformedPresetNeverTouchesPlayer(int version, string json)
+    public async Task UnsupportedOrMalformedPresetNeverTouchesPlayer(int version, string json)
     {
         _presets.Setup(p => p.GetAsync(7, "demo", default))
             .ReturnsAsync(new FilterPresetRecord("demo", version, json, 42, DateTimeOffset.UtcNow));
@@ -100,14 +101,13 @@ public sealed class AdvancedFilterTests
         _transport.VerifyNoOtherCalls();
     }
 
-    [Theory]
-    [InlineData(1, "{\"equalizer\":[{\"band\":1,\"gain\":1}]}")]
-    [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[{\"band\":1,\"gainDb\":12}]}")]
-    public async Task BothSchemasLoadWithTheSameGain(int version, string json)
+    [Fact]
+    public async Task DecibelPresetAppliesTheConvertedLavalinkGain()
     {
+        const string definition = """{"equalizerUnit":"dB","equalizer":[{"band":1,"gainDb":12}]}""";
         await JoinAsync();
         _presets.Setup(p => p.GetAsync(7, "demo", default))
-            .ReturnsAsync(new FilterPresetRecord("demo", version, json, 42, DateTimeOffset.UtcNow));
+            .ReturnsAsync(new FilterPresetRecord("demo", AudioEffectsStorageCodec.SchemaVersion, definition, 42, DateTimeOffset.UtcNow));
         Assert.Equal(AudioEffectsStatus.Applied, (await RunAsync(["custom apply Demo"])).Status);
         Assert.Equal(1f, _remote.Equalizer!.Value.Single(b => b.Band == 1).Gain);
     }

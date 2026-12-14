@@ -1,5 +1,7 @@
 using System.Text;
 using MelodiasMario.Identity.Core.Guilds.UseCases;
+using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Core.Language.UseCases;
 using MelodiasMario.Identity.Core.Profile.UseCases;
 using MelodiasMario.Identity.Core.Users.UseCases;
 using MelodiasMario.Identity.Infrastructure.Authentication;
@@ -32,7 +34,9 @@ public static class IdentityOwnerRegistration
             .ValidateOnStart();
 
         services.AddScoped<GuildLanguageStore>();
-        services.AddScoped<LegacyProjectionReader>();
+        services.AddScoped<IGuildLanguageRepository>(provider => provider.GetRequiredService<GuildLanguageStore>());
+        services.AddScoped<SetGuildLanguageUseCase>();
+        services.AddScoped<PlaybackEntitlementReader>();
         services.AddIdentityAuthentication();
         services.AddScoped<GetCurrentUserUseCase>();
         services.AddScoped<GetProfileUseCase>();

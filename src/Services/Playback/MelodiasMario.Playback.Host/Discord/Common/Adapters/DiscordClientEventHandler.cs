@@ -1,4 +1,3 @@
-using DC_bot.Interface.Service.Localization;
 using DC_bot.Interface.Service.Music;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using DC_bot.Logging;
@@ -18,7 +17,7 @@ namespace DC_bot.Wrapper.Discord;
 /// </summary>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="guildRepository">The guild data repository dependency used by this boundary.</param>
-/// <param name="localizationService">The localization service dependency used by this boundary.</param>
+/// <param name="identityLanguageClient">Loads the guild language from Identity.</param>
 /// <param name="lavaLinkService">The lava link service dependency used by this boundary.</param>
 /// <param name="gatewayRecovery">The gateway recovery supplied for this operation.</param>
 /// <param name="musicControls">Observes human listener changes for votes and empty-channel deadlines.</param>
@@ -26,12 +25,11 @@ namespace DC_bot.Wrapper.Discord;
 public class DiscordClientEventHandler(
     ILogger<DiscordClientEventHandler> logger,
     IPlaybackGuildInitializer guildRepository,
-    ILocalizationService localizationService,
     ILavaLinkService lavaLinkService,
     DiscordPlaybackRecoveryService gatewayRecovery,
     IGuildBotStatusRepository guildBotStatusRepository,
     MusicControlSettingsService musicControls,
-    IdentityLanguageClient? identityLanguageClient = null)
+    IdentityLanguageClient identityLanguageClient)
 {
     private readonly DiscordConnectionEventLogger _connectionEventLogger = new(logger);
     private readonly DiscordVoiceEventLogger _voiceEventLogger = new(logger);
@@ -129,15 +127,7 @@ public class DiscordClientEventHandler(
         {
             logger.DiscordClientGuildAvailable(e.Guild.Name);
             await guildRepository.EnsureGuildExistsAsync(e.Guild.Id, CancellationToken.None);
-            if (identityLanguageClient is null)
-            {
-                localizationService.LoadLanguage(e.Guild.Id);
-            }
-            else
-            {
-                await identityLanguageClient.LoadAsync(e.Guild.Id, CancellationToken.None);
-            }
-
+            await identityLanguageClient.LoadAsync(e.Guild.Id, CancellationToken.None);
             await lavaLinkService.Init(e.Guild.Id, default);
         });
     }

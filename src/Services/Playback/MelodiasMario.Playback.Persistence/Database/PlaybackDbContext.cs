@@ -27,7 +27,6 @@ public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> option
     public DbSet<GuildQueueItemEntity> GuildQueueItems => Set<GuildQueueItemEntity>();
     public DbSet<PlaybackBatchEntity> PlaybackBatches => Set<PlaybackBatchEntity>();
     public DbSet<PlaybackBatchItemEntity> PlaybackBatchItems => Set<PlaybackBatchItemEntity>();
-    public DbSet<GuildRepeatListItemEntity> GuildRepeatListItems => Set<GuildRepeatListItemEntity>();
     public DbSet<BotControlCommandEntity> BotControlCommands => Set<BotControlCommandEntity>();
     public DbSet<GuildBotStatusEntity> GuildBotStatus => Set<GuildBotStatusEntity>();
     public DbSet<GuildMusicSettingsEntity> GuildMusicSettings => Set<GuildMusicSettingsEntity>();
@@ -40,7 +39,6 @@ public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> option
         modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration<PlaybackGuild>());
         modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration<PlaybackGuild>());
         modelBuilder.ApplyConfiguration(new PlaybackBatchItemConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildRepeatListItemConfiguration<PlaybackGuild>());
         modelBuilder.ApplyConfiguration(new BotControlCommandsConfiguration());
         modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration<PlaybackGuild>());
         modelBuilder.ApplyConfiguration(new GuildMusicSettingsConfiguration());

@@ -32,7 +32,7 @@ public static class EqualizerGainConverter
         return (float)((Math.Pow(CurveBase, decibels / (double)MaximumDecibels) - 1d) / CurveDivisor);
     }
 
-    /// <summary>Rounds a valid Lavalink gain to the nearest editor decibel and clamps legacy values to [-12, 12].</summary>
+    /// <summary>Rounds a valid Lavalink gain to the nearest editor decibel and clamps values to [-12, 12].</summary>
     /// <param name="lavalinkGain">Finite gain in [-0.25, 1]; full mute maps to the editor's minimum.</param>
     /// <returns>The nearest whole decibel; midpoint values round away from zero.</returns>
     public static int ToDecibels(float lavalinkGain)

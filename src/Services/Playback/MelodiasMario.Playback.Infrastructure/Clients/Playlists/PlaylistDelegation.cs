@@ -7,7 +7,7 @@ public sealed class PlaylistDelegation : IDisposable
     private readonly PlaylistDelegation? _previous;
     private bool _disposed;
 
-    private PlaylistDelegation(ulong userId, ulong? guildId, bool mobile)
+    private PlaylistDelegation(ulong userId, ulong guildId, bool mobile)
     {
         UserId = userId;
         GuildId = guildId;
@@ -20,7 +20,7 @@ public sealed class PlaylistDelegation : IDisposable
     {
         get;
     }
-    internal ulong? GuildId
+    private ulong GuildId
     {
         get;
     }
@@ -34,11 +34,11 @@ public sealed class PlaylistDelegation : IDisposable
 
     public static PlaylistDelegation Discord(ulong userId, ulong guildId) => new(userId, guildId, false);
 
-    public static PlaylistDelegation MobileRequest(ulong userId, ulong? guildId = null) => new(userId, guildId, true);
+    public static PlaylistDelegation MobileRequest(ulong userId, ulong guildId) => new(userId, guildId, true);
 
     internal void RequireGuild(ulong guildId)
     {
-        if (guildId == 0 || (GuildId.HasValue && GuildId != guildId))
+        if (guildId == 0 || GuildId != guildId)
         {
             throw new InvalidOperationException("Playlist delegation does not match the guild.");
         }

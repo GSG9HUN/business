@@ -117,7 +117,7 @@ static ServiceProvider Host(bool mobile)
         return provider;
     }
 
-    return services.AddPlaylistOwnerClient(config, mobileApi: false)
+    return services.AddPlaylistOwnerClient(config)
         .AddSingleton<PlaylistCatalogClient>()
         .BuildServiceProvider();
 }

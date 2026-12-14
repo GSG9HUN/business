@@ -292,7 +292,7 @@ public sealed class MusicControlSettingsService(
         var guildId = message.Channel.Guild.Id;
         var status = await getMusicStatusUseCase.ExecuteAsync(guildId, async (captured, token) =>
         {
-            var active = sessions.ToLegacy(captured) ?? throw new InvalidOperationException("Superseded playback.");
+            var active = sessions.ResolvePlayerSession(captured) ?? throw new InvalidOperationException("Superseded playback.");
             await active.Player.ApiClient.RetrieveServerInformationAsync(token);
         }, cancellationToken);
         if (status is null)
