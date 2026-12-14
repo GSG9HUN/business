@@ -28,7 +28,7 @@ internal static class OwnerRuntimeRegistration
             .AddDiscordRuntime(token)
             .AddPlaybackVoice(node)
             .AddPlaybackStorage(connection)
-            .AddPlaylistOwnerClient(configuration, mobileApi: false)
+            .AddPlaylistOwnerClient(configuration)
             .AddSingleton<LoadPlaylistUseCase>()
             .AddSingleton<PlaylistCatalogClient>()
             .AddSingleton<OwnerTrackProvider>()
@@ -36,7 +36,7 @@ internal static class OwnerRuntimeRegistration
             .AddSingleton<IPlaylistService>(provider => provider.GetRequiredService<OwnerPlaylistService>())
             .AddSingleton<IQueuedPlaylistWriter>(provider => provider.GetRequiredService<OwnerPlaylistService>())
             .AddRemotePicker(configuration)
-            .AddRemoteContent(configuration, mobileApi: false)
+            .AddRemoteContent(configuration)
             .AddCommandServices()
             .AddSingleton<GetGuildSettingsUseCase>()
             .AddMusicServices(configuration);

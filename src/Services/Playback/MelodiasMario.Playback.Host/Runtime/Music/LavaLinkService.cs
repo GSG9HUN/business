@@ -334,9 +334,9 @@ public class LavaLinkService(
             return sessions.ToCore(sessions.Capture(guildId, connection) ?? throw new PlaybackSessionExpiredException());
         }, session =>
         {
-            var current = sessions.ToLegacy(session) ?? throw new PlaybackSessionExpiredException();
+            var current = sessions.ResolvePlayerSession(session) ?? throw new PlaybackSessionExpiredException();
             playbackEventHandlerService.RegisterPlaybackFinishedHandler(session.GuildId, current.Player, textChannel);
-        }, session => continuationFactory.Create(sessions.ToLegacy(session) ?? throw new PlaybackSessionExpiredException(), textChannel).Feedback,
+        }, session => continuationFactory.Create(sessions.ResolvePlayerSession(session) ?? throw new PlaybackSessionExpiredException(), textChannel).Feedback,
             cancellationToken);
     }
 

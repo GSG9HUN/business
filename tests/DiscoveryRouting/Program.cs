@@ -108,12 +108,11 @@ ServiceProvider CreateClientServices()
 {
     var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
-        ["DiscoveryOwner:RemoteEnabled"] = "true",
         ["InternalClients:AllowInsecureHttp"] = "true",
         ["InternalClients:discovery:BaseAddress"] = origin,
         ["InternalClients:discovery:Key"] = Required("DISCOVERY_PLAYBACK_KEY")
     }).Build();
-    var services = new ServiceCollection().AddRemoteContent(config, mobileApi: false).AddRemotePicker(config);
+    var services = new ServiceCollection().AddRemoteContent(config).AddRemotePicker(config);
     var provider = services.BuildServiceProvider(validateScopes: true);
     Check(provider.GetService<IFavoriteRepository>() is null && provider.GetService<ISearchSettingsRepository>() is null
         && provider.GetService<LavalinkSearchClient>() is null, "legacy registrations");

@@ -17,12 +17,6 @@ public static class PlaybackOwnerHost
     internal static async Task RunAsync(WebApplicationBuilder builder, Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct)
     {
         var config = builder.Configuration;
-        if (!config.GetValue<bool>("IdentityOwner:Enabled") || !config.GetValue<bool>("DiscoveryOwner:RemoteEnabled")
-            || !config.GetValue<bool>("PlaylistOwner:RemoteEnabled"))
-        {
-            throw new InvalidOperationException("Playback requires remote Identity, Discovery and Playlists owners.");
-        }
-
         var authenticated = InternalRequestAuthentication.Register(builder.Services, config);
         PlaybackCommandEndpoints.Register(builder.Services, config, authenticated);
         var connection = config.GetConnectionString("Playback")!;

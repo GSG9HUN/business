@@ -58,7 +58,7 @@ internal sealed class DiscordPlaybackRequestContext(
 
     public Task<int?> SelectAsync(PlaybackSession session, IReadOnlyList<string> tracks, PickerSelections.Selection selection,
         CancellationToken cancellationToken) =>
-        picker.SelectAsync(message, sessions.ToLegacy(session) ?? throw new PlaybackSessionExpiredException(), tracks, selection, cancellationToken);
+        picker.SelectAsync(message, sessions.ResolvePlayerSession(session) ?? throw new PlaybackSessionExpiredException(), tracks, selection, cancellationToken);
 
     public string? ReadUri(string encoded) => serializer.Deserialize(encoded).ToLavalinkTrack().Uri?.ToString();
 }

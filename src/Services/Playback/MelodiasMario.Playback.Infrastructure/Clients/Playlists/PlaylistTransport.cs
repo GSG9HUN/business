@@ -8,11 +8,10 @@ using MelodiasMario.Playback.Infrastructure.Clients;
 
 namespace DC_bot.Repositories.Playlists.Remote;
 
-internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClientSettings mobile, InternalClientSettings? discord)
+internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClientSettings mobile, InternalClientSettings discord)
     : IPlaylistClient
 {
-    private InternalClientSettings Settings => PlaylistDelegation.Current.Mobile ? mobile
-        : discord ?? throw new InvalidOperationException("Discord delegation is unavailable on the mobile API.");
+    private InternalClientSettings Settings => PlaylistDelegation.Current.Mobile ? mobile : discord;
 
     public async Task<SnapshotSaveResult> CreateAsync(QueueSnapshot snapshot, CancellationToken cancellationToken)
     {
@@ -44,28 +43,14 @@ internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClie
         return await SendAsync<T>(guild, method, path, body, ct) ?? throw new InvalidDataException("Missing playlist response.");
     }
 
-    internal async Task<T?> SendAsync<T>(ulong? guild, HttpMethod method, string path, object? body, CancellationToken ct,
+    internal async Task<T?> SendAsync<T>(ulong guild, HttpMethod method, string path, object? body, CancellationToken ct,
         HttpStatusCode? absent = null) where T : class
     {
         var actor = PlaylistDelegation.Current;
         var settings = Settings;
-        string token;
-
-        if (guild is ulong id)
-        {
-            actor.RequireGuild(id);
-            path = $"/internal/v1/guilds/{id}/playlists{path}";
-            token = settings.CreateToken(new InternalActor(actor.UserId, id));
-        }
-        else
-        {
-            if (discord is not null || !actor.Mobile || method != HttpMethod.Get)
-            {
-                throw new InvalidOperationException("Only the mobile API can resolve an unscoped playlist ID.");
-            }
-
-            token = settings.CreateToken(subject: actor.UserId);
-        }
+        actor.RequireGuild(guild);
+        path = $"/internal/v1/guilds/{guild}/playlists{path}";
+        var token = settings.CreateToken(new InternalActor(actor.UserId, guild));
 
         using var request = new HttpRequestMessage(method, new Uri(settings.BaseAddress, path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

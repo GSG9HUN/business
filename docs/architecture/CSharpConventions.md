@@ -1,6 +1,6 @@
-# C# conventions for the microservice migration
+# C# conventions for microservices
 
-Applies to all new C# sources in src/ and tests/. Preserve the existing legacy code outside the current feature PR and never reformat MobileApp.
+Applies to all new C# sources in src/ and tests/. Keep MobileApp outside backend changes.
 
 ## Source layout
 
@@ -51,9 +51,9 @@ dotnet format style MelodiasMario.sln --no-restore --verify-no-changes --diagnos
 dotnet build MelodiasMario.sln --configuration Debug --no-restore
 ```
 
-The migration CI enforces whitespace and required braces on the new solution. Naming, feature ownership, complexity and appropriate documentation still require review; the formatter cannot guarantee readable design. If formatting fails, run the formatter without --verify-no-changes, inspect the diff, and rerun tests. Do not apply a solution-wide formatter to the legacy solution or change behavior simply to satisfy a style rule.
+CI enforces whitespace and required braces on the new solution. Naming, feature ownership, complexity and appropriate documentation still require review; the formatter cannot guarantee readable design. If formatting fails, run the formatter without --verify-no-changes, inspect the diff, and rerun tests. Do not apply a solution-wide formatter to the legacy solution or change behavior simply to satisfy a style rule.
 
-These conventions apply to every remaining migration phase. Keep naming-only changes free of runtime, data or API behavior changes.
+Keep naming-only changes free of runtime, data or API behavior changes.
 
 ## Use case entry points
 

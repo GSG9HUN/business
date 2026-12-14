@@ -7,9 +7,9 @@ namespace MelodiasMario.Playback.Infrastructure.Clients;
 
 public static class RemoteContentRegistration
 {
-    public static IServiceCollection AddRemoteContent(this IServiceCollection services, IConfiguration configuration, bool mobileApi)
+    public static IServiceCollection AddRemoteContent(this IServiceCollection services, IConfiguration configuration)
     {
-        var settings = InternalClientSettings.Read(configuration, mobileApi ? "mobile-gateway" : "playback", "discovery");
+        var settings = InternalClientSettings.Read(configuration, "playback", "discovery");
         services.AddHttpClient("discovery-content", client =>
         {
             client.Timeout = TimeSpan.FromSeconds(32);

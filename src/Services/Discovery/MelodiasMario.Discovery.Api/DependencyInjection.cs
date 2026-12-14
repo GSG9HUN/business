@@ -1,34 +1,21 @@
 using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Discovery.Persistence.Database;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace MelodiasMario.Discovery.Api;
 
 internal static class DependencyInjection
 {
-    internal static void AddDiscoveryReadiness(this IServiceCollection services, bool staging)
+    internal static void AddDiscoveryReadiness(this IServiceCollection services)
     {
         var checks = services.AddHealthChecks();
-        if (!staging)
-        {
-            checks.AddCheck("migration-not-activated",
-                () => HealthCheckResult.Unhealthy("Service migration is not activated."), tags: ["ready"]);
-            return;
-        }
-
         services.AddSingleton<DiscoveryStoreStatus>();
         checks.AddCheck<DiscoveryReadiness>("discovery-store", tags: ["ready"], timeout: TimeSpan.FromSeconds(4));
     }
 
     /// <summary>Staging accepts a dedicated REST origin and key only. Never inherit Playback's node settings.</summary>
-    internal static void AddDiscoveryProvider(this IServiceCollection services, IConfiguration configuration, bool staging)
+    internal static void AddDiscoveryProvider(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSearchOptions(configuration);
-        if (!staging)
-        {
-            return;
-        }
-
         var origin = configuration["DiscoveryProvider:BaseAddress"];
         var password = configuration["DiscoveryProvider:Password"];
         var seconds = configuration.GetValue<int>("DiscoveryProvider:TimeoutSeconds");

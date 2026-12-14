@@ -151,7 +151,7 @@ public sealed class PlayerConnectionService(
 
             var joined = await Connection.JoinAsync(guildId, channel.Id,
                 task => _ = ObserveAsync(task, guildId, operationId), deadline.Token);
-            var session = sessions.ToLegacy(joined) ?? throw new PlaybackSessionExpiredException();
+            var session = sessions.ResolvePlayerSession(joined) ?? throw new PlaybackSessionExpiredException();
 
             try
             {

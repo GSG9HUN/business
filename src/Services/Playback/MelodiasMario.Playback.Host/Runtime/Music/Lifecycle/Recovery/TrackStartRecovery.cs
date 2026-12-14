@@ -28,12 +28,12 @@ public sealed class TrackStartRecovery(
     ILogger<TrackStartRecovery> logger) : ITrackStartRecovery
 {
     Task<bool> ITrackStartRecovery.TryConfirmAsync(TrackStartRequest request, ControlReservation reservation, long itemId, PreparedTrack track) =>
-        sessions.ToLegacy(request.Session) is { } session
+        sessions.ResolvePlayerSession(request.Session) is { } session
             ? TryConfirmStartAsync(session, reservation, request.OperationId, itemId, track.NodeSessionId, track.EncodedTrack, track.PreviousEncodedTrack)
             : Task.FromResult(false);
 
     Task<bool> ITrackStartRecovery.CommitAsync(TrackStartRequest request, long itemId, string serializedTrack) =>
-        sessions.ToLegacy(request.Session) is { } session
+        sessions.ResolvePlayerSession(request.Session) is { } session
             ? CommitKnownStartAsync(session, itemId, request.OperationId, serializedTrack, request.Reason,
                 request.Resume?.Position, request.Resume?.IsPaused ?? false)
             : Task.FromResult(false);
