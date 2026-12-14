@@ -20,5 +20,6 @@
     <ItemGroup>
         <InternalsVisibleTo Include="DC bot.Persistence" />
         <InternalsVisibleTo Include="MelodiasMario.Playback.Host" />
+        <InternalsVisibleTo Include="PlaylistRouting" />
     </ItemGroup>
 </Project>

@@ -1,49 +1,46 @@
 using System.Net;
+using System.Security.Claims;
 using DC_bot.BotControl;
-using DC_bot.DependencyInjection;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using DC_bot.Repositories.Playlists.Remote;
+using MelodiasMario.MobileGateway.Clients;
+using MelodiasMario.Playback.Contracts.Owner.V1;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
-using MelodiasMario.Playlists.Core.Playlists;
-using MelodiasMario.Playlists.Core.Playlists.Models;
-using MelodiasMario.Playlists.Core.Playlists.UseCases;
+using MelodiasMario.Playlists.Contracts.Catalog;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-// Run only against the isolated fixture. There is deliberately no reachable legacy store.
 using var api = Host(true);
 using var bot = Host(false);
 var ct = CancellationToken.None;
-var catalog = api.GetRequiredService<IPlaylistRepository>();
-var tracks = bot.GetRequiredService<IPlaylistTrackRepository>();
-var target = new PlaylistMutationTarget(456, 8);
-var track = new PlaylistTrackInput("Queue", "remote", "https://example.org/song");
+var gateway = api.GetRequiredService<PlaylistClient>();
+var catalog = bot.GetRequiredService<PlaylistCatalogClient>();
+var track = new EncodedTrack("Queue", "remote", "https://example.org/song");
 
 if (args is ["outage"])
 {
     using var scope = PlaylistDelegation.MobileRequest(42, 456);
     await Unavailable(() => bot.GetRequiredService<IPlaylistClient>().ReadAsync(new PlaylistSelection(456, 42, 8, null), ct));
-    await Unavailable(() => tracks.CheckImportAsync(456, "Offline", "offline", ct));
+    await Unavailable(() => catalog.CheckImportAsync(456, "Offline", "offline", ct));
     Console.WriteLine("Remote Load and Import failed closed with the owner stopped.");
     return;
 }
 
-using (PlaylistDelegation.MobileRequest(42))
-{
-    var metadata = await api.GetRequiredService<GetPlaylistMetadataUseCase>().ExecuteAsync(8, ct);
-    Check(metadata?.GuildId == 456);
-    Check(await catalog.SetArtworkAsync(target, "https://example.org/art", ct));
-    var saved = await api.GetRequiredService<IPlaylistClient>().CreateAsync(new QueueSnapshot(456, 42, "route-save",
-        "Route queue", [new CapturedTrack(1, "remote", track.TrackUri)]), ct);
-    Check(saved.PlaylistId > 0);
-}
+var metadata = await gateway.MetadataAsync(8, ct);
+Check(metadata?.GuildId == 456);
+var artwork = new ArtworkRequest("https://example.org/art", metadata!.Name);
+Check(await gateway.MutateAsync(metadata, HttpMethod.Put, "/artwork", artwork, ct) == "Updated");
+var saved = await gateway.SaveAsync(456, "route-save", "Route queue", [new CapturedItem(1, "remote", track.Url)], ct);
+Check(saved.PlaylistId > 0);
 
 using (PlaylistDelegation.MobileRequest(42, 456))
 {
-    Check(await tracks.CheckAppendAsync(target, "route-add", ct) is null);
-    Check((await tracks.AppendAsync(target, track, "route-add", ct)).Status == TrackChangeStatus.Added);
-    Check((await tracks.CheckAppendAsync(target, "route-add", ct))?.SavedCount == 1);
-    Check((await catalog.GetTracksAsync(8, ct)).Single().TrackIdentifier == "remote");
+    Check(await catalog.CheckAppendAsync(456, 8, null, "route-add", ct) is null);
+    var append = new AppendRequest("route-add", null, track);
+    Check((await catalog.AppendAsync(456, 8, append, ct)).Status == "Added");
+    Check((await catalog.CheckAppendAsync(456, 8, null, "route-add", ct))?.SavedCount == 1);
+    Check((await gateway.TracksAsync(456, [8], ct)).Single().TrackIdentifier == "remote");
     var loaded = await bot.GetRequiredService<IPlaylistClient>().ReadAsync(new PlaylistSelection(456, 42, 8, null), ct);
     Check(loaded?.Tracks.Single().TrackIdentifier == "remote");
 }
@@ -60,11 +57,10 @@ Console.WriteLine("API metadata, artwork, queue save, queued append/replay, load
 async Task Discord()
 {
     using var scope = PlaylistDelegation.Discord(43, 123);
-    var playlists = bot.GetRequiredService<IPlaylistRepository>();
-    var created = await playlists.CreateEmptyAsync(123, "A & B", ct);
-    var item = await playlists.GetByGuildAndNameAsync(123, "A & B", ct);
+    var created = await catalog.CreateAsync(123, "A & B", ct);
+    var item = await catalog.FindAsync(123, "A & B", ct);
     Check(item is not null && item.Id == created.PlaylistId);
-    Check(await playlists.DeleteAsync(new PlaylistMutationTarget(123, item!.Id, item.Name), ct));
+    Check(await catalog.DeleteAsync(123, item!.Name, ct) == "Updated");
 }
 
 async Task DeniedMobile()
@@ -73,7 +69,7 @@ async Task DeniedMobile()
 
     try
     {
-        await tracks.CheckImportAsync(123, "Forbidden", "denied", ct);
+        await catalog.CheckImportAsync(123, "Forbidden", "denied", ct);
         throw new InvalidOperationException("Queued mobile request inherited Discord privileges.");
     }
     catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.Forbidden)
@@ -100,21 +96,30 @@ static ServiceProvider Host(bool mobile)
     var origin = Environment.GetEnvironmentVariable("OWNER_URL") ?? "http://playlist-writer:8080";
     var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
-        ["PlaylistOwner:RemoteEnabled"] = "true",
         ["InternalClients:AllowInsecureHttp"] = "true",
         ["InternalClients:playlists:BaseAddress"] = origin,
         ["InternalClients:mobile-playlists:BaseAddress"] = origin,
         ["InternalClients:playlists:Key"] = Environment.GetEnvironmentVariable(mobile ? "PLAYLIST_MOBILE_KEY" : "PLAYLIST_PLAYBACK_KEY"),
         ["InternalClients:mobile-playlists:Key"] = Environment.GetEnvironmentVariable("PLAYLIST_QUEUED_KEY")
     }).Build();
-    var services = new ServiceCollection().AddPersistenceServices("Host=unreachable.invalid;Database=legacy")
-        .ConfigurePlaylistOwner(config, mobile).BuildServiceProvider();
-    Check(services.GetRequiredService<IPlaylistRepository>() is not DC_bot.Repositories.Playlists.PlaylistRepository);
-    Check(services.GetRequiredService<IPlaylistTrackRepository>() is not DC_bot.Repositories.Playlists.PlaylistTrackWriter);
-    Check(services.GetServices<IPlaylistRepository>().Count() == 1);
-    Check(services.GetServices<IPlaylistTrackRepository>().Count() == 1);
-    Check(services.GetService<IPlaylistSnapshotRepository>() is null);
-    return services;
+    var services = new ServiceCollection();
+    if (mobile)
+    {
+        services.AddSingleton<IConfiguration>(config);
+        services.AddHttpClient("playlists");
+        services.AddHttpContextAccessor();
+        services.AddSingleton<PlaylistClient>();
+        var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "42")], "fixture"))
+        };
+        return provider;
+    }
+
+    return services.AddPlaylistOwnerClient(config, mobileApi: false)
+        .AddSingleton<PlaylistCatalogClient>()
+        .BuildServiceProvider();
 }
 
 static void Check(bool success)
