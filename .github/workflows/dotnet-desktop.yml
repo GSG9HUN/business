@@ -1,8 +1,9 @@
 name: Windows microservices build
 
 on:
+  workflow_call:
   push:
-    branches: [ "main", "staging-trunk" ]
+    branches: [ "staging-trunk" ]
   pull_request:
     branches: [ "staging-trunk", "refactor/microservices" ]
 

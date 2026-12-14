@@ -1,6 +1,7 @@
 name: Microservices checks
 
 on:
+  workflow_call:
   pull_request:
     branches:
       - refactor/microservices
@@ -8,7 +9,6 @@ on:
       - staging-trunk
   push:
     branches:
-      - main
       - staging-trunk
       - refactor/microservices
 
@@ -33,6 +33,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Exercise the release archive and simulate rollback without deployment
+        run: bash tests/Production/release.sh
       - name: Verify the production overlay with simulated Discord and Lavalink
         run: bash tests/Production/verify.sh
 

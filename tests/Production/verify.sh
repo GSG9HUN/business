@@ -5,16 +5,11 @@ cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 export MM_HOME="$work" MM_PROJECT="mm-ops-${RANDOM}-$$"
 ops=deploy/production
-mkdir -p "$work/deploy/local"
-cp deploy/local/configure.py "$work/deploy/local/"
-cp .env.example "$work/"
-python3 "$work/deploy/local/configure.py"
-mv "$work/.env" "$work/service.env"
+export MS_RELEASE="$MM_PROJECT"
+python3 deploy/local/configure.py --production-host api.example.org --output "$MM_HOME/service.env"
 sed -i -e 's/^MS_DISCORD_TOKEN=.*/MS_DISCORD_TOKEN=test-only/' \
     -e 's/^MS_DISCORD_OAUTH_CLIENT_ID=.*/MS_DISCORD_OAUTH_CLIENT_ID=123/' \
-    -e 's/^MS_DISCORD_OAUTH_CLIENT_SECRET=.*/MS_DISCORD_OAUTH_CLIENT_SECRET=fixture/' \
-    -e 's|^MS_DISCORD_OAUTH_REDIRECT_URI=.*|MS_DISCORD_OAUTH_REDIRECT_URI=https://api.example.org/api/auth/discord/callback|' "$work/service.env"
-echo 'MS_PUBLIC_HOST=api.example.org' >> "$work/service.env"
+    -e 's/^MS_DISCORD_OAUTH_CLIENT_SECRET=.*/MS_DISCORD_OAUTH_CLIENT_SECRET=fixture/' "$work/service.env"
 stack=(docker compose -p "$MM_PROJECT" --env-file "$work/service.env" -f docker-compose.yaml
     -f tests/LocalStack/compose.ci.yaml -f "$ops/compose.yaml" -f tests/Production/compose.ci.yaml)
 cleanup() {

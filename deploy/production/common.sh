@@ -17,3 +17,8 @@ lock_operations() {
     exec 9>"$home/operations.lock"
     flock -w 900 9 || { echo 'Another maintenance operation is still running.' >&2; exit 1; }
 }
+
+# Use immutable, release-specific local image tags for the five application builds.
+if [[ "$(basename "$root")" =~ ^[0-9a-f]{40}-[a-zA-Z0-9]{8}$ ]]; then
+    export MS_RELEASE="$(basename "$root")"
+fi

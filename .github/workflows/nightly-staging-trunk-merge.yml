@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   merge-staging-trunk:
+    outputs:
+      published: ${{ steps.push.outputs.published }}
     runs-on: ubuntu-latest
 
     steps:
@@ -95,7 +97,7 @@ jobs:
         if: steps.changes.outputs.has_changes == 'true'
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: 10.0.x
 
       - name: Restore merged result
         if: steps.changes.outputs.has_changes == 'true'
@@ -114,8 +116,11 @@ jobs:
         run: bash tests/LocalStack/verify.sh
 
       - name: Push main
+        id: push
         if: steps.changes.outputs.has_changes == 'true'
-        run: git push origin HEAD:main
+        run: |
+          git push origin HEAD:main
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Create recovery PR when nightly merge fails
         if: failure() && steps.schedule_gate.outputs.should_run == 'true' && steps.changes.outputs.has_changes == 'true'
@@ -135,3 +140,17 @@ jobs:
             --head staging-trunk \
             --title "Manual merge required: staging-trunk into main" \
             --body "The nightly auto-merge from staging-trunk into main failed. Please review this PR, resolve any conflicts or failing checks, and merge manually."
+
+  verify-main:
+    needs: merge-staging-trunk
+    if: needs.merge-staging-trunk.outputs.published == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      # GITHUB_TOKEN pushes do not trigger another push workflow.
+      - name: Run main checks and the opt-in deployment on the new revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run production.yml --ref main --repo "$GITHUB_REPOSITORY"

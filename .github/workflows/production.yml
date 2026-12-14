@@ -1,0 +1,56 @@
+name: Main verification and production release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  services:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/dotnet-microservices.yml
+  windows:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/dotnet-desktop.yml
+
+  deploy:
+    needs: [services, windows]
+    if: github.ref == 'refs/heads/main' && vars.MS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    concurrency:
+      group: melodias-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Send the verified main commit to the production receiver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_HOST: ${{ vars.MS_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.MS_SSH_KNOWN_HOSTS }}
+          DEPLOY_KEY: ${{ secrets.MS_SSH_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || {
+            echo 'Refusing to release a superseded commit.' >&2
+            exit 1
+          }
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && -n "$KNOWN_HOSTS" && -n "$DEPLOY_KEY" ]]
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -rf "$keys"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$keys/deploy"
+          printf '%s\n' "$KNOWN_HOSTS" > "$keys/known_hosts"
+          unset DEPLOY_KEY KNOWN_HOSTS GH_TOKEN
+          bash deploy/production/archive.sh "$GITHUB_SHA" |
+            ssh -T -i "$keys/deploy" -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o ConnectTimeout=20 -o ServerAliveInterval=30 -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$keys/known_hosts" "melodias@$DEPLOY_HOST" "deploy $GITHUB_SHA"

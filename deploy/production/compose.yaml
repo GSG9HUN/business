@@ -24,14 +24,22 @@ services:
   playlist-db: *store
   playback-db: *store
 
-  identity: *service
-  discovery: *service
-  playlists: *service
+  identity:
+    image: "melodias-identity:${MS_RELEASE:-local}"
+    <<: *service
+  discovery:
+    image: "melodias-discovery:${MS_RELEASE:-local}"
+    <<: *service
+  playlists:
+    image: "melodias-playlists:${MS_RELEASE:-local}"
+    <<: *service
   playback:
+    image: "melodias-playback:${MS_RELEASE:-local}"
     <<: *managed
     cpus: "${MS_PLAYBACK_CPUS:-2.0}"
     mem_limit: "${MS_PLAYBACK_MEMORY:-1g}"
   mobile-gateway:
+    image: "melodias-mobile-gateway:${MS_RELEASE:-local}"
     <<: *service
     ports: !reset []
     environment:
