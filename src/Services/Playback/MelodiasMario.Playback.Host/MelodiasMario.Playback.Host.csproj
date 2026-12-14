@@ -16,18 +16,32 @@
         <ProjectReference Include="../../../BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <PackageReference Include="DSharpPlus.CommandsNext" Version="5.0.0-nightly-02574" />
+        <PackageReference Include="DSharpPlus.Interactivity" Version="5.0.0-nightly-02574" />
+        <PackageReference Include="DSharpPlus.VoiceNext" Version="5.0.0-nightly-02574" />
+        <PackageReference Include="Lavalink4NET" Version="4.2.1" />
+        <PackageReference Include="Lavalink4NET.Abstractions" Version="4.2.1" />
+        <PackageReference Include="Lavalink4NET.DSharpPlus.Nightly" Version="4.2.1" />
+        <PackageReference Include="Lavalink4NET.Integrations.Lavasearch" Version="4.2.1" />
+        <PackageReference Include="Lavalink4NET.Lyrics" Version="4.2.1" />
+        <PackageReference Include="Lavalink4NET.Protocol" Version="4.2.1" />
+        <PackageReference Include="Lavalink4NET.Rest" Version="4.2.1" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.0" />
+        <PackageReference Include="YoutubeExplode" Version="6.5.3" />
         <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02574" />
         <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02574" />
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="../../../../DC bot/localization/**/*.json" Link="localization/%(RecursiveDir)%(Filename)%(Extension)"
-                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-        <Content Include="../../../../DC bot/guildFiles/**/*.json" Link="guildFiles/%(RecursiveDir)%(Filename)%(Extension)"
-                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <Content Update="localization/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="DC bot tests" />
         <InternalsVisibleTo Include="MelodiasMario" />
+        <InternalsVisibleTo Include="MelodiasMario.LocalStack.Tests" />
+        <InternalsVisibleTo Include="MelodiasMario.InternalHttp.IntegrationTests" />
     </ItemGroup>
 </Project>

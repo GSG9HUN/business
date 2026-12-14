@@ -63,6 +63,7 @@ internal static class BotServiceProviderFactory
             .AddCommandServices()
             .AddSingleton<IPlaybackView, PlaybackView<DC_bot.Db.BotDbContext>>()
             .AddSingleton<GetGuildSettingsUseCase>()
-            .AddMusicServices();
+            .AddMusicServices()
+            .AddCompatibilityPlaylists();
     }
 }

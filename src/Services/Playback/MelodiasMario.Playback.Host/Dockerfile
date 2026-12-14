@@ -20,8 +20,6 @@ COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/", "src/BuildingBlocks/Melo
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Contracts/", "src/Services/Playlists/MelodiasMario.Playlists.Contracts/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Contracts/", "src/Services/Discovery/MelodiasMario.Discovery.Contracts/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
-COPY ["DC bot/localization/", "DC bot/localization/"]
-COPY ["DC bot/guildFiles/", "DC bot/guildFiles/"]
 RUN dotnet publish "src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final

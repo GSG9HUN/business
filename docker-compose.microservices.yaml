@@ -194,7 +194,7 @@ services:
     <<: *application
     build:
       context: .
-      dockerfile: DC bot/Dockerfile
+      dockerfile: src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile
     depends_on:
       playback-db: {condition: service_healthy}
       identity: {condition: service_healthy}

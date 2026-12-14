@@ -152,6 +152,11 @@ public class LocalizationService : ILocalizationService
 
         if (!_fileSystem.FileExists(filePath))
         {
+            filePath = Path.Combine(AppContext.BaseDirectory, "localization", $"{languageCode}.json");
+        }
+
+        if (!_fileSystem.FileExists(filePath))
+        {
             var exception = new FileNotFoundException($"Localization file not found: {filePath}");
             throw new LocalizationException(languageCode, $"Translation file not found: {filePath}", exception);
         }

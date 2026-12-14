@@ -44,7 +44,7 @@ public sealed class LanguageCommandTests
             responseBuilder.Object,
             localizationService.Object,
             commandHelper.Object,
-            new SetGuildLanguageUseCase(new LegacyGuildLanguageRepository(localizationService.Object)));
+            new SetGuildLanguageUseCase(new LegacyGuildLanguageRepository(localizationService.Object)).Execute);
 
         await command.ExecuteAsync(message.Object);
 
@@ -94,7 +94,7 @@ public sealed class LanguageCommandTests
             responseBuilder.Object,
             localizationService.Object,
             commandHelper.Object,
-            new SetGuildLanguageUseCase(new LegacyGuildLanguageRepository(localizationService.Object)));
+            new SetGuildLanguageUseCase(new LegacyGuildLanguageRepository(localizationService.Object)).Execute);
 
         await command.ExecuteAsync(message.Object);
 

@@ -13,10 +13,9 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
-using DC_bot.Repositories.Discovery;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using DC_bot.Service.Music.Discovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Startup.DependencyInjection;
 using Lavalink4NET;
 using MelodiasMario.Discovery.Core.Favorites;
 using MelodiasMario.Discovery.Core.Search;
@@ -114,7 +113,7 @@ ServiceProvider CreateClientServices()
         ["InternalClients:discovery:BaseAddress"] = origin,
         ["InternalClients:discovery:Key"] = Required("DISCOVERY_PLAYBACK_KEY")
     }).Build();
-    var services = new ServiceCollection().AddDiscoveryContent(config, mobileApi: false).AddSearchPicker(config);
+    var services = new ServiceCollection().AddRemoteContent(config, mobileApi: false).AddRemotePicker(config);
     var provider = services.BuildServiceProvider(validateScopes: true);
     Check(provider.GetService<IFavoriteRepository>() is null && provider.GetService<ISearchSettingsRepository>() is null
         && provider.GetService<LavalinkSearchClient>() is null, "legacy registrations");

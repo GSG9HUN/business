@@ -6,6 +6,13 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Configuration.GetValue<bool>("PlaybackOwner:Enabled"))
+{
+    await MelodiasMario.Playback.Host.Owner.PlaybackOwnerHost.RunAsync(
+        connection => new DC_bot.Startup.DiscordRuntime(connection), CancellationToken.None);
+    return;
+}
+
 builder.Services.AddMigrationFoundation();
 
 var internalEnabled = InternalRequestAuthentication.Register(

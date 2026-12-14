@@ -7,6 +7,6 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
     <ItemGroup>
-        <ProjectReference Include="../../DC bot/DC bot.csproj" />
+        <ProjectReference Include="../../src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" />
     </ItemGroup>
 </Project>

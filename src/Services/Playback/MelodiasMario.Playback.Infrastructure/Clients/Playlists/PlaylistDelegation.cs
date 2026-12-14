@@ -16,9 +16,18 @@ public sealed class PlaylistDelegation : IDisposable
         Slot.Value = this;
     }
 
-    internal ulong UserId { get; }
-    internal ulong? GuildId { get; }
-    internal bool Mobile { get; }
+    internal ulong UserId
+    {
+        get;
+    }
+    internal ulong? GuildId
+    {
+        get;
+    }
+    internal bool Mobile
+    {
+        get;
+    }
 
     internal static PlaylistDelegation Current => Slot.Value is { _disposed: false, UserId: > 0 } current
         ? current : throw new InvalidOperationException("Missing authenticated playlist actor.");

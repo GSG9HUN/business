@@ -41,8 +41,8 @@ public static class PlaybackStorageRegistration
             .AddSingleton<IMusicSettingsRepository, GuildMusicControlSettingsRepository<PlaybackDbContext>>()
             .AddSingleton<IPersistentVoiceRepository>(provider => new PersistentVoiceRepository<PlaybackDbContext, PlaybackGuild>(
                 provider.GetRequiredService<IDbContextFactory<PlaybackDbContext>>(),
-                provider.GetRequiredService<PlaybackGuildStore>().EnsureAsync))
-            .AddSingleton<PlaybackGuildStore>()
+                provider.GetRequiredService<IPlaybackGuildInitializer>().EnsureGuildExistsAsync))
+            .AddSingleton<IPlaybackGuildInitializer, PlaybackGuildStore>()
             .AddSingleton<IPlaybackView, PlaybackView<PlaybackDbContext>>()
             .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository<PlaybackDbContext>>()
             .AddSingleton<QueueClaimService<PlaybackDbContext>>()
