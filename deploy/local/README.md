@@ -4,6 +4,8 @@ The root Compose file uses the ASP.NET Core Production environment. Hosts requir
 
 ## Existing installations
 
+Check [database ownership and versions](../../docs/architecture/DataOwnership.md) before upgrading. If your Playback and Discovery volumes still use the setup metadata from PR 142, follow the [one-time upgrade](#existing-service-volumes-from-pr-142) before starting the new images.
+
 Stop the previous stack with its original Compose file and credentials before starting another bot with the same token. Keep backups of your configuration and volumes. Never use `down -v` for persistent data.
 
 - Already using the five services? Keep the existing project name (default `melodias-microservices`) and all generated secrets. Move any unrelated `.env` to a secure location before renaming `.env.microservices` to `.env`. Alternatively, pass `--env-file .env.microservices` to each Compose command. Do not generate replacement credentials.
@@ -32,7 +34,7 @@ MobileGateway is the only published application, bound to loopback. It requires 
 
 ## Database lifecycle
 
-PostgreSQL runs [init.sh](init.sh) only when it creates a volume. Each service starts with its own empty database. No shared database connection, dump or guild language file is needed. There is no automatic data transfer. Keep the same Compose project name and credentials to reuse the current volumes.
+PostgreSQL runs [init.sh](init.sh) only when initializing an empty data directory. Identity, Playback, Playlists and Discovery each start with an empty database. MobileGateway has no database. No shared database connection, dump or guild language file is needed. There is no automatic data transfer. Keep the same Compose project name and credentials to reuse the current volumes.
 
 If startup fails, inspect the affected database logs and correct the cause. The health check requires a completed initialization. Do not remove an existing volume or edit its readiness markers to force startup.
 
@@ -40,9 +42,11 @@ If startup fails, inspect the affected database logs and correct the cause. The 
 
 Run `bash tests/LocalStack/verify.sh` from the repository root with Docker. It creates a unique disposable project and test credentials. Discord and the audio provider are simulated. The test exercises signed mobile requests, search, playlists, queue reads, command ownership, restart and clean shutdown. It verifies schema, permissions, row contents and sequences by restoring backups of the four disposable service databases. Its cleanup removes only that project's volumes.
 
+For real voice playback, OAuth and device synchronization, follow the separate [live E2E checklist](../../docs/testing/LiveE2E.md).
+
 ## Existing service volumes from PR 142
 
-New volumes need no manual SQL. For existing **service** databases, stop the application containers, keep the same keys, take verified backups and run the following once as the database owner before starting the new images. These operations retire only setup metadata. They do not read a shared database or move application data. Stop on any error. A disabled owner must be investigated before proceeding.
+Skip this section on new volumes and on databases that already have `playback_schema_migrations` and `discovery_status.installed_versions`. For the earlier five-service deployment, stop the application containers, keep the same keys, take verified backups and run each applicable transaction once as the database owner before starting the new images. These operations retire only setup metadata. They do not read a shared database or move application data. Stop on any error. Investigate a disabled owner before proceeding.
 
 ```sh
 docker compose stop mobile-gateway playback discovery playlists identity

@@ -23,7 +23,11 @@ The [default Compose stack](docker-compose.yaml) starts five applications and in
 | [Playlists](src/Services/Playlists) | Catalog, artwork, tracks, playlist import and queue snapshots | playlist_db |
 | [Discovery](src/Services/Discovery) | Search, picker preferences, favorites, lyrics and recommendations | discovery_db |
 
-Owner services exchange signed requests. Each owns its data and checks the caller and resource scope. The gateway exposes command status under `/api/commands/{id}` and the hub under `/hubs/mobile`. Playback holds the session lease and publishes changes through its outbox. See the [API contract tests](tests/InternalHttp) and [dependency rules](tests/Architecture/ProjectDependencyTests.cs).
+## Architecture
+
+- [Service map and command flow](docs/architecture/Microservices.md) follows a mobile pause request through signed HTTP, Playback, PostgreSQL and SignalR. It explains how to check command status at `/api/commands/{commandId}` and how clients receive updates at `/hubs/mobile`.
+- [Database ownership](docs/architecture/DataOwnership.md) maps tables to their services, explains the two `guild_data` tables and lists the schema versions expected on startup.
+- [API contract tests](tests/InternalHttp) and [dependency rules](tests/Architecture/ProjectDependencyTests.cs) cover the public behavior and project boundaries.
 
 ## Build and test
 
@@ -34,6 +38,8 @@ dotnet build MelodiasMario.sln
 dotnet test MelodiasMario.sln --no-build --filter 'Category!=E2E'
 bash tests/LocalStack/verify.sh
 ```
+
+For a manual check against real Discord, Lavalink and an Android device, use the [live E2E checklist](docs/testing/LiveE2E.md). These steps are separate from the automated suite.
 
 ## Development
 

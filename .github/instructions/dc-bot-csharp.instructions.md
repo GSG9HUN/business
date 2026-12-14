@@ -64,7 +64,7 @@ Watch for:
 - Discord interaction responses that can exceed the 3 second response window without defer.
 - Lavalink player lifecycle leaks or missing cleanup.
 - reaction handlers registered multiple times or not unregistered.
-- timer tests depending on real `Task.Delay` instead of `IProgressTicker`.
+- timer tests that depend on wall-clock delays where a controlled `TimeProvider` or an explicit synchronization point is available.
 - EF Core state/order changes that can corrupt queue or playlist persistence.
 - repository changes without integration coverage.
 - command changes that update text commands but not slash command adapters.
