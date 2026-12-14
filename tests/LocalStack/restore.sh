@@ -14,14 +14,33 @@ esac
 
 schema() {
     # Compare logical definitions and effective grants, independent of dump ordering, OIDs and restore DB name.
-    psql -XAt -v ON_ERROR_STOP=1 -d "$1" <<'SQL' | LC_ALL=C sort
+    psql -XqAt -v ON_ERROR_STOP=1 -d "$1" <<'SQL' | LC_ALL=C sort
 SELECT 'table', tablename, tableowner, rowsecurity FROM pg_tables WHERE schemaname = 'public';
 SELECT 'column', table_name, ordinal_position, column_name, data_type, udt_name,
     is_nullable, column_default, character_maximum_length, numeric_precision, numeric_scale,
     is_identity, identity_generation, is_generated, generation_expression, collation_name
 FROM information_schema.columns WHERE table_schema = 'public';
 SELECT 'constraint', conrelid::regclass, conname, pg_get_constraintdef(oid)
-FROM pg_constraint WHERE connamespace = 'public'::regnamespace;
+FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND contype <> 'c';
+-- PostgreSQL can move a varchar[] cast onto its elements when round-tripping an IN check.
+-- Reparse each definition once on an empty temporary copy, preserving names and validation state.
+CREATE TEMP TABLE check_definitions (relation_name text, constraint_name text, validated boolean, definition text);
+DO $$
+DECLARE
+    item record;
+BEGIN
+    FOR item IN SELECT conrelid::regclass AS target, conname, convalidated, pg_get_constraintdef(oid) AS ddl
+                FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND contype = 'c'
+    LOOP
+        EXECUTE format('CREATE TEMP TABLE check_probe (LIKE %s)', item.target);
+        EXECUTE format('ALTER TABLE check_probe ADD CONSTRAINT probe %s', item.ddl);
+        INSERT INTO check_definitions
+            SELECT item.target::text, item.conname, item.convalidated, pg_get_constraintdef(oid)
+            FROM pg_constraint WHERE conrelid = 'pg_temp.check_probe'::regclass AND conname = 'probe';
+        DROP TABLE pg_temp.check_probe;
+    END LOOP;
+END $$;
+SELECT 'check', * FROM check_definitions;
 SELECT 'index', tablename, indexdef FROM pg_indexes WHERE schemaname = 'public';
 SELECT 'sequence', sequencename, sequenceowner, data_type, start_value, min_value, max_value, increment_by, cycle, cache_size
 FROM pg_sequences WHERE schemaname = 'public';
@@ -46,7 +65,7 @@ SQL
 }
 
 snapshot() {
-    psql -XAt -v ON_ERROR_STOP=1 -d "$1" <<'SQL'
+    psql -XqAt -v ON_ERROR_STOP=1 -d "$1" <<'SQL'
 SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(h, %L ORDER BY h), %L))
     FROM (SELECT md5(to_jsonb(t)::text) AS h FROM public.%I AS t) rows_to_hash',
     tablename, '', '', tablename)
