@@ -35,7 +35,10 @@ internal static class MobileGatewayFixture
         "fixture", "mobile", [new Claim("sub", userId.ToString())], expires: DateTime.UtcNow.AddMinutes(2),
         signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256)));
 
-    internal static async Task<WebApplication> StartAsync(Func<HttpRequestMessage, HttpResponseMessage> send)
+    internal static async Task<WebApplication> StartAsync(
+        Func<HttpRequestMessage, HttpResponseMessage> send,
+        WebApplication? playback = null,
+        WebApplication? playlists = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -50,11 +53,24 @@ internal static class MobileGatewayFixture
             config[$"InternalClients:{owner}:Key"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
             config[$"InternalClients:{owner}:BaseAddress"] = $"https://{owner}.invalid";
         }
+        if (playback is not null)
+        {
+            config["InternalClients:playback:Key"] = playback.Configuration["InternalAuth:Callers:mobile-gateway"];
+        }
+        if (playlists is not null)
+        {
+            config["InternalClients:playlists:Key"] = playlists.Configuration["InternalAuth:Callers:mobile-gateway"];
+        }
         MobileApi.Register(builder.Services, config);
         foreach (var name in new[] { "identity", "playlists", "discovery-search", "discovery-content", "PlaybackCommands" })
         {
             builder.Services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(
-                () => new StubHttpMessageHandler((request, _) => Task.FromResult(send(request))));
+                () => name switch
+                {
+                    "PlaybackCommands" when playback is not null => playback.GetTestServer().CreateHandler(),
+                    "playlists" when playlists is not null => playlists.GetTestServer().CreateHandler(),
+                    _ => new StubHttpMessageHandler((request, _) => Task.FromResult(send(request)))
+                });
         }
         var app = builder.Build();
         MobileApi.Map(app);
