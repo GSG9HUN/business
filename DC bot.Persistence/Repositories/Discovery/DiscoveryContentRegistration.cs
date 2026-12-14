@@ -1,6 +1,5 @@
 using MelodiasMario.Discovery.Core.Favorites;
 using MelodiasMario.Discovery.Infrastructure.Tracks;
-using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.Extensions.Configuration;
@@ -20,14 +19,6 @@ public static class DiscoveryContentRegistration
             return services.AddSingleton<IDiscoveryClient, LocalDiscoveryClient>();
         }
 
-        var settings = InternalClientSettings.Read(configuration, mobileApi ? "mobile-gateway" : "playback", "discovery");
-        services.AddHttpClient("discovery-content", client =>
-        {
-            client.Timeout = TimeSpan.FromSeconds(32);
-            client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
-        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
-            .RemoveAllLoggers();
-        return services.AddSingleton<IDiscoveryClient>(provider =>
-            new TrackDiscoveryClient(provider.GetRequiredService<IHttpClientFactory>(), settings));
+        return services.AddRemoteContent(configuration, mobileApi);
     }
 }

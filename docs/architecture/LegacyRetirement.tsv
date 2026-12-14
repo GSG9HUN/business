@@ -283,12 +283,12 @@ open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistRepository.cs	Play
 open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistSnapshotRepository.cs	Playlists owner after source write freeze
 done	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistTrackRepository.cs	PlaylistRepository implements ordered track reads
 open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistTrackWriter.cs	Playlists owner after source write freeze
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistCommandRecovery.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistDelegation.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistPremiumRequiredException.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistQuery.cs	Playback HTTP adapters and MobileGateway playlist calls
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistCommandRecovery.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistCommandRecovery.cs
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistDelegation.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistDelegation.cs
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistPremiumRequiredException.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistPremiumRequiredException.cs
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistQuery.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistQuery.cs
 open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistRouting.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistTransport.cs	Playback HTTP adapters and MobileGateway playlist calls
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistTransport.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistTransport.cs
 open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/RemotePlaylistRepository.cs	Playback HTTP adapters and MobileGateway playlist calls
 open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/RemotePlaylistTrackRepository.cs	Playback HTTP adapters and MobileGateway playlist calls
 open	MOVE	DC bot/Commands/TextCommands/Music/AutoplayCommand.cs	Playback.Host Discord command adapters

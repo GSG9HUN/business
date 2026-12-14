@@ -1,4 +1,4 @@
-namespace MelodiasMario.MobileGateway.Clients.Models;
+namespace MelodiasMario.Discovery.Contracts.Providers;
 
 public sealed record MusicSearchProvider(string Id, string Prefix, string SourceName, bool SupportsPlaylistSearch);
 
@@ -84,29 +84,4 @@ public static class MusicSearchProviders
         .Split('&')
         .Any(part => part.StartsWith(key + "=", StringComparison.Ordinal)
         && part.Length > key.Length + 1);
-}
-
-public sealed class MusicSearchException(
-    string code,
-    string message,
-    int statusCode = 502,
-    int? retryAfterSeconds = null) : Exception(message)
-{
-    public string Code { get; } = code;
-
-    public int StatusCode { get; } = statusCode;
-
-    public int? RetryAfterSeconds { get; } = retryAfterSeconds;
-}
-
-public sealed class MusicSearchOptions
-{
-    public Dictionary<string, Provider> Providers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public sealed class Provider
-    {
-        public bool CanEnqueue
-        {
-            get; set;
-        }
-    }
 }

@@ -1,4 +1,4 @@
-namespace MelodiasMario.MobileGateway.Clients.Models;
+namespace MelodiasMario.Playlists.Contracts.ReadModels;
 
 public sealed record PlaylistTrack(
     long Id,
