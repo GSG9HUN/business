@@ -1,4 +1,10 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Json;
 using System.Reflection;
+using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+using DC_bot.Repositories.Playlists.Remote;
+using MelodiasMario.Playlists.Contracts.Catalog;
+using MelodiasMario.Playlists.Contracts.ReadModels;
 using System.Security.Cryptography;
 using DC_bot.Configuration;
 using DC_bot.Constants;
@@ -53,12 +59,79 @@ public sealed class PlaybackRuntimeTests
         Assert.Throws<InvalidOperationException>(() => CreateRuntime(config));
     }
 
-    private static ServiceProvider CreateRuntime(IConfiguration config) =>
+    [Fact]
+    public async Task DiscordRenameAndMobileReplayUseSeparateActorsAndNeverRetryTheWrite()
+    {
+        var requests = new List<(string Issuer, string Actor, string Guild, string Method, string Path)>();
+        var handler = new StubHttpMessageHandler(async (message, ct) =>
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(message.Headers.Authorization!.Parameter);
+            var path = message.RequestUri!.PathAndQuery;
+            requests.Add((jwt.Issuer, jwt.Payload["actor_id"].ToString()!, jwt.Payload["guild_id"].ToString()!, message.Method.Method, path));
+            if (path.EndsWith("/metadata?name=Old", StringComparison.Ordinal))
+            {
+                return new HttpResponseMessage { Content = JsonContent.Create(new PlaylistMetadata(7, 123, "Old", null)) };
+            }
+            if (message.Method == HttpMethod.Put)
+            {
+                var rename = await message.Content!.ReadFromJsonAsync<RenamePlaylistRequest>(ct);
+                Assert.Equal(new RenamePlaylistRequest("New", "Old"), rename);
+                return new HttpResponseMessage { Content = JsonContent.Create(new PlaylistWriteReply("Updated")) };
+            }
+            return new HttpResponseMessage { Content = JsonContent.Create(new PlaylistWriteReply("Added")) };
+        });
+
+        await using var provider = CreateRuntime(Configuration(), handler);
+        var playlists = provider.GetRequiredService<IPlaylistService>();
+        using (PlaylistDelegation.Discord(42, 123))
+        {
+            Assert.Equal(RenamePlaylistResult.Renamed, await playlists.RenamePlaylistAsync(123, "Old", " New ", default));
+            Assert.Equal(ListPlaylistsStatus.UnknownError, (await playlists.ListPlaylistsAsync(999, default)).Status);
+            using (PlaylistDelegation.MobileRequest(91, 123))
+            {
+                var writer = provider.GetRequiredService<IQueuedPlaylistWriter>();
+                Assert.Equal(AddSongResult.Added, await writer.AddTrackAsync(123, 7, "track", "replay", default));
+            }
+        }
+        Assert.Equal(ListPlaylistsStatus.UnknownError, (await playlists.ListPlaylistsAsync(123, default)).Status);
+        const string prefix = "/internal/v1/guilds/123/playlists";
+        Assert.Equal(new[]
+        {
+            ("playback", "42", "123", "GET", prefix + "/metadata?name=Old"),
+            ("playback", "42", "123", "PUT", prefix + "/7/name"),
+            ("playback-mobile", "91", "123", "GET", prefix + "/7/append-check?commandId=replay")
+        }, requests);
+    }
+
+    [Fact]
+    public async Task ForeignPlaylistIsRejectedAndCallerCancellationPropagates()
+    {
+        var handler = new StubHttpMessageHandler((_, _) => Task.FromResult(new HttpResponseMessage
+        {
+            Content = JsonContent.Create(new[] { new PlaylistSummary(7, 999, "Foreign", 1, null) })
+        }));
+        await using var provider = CreateRuntime(Configuration(), handler);
+        using var delegation = PlaylistDelegation.Discord(42, 123);
+        var playlists = provider.GetRequiredService<IPlaylistService>();
+        var result = await playlists.ListPlaylistsAsync(123, default);
+        Assert.Equal(ListPlaylistsStatus.UnknownError, result.Status);
+        Assert.Empty(result.Playlists);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => playlists.ListPlaylistsAsync(123, new CancellationToken(true)));
+    }
+
+    private static ServiceProvider CreateRuntime(IConfiguration config, HttpMessageHandler? handler = null)
+    {
+        var services =
         OwnerRuntimeRegistration.Register(new BotSettings { Token = "test-only", Prefix = "!" },
             new LavalinkSettings { Hostname = "node.invalid", Password = "test-only" },
             "Host=unused.invalid;Database=playback_db;Username=playback_runtime", config)
-            .AddSingleton(Moq.Mock.Of<DSharpPlus.Clients.IShardOrchestrator>())
-            .BuildServiceProvider();
+            .AddSingleton(Moq.Mock.Of<DSharpPlus.Clients.IShardOrchestrator>());
+        if (handler is not null)
+        {
+            services.AddHttpClient("playlist-owner").ConfigurePrimaryHttpMessageHandler(() => handler);
+        }
+        return services.BuildServiceProvider();
+    }
 
     private static IConfiguration Configuration()
     {

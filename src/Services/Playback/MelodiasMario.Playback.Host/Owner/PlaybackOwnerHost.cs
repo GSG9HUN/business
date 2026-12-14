@@ -11,9 +11,11 @@ namespace MelodiasMario.Playback.Host.Owner;
 /// <summary>Holds the owner session through shutdown of HTTP, Discord, recovery and the durable worker.</summary>
 public static class PlaybackOwnerHost
 {
-    public static async Task RunAsync(Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct)
+    public static Task RunAsync(Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct) =>
+        RunAsync(WebApplication.CreateBuilder(), createRuntime, ct);
+
+    internal static async Task RunAsync(WebApplicationBuilder builder, Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct)
     {
-        var builder = WebApplication.CreateBuilder();
         var config = builder.Configuration;
         if (!config.GetValue<bool>("IdentityOwner:Enabled") || !config.GetValue<bool>("DiscoveryOwner:RemoteEnabled")
             || !config.GetValue<bool>("PlaylistOwner:RemoteEnabled"))

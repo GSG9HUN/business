@@ -9,7 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 if (builder.Configuration.GetValue<bool>("PlaybackOwner:Enabled"))
 {
     await MelodiasMario.Playback.Host.Owner.PlaybackOwnerHost.RunAsync(
-        connection => new DC_bot.Startup.DiscordRuntime(connection), CancellationToken.None);
+        builder, connection => new DC_bot.Startup.DiscordRuntime(connection, builder.Configuration), CancellationToken.None);
     return;
 }
 
