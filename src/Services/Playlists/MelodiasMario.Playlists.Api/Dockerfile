@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json ./
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Core/MelodiasMario.Playlists.Core.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Core/"]
@@ -18,7 +18,7 @@ COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/", "src/BuildingBlocks/Melo
 COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
 RUN dotnet publish "src/Services/Playlists/MelodiasMario.Playlists.Api/MelodiasMario.Playlists.Api.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080

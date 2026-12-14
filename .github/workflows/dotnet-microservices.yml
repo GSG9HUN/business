@@ -1,6 +1,7 @@
 name: Microservices checks
 
 on:
+  workflow_call:
   pull_request:
     branches:
       - refactor/microservices
@@ -8,7 +9,6 @@ on:
       - staging-trunk
   push:
     branches:
-      - main
       - staging-trunk
       - refactor/microservices
 
@@ -27,6 +27,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify fresh databases, isolated stack, restart and backup restore
         run: bash tests/LocalStack/verify.sh
+
+  production-operations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release workflows and production shell syntax
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" .github/workflows/*.yml
+          for script in deploy/production/*.sh tests/Production/*.sh; do bash -n "$script"; done
+          systemd-analyze verify deploy/production/melodias-backup.{service,timer}
+      - name: Exercise the release archive and simulate rollback without deployment
+        run: bash tests/Production/release.sh
+      - name: Verify the production overlay with simulated Discord and Lavalink
+        run: bash tests/Production/verify.sh
 
   mobile-guard:
     if: github.ref == 'refs/heads/refactor/microservices' || startsWith(github.base_ref, 'refactor/')
@@ -48,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: 10.0.x
       - name: Restore solution
         run: dotnet restore MelodiasMario.sln
       - name: Verify C# formatting
@@ -84,7 +99,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: 10.0.x
       - name: Run standalone service tests against disposable storage
         run: dotnet test "tests/${{ matrix.owner }}" --filter "Category!=E2E"
 

@@ -68,3 +68,7 @@ Directory.Build.props
 
 # OMX local runtime files
 .omx/
+
+# Local production material
+service.env
+*.dump

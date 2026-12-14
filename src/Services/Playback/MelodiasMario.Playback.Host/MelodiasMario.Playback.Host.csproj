@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
     <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
+        <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
     </PropertyGroup>
@@ -26,10 +26,10 @@
         <PackageReference Include="Lavalink4NET.Lyrics" Version="4.2.1" />
         <PackageReference Include="Lavalink4NET.Protocol" Version="4.2.1" />
         <PackageReference Include="Lavalink4NET.Rest" Version="4.2.1" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0" />
-        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.0" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
         <PackageReference Include="YoutubeExplode" Version="6.5.3" />
         <PackageReference Include="DSharpPlus" Version="5.0.0-nightly-02574" />
         <PackageReference Include="DSharpPlus.Commands" Version="5.0.0-nightly-02574" />

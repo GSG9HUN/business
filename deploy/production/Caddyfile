@@ -1,0 +1,10 @@
+{$MS_PUBLIC_HOST} {
+    # SignalR can send access_token in the URL. Keep request logging off.
+    @public path /api/* /hubs/mobile /hubs/mobile/* /health/ready
+    handle @public {
+        reverse_proxy mobile-gateway:8080
+    }
+    handle {
+        respond 404
+    }
+}

@@ -26,3 +26,9 @@ logs/
 
 docker-compose.override.yml
 docker-compose.override.yaml
+
+# Deployment material never belongs in an application image build context.
+**/service.env
+**/*.dump
+**/*.pem
+**/*.key

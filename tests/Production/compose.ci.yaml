@@ -1,0 +1,6 @@
+# Last overlay in the disposable test only. Caddy uses its local CA for localhost.
+services:
+  caddy:
+    environment:
+      MS_PUBLIC_HOST: localhost
+    ports: !override ["127.0.0.1::443"]
