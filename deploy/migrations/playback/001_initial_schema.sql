@@ -1,5 +1,4 @@
--- PostgreSQL 16. Baseline from 20261213090000_AddPlaybackOutbox, restricted to Playback.
--- Use a separate migration owner. The runtime cannot activate the database.
+-- PostgreSQL 16. Apply as the schema owner in the same transaction as grant_runtime.sql.
 DO $$
 BEGIN
     IF current_database() <> 'playback_db' OR current_user = 'playback_runtime'
@@ -261,13 +260,12 @@ ALTER TABLE ONLY public.playback_batches
 ALTER TABLE ONLY public.playback_outbox
     ADD CONSTRAINT playback_outbox_guild_id_fkey FOREIGN KEY (guild_id) REFERENCES public.playback_streams(guild_id);
 
-CREATE TABLE playback_cutover (
-    version int PRIMARY KEY CHECK (version = 1),
-    activated boolean NOT NULL DEFAULT false,
-    activated_at timestamptz
+CREATE TABLE public.playback_schema_migrations (
+    version integer PRIMARY KEY,
+    applied_at timestamptz NOT NULL DEFAULT now()
 );
-INSERT INTO playback_cutover(version) VALUES (1);
-GRANT SELECT ON playback_cutover TO playback_runtime;
+REVOKE ALL ON public.playback_schema_migrations FROM PUBLIC, playback_runtime;
+GRANT SELECT ON public.playback_schema_migrations TO playback_runtime;
 
 -- Only the 24/7 preferences belong to Playback. The other two columns are expiring Identity inputs.
 ALTER TABLE guild_data ADD CONSTRAINT projected_premium_expiry CHECK (NOT is_premium OR premium_until_utc IS NOT NULL);

@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace MelodiasMario.Discovery.Persistence.Database;
 
-/// <summary>Check database activation and effective permissions using only the runtime connection.</summary>
+/// <summary>Check schema versions and effective permissions using only the runtime connection.</summary>
 public sealed class DiscoveryStoreStatus(NpgsqlDataSource dataSource)
 {
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken)
@@ -15,7 +15,6 @@ public sealed class DiscoveryStoreStatus(NpgsqlDataSource dataSource)
                 AND NOT has_schema_privilege('public', 'CREATE')
                 AND NOT has_database_privilege(current_database(), 'CREATE')
                 AND NOT has_table_privilege('public.discovery_schema_migrations', 'SELECT,INSERT,UPDATE,DELETE')
-                AND NOT has_table_privilege('public.discovery_cutover', 'SELECT,INSERT,UPDATE,DELETE')
                 AND NOT has_table_privilege('public.discovery_status', 'INSERT,UPDATE,DELETE')
                 AND has_table_privilege('public.user_music_settings', 'SELECT')
                 AND has_table_privilege('public.user_music_settings', 'INSERT')
@@ -33,7 +32,7 @@ public sealed class DiscoveryStoreStatus(NpgsqlDataSource dataSource)
                             (attname IN ('user_id','track_key','track_identifier','author','title'))
                         OR has_column_privilege('public.favorite_track', attname, 'UPDATE') <> (attname = 'track_key'))
                 )
-                AND EXISTS (SELECT FROM public.discovery_status WHERE active AND versions = ARRAY[1,2,3])
+                AND (SELECT installed_versions FROM public.discovery_status) = ARRAY[1,2,3]
             """);
         command.CommandTimeout = 2;
         return await command.ExecuteScalarAsync(cancellationToken) is true;
