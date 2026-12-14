@@ -9,6 +9,7 @@ using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Core.Views;
 
 namespace MelodiasMario.Playback.Host.Owner;
@@ -63,9 +64,9 @@ public static class PlaybackViewEndpoints
         reads.MapGet("/presets/{guildId}", async (ulong guildId, int page, IPlaybackView view, CancellationToken ct) =>
             Wrap(guildId, await view.PresetsAsync(guildId, page, ct)));
         reads.MapGet("/queue/{guildId}", async (ulong guildId, IQueueView queue, CancellationToken ct) =>
-            Wrap(guildId, await queue.GetQueuedItemsAsync(guildId, ct)));
+            QueueView(guildId, await queue.GetQueuedItemsAsync(guildId, ct)));
         reads.MapGet("/display/{guildId}", async (ulong guildId, IQueueView queue, CancellationToken ct) =>
-            Wrap(guildId, await queue.GetDisplayItemsAsync(guildId, ct)));
+            QueueView(guildId, await queue.GetDisplayItemsAsync(guildId, ct)));
         reads.MapPost("/selection", async Task<IResult> (QueueSelection request, IQueueView queue, CancellationToken ct) =>
         {
             if (request.GuildId == 0 || request.Ids is null || request.Ids.Length > PageLimit)
@@ -157,6 +158,10 @@ public static class PlaybackViewEndpoints
             return null;
         }
     }
+
+    // A foreign row must never leave Playback or hide the valid part of a mobile queue.
+    private static IResult QueueView(ulong guildId, IReadOnlyList<QueueItemRecord> rows) =>
+        Wrap(guildId, rows.Where(row => row.GuildId == guildId).ToArray());
 
     private static IResult Wrap<T>(ulong guildId, T value) => Results.Ok(new GuildView<T>(guildId, value));
 

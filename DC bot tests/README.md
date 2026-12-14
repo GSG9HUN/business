@@ -2,7 +2,7 @@
 
 This project contains the automated tests for the Discord bot.
 
-`UnitTests/Api/PlaylistArtworkTests.cs` verifies saved playlist cover selection and per-track artwork in API responses, including missing artwork and invalid persisted metadata.
+[GatewayPlaylistTests](../tests/InternalHttp/GatewayPlaylistTests.cs) verifies saved playlist cover selection and per-track artwork in mobile responses.
 
 ## Test Categories
 
@@ -88,7 +88,7 @@ Live music-flow E2E tests use `EndToEndTests/Service/LiveMusicFlowTestContext.cs
 
 ## Custom Playlist Cover Verification
 
-`UnitTests/Api/PlaylistArtworkTests.cs` covers custom-cover precedence, URL validation, authorization, and clearing. `IntegrationTests/Persistence/PlaylistRepositoryPostgreSqlIntegrationTests.SetArtworkAsync_PersistsAndClearsCover` verifies PostgreSQL migration and repository read/write behavior when Docker is available.
+`GatewayPlaylistTests` covers custom artwork, URL validation, authorization and clearing. `IntegrationTests/Persistence/PlaylistSnapshotTransactionTests.cs` exercises the PostgreSQL catalog with Docker.
 
 ## Saved Track URL Regression Coverage
 
@@ -96,7 +96,7 @@ Live music-flow E2E tests use `EndToEndTests/Service/LiveMusicFlowTestContext.cs
 
 ## Playlist Command Execution
 
-The new `PlaylistCreationTests` and `PlaylistBotControlHandlerTests` contain test scaffolds only. All scenarios are explicitly skipped with implementation pending; they do not provide behavior coverage.
+The InternalHttp suite covers mobile creation and conflict responses in `GatewayPlaylistTests`. The bot suite checks durable command replay in `PlaylistBotControlHandlerTests`.
 
 ## Queue Repeat Synchronization
 
@@ -108,4 +108,4 @@ QueueBatchPersistenceTests contains explicitly skipped scaffolds for batch ident
 
 ## Queue Snapshot Playlist Saving
 
-QueuePlaylistSnapshotTests and PlaylistSnapshotTransactionTests contain skipped scaffolds for ordering, duplicates, advancement, guild access, limits, and transaction rollback. No behavior coverage is claimed for these scaffolds.
+[GatewayQueuePlaylistTests](../tests/InternalHttp/GatewayQueuePlaylistTests.cs) covers ordering, duplicate IDs and conflicts across HTTP endpoints. `PlaylistSnapshotTransactionTests` covers atomic replay and guild isolation with PostgreSQL.

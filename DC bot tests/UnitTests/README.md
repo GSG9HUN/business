@@ -28,7 +28,7 @@ These tests verify that client creation is independent from event handler constr
 
 ## Production Refactor Coverage
 
-- `Api/PlaylistArtworkTests.cs` covers playlist list/detail covers, per-track artwork, empty playlists, missing artwork, and invalid encoded tracks.
+- [GatewayPlaylistTests](../../tests/InternalHttp/GatewayPlaylistTests.cs) covers playlist list/detail covers, per-track artwork, empty playlists, missing artwork, and invalid encoded tracks.
 - `Service/Core/CommandRegistryTests.cs` covers command registry lookup, single command-list materialization, and duplicate command names.
 - `Service/Core/CommandValidationServiceTests.cs` covers missing and whitespace-only command arguments.
 - `Service/Music/MusicQueueServiceTests.cs` verifies `ITrackSerializer` is used for queue persistence boundaries.
@@ -48,8 +48,8 @@ These tests verify that client creation is independent from event handler constr
 
 ## Playlist Command Execution
 
-The new `PlaylistCreationTests` and `PlaylistBotControlHandlerTests` contain test scaffolds only. All scenarios are explicitly skipped with implementation pending; they do not provide behavior coverage.
+The InternalHttp suite covers mobile creation and conflict responses in `GatewayPlaylistTests`. The bot suite checks durable command replay in `PlaylistBotControlHandlerTests`.
 
 ## Queue Snapshot Playlist Saving
 
-API/QueuePlaylistSnapshotTests.cs contains skipped queue snapshot save scenarios, including immutable ordering and rejection of invalid occurrences.
+[GatewayQueuePlaylistTests](../../tests/InternalHttp/GatewayQueuePlaylistTests.cs) verifies ordering and rejection of invalid occurrences.

@@ -16,4 +16,7 @@
     <ItemGroup>
         <ProjectReference Include="../../../BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="MelodiasMario.InternalHttp.IntegrationTests" />
+    </ItemGroup>
 </Project>

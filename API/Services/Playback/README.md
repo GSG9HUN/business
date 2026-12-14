@@ -22,7 +22,7 @@ Resolves plain requester names for mobile playback and queue read models.
 
 **Validation Checks:**
 
-- Unit tests in `QueueSnapshotTests` cover captured names, legacy mention forms, malformed identifiers, missing profiles, bounded batches and immutable queue mapping.
+- Gateway tests in `GatewayQueueTests` cover captured names, legacy mention forms, malformed identifiers, missing profiles, bounded batches and immutable queue mapping.
 - No client-side mention parser or mobile DTO contract change is required.
 
 ---

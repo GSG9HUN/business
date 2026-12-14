@@ -1,8 +1,8 @@
-# Legacy retirement, phases 28A and 28B
+# Legacy retirement, phases 28A–28D
 
 [File inventory](LegacyRetirement.tsv) · [Release gate](ReleaseGate.md) · [Baseline tests](BaselineTests.md)
 
-The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phase 28B retires four legacy test files, leaving 419 sources across four projects, including 78 migration files. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
+The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phases 28B and 28D each retire four legacy test files. The 415 open paths include 50 API sources, 162 bot sources, 144 persistence sources (78 migration files) and 59 tests. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
 
 ## Phase 28A
 
@@ -18,6 +18,22 @@ Run `bash deploy/migrations/discovery/rehearse-fixture.sh` with Docker Compose t
 
 The rehearsal checks anonymous and denied requests, search, stale playback, favorite ownership, lyrics, provider timeout and outage, restart persistence and rollback. It publishes no ports. This verifies the Discovery path only. Keep both legacy entry points until the remaining owners and realtime flows have been exercised together.
 
+## Phase 28C
+
+The [local stack](../../deploy/local/README.md) runs five applications with separate PostgreSQL instances for the four owners. Its entry point is `docker-compose.microservices.yaml`. The two legacy entry points still use shared storage. Playback still starts through the bot executable.
+
+## Phase 28D
+
+The [playlist](../../tests/InternalHttp/GatewayPlaylistTests.cs), [queue](../../tests/InternalHttp/GatewayQueueTests.cs) and [save from queue](../../tests/InternalHttp/GatewayQueuePlaylistTests.cs) tests replace 14 legacy cases. Run them with the following command.
+
+```sh
+dotnet test tests/InternalHttp --filter 'FullyQualifiedName~GatewayQueue|FullyQualifiedName~GatewayPlaylist'
+```
+
+The gateway sends signed requests to the in-memory Playback and Playlists endpoints. The tests use simulated Identity responses and storage doubles. They check membership and premium denial, creation conflicts, artwork selection, occurrence order, requester lookup batches and idempotency conflicts. Database transaction and restart checks still require the separate PostgreSQL suites.
+
+Playback filters foreign rows from waiting and display results before serialization. This preserves the valid part of a mixed queue without sending other guilds' data to the gateway. The gateway still rejects an invalid owner response. Saving a playlist still rejects the entire selection if an occurrence belongs to another guild.
+
 ## Updating the inventory
 
 Each row identifies one repository-relative source path. Keep historical paths as `done` after removal. Add a separate `open` row for any new legacy path, including a move between legacy projects. The architecture tests compare open paths with all C# files under the five roots, excluding bin and obj.
@@ -32,7 +48,7 @@ Each row identifies one repository-relative source path. Keep historical paths a
 
 ## Remaining sequence
 
-1. Move the remaining playlist, queue, guild settings, search, command and realtime tests to MobileGateway and their service owners. Compare HTTP responses, authorization and realtime events. Switch both Compose entry points after parity checks, then remove the API and unused reads.
+1. Move the five remaining API test files covering guild settings, premium access, search routing, command polling and realtime delivery to MobileGateway and their owners. Keep legacy registration checks while the old hosts run. Compare HTTP responses, authorization and realtime events. Switch both Compose entry points after parity checks, then remove the API and unused reads.
 2. Transfer the remaining bot host responsibilities and local storage callers. Rehearse each owner database cutover with one writer at a time. Preserve a tested rollback path.
 3. Move remaining regression tests to their owners. Retire unused projects, solution entries, images and CI jobs together. Archive migration history after backup and restore checks.
 4. Verify the gateway and four service images, migration drift on all four databases, mobile and Discord smoke tests, and rollback before release.
