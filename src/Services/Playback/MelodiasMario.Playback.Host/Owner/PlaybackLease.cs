@@ -5,6 +5,14 @@ namespace MelodiasMario.Playback.Host.Owner;
 /// <summary>One dedicated PostgreSQL session per owner process. A broken connection ends the runtime.</summary>
 public sealed class PlaybackLease : IAsyncDisposable
 {
+    private const string ReadyQuery = """
+        SELECT current_database() = 'playback_db'
+            AND current_user = 'playback_runtime'
+            AND (SELECT array_agg(version ORDER BY version) FROM public.playback_schema_migrations) = ARRAY[1]
+            AND NOT has_table_privilege('public.playback_schema_migrations', 'INSERT,UPDATE,DELETE,TRUNCATE')
+            AND has_table_privilege('public.bot_control_commands', 'UPDATE')
+        """;
+
     private readonly NpgsqlConnection _session;
 
     private PlaybackLease(NpgsqlConnection session) => _session = session;
@@ -23,15 +31,10 @@ public sealed class PlaybackLease : IAsyncDisposable
         {
             await session.OpenAsync(ct);
             await using var command = session.CreateCommand();
-            command.CommandText = """
-                SELECT current_database() = 'playback_db'
-                    AND current_user = 'playback_runtime'
-                    AND EXISTS (SELECT FROM public.playback_cutover WHERE version = 1 AND activated)
-                    AND pg_try_advisory_lock(72626001)
-                """;
+            command.CommandText = ReadyQuery + " AND pg_try_advisory_lock(72626001)";
             if (await command.ExecuteScalarAsync(ct) is not true)
             {
-                throw new InvalidOperationException("Playback is fenced, misconfigured or already running.");
+                throw new InvalidOperationException("Playback storage is not ready or another host holds the lease.");
             }
 
             return new PlaybackLease(session);
@@ -49,10 +52,10 @@ public sealed class PlaybackLease : IAsyncDisposable
         while (await timer.WaitForNextTickAsync(ct))
         {
             await using var command = _session.CreateCommand();
-            command.CommandText = "SELECT activated FROM public.playback_cutover WHERE version = 1";
+            command.CommandText = ReadyQuery;
             if (await command.ExecuteScalarAsync(ct) is not true)
             {
-                throw new InvalidOperationException("Playback was fenced.");
+                throw new InvalidOperationException("Playback storage lost readiness.");
             }
         }
     }

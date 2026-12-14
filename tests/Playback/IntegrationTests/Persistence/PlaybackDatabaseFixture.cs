@@ -31,7 +31,7 @@ public sealed class PlaybackDatabaseFixture : IAsyncLifetime
         static string Script(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "PlaybackSql", name + ".sql"));
         await ExecuteAdminAsync("CREATE ROLE playback_runtime LOGIN PASSWORD 'only-for-this-container'");
         await ExecuteAdminAsync(Script("001_initial_schema"));
-        await ExecuteAdminAsync(Script("activate").Replace("\\ir validate.sql", Script("validate")));
+        await ExecuteAdminAsync(Script("grant_runtime"));
         _services = new ServiceCollection().AddLogging().AddPlaybackStorage(ConnectionString).BuildServiceProvider();
     }
 

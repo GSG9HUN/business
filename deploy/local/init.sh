@@ -23,11 +23,10 @@ SQL
             "${sql[@]}" -f /migration/001_initial_schema.sql -f /migration/002_command_closure.sql -f /migration/grant_runtime.sql
             ;;
         discovery_db)
-            "${sql[@]}" -f /migration/001_search_picker.sql -f /migration/002_favorites.sql -f /migration/003_cutover.sql
-            "${sql[@]}" -1 -f /migration/activate.sql
+            "${sql[@]}" -f /migration/001_search_picker.sql -f /migration/002_favorites.sql -f /migration/003_readiness.sql
             ;;
         playback_db)
-            "${sql[@]}" -1 -f /migration/001_initial_schema.sql -f /migration/activate.sql
+            "${sql[@]}" -1 -f /migration/001_initial_schema.sql -f /migration/grant_runtime.sql
             ;;
     esac
 

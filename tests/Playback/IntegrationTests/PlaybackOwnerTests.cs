@@ -60,14 +60,15 @@ public sealed class PlaybackOwnerTests
         await using var restricted = new NpgsqlConnection(runtime);
         await restricted.OpenAsync();
         await using var premature = new NpgsqlCommand("SELECT * FROM guild_playback_state", restricted);
-        var deniedBeforeActivation = await Assert.ThrowsAsync<PostgresException>(() => premature.ExecuteReaderAsync());
-        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedBeforeActivation.SqlState);
+        var deniedBeforeGrants = await Assert.ThrowsAsync<PostgresException>(() => premature.ExecuteReaderAsync());
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedBeforeGrants.SqlState);
+        await RunAsync(Script("grant_runtime"));
+        await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("grant_runtime")));
+        await using var tamper = new NpgsqlCommand("DELETE FROM playback_schema_migrations", restricted);
+        var deniedHistoryChange = await Assert.ThrowsAsync<PostgresException>(() => tamper.ExecuteNonQueryAsync());
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedHistoryChange.SqlState);
         await RunAsync(Script("state"));
-        await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("validate")));
         await RunAsync("UPDATE bot_control_commands SET status=3,completed_at_utc=now() WHERE command_id='in-flight'");
-        var activation = Script("activate").Replace("\\ir validate.sql", Script("validate"));
-        await RunAsync(activation);
-        await Assert.ThrowsAsync<PostgresException>(() => RunAsync(activation));
         await using var sequence = new NpgsqlCommand("SELECT nextval(pg_get_serial_sequence('guild_queue_item','id'))", restricted);
         Assert.Equal(901L, await sequence.ExecuteScalarAsync());
 
@@ -116,7 +117,7 @@ public sealed class PlaybackOwnerTests
         Assert.Null(await commands.StatusAsync("missing", 19, default));
         Assert.True((await commands.PollAsync(42, 0, default)).Head > 1);
         await second.StopAsync();
-        await RunAsync("UPDATE playback_cutover SET activated=false");
+        await RunAsync("REVOKE UPDATE ON bot_control_commands FROM playback_runtime");
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await Assert.ThrowsAsync<InvalidOperationException>(() => next.WatchAsync(deadline.Token));
     }

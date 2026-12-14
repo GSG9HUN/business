@@ -39,3 +39,40 @@ If startup fails, inspect the affected database logs and correct the cause. The 
 ## Offline verification
 
 Run `bash tests/LocalStack/verify.sh` from the repository root with Docker. It creates a unique disposable project and test credentials. Discord and the audio provider are simulated. The test exercises signed mobile requests, search, playlists, queue reads, command ownership, restart and clean shutdown. It verifies schema, permissions, row contents and sequences by restoring backups of the four disposable service databases. Its cleanup removes only that project's volumes.
+
+## Existing service volumes from PR 142
+
+New volumes need no manual SQL. For existing **service** databases, stop the application containers, keep the same keys, take verified backups and run the following once as the database owner before starting the new images. These operations retire only setup metadata. They do not read a shared database or move application data. Stop on any error. A disabled owner must be investigated before proceeding.
+
+```sh
+docker compose stop mobile-gateway playback discovery playlists identity
+docker compose up -d --wait playback-db discovery-db
+docker compose exec -T playback-db psql -X -U postgres -d playback_db -1 -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM public.playback_cutover WHERE version = 1 AND activated AND activated_at IS NOT NULL) THEN
+        RAISE EXCEPTION 'Expected an enabled Playback deployment';
+    END IF;
+END $$;
+ALTER TABLE public.playback_cutover RENAME TO playback_schema_migrations;
+ALTER TABLE public.playback_schema_migrations RENAME COLUMN activated_at TO applied_at;
+ALTER TABLE public.playback_schema_migrations ALTER COLUMN applied_at SET NOT NULL,
+    ALTER COLUMN applied_at SET DEFAULT now(), DROP COLUMN activated,
+    DROP CONSTRAINT IF EXISTS playback_cutover_version_check;
+SQL
+docker compose exec -T discovery-db psql -X -U postgres -d discovery_db -1 -v ON_ERROR_STOP=1 <<'SQL'
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM public.discovery_status WHERE active AND versions = ARRAY[1,2,3]) THEN
+        RAISE EXCEPTION 'Expected an enabled Discovery deployment';
+    END IF;
+END $$;
+DROP VIEW public.discovery_status;
+CREATE VIEW public.discovery_status AS
+    SELECT array_agg(version ORDER BY version) AS installed_versions FROM public.discovery_schema_migrations;
+GRANT SELECT ON public.discovery_status TO discovery_runtime;
+DROP TABLE public.discovery_cutover;
+SQL
+```
+
+The two transactions are independent. If the second fails, correct the cause and retry only the second. The older images require the original schema, so restore the backups before rolling back. Start the new stack with the normal Compose command after both transactions succeed.

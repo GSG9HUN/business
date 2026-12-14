@@ -8,7 +8,7 @@ case "$POSTGRES_DB" in
     identity_db) history=identity_schema_migrations; versions=1 ;;
     playlist_db) history=playlist_schema_migrations; versions=1,2 ;;
     discovery_db) history=discovery_schema_migrations; versions=1,2,3 ;;
-    playback_db) history=playback_cutover; versions=1 ;;
+    playback_db) history=playback_schema_migrations; versions=1 ;;
     *) exit 1 ;;
 esac
 
