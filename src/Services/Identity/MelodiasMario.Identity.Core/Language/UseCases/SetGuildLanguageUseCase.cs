@@ -12,15 +12,15 @@ public sealed class SetGuildLanguageUseCase
         _guildLanguageRepository = guildLanguageRepository;
     }
 
-    public bool Execute(ulong guildId, string language)
+    public async Task<string?> ExecuteAsync(ulong guildId, string language, CancellationToken cancellationToken)
     {
         if (!LanguageCode.TryNormalize(language, out var normalized))
         {
-            return false;
+            return null;
         }
 
-        _guildLanguageRepository.SaveLanguage(guildId, normalized);
+        await _guildLanguageRepository.SaveAsync(guildId, normalized, cancellationToken);
 
-        return true;
+        return normalized;
     }
 }

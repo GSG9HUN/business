@@ -22,7 +22,7 @@ internal static class OwnerRuntimeRegistration
             .AddBotLogging()
             .AddPlaybackIdentityClient(configuration)
             .AddSingleton<IdentityLanguageClient>()
-            .AddDiscordRuntimeServices(bot, identityOwnerEnabled: true)
+            .AddDiscordRuntimeServices(bot)
             .AddSingleton<IGuildSettingsAccess>(provider => new DiscordGuildSettingsClient(
                 provider.GetRequiredService<IHttpClientFactory>().CreateClient("GuildSettings"), token))
             .AddDiscordRuntime(token)

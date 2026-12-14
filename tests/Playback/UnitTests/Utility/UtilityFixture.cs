@@ -61,7 +61,7 @@ internal sealed class UtilityFixture : IAsyncDisposable
             .Returns((string name, string? argument) =>
                 new SlashInteractionMessageWrapper(argument is null ? name : $"{name} {argument}", Interaction.Object));
 
-        var localization = new LocalizationService(NullLogger<LocalizationService>.Instance, new PhysicalFileSystem(), true);
+        var localization = new LocalizationService(NullLogger<LocalizationService>.Instance, new PhysicalFileSystem());
         var commands = new List<ICommand>();
         Registry = new CommandRegistry(() => commands);
         var settings = Options.Create(new BotSettings { Prefix = "!" });

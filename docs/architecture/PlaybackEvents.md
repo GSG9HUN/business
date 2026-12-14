@@ -50,7 +50,6 @@ It covers these application declarations only. Direct `ILogger.Log*` calls, API 
 |    1301 | Information | `LocalizationLoading`     | Loading localization for {LanguageCode} |
 |    1302 | Information | `LocalizationLoaded`      | Localization loaded.                    |
 |    1303 | Error       | `LocalizationReadFailed`  | Localization read failed: {FilePath}    |
-|    1304 | Error       | `LocalizationWriteFailed` | Localization write failed: {FilePath}   |
 
 **Usage:** Monitor language file loading and persistence.
 

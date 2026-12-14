@@ -131,7 +131,7 @@ public sealed class PlaybackPresentationTests
         var path = Path.Combine(AppContext.BaseDirectory, "localization", language + ".json");
         fileSystem.Setup(f => f.FileExists(It.IsAny<string>())).Returns(true);
         fileSystem.Setup(f => f.ReadAllText(It.IsAny<string>())).Returns(File.ReadAllText(path));
-        var localization = new LocalizationService(NullLogger<LocalizationService>.Instance, fileSystem.Object, true);
+        var localization = new LocalizationService(NullLogger<LocalizationService>.Instance, fileSystem.Object);
         localization.ApplyOwnerLanguage(7, language);
         return new PlaybackControlPresenter(localization, NullLogger<PlaybackControlPresenter>.Instance);
     }

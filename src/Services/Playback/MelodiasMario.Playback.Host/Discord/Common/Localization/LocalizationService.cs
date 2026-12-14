@@ -8,17 +8,15 @@ using Microsoft.Extensions.Logging;
 namespace DC_bot.Service;
 
 /// <summary>
-/// Loads language dictionaries and persists guild language preferences through the file-system boundary.
+/// Caches bundled translation dictionaries for the languages returned by Identity.
 /// </summary>
 public class LocalizationService : ILocalizationService
 {
     private const string DefaultLanguage = "en";
-    private static readonly string LocalizationDirectory = Path.Combine(Directory.GetCurrentDirectory(), "guildFiles/localization");
     private static readonly string TranslationDirectory = Path.Combine(Directory.GetCurrentDirectory(), "localization");
     private readonly IFileSystem _fileSystem;
     private readonly Dictionary<ulong, Dictionary<string, string>> _guildTranslations = new();
     private readonly ILogger<LocalizationService> _logger;
-    private readonly bool _usesIdentityOwner;
     private readonly object _syncRoot = new();
     private Dictionary<string, string>? _defaultTranslations;
 
@@ -27,16 +25,9 @@ public class LocalizationService : ILocalizationService
     /// </summary>
     /// <param name="logger">The structured logger used at this operation boundary.</param>
     /// <param name="fileSystem">The file system dependency used by this boundary.</param>
-    public LocalizationService(ILogger<LocalizationService> logger, IFileSystem fileSystem, bool usesIdentityOwner = false)
+    public LocalizationService(ILogger<LocalizationService> logger, IFileSystem fileSystem)
     {
-        _usesIdentityOwner = usesIdentityOwner;
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
-
-        if (!_usesIdentityOwner && !_fileSystem.DirectoryExists(LocalizationDirectory))
-        {
-            _fileSystem.CreateDirectory(LocalizationDirectory);
-        }
-
         _logger = logger;
     }
 
@@ -63,40 +54,9 @@ public class LocalizationService : ILocalizationService
         return GetTranslation(GetGuildTranslations(guildId), key, args);
     }
 
-    /// <summary>
-    /// Loads the guild&apos;s saved language preference and dictionary.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    public void LoadLanguage(ulong guildId)
-    {
-        var filePath = Path.Combine(LocalizationDirectory, $"{guildId}.json");
-        var language = DefaultLanguage;
-
-        if (_fileSystem.FileExists(filePath))
-        {
-            language = ReadJson<string>(filePath, "unknown") ?? DefaultLanguage;
-        }
-
-        var translations = LoadTranslations(language);
-        SetGuildTranslations(guildId, language, translations);
-    }
-
     internal void ApplyOwnerLanguage(ulong guildId, string language)
     {
         SetGuildTranslations(guildId, language, LoadTranslations(language));
-    }
-
-    /// <summary>
-    /// Persists the guild&apos;s language preference and updates cached translations.
-    /// </summary>
-    /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
-    /// <param name="language">The language supplied for this operation.</param>
-    public void SaveLanguage(ulong guildId, string language)
-    {
-        var filePath = Path.Combine(LocalizationDirectory, $"{guildId}.json");
-        var translations = LoadTranslations(language);
-        WriteJson(filePath, language, language);
-        SetGuildTranslations(guildId, language, translations);
     }
 
     /// <summary>
@@ -117,26 +77,6 @@ public class LocalizationService : ILocalizationService
         {
             _logger.LocalizationReadFailed(ex, filePath);
             throw new LocalizationException(languageCode, $"Failed to read JSON file: {filePath}", ex);
-        }
-    }
-
-    /// <summary>
-    /// Serializes and writes localization data while reporting write failures.
-    /// </summary>
-    /// <param name="filePath">The file path supplied for this operation.</param>
-    /// <param name="value">The value supplied for this operation.</param>
-    /// <param name="languageCode">The language code supplied for this operation.</param>
-    /// <typeparam name = "T">The type of value consumed or produced by the operation.</typeparam>
-    private void WriteJson<T>(string filePath, T value, string languageCode)
-    {
-        try
-        {
-            _fileSystem.WriteAllText(filePath, JsonSerializer.Serialize(value));
-        }
-        catch (Exception ex)
-        {
-            _logger.LocalizationWriteFailed(ex, filePath);
-            throw new LocalizationException(languageCode, $"Failed to write JSON file: {filePath}", ex);
         }
     }
 
@@ -189,7 +129,7 @@ public class LocalizationService : ILocalizationService
     }
 
     /// <summary>
-    /// Returns cached guild translations, loading the saved language when needed.
+    /// Returns cached guild translations, using English until Identity supplies a preference.
     /// </summary>
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
     /// <returns>The value produced for the supplied operation context.</returns>
@@ -203,16 +143,7 @@ public class LocalizationService : ILocalizationService
             }
         }
 
-        if (_usesIdentityOwner)
-        {
-            return GetDefaultTranslations();
-        }
-
-        LoadLanguage(guildId);
-        lock (_syncRoot)
-        {
-            return _guildTranslations[guildId];
-        }
+        return GetDefaultTranslations();
     }
 
     /// <summary>

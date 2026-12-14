@@ -19,7 +19,7 @@ namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 public static class DiscordPresentationRegistration
 {
     public static IServiceCollection AddDiscordPresentation(
-        this IServiceCollection services, BotSettings botSettings, bool identityOwnerEnabled)
+        this IServiceCollection services, BotSettings botSettings)
     {
         return services.AddSingleton(botSettings)
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(botSettings))
@@ -38,10 +38,7 @@ public static class DiscordPresentationRegistration
             .AddSingleton<ICommandHelper, CommandValidationService>()
             .AddSingleton<IValidationService, ValidationService>()
             .AddSingleton<IUserValidationService, ValidationService>()
-            .AddSingleton(provider => new LocalizationService(
-                provider.GetRequiredService<ILogger<LocalizationService>>(),
-                provider.GetRequiredService<IFileSystem>(),
-                identityOwnerEnabled))
+            .AddSingleton<LocalizationService>()
             .AddSingleton<ILocalizationService>(provider => provider.GetRequiredService<LocalizationService>());
     }
 }

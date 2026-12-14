@@ -13,9 +13,9 @@ namespace DC_bot.Startup.DependencyInjection;
 
 public static class RuntimeRegistration
 {
-    public static IServiceCollection AddDiscordRuntimeServices(this IServiceCollection services, BotSettings botSettings, bool identityOwnerEnabled)
+    public static IServiceCollection AddDiscordRuntimeServices(this IServiceCollection services, BotSettings botSettings)
     {
-        return services.AddDiscordPresentation(botSettings, identityOwnerEnabled)
+        return services.AddDiscordPresentation(botSettings)
             .AddSingleton<DiscordClientEventHandler>()
             .AddSingleton<BotService>()
             .AddSingleton<IBotControlRuntimeResolver, BotControlRuntimeResolver>()

@@ -1,6 +1,6 @@
 using MelodiasMario.Identity.Contracts;
 using MelodiasMario.Identity.Core.Guilds;
-using MelodiasMario.Identity.Core.Language;
+using MelodiasMario.Identity.Core.Language.UseCases;
 using MelodiasMario.Identity.Persistence;
 using MelodiasMario.Identity.Persistence.Language;
 using MelodiasMario.InternalHttp.Security;
@@ -12,7 +12,7 @@ internal static class PlaybackGuildEndpoints
     internal static void MapPlaybackGuildEndpoints(this WebApplication app)
     {
         app.MapGet("/internal/v1/identity/playback/entitlements", async Task<IResult> (
-            HttpContext context, LegacyProjectionReader reader, CancellationToken ct) =>
+            HttpContext context, PlaybackEntitlementReader reader, CancellationToken ct) =>
         {
             context.Response.Headers.CacheControl = "no-store";
             var caller = context.User;
@@ -78,7 +78,7 @@ internal static class PlaybackGuildEndpoints
             ulong guildId,
             HttpContext httpContext,
             GuildLanguageChange change,
-            GuildLanguageStore guildLanguageStore,
+            SetGuildLanguageUseCase setLanguage,
             CancellationToken cancellationToken) =>
         {
             // Playback authorizes the live Discord command. Mobile OAuth membership is independent.
@@ -87,12 +87,11 @@ internal static class PlaybackGuildEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            if (!LanguageCode.TryNormalize(change.Language, out var normalized))
+            var normalized = await setLanguage.ExecuteAsync(guildId, change.Language, cancellationToken);
+            if (normalized is null)
             {
                 return Results.BadRequest();
             }
-
-            await guildLanguageStore.SaveAsync(guildId, normalized, cancellationToken);
 
             return Results.Ok(new IdentityReply<string>(normalized));
         });

@@ -10,18 +10,18 @@ public sealed class SetGuildLanguageUseCaseTests
     [Theory]
     [InlineData("en", "en")]
     [InlineData(" HU ", "hu")]
-    public void Execute_SupportedLanguage_SavesNormalizedCode(string input, string expected)
+    public async Task ExecuteAsync_SupportedLanguage_SavesNormalizedCode(string input, string expected)
     {
         var guildLanguageRepository = new Mock<IGuildLanguageRepository>(MockBehavior.Strict);
 
-        guildLanguageRepository.Setup(item => item.SaveLanguage(123, expected));
+        guildLanguageRepository.Setup(item => item.SaveAsync(123, expected, CancellationToken.None)).Returns(Task.CompletedTask);
 
         var setGuildLanguageUseCase = new SetGuildLanguageUseCase(guildLanguageRepository.Object);
 
-        var result = setGuildLanguageUseCase.Execute(123, input);
+        var result = await setGuildLanguageUseCase.ExecuteAsync(123, input, CancellationToken.None);
 
-        Assert.True(result);
-        guildLanguageRepository.Verify(item => item.SaveLanguage(123, expected), Times.Once);
+        Assert.Equal(expected, result);
+        guildLanguageRepository.Verify(item => item.SaveAsync(123, expected, CancellationToken.None), Times.Once);
     }
 
     [Theory]
@@ -29,14 +29,14 @@ public sealed class SetGuildLanguageUseCaseTests
     [InlineData(" ")]
     [InlineData("de")]
     [InlineData("en-US")]
-    public void Execute_UnsupportedLanguage_DoesNotSave(string input)
+    public async Task ExecuteAsync_UnsupportedLanguage_DoesNotSave(string input)
     {
         var guildLanguageRepository = new Mock<IGuildLanguageRepository>(MockBehavior.Strict);
         var setGuildLanguageUseCase = new SetGuildLanguageUseCase(guildLanguageRepository.Object);
 
-        var result = setGuildLanguageUseCase.Execute(123, input);
+        var result = await setGuildLanguageUseCase.ExecuteAsync(123, input, CancellationToken.None);
 
-        Assert.False(result);
+        Assert.Null(result);
         guildLanguageRepository.VerifyNoOtherCalls();
     }
 }
