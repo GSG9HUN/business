@@ -9,12 +9,11 @@ namespace MelodiasMario.Playback.Persistence.Queue;
 /// <summary>
 /// Exposes durable queue edits, canonical batch history, and fenced playback-start operations through injected persistence helpers.
 /// </summary>
-public sealed class QueueRepository<TContext> : IQueueRepository
-    where TContext : DbContext, IQueueDbContext
+public sealed class QueueRepository : IQueueRepository
 {
-    private readonly QueueClaimService<TContext> _queueClaimService;
-    private readonly QueueBatchRepository<TContext> _batches;
-    private readonly IDbContextFactory<TContext> _dbContextFactory;
+    private readonly QueueClaimService _queueClaimService;
+    private readonly QueueBatchRepository _batches;
+    private readonly IDbContextFactory<PlaybackDbContext> _dbContextFactory;
 
     /// <summary>
     /// Initializes QueueRepository using the supplied persistence dependencies without constructing fallback services.
@@ -23,9 +22,9 @@ public sealed class QueueRepository<TContext> : IQueueRepository
     /// <param name = "queueClaimService">The queue claim service value used by this storage contract.</param>
     /// <param name = "batches">The batches value used by this storage contract.</param>
     public QueueRepository(
-        IDbContextFactory<TContext> dbContextFactory,
-        QueueClaimService<TContext> queueClaimService,
-        QueueBatchRepository<TContext> batches)
+        IDbContextFactory<PlaybackDbContext> dbContextFactory,
+        QueueClaimService queueClaimService,
+        QueueBatchRepository batches)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _queueClaimService = queueClaimService ?? throw new ArgumentNullException(nameof(queueClaimService));
@@ -34,13 +33,13 @@ public sealed class QueueRepository<TContext> : IQueueRepository
 
     private const int MaxQueuedItemsPerGuild = 50;
 
-    private static Task<List<GuildQueueItemEntity>> LoadWaitingAsync(TContext db, ulong guildId, CancellationToken token) =>
+    private static Task<List<GuildQueueItemEntity>> LoadWaitingAsync(PlaybackDbContext db, ulong guildId, CancellationToken token) =>
         db.GuildQueueItems.Where(item => item.GuildId == guildId && item.State == QueueItemState.Queued)
             .OrderBy(item => item.Position)
             .ThenBy(item => item.Id)
             .ToListAsync(token);
 
-    private static async Task EnsureCapacityAsync(TContext db, ulong guildId, int waiting, int incoming, CancellationToken token)
+    private static async Task EnsureCapacityAsync(PlaybackDbContext db, ulong guildId, int waiting, int incoming, CancellationToken token)
     {
         if ((long)waiting + incoming > MaxQueuedItemsPerGuild && !await db.IsPremiumAsync(guildId, token))
         {
@@ -107,7 +106,7 @@ public sealed class QueueRepository<TContext> : IQueueRepository
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    private static async Task EnsureNoPendingStartAsync(TContext dbContext, ulong guildId, CancellationToken cancellationToken)
+    private static async Task EnsureNoPendingStartAsync(PlaybackDbContext dbContext, ulong guildId, CancellationToken cancellationToken)
     {
         if (await dbContext.GuildQueueItems.AnyAsync(item => item.GuildId == guildId
             && item.State == QueueItemState.Starting, cancellationToken))
@@ -311,7 +310,7 @@ public sealed class QueueRepository<TContext> : IQueueRepository
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
     private static async Task EnqueueManyAsync(
-        TContext dbContext,
+        PlaybackDbContext dbContext,
         ulong guildId,
         IReadOnlyList<QueueItemToEnqueue> queueItems,
         CancellationToken cancellationToken)
@@ -549,7 +548,7 @@ public sealed class QueueRepository<TContext> : IQueueRepository
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>The removal outcome, resulting queue size, and removed item when applicable.</returns>
     private static async Task<QueueItemRemovalRecord> RemoveQueuedItemAtAsync(
-        TContext dbContext,
+        PlaybackDbContext dbContext,
         ulong guildId,
         int trackNumber,
         CancellationToken cancellationToken)
@@ -717,7 +716,7 @@ public sealed class QueueRepository<TContext> : IQueueRepository
 
     /// <summary>Persists a permutation by occurrence identity using collision-free temporary positions.</summary>
     private static async Task SaveOccurrenceOrderAsync(
-        TContext db,
+        PlaybackDbContext db,
         ulong guildId,
         IReadOnlyList<GuildQueueItemEntity> before,
         IReadOnlyList<GuildQueueItemEntity> ordered,

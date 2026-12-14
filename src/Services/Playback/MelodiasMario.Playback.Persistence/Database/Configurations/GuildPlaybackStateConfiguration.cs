@@ -7,8 +7,7 @@ namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild playback state.
 /// </summary>
-public class GuildPlaybackStateConfiguration<TGuild> : IEntityTypeConfiguration<GuildPlaybackStateEntity>
-    where TGuild : PlaybackGuild
+public class GuildPlaybackStateConfiguration : IEntityTypeConfiguration<GuildPlaybackStateEntity>
 {
 
     /// <inheritdoc/>
@@ -63,7 +62,7 @@ public class GuildPlaybackStateConfiguration<TGuild> : IEntityTypeConfiguration<
             .HasColumnName("updated_at_utc")
             .HasDefaultValueSql("now()")
             .IsRequired();
-        builder.HasOne<TGuild>(nameof(GuildPlaybackStateEntity.Guild))
+        builder.HasOne<PlaybackGuild>(nameof(GuildPlaybackStateEntity.Guild))
             .WithOne(guild => guild.PlaybackState)
             .HasForeignKey<GuildPlaybackStateEntity>(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

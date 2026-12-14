@@ -1,5 +1,3 @@
-using MelodiasMario.Playback.Persistence.Lifecycle;
-using MelodiasMario.Playback.Persistence.Queue;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using MelodiasMario.Playback.Persistence.Status;
 
@@ -8,7 +6,7 @@ namespace MelodiasMario.Playback.Persistence.Database;
 /// <summary>
 /// Represents the persisted guild data row mapped by the EF Core model.
 /// </summary>
-public class PlaybackGuild : IQueueGuild, IPersistentVoiceGuild
+public class PlaybackGuild
 {
 
     /// <summary>

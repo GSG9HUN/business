@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
-/// Carries immutable queue item values across the shared storage or mobile-command boundary.
+/// Carries immutable queue item values within Playback.
 /// </summary>
 /// <param name = "Id">The id value used by this storage contract.</param>
 /// <param name = "GuildId">The Discord guild whose persisted state is addressed.</param>

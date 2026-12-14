@@ -26,7 +26,6 @@ public static class OutboxRepository
 
         var guild = (decimal)guildId;
         var json = command is null ? null : JsonSerializer.Serialize(command);
-        var wake = $"{command?.CommandId ?? guildId.ToString()}|{eventName}";
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             WITH head AS (
                 INSERT INTO playback_streams (guild_id, version) VALUES ({guild}, 1)
@@ -38,7 +37,6 @@ public static class OutboxRepository
             )
             INSERT INTO playback_outbox (guild_id, version, event_id, channel, event_name, command_json)
             SELECT guild_id, version, {Guid.NewGuid()}, {channel}, {eventName}, {json} FROM head;
-            SELECT pg_notify({channel}, {wake});
             """, cancellationToken);
     }
 

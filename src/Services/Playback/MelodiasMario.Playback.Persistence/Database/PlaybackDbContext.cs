@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MelodiasMario.Playback.Persistence.Database;
 
 /// <summary>Maps only the tables owned by playback_db. Provisioned from the versioned SQL baseline.</summary>
-public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> options) : DbContext(options), IQueueDbContext
+public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> options) : DbContext(options)
 {
     public DbSet<GuildMusicControlSettingsEntity> GuildMusicControlSettings => Set<GuildMusicControlSettingsEntity>();
     public DbSet<PlaybackGuild> GuildData => Set<PlaybackGuild>();
@@ -24,13 +24,13 @@ public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfiguration(new GuildDataConfiguration<PlaybackGuild>());
-        modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration<PlaybackGuild>());
-        modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration<PlaybackGuild>());
-        modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration<PlaybackGuild>());
+        modelBuilder.ApplyConfiguration(new GuildDataConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration());
         modelBuilder.ApplyConfiguration(new PlaybackBatchItemConfiguration());
         modelBuilder.ApplyConfiguration(new BotControlCommandsConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration<PlaybackGuild>());
+        modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicControlSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new FilterPresetConfiguration());

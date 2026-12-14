@@ -26,28 +26,21 @@ public static class PlaybackStorageRegistration
     public static IServiceCollection AddPlaybackStorage(this IServiceCollection services, string postgresConnectionString)
     {
         return services.AddDbContextFactory<PlaybackDbContext>(options => options.UseNpgsql(postgresConnectionString))
-            .AddSingleton<IAudioEffectPresetRepository>(provider =>
-            {
-                var factory = provider.GetRequiredService<IDbContextFactory<PlaybackDbContext>>();
-                return new FilterPresetRepository<PlaybackDbContext>(factory, (operation, token) =>
-                    PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, operation, token));
-            })
-            .AddSingleton<IMusicSettingsRepository, GuildMusicControlSettingsRepository<PlaybackDbContext>>()
-            .AddSingleton<IPersistentVoiceRepository>(provider => new PersistentVoiceRepository<PlaybackDbContext, PlaybackGuild>(
-                provider.GetRequiredService<IDbContextFactory<PlaybackDbContext>>(),
-                provider.GetRequiredService<IPlaybackGuildInitializer>().EnsureGuildExistsAsync))
+            .AddSingleton<IAudioEffectPresetRepository, FilterPresetRepository>()
+            .AddSingleton<IMusicSettingsRepository, GuildMusicControlSettingsRepository>()
+            .AddSingleton<IPersistentVoiceRepository, PersistentVoiceRepository>()
             .AddSingleton<IPlaybackGuildInitializer, PlaybackGuildStore>()
-            .AddSingleton<IPlaybackView, PlaybackView<PlaybackDbContext>>()
-            .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository<PlaybackDbContext>>()
-            .AddSingleton<QueueClaimService<PlaybackDbContext>>()
-            .AddSingleton<QueueBatchRepository<PlaybackDbContext>>()
-            .AddSingleton<IQueueRepository, QueueRepository<PlaybackDbContext>>()
-            .AddSingleton<IRepeatModeRepository, RepeatListRepository<PlaybackDbContext>>()
+            .AddSingleton<IPlaybackView, PlaybackView>()
+            .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository>()
+            .AddSingleton<QueueClaimService>()
+            .AddSingleton<QueueBatchRepository>()
+            .AddSingleton<IQueueRepository, QueueRepository>()
+            .AddSingleton<IRepeatModeRepository, RepeatListRepository>()
             .AddSingleton<SetRepeatModeUseCase>()
             .AddSingleton<ToggleTrackRepeatUseCase>()
             .AddSingleton<ToggleListRepeatUseCase>()
-            .AddSingleton<IDbStatusCheck, DbStatusCheck<PlaybackDbContext>>()
-            .AddSingleton<IGuildBotStatusRepository, GuildBotStatusRepository<PlaybackDbContext, GuildBotStatusEntity>>()
+            .AddSingleton<IDbStatusCheck, DbStatusCheck>()
+            .AddSingleton<IGuildBotStatusRepository, GuildBotStatusRepository>()
             .AddSingleton<IBotControlCommandNotifier>(provider => new PostgreSqlBotControlCommandNotifier(postgresConnectionString, provider.GetRequiredService<ILogger<PostgreSqlBotControlCommandNotifier>>()))
             .AddSingleton<IBotControlCommandsRepository, BotControlCommandsRepository<PlaybackDbContext>>();
     }

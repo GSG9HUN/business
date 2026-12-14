@@ -8,8 +8,7 @@ namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild queue item.
 /// </summary>
-public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<GuildQueueItemEntity>
-    where TGuild : PlaybackGuild
+public class GuildQueueItemConfiguration : IEntityTypeConfiguration<GuildQueueItemEntity>
 {
 
     /// <inheritdoc/>
@@ -96,7 +95,7 @@ public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<Guil
             .HasColumnName("playback_transport_confirmed")
             .HasDefaultValue(false);
         builder.HasIndex(entity => new { entity.GuildId, entity.State, entity.Position });
-        builder.HasOne<TGuild>(nameof(GuildQueueItemEntity.Guild))
+        builder.HasOne<PlaybackGuild>(nameof(GuildQueueItemEntity.Guild))
             .WithMany(guild => guild.QueueItems)
             .HasForeignKey(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

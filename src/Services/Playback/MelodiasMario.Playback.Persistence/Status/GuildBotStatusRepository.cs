@@ -9,8 +9,7 @@ namespace MelodiasMario.Playback.Persistence.Status;
 /// Reads and mutates guild bot status state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext> dbContextFactory) : IGuildBotStatusRepository where TContext : DbContext
-    where TRow : class, IGuildBotStatusRow, new()
+public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbContextFactory) : IGuildBotStatusRepository
 {
 
     /// <inheritdoc/>
@@ -25,18 +24,18 @@ public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var guildBotStatusEntity = await db.Set<TRow>().FirstOrDefaultAsync(x => x.GuildId == guildId, cancellationToken);
+            var guildBotStatusEntity = await db.GuildBotStatus.FirstOrDefaultAsync(x => x.GuildId == guildId, cancellationToken);
 
             if (guildBotStatusEntity is null)
             {
-                guildBotStatusEntity = new TRow
+                guildBotStatusEntity = new GuildBotStatusEntity
                 {
                     GuildId = guildId,
                     ConnectedVoiceChannelName = voiceChannelName,
                     ConnectedVoiceUserCount = voiceUserCount,
                     UpdatedAtUtc = DateTimeOffset.UtcNow
                 };
-                db.Set<TRow>().Add(guildBotStatusEntity);
+                db.GuildBotStatus.Add(guildBotStatusEntity);
                 var inserted = await PostgreSqlConcurrencyHelper.SaveChangesIgnoringUniqueViolationAsync(db, cancellationToken);
 
                 if (inserted)
@@ -46,7 +45,7 @@ public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext
                     return;
                 }
 
-                guildBotStatusEntity = await db.Set<TRow>().FirstAsync(x => x.GuildId == guildId, cancellationToken);
+                guildBotStatusEntity = await db.GuildBotStatus.FirstAsync(x => x.GuildId == guildId, cancellationToken);
             }
 
             var eventName = GetConnectedVoiceEventName(guildBotStatusEntity, voiceChannelName, voiceUserCount);
@@ -69,7 +68,7 @@ public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var guildBotStatusEntity = await db.Set<TRow>().FirstOrDefaultAsync(x => x.GuildId == guildId, cancellationToken);
+            var guildBotStatusEntity = await db.GuildBotStatus.FirstOrDefaultAsync(x => x.GuildId == guildId, cancellationToken);
 
             if (guildBotStatusEntity is null)
             {
@@ -103,7 +102,7 @@ public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext
         }
 
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.Set<TRow>().AsNoTracking()
+        return await db.GuildBotStatus.AsNoTracking()
             .Where(x => guildIds.Contains(x.GuildId))
             .Select(x => new GuildBotStatusRecord(x.GuildId, x.ConnectedVoiceChannelName != null, x.ConnectedVoiceChannelName, x.ConnectedVoiceUserCount, x.UpdatedAtUtc))
             .ToDictionaryAsync(x => x.GuildId, cancellationToken);
@@ -115,7 +114,7 @@ public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext
     /// <param name = "entity">The entity value used by this storage contract.</param>
     /// <param name = "voiceChannelName">The voice channel name value used by this storage contract.</param>
     /// <param name = "voiceUserCount">The voice user count value used by this storage contract.</param>
-    private static void ApplyConnectedVoice(TRow entity, string voiceChannelName, int voiceUserCount)
+    private static void ApplyConnectedVoice(GuildBotStatusEntity entity, string voiceChannelName, int voiceUserCount)
     {
         entity.ConnectedVoiceChannelName = voiceChannelName;
         entity.ConnectedVoiceUserCount = voiceUserCount;
@@ -129,7 +128,7 @@ public class GuildBotStatusRepository<TContext, TRow>(IDbContextFactory<TContext
     /// <param name = "voiceChannelName">The voice channel name value used by this storage contract.</param>
     /// <param name = "voiceUserCount">The voice user count value used by this storage contract.</param>
     /// <returns>The mapped, normalized, or configured value described above.</returns>
-    private static string GetConnectedVoiceEventName(TRow entity, string voiceChannelName, int voiceUserCount)
+    private static string GetConnectedVoiceEventName(GuildBotStatusEntity entity, string voiceChannelName, int voiceUserCount)
     {
         if (entity.ConnectedVoiceChannelName is null)
         {

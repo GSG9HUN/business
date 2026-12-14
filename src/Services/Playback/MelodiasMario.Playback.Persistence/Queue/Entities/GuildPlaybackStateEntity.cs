@@ -1,3 +1,4 @@
+using MelodiasMario.Playback.Persistence.Database;
 namespace MelodiasMario.Playback.Persistence.Queue.Entities;
 
 /// <summary>
@@ -120,5 +121,5 @@ public class GuildPlaybackStateEntity
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public IQueueGuild Guild { get; set; } = null!;
+    public PlaybackGuild Guild { get; set; } = null!;
 }
