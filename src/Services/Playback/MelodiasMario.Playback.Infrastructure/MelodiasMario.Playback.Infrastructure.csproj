@@ -15,5 +15,6 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../../Discovery/MelodiasMario.Discovery.Contracts/MelodiasMario.Discovery.Contracts.csproj" />
+        <ProjectReference Include="../../Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj" />
     </ItemGroup>
 </Project>

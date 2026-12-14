@@ -7,9 +7,9 @@ using DC_bot.Service.Localization;
 using DC_bot.Wrapper.Discord;
 using MelodiasMario.Identity.Core.Language;
 using MelodiasMario.Identity.Core.Language.UseCases;
-using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Host.Hosting.DependencyInjection;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,24 +26,21 @@ public static class CoreServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The services supplied for this operation.</param>
     /// <param name="botSettings">The bot settings supplied for this operation.</param>
+    /// <param name="configuration">The same configuration used by the bot composition root.</param>
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
-    public static IServiceCollection AddCoreBotServices(this IServiceCollection services, BotSettings botSettings)
+    public static IServiceCollection AddCoreBotServices(
+        this IServiceCollection services, BotSettings botSettings, IConfiguration configuration)
     {
-        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-
         var identityOwnerEnabled = configuration.GetValue<bool>("IdentityOwner:Enabled");
 
         if (identityOwnerEnabled)
         {
-            services.AddSingleton(InternalClientSettings.Read(configuration, "playback", "identity"));
-            services.AddHttpClient("IdentityLanguage", client => client.Timeout = TimeSpan.FromSeconds(10))
-                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-                {
-                    AllowAutoRedirect = false,
-                    UseCookies = false
-                })
-                .RedactLoggedHeaders(_ => true);
+            services.AddPlaybackIdentityClient(configuration);
             services.AddSingleton<IdentityLanguageClient>();
+        }
+        else
+        {
+            services.AddSingleton<IGuildPremiumAccess, GuildPremiumAccess>();
         }
 
         return services.AddDiscordPresentation(botSettings, identityOwnerEnabled)
@@ -52,7 +49,6 @@ public static class CoreServiceCollectionExtensions
             .AddSingleton<IBotControlRuntimeResolver, BotControlRuntimeResolver>()
             .AddSingleton<IBotControlCommandDispatcher, BotControlCommandDispatcher>()
             .AddSingleton<PlaylistBotControlHandler>()
-            .AddSingleton<IGuildPremiumAccess, GuildPremiumAccess>()
             .AddSingleton<GuildSettingsBotControlHandler>()
             .AddSingleton<IBotControlContextResolver, BotControlContextResolver>()
             .AddSingleton<IBotControlResultFactory, BotControlResultFactory>()

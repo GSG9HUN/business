@@ -9,6 +9,7 @@ COPY ["src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.
 COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.csproj", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Contracts/MelodiasMario.Playlists.Contracts.csproj", "src/Services/Playlists/MelodiasMario.Playlists.Contracts/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Contracts/MelodiasMario.Discovery.Contracts.csproj", "src/Services/Discovery/MelodiasMario.Discovery.Contracts/"]
+COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
 RUN dotnet restore "src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj"
 COPY ["src/Services/Playback/MelodiasMario.Playback.Core/", "src/Services/Playback/MelodiasMario.Playback.Core/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Contracts/", "src/Services/Playback/MelodiasMario.Playback.Contracts/"]
@@ -18,6 +19,7 @@ COPY ["src/Services/Playback/MelodiasMario.Playback.Host/", "src/Services/Playba
 COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/", "src/BuildingBlocks/MelodiasMario.InternalHttp/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Contracts/", "src/Services/Playlists/MelodiasMario.Playlists.Contracts/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Contracts/", "src/Services/Discovery/MelodiasMario.Discovery.Contracts/"]
+COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
 COPY ["DC bot/localization/", "DC bot/localization/"]
 COPY ["DC bot/guildFiles/", "DC bot/guildFiles/"]
 RUN dotnet publish "src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" --configuration Release --no-restore --output /app/publish /p:UseAppHost=false

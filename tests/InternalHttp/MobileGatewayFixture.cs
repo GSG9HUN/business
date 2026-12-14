@@ -38,7 +38,8 @@ internal static class MobileGatewayFixture
     internal static async Task<WebApplication> StartAsync(
         Func<HttpRequestMessage, HttpResponseMessage> send,
         WebApplication? playback = null,
-        WebApplication? playlists = null)
+        WebApplication? playlists = null,
+        WebApplication? identity = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -61,6 +62,10 @@ internal static class MobileGatewayFixture
         {
             config["InternalClients:playlists:Key"] = playlists.Configuration["InternalAuth:Callers:mobile-gateway"];
         }
+        if (identity is not null)
+        {
+            config["InternalClients:identity:Key"] = identity.Configuration["InternalAuth:Callers:mobile-gateway"];
+        }
         MobileApi.Register(builder.Services, config);
         foreach (var name in new[] { "identity", "playlists", "discovery-search", "discovery-content", "PlaybackCommands" })
         {
@@ -68,6 +73,7 @@ internal static class MobileGatewayFixture
                 () => name switch
                 {
                     "PlaybackCommands" when playback is not null => playback.GetTestServer().CreateHandler(),
+                    "identity" when identity is not null => identity.GetTestServer().CreateHandler(),
                     "playlists" when playlists is not null => playlists.GetTestServer().CreateHandler(),
                     _ => new StubHttpMessageHandler((request, _) => Task.FromResult(send(request)))
                 });

@@ -67,8 +67,8 @@ done	SPLIT	DC bot tests/UnitTests/API/AuthHandlerContractTests.cs	tests/Internal
 done	SPLIT	DC bot tests/UnitTests/API/DiscoveryHandlerTests.cs	tests/InternalHttp/GatewayDiscoveryTests.cs and owner coverage
 open	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	Gateway HTTP tests and private owner tests
 done	SPLIT	DC bot tests/UnitTests/API/GuildHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
-open	SPLIT	DC bot tests/UnitTests/API/GuildPremiumAccessTests.cs	Gateway HTTP tests and private owner tests
-open	SPLIT	DC bot tests/UnitTests/API/GuildSettingsHandlerTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/API/GuildPremiumAccessTests.cs	tests/InternalHttp/GatewayGuildAccessTests.cs and Identity membership checks
+done	SPLIT	DC bot tests/UnitTests/API/GuildSettingsHandlerTests.cs	tests/InternalHttp/GatewayGuildSettingsTests.cs and Playback settings tests
 open	SPLIT	DC bot tests/UnitTests/API/MobileCommandClientTests.cs	Gateway HTTP tests and private owner tests
 open	SPLIT	DC bot tests/UnitTests/API/PlaybackEventConsumerTests.cs	Gateway HTTP tests and private owner tests
 done	SPLIT	DC bot tests/UnitTests/API/PlaylistArtworkTests.cs	tests/InternalHttp/GatewayPlaylistTests.cs through signed owner routes
@@ -386,7 +386,7 @@ open	MOVE	DC bot/Service/BotControl/BotControlDiscordResponseService.cs	Playback
 open	MOVE	DC bot/Service/BotControl/BotControlDiscordVoiceState.cs	Playback.Host command dispatch
 open	MOVE	DC bot/Service/BotControl/BotControlRuntimeContext.cs	Playback.Host command dispatch
 open	MOVE	DC bot/Service/BotControl/BotControlRuntimeResolver.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/GuildPremiumAccess.cs	Playback.Host command dispatch
+open	DELETE	DC bot/Service/BotControl/GuildPremiumAccess.cs	Remove local adapter with the last shared-storage host. Playback.Infrastructure owns the Identity client.
 open	MOVE	DC bot/Service/BotControl/GuildSettingsBotControlHandler.cs	Playback.Host command dispatch
 open	MOVE	DC bot/Service/BotControl/MobilePlayInput.cs	Playback.Host command dispatch
 open	MOVE	DC bot/Service/BotControl/PlaylistBotControlHandler.cs	Playback.Host command dispatch

@@ -15,12 +15,12 @@ GET and POST /api/guilds/{guildId}/music-settings retain authentication, guild v
 
 The API checks membership and premium before live Discord access. The bot rechecks live management rights, role existence and premium at execution. Discord music-config writes use the same checks. Reading music-config stays available without premium. Discord autoplay changes require the current voice channel. Enabling persistent mode requires a matching joined voice channel. Mobile updates prefer the saved response channel when it is still usable.
 
-IdentityOwner:Enabled selects the existing local entitlement adapter or a delegated request to GET /internal/v1/identity/playback/{guildId}/premium. Remote mode uses the existing playback-to-identity credential. An unavailable or malformed response denies a privileged write. There is no cached grant or local fallback in remote mode.
+With `IdentityOwner:Enabled` set, the bot registers Playback Infrastructure’s `IdentityPremiumClient` for the delegated GET /internal/v1/identity/playback/{guildId}/premium. Only the legacy mode registers the local `GuildPremiumAccess` adapter. Remote mode uses the existing playback-to-identity credential. An unavailable or malformed response denies a privileged write. There is no cached grant or local fallback in remote mode.
 
 Playback.Persistence owns guild_music_settings, guild_music_control_settings and the voice preferences on guild_data. Existing EF namespaces and columns are preserved. GuildDataRepository remains a compatibility facade for older callers.
 
 ## Verification and rollout
 
-Run AudioLeaveLifecycleTests, MusicControlSettingsTests, PlaybackCommandRoutingTests, GuildSettingsHandlerTests, GuildMusicControlSettingsRepositoryTests and GuildDataRepositoryTests. Check pending EF model changes. In staging verify a delayed join, a dropped gateway, 24/7 restoration, empty-room leave, explicit leave, an expired subscription and a removed role between enqueue and execution.
+Run AudioLeaveLifecycleTests, MusicControlSettingsTests, PlaybackCommandRoutingTests, GatewayGuildAccessTests, GatewayGuildSettingsTests, GuildPremiumRegistrationTests, ConfigureMusicUseCaseTests, GuildMusicControlSettingsRepositoryTests and GuildDataRepositoryTests. Check pending EF model changes. In staging verify a delayed join, a dropped gateway, 24/7 restoration, empty-room leave, explicit leave, an expired subscription and a removed role between enqueue and execution.
 
 Deploy Identity first when using the remote owner. Stop the previous bot before starting the new one. For rollback freeze command admission and recovery, drain active operations and reconcile pending attempts with node evidence. Restore the previous bot and API with a single recovery owner. Keep unresolved guilds fenced and never replay uncertain transport operations. Retire the additive Identity route only after all callers have rolled back.
