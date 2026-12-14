@@ -11,8 +11,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
     private const string RuntimeRole = "identity_runtime";
     private const string RuntimePassword = "disposable-fixture-password";
 
-    private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgresContainer = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase("identity_db")
         .Build();
 

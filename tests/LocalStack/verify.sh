@@ -28,11 +28,21 @@ cleanup() {
 trap cleanup EXIT
 "${base[@]}" config --quiet
 "${base[@]}" -f deploy/local/import.yaml config --quiet
+databases=(identity-db playlist-db discovery-db playback-db)
+"${stack[@]}" up -d --wait --wait-timeout 120 "${databases[@]}"
+for db in "${databases[@]}"; do
+    "${stack[@]}" exec -T "$db" bash -s -- baseline < tests/LocalStack/restore.sh > "$work/$db.initial"
+done
 "${stack[@]}" up -d --build --wait --wait-timeout 240
 "${stack[@]}" exec -T identity-db psql -X -v ON_ERROR_STOP=1 -U postgres -d identity_db <<'SQL'
 INSERT INTO guild_data(guild_id,is_premium) VALUES(123,true);
 INSERT INTO mobile_app_users(discord_user_id,username) VALUES(42,'member');
 INSERT INTO user_guilds(discord_user_id,guild_id,name,permissions) VALUES(42,123,'local',0);
+SQL
+
+"${stack[@]}" exec -T playback-db psql -X -v ON_ERROR_STOP=1 -U postgres -d playback_db <<'SQL'
+INSERT INTO bot_control_commands(command_id,guild_id,type,user_id,status,created_at_utc,completed_at_utc,result_json)
+VALUES ('history',123,'pause',42,2,now(),now(),'{}'), ('foreign',123,'pause',43,2,now(),now(),'{}');
 SQL
 
 check() {
@@ -46,3 +56,10 @@ check create
 "${stack[@]}" down
 "${stack[@]}" up -d --wait --wait-timeout 240
 check restart
+
+"${stack[@]}" stop mobile-gateway playback discovery playlists identity
+for db in "${databases[@]}"; do
+    "${stack[@]}" exec -T "$db" bash -s -- restore < tests/LocalStack/restore.sh > "$work/$db.final"
+    diff -u "$work/$db.initial" "$work/$db.final"
+    echo "Verified $db migration history, schema, restored rows and sequences"
+done
