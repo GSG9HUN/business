@@ -2,7 +2,11 @@
 
 The backend runs a Discord music bot and a mobile HTTP and SignalR gateway. The [mobile client](MobileApp/README.md) is a separate Kotlin project.
 
-## Run the services
+## Deploy to production
+
+Follow the [single-host production guide](deploy/production/README.md) for the cutover from the old bot, HTTPS, resource limits, backup and restore checks, premium access and GitHub Actions deployment. Automatic deployment requires explicit activation after the first healthy release.
+
+## Run locally
 
 Start with the [local setup guide](deploy/local/README.md). It covers credential generation, the Discord OAuth callback, volume reuse and shutdown. Use a dedicated test bot and keep only one process connected with that token.
 
@@ -31,12 +35,14 @@ The [default Compose stack](docker-compose.yaml) starts five applications and in
 
 ## Build and test
 
-Use the .NET SDK specified in [global.json](global.json). The persistence tests require Docker. The stack checks use generated credentials and simulated external services.
+Use a stable .NET 10 SDK matching [global.json](global.json). The persistence tests require Docker. The stack checks use generated credentials and simulated external services.
 
 ```sh
 dotnet build MelodiasMario.sln
 dotnet test MelodiasMario.sln --no-build --filter 'Category!=E2E'
 bash tests/LocalStack/verify.sh
+bash tests/Production/verify.sh
+bash tests/Production/release.sh
 ```
 
 For a manual check against real Discord, Lavalink and an Android device, use the [live E2E checklist](docs/testing/LiveE2E.md). These steps are separate from the automated suite.
