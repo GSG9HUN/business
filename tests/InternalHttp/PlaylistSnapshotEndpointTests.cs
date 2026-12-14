@@ -1,15 +1,16 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using MelodiasMario.Identity.Contracts;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playback.Infrastructure.Clients;
-using MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
+using MelodiasMario.Playlists.Api;
 using MelodiasMario.Playlists.Api.Security;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
-using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -69,7 +70,7 @@ public sealed class PlaylistSnapshotEndpointTests
     }
 
     [Theory]
-    [InlineData("playback-mobile", 123)]
+    [InlineData("playback-mobile", 456)]
     [InlineData("mobile-gateway", 123)]
     [InlineData("playback", 456)]
     public async Task WrongCallerOrGuildCannotRead(string caller, int guild)
@@ -86,27 +87,42 @@ public sealed class PlaylistSnapshotEndpointTests
     }
 
     [Fact]
-    public async Task RehearsalExposesOnlyAuthenticatedReads()
+    public async Task OnlyAuthorizedSubscribersCanReadQueuedSnapshots()
     {
         var repository = new SnapshotRepository();
-        await using var app = await StartAsync(repository, allowWrites: false);
+        await using var app = await StartAsync(repository);
         using var client = app.GetTestClient();
         const string path = "/internal/v1/guilds/123/playlist-snapshots";
 
         using var anonymous = await client.GetAsync(path + "?playlistId=17");
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
 
-        var token = InternalTokenIssuer.Create("playback", "playlists", Key, new InternalActor(42, 123));
+        using var anonymousWrite = await client.PostAsJsonAsync(path, new { });
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousWrite.StatusCode);
+        var token = InternalTokenIssuer.Create("playback-mobile", "playlists", QueuedKey, new InternalActor(42, 123));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var read = await client.GetAsync(path + "?playlistId=17");
-        using var write = await client.PostAsync(path, null);
-
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);
-        Assert.Equal(HttpStatusCode.MethodNotAllowed, write.StatusCode);
+        Assert.Equal(1, repository.Reads);
         Assert.Empty(repository.Writes);
     }
 
-    private static async Task<WebApplication> StartAsync(SnapshotRepository repository, bool allowWrites = true)
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task QueuedReadRequiresCurrentMembershipAndPremium(bool member, bool premium)
+    {
+        var repository = new SnapshotRepository();
+        await using var app = await StartAsync(repository, member, premium);
+        using var client = app.GetTestClient();
+        var token = InternalTokenIssuer.Create("playback-mobile", "playlists", QueuedKey, new InternalActor(42, 123));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var read = await client.GetAsync("/internal/v1/guilds/123/playlist-snapshots?playlistId=17");
+        Assert.Equal(HttpStatusCode.Forbidden, read.StatusCode);
+        Assert.Equal(0, repository.Reads);
+    }
+
+    private static async Task<WebApplication> StartAsync(SnapshotRepository repository, bool member = true, bool premium = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -116,17 +132,32 @@ public sealed class PlaylistSnapshotEndpointTests
             ["InternalAuth:Callers:playback"] = Convert.ToBase64String(Key),
             ["InternalAuth:Callers:playback-mobile"] = Convert.ToBase64String(QueuedKey),
             ["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(GatewayKey),
+            ["InternalClients:identity:Key"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            ["InternalClients:identity:BaseAddress"] = "https://identity.invalid",
+            ["ConnectionStrings:Playlists"] = "Host=unused.invalid;Database=playlist_db;Username=playlist_runtime",
+            ["PlaylistOwner:AdmissionSeconds"] = "5",
+            ["PlaylistOptions:MaxPlaylistsPerGuild"] = "5",
+            ["PlaylistOptions:MaxTracksPerPlaylist"] = "100",
+            ["PlaylistOptions:MaxImportedTracks"] = "100",
             ["InternalClients:playlists:BaseAddress"] = "https://localhost",
             ["InternalClients:playlists:Key"] = Convert.ToBase64String(Key)
         });
         InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
+        builder.Services.AddPlaylistWriterHost(builder.Configuration);
+        builder.Services.AddHttpClient("playlist-identity").ConfigurePrimaryHttpMessageHandler(() =>
+            new StubHttpMessageHandler((request, _) =>
+            {
+                var guild = ulong.Parse(request.RequestUri!.Segments[^2].TrimEnd('/'));
+                return Task.FromResult(new HttpResponseMessage
+                {
+                    Content = JsonContent.Create(new PlaylistAccessReply(guild, 42, premium, member, DateTimeOffset.UtcNow, null))
+                });
+            }));
         builder.Services.AddSingleton<IPlaylistSnapshotReader>(repository);
         builder.Services.AddSingleton<IPlaylistSnapshotRepository>(repository);
-        builder.Services.AddScoped<CreatePlaylistFromSnapshotUseCase>();
-        builder.Services.AddScoped<GetPlaylistSnapshotUseCase>();
         var app = builder.Build();
         InternalRequestAuthentication.Map(app);
-        PlaylistSnapshotEndpoints.Map(app, allowWrites);
+        app.MapPlaylistWriter();
         await app.StartAsync();
         return app;
     }
