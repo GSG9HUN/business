@@ -89,6 +89,38 @@ public sealed class ProjectDependencyTests
         }
     }
 
+    [Theory]
+    [InlineData("docker-compose.microservices.yaml")]
+    [InlineData("deploy/compose.playback-owner.yaml")]
+    public void PlaybackOwnerDeploymentsUseTheIndependentHost(string manifest)
+    {
+        const string dockerfile = "src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile";
+        var compose = File.ReadAllText(Path.Combine(RepositoryRoot, manifest));
+        Assert.Contains("dockerfile: " + dockerfile, compose);
+        Assert.Contains("PlaybackOwner__Enabled: \"true\"", compose);
+        Assert.DoesNotContain("DC bot/Dockerfile", compose);
+        var image = File.ReadAllText(Path.Combine(RepositoryRoot, dockerfile));
+        Assert.Contains("MelodiasMario.Playback.Host.dll", image);
+        Assert.DoesNotContain("DC bot", image);
+    }
+
+    [Fact]
+    public void OwnerTestProjectsAreIndependentOfRollbackProjects()
+    {
+        var solution = File.ReadAllText(Path.Combine(RepositoryRoot, "MelodiasMario.sln"));
+        foreach (var owner in ServiceOwners)
+        {
+            var name = $"MelodiasMario.{owner}.Tests.csproj";
+            var project = Path.Combine(RepositoryRoot, "tests", owner, name);
+            Assert.Contains(name, solution);
+            foreach (var reference in XDocument.Load(project).Descendants("ProjectReference"))
+            {
+                var path = Path.GetRelativePath(RepositoryRoot, ResolveProjectReference(project, reference));
+                Assert.StartsWith("src" + Path.DirectorySeparatorChar, path);
+            }
+        }
+    }
+
     [Fact]
     public void EveryServiceHasItsOwnProjects()
     {

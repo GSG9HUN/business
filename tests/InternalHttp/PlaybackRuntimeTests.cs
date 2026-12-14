@@ -36,6 +36,11 @@ public sealed class PlaybackRuntimeTests
             .Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(50, expected.Length);
         Assert.Equal(expected, provider.GetServices<ICommand>().Select(command => command.Name).Order(StringComparer.Ordinal));
+        var modules = typeof(DiscordRuntime).Assembly.GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && type.Name.EndsWith("SlashCommand", StringComparison.Ordinal))
+            .ToArray();
+        Assert.Equal(41, modules.Length);
+        Assert.All(modules, type => Assert.IsType(type, provider.GetRequiredService(type)));
         Assert.IsType<IdentityPremiumClient>(provider.GetRequiredService<IGuildPremiumAccess>());
         Assert.IsType<DiscoveryServiceClient>(provider.GetRequiredService<ISearchPickerClient>());
         Assert.IsType<TrackDiscoveryClient>(provider.GetRequiredService<IDiscoveryClient>());
