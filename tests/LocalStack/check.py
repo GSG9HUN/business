@@ -46,6 +46,9 @@ assert call("/api/guilds")[0]["guildId"] == 123
 assert call(guild + "/queue")["trackCount"] == 0
 assert call(guild + "/discovery/favorites")["tracks"] == []
 assert call(guild + "/music-search?provider=ytsearch&kind=track&query=test")["results"][0]["title"] == "Sample"
+history = call("/api/commands/history")
+assert history["commandId"] == "history" and history["state"] == "done" and history["resultJson"] == "{}"
+call("/api/commands/foreign", 403)
 if sys.argv[3] == "create":
     assert call(guild + "/playlists", 201, {"name": "Local"})["name"] == "Local"
 assert call("/api/playlists/1")["name"] == "Local"

@@ -52,20 +52,20 @@ open	DELETE	API/Validation/RequestValidation.cs	MobileGateway after baseline Com
 open	MOVE	DC bot tests/EndToEndTests/Commands/TextCommands/Playlist/PlaylistTextCommandEndToEndTests.cs	Playback E2E suite with dedicated Discord fixtures
 open	MOVE	DC bot tests/EndToEndTests/EndToEndTestConfiguration.cs	Playback E2E suite with dedicated Discord fixtures
 open	MOVE	DC bot tests/IntegrationTests/Persistence/AuthSessionRotationIntegrationTests.cs	Identity integration tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs	Discovery tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/FilterPresetTransactionTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs	tests/Discovery/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs
+done	MOVE	DC bot tests/IntegrationTests/Persistence/FilterPresetTransactionTests.cs	tests/Playback/IntegrationTests/Persistence/FilterPresetTransactionTests.cs
 open	SPLIT	DC bot tests/IntegrationTests/Persistence/GuildOwnershipIntegrationTests.cs	Identity entitlement and Playback guild isolation tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/PlaybackOutboxTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/PlaybackOutboxTests.cs	tests/Playback/IntegrationTests/Persistence/PlaybackOutboxTests.cs
 open	SPLIT	DC bot tests/IntegrationTests/Persistence/PlaylistSnapshotTransactionTests.cs	Playlists write and Playback command receipt tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/ProfileSettingsOwnershipIntegrationTests.cs	Identity integration tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueBatchPersistenceTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/QueueBatchPersistenceTests.cs	tests/Playback/IntegrationTests/Persistence/QueueBatchPersistenceTests.cs
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueDatabaseFixture.cs	Playback tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueReadIntegrationTests.cs	Playback tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs	Playback tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/SearchSettingsTests.cs	Discovery tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs	tests/Playback/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs
+done	MOVE	DC bot tests/IntegrationTests/Persistence/SearchSettingsTests.cs	tests/Discovery/IntegrationTests/Persistence/SearchSettingsTests.cs
 done	SPLIT	DC bot tests/UnitTests/API/AuthHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/DiscoveryHandlerTests.cs	tests/InternalHttp/GatewayDiscoveryTests.cs and owner coverage
-open	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	tests/InternalHttp/GatewaySearchRoutingTests.cs and Playback startup registration tests
 done	SPLIT	DC bot tests/UnitTests/API/GuildHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/GuildPremiumAccessTests.cs	tests/InternalHttp/GatewayGuildAccessTests.cs and Identity membership checks
 done	SPLIT	DC bot tests/UnitTests/API/GuildSettingsHandlerTests.cs	tests/InternalHttp/GatewayGuildSettingsTests.cs and Playback settings tests
@@ -78,44 +78,44 @@ done	SPLIT	DC bot tests/UnitTests/API/QueuePlaylistSnapshotTests.cs	tests/Intern
 open	MOVE	DC bot tests/UnitTests/Commands/TextCommands/Utility/LanguageCommandTests.cs	Playback tests
 open	SPLIT	DC bot tests/UnitTests/Persistence/DatabaseMigrationRunnerTests.cs	Migration checks for all four databases
 open	MOVE	DC bot tests/UnitTests/Persistence/FavoriteRepositoryTests.cs	Discovery tests
-open	MOVE	DC bot tests/UnitTests/Persistence/FilterPresetRepositoryTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Persistence/FilterPresetRepositoryTests.cs	tests/Playback/UnitTests/Persistence/FilterPresetRepositoryTests.cs
 open	SPLIT	DC bot tests/UnitTests/Persistence/GuildDataRepositoryTests.cs	Identity entitlement and Playback guild isolation tests
 open	MOVE	DC bot tests/UnitTests/Persistence/GuildMusicControlSettingsRepositoryTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistConfirmationTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistDetailUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistsUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/LoadPlaylistUseCaseTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Playlists/PlaylistTrackUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/PlaylistUseCaseConventionTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/RenamePlaylistUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/SetPlaylistArtworkUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Service/BotControl/BotControlDiscordChannelResolverTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/BotControl/DurableCommandTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistConfirmationTests.cs	tests/Playback/UnitTests/Playlists/DeletePlaylistConfirmationTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/DeletePlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistDetailUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/GetPlaylistDetailUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistsUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/GetPlaylistsUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/LoadPlaylistUseCaseTests.cs	tests/Playback/UnitTests/Playlists/LoadPlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/PlaylistTrackUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/PlaylistTrackUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/PlaylistUseCaseConventionTests.cs	tests/Playlists/UnitTests/Playlists/PlaylistUseCaseConventionTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/RenamePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/RenamePlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/SetPlaylistArtworkUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/SetPlaylistArtworkUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/BotControl/BotControlDiscordChannelResolverTests.cs	tests/Playback/UnitTests/Service/BotControl/BotControlDiscordChannelResolverTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/BotControl/DurableCommandTests.cs	tests/Playback/UnitTests/Service/BotControl/DurableCommandTests.cs
 open	MOVE	DC bot tests/UnitTests/Service/BotControl/PlaylistBotControlHandlerTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/BotControl/PlaylistOutageTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/BotControl/PlaylistOutageTests.cs	tests/Playback/UnitTests/Service/BotControl/PlaylistOutageTests.cs
 open	MOVE	DC bot tests/UnitTests/Service/GuildLanguageLocalizationTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/AdvancedFilterTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/AudioLeaveLifecycleTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/DiscoveryPlaybackRequestTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/GuildPlaybackSessionsTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/LyricsServiceTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/MobileSeekCommandTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/MusicControlSettingsTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/MusicQueueServiceTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackCommandRoutingTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackContinuationTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/Music/AdvancedFilterTests.cs	tests/Playback/UnitTests/Service/Music/AdvancedFilterTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/AudioLeaveLifecycleTests.cs	tests/Playback/UnitTests/Service/Music/AudioLeaveLifecycleTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/DiscoveryPlaybackRequestTests.cs	tests/Playback/UnitTests/Service/Music/DiscoveryPlaybackRequestTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/GuildPlaybackSessionsTests.cs	tests/Playback/UnitTests/Service/Music/GuildPlaybackSessionsTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/LyricsServiceTests.cs	tests/Playback/UnitTests/Service/Music/LyricsServiceTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/MobileSeekCommandTests.cs	tests/Playback/UnitTests/Service/Music/MobileSeekCommandTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/MusicControlSettingsTests.cs	tests/Playback/UnitTests/Service/Music/MusicControlSettingsTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/MusicQueueServiceTests.cs	tests/Playback/UnitTests/Service/Music/MusicQueueServiceTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackCommandRoutingTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackCommandRoutingTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackContinuationTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackContinuationTests.cs
 open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlAdapterTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlFixture.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPositionTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPresentationTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlayerConnectionTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlFixture.cs	tests/Playback/UnitTests/Service/Music/PlaybackControlFixture.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPositionTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackPositionTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPresentationTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackPresentationTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlayerConnectionTests.cs	tests/Playback/UnitTests/Service/Music/PlayerConnectionTests.cs
 done	SPLIT	DC bot tests/UnitTests/Service/Music/QueueSnapshotTests.cs	tests/InternalHttp/GatewayQueueTests.cs through signed owner routes
-open	MOVE	DC bot tests/UnitTests/Service/Music/RecommendationServiceTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/SearchPickerHandlerTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/TrackStarterTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/Music/RecommendationServiceTests.cs	tests/Playback/UnitTests/Service/Music/RecommendationServiceTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/SearchPickerHandlerTests.cs	tests/Playback/UnitTests/Service/Music/SearchPickerHandlerTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/TrackStarterTests.cs	tests/Playback/UnitTests/Service/Music/TrackStarterTests.cs
 done	DELETE	DC bot.Contracts/Configuration/PlaylistOptions.cs	Playlists.Core/PlaylistTrackLimits
 done	DELETE	DC bot.Contracts/Interface/Service/Persistence/Exceptions/UniqueConstraintConflictException.cs	PlaylistRepository maps unique violations to owner results
 done	SPLIT	DC bot.Contracts/Interface/Service/Persistence/Guilds/IGuildDataRepository.cs	Identity.Core/IGuildRepository and Playback.Core/IPersistentVoiceRepository
@@ -143,31 +143,31 @@ done	DELETE	DC bot.Contracts/Interface/Service/Persistence/Playlists/IPlaylistTr
 done	DELETE	DC bot.Contracts/Validation/PlaylistNameValidator.cs	Playlists.Core/PlaylistName
 open	DELETE	DC bot.Persistence/Configurations/Discovery/FavoriteTrackConfiguration.cs	Discovery owner after bot routing verification
 open	DELETE	DC bot.Persistence/Configurations/Discovery/UserMusicSettingsConfiguration.cs	Discovery owner after bot routing verification
-open	AUDIT	DC bot.Persistence/Configurations/Filters/FilterPresetConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/GuildBotStatus/GuildBotStatusConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	SPLIT	DC bot.Persistence/Configurations/Guilds/GuildDataConfiguration.cs	Identity entitlement and Playback guild projection
+done	AUDIT	DC bot.Persistence/Configurations/Filters/FilterPresetConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/FilterPresetConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/GuildBotStatus/GuildBotStatusConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildBotStatusConfiguration.cs
+done	SPLIT	DC bot.Persistence/Configurations/Guilds/GuildDataConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildDataConfiguration.cs
 open	SPLIT	DC bot.Persistence/Configurations/Guilds/GuildPremiumAuditConfiguration.cs	Identity entitlement and Playback guild projection
 open	DELETE	DC bot.Persistence/Configurations/MobileAppUserSettings/MobileAppUserSettingsConfiguration.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/MobileAppSessionsConfiguration.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/MobileAppUsersConfiguration.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/MobileRealtimeGuildMembershipsConfiguration.cs	Retire with legacy SignalR subscription storage
 open	DELETE	DC bot.Persistence/Configurations/MobileApps/UserGuildsConfiguration.cs	Identity owner after local login and profile retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/GuildPlaybackStateConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/GuildRepeatListItemConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchItemConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
+done	AUDIT	DC bot.Persistence/Configurations/Playback/GuildPlaybackStateConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildPlaybackStateConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/Playback/GuildRepeatListItemConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildRepeatListItemConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/PlaybackBatchConfiguration.cs
+done	AUDIT	DC bot.Persistence/Configurations/Playback/PlaybackBatchItemConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/PlaybackBatchItemConfiguration.cs
 open	DELETE	DC bot.Persistence/Configurations/Playlists/PlaylistConfiguration.cs	Playlists owner after source write freeze
 open	DELETE	DC bot.Persistence/Configurations/Playlists/PlaylistSnapshotReceiptConfiguration.cs	Playlists owner after source write freeze
 open	DELETE	DC bot.Persistence/Configurations/Playlists/PlaylistTrackConfiguration.cs	Playlists owner after source write freeze
-open	AUDIT	DC bot.Persistence/Configurations/Queue/GuildQueueItemConfiguration.cs	Compare Playback persistence with source EF behavior before retirement
-open	SPLIT	DC bot.Persistence/Configurations/Shared/GuildIdPropertyBuilderExtensions.cs	Owner database composition and migration checks
+done	AUDIT	DC bot.Persistence/Configurations/Queue/GuildQueueItemConfiguration.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/Configurations/GuildQueueItemConfiguration.cs
+done	SPLIT	DC bot.Persistence/Configurations/Shared/GuildIdPropertyBuilderExtensions.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Database/GuildIdPropertyBuilderExtensions.cs
 open	SPLIT	DC bot.Persistence/Db/BotDbContext.cs	Owner database composition and migration checks
 open	SPLIT	DC bot.Persistence/Db/BotDbContextFactory.cs	Owner database composition and migration checks
 open	SPLIT	DC bot.Persistence/Db/DatabaseMigrationRunner.cs	Owner database composition and migration checks
 open	SPLIT	DC bot.Persistence/DependencyInjection/PersistenceServiceCollectionExtensions.cs	Owner database composition and migration checks
 open	DELETE	DC bot.Persistence/Entities/Discovery/FavoriteTrackEntity.cs	Discovery owner after bot routing verification
 open	DELETE	DC bot.Persistence/Entities/Discovery/UserMusicSettingsEntity.cs	Discovery owner after bot routing verification
-open	AUDIT	DC bot.Persistence/Entities/GuildBotStatus/GuildBotStatusEntity.cs	Compare Playback persistence with source EF behavior before retirement
+done	AUDIT	DC bot.Persistence/Entities/GuildBotStatus/GuildBotStatusEntity.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Status/GuildBotStatusEntity.cs
 open	SPLIT	DC bot.Persistence/Entities/Guilds/GuildDataEntity.cs	Identity entitlement and Playback guild projection
 open	SPLIT	DC bot.Persistence/Entities/Guilds/GuildPremiumAuditEntity.cs	Identity entitlement and Playback guild projection
 open	DELETE	DC bot.Persistence/Entities/MobileAppUserSettings/MobileAppUserSettingsEntity.cs	Identity owner after local login and profile retirement
@@ -275,181 +275,183 @@ done	DELETE	DC bot.Persistence/Repositories/MobileApps/LegacyUserRepository.cs	M
 open	DELETE	DC bot.Persistence/Repositories/MobileApps/MobileAppSessionRepository.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Repositories/MobileApps/MobileAppUserRepository.cs	Identity owner after local login and profile retirement
 open	DELETE	DC bot.Persistence/Repositories/MobileApps/MobileRealtimeMembershipRepository.cs	Retire with legacy SignalR subscription storage
-open	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackStateRepository.cs	Compare Playback persistence with source EF behavior before retirement
-open	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackView.cs	Compare Playback persistence with source EF behavior before retirement
+done	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackStateRepository.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Playback/PlaybackStateRepository.cs
+done	AUDIT	DC bot.Persistence/Repositories/Playback/PlaybackView.cs	src/Services/Playback/MelodiasMario.Playback.Persistence/Playback/PlaybackView.cs
 open	DELETE	DC bot.Persistence/Repositories/Playlists/LegacyPlaylistClient.cs	Playlists owner after source write freeze
 done	DELETE	DC bot.Persistence/Repositories/Playlists/LegacyPlaylistRepository.cs	PlaylistRepository implements the Playlists catalog
 open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistRepository.cs	Playlists owner after source write freeze
 open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistSnapshotRepository.cs	Playlists owner after source write freeze
 done	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistTrackRepository.cs	PlaylistRepository implements ordered track reads
 open	DELETE	DC bot.Persistence/Repositories/Playlists/PlaylistTrackWriter.cs	Playlists owner after source write freeze
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistCommandRecovery.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistDelegation.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistPremiumRequiredException.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistQuery.cs	Playback HTTP adapters and MobileGateway playlist calls
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistCommandRecovery.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistCommandRecovery.cs
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistDelegation.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistDelegation.cs
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistPremiumRequiredException.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistPremiumRequiredException.cs
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistQuery.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistQuery.cs
 open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistRouting.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistTransport.cs	Playback HTTP adapters and MobileGateway playlist calls
+done	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/PlaylistTransport.cs	src/Services/Playback/MelodiasMario.Playback.Infrastructure/Clients/Playlists/PlaylistTransport.cs
 open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/RemotePlaylistRepository.cs	Playback HTTP adapters and MobileGateway playlist calls
 open	SPLIT	DC bot.Persistence/Repositories/Playlists/Remote/RemotePlaylistTrackRepository.cs	Playback HTTP adapters and MobileGateway playlist calls
-open	MOVE	DC bot/Commands/TextCommands/Music/AutoplayCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/BassBoostCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/FavoriteCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/FiltersCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/ForwardCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/JoinCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/KaraokeCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/LeaveCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/LyricsCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/MusicConfigCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/MusicStatusCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/NowPlayingCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/PauseCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/PitchCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/PlayCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/PlayNextCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/PreviousCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/RecommendationsCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/RestartCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/ResumeCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/RewindCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/SearchPickerCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/SeekCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/SkipCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/SpeedCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/TwentyFourSevenCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Music/VolumeCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/AddSongToPlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/CreatePlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/DeletePlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/ImportPlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/ListPlaylistsCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/LoadPlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/RemoveSongFromPlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/RenamePlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Playlist/ViewPlaylistCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/ClearCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/HistoryCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/MoveCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/QueueCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/QueueFindCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/RemoveCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/RepeatCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/RepeatListCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/ShuffleCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Queue/SkipToCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Commands/TextCommands/Utility/LanguageCommand.cs	Playback.Host Discord command adapters
-open	MOVE	DC bot/Configuration/LavalinkSettings.cs	Playback SDK adapters
-open	MOVE	DC bot/Configuration/PlaybackLifecycleOptions.cs	Playback.Host music and lifecycle adapters
-open	SPLIT	DC bot/Configuration/SearchResolverOptions.cs	Playback track selection and Discovery HTTP client
-open	MOVE	DC bot/Exceptions/Music/LavalinkOperationException.cs	Playback SDK adapters
-open	MOVE	DC bot/Exceptions/Music/TrackLoadException.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Interface/Service/BotControl/IBotControlRuntimeResolver.cs	Playback.Host command dispatch
-open	SPLIT	DC bot/Interface/Service/Music/Discovery/IFavoriteService.cs	Playback track selection and Discovery HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/Discovery/ILyricsService.cs	Playback track selection and Discovery HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/Discovery/IRecommendationService.cs	Playback track selection and Discovery HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/Discovery/ISearchPickerHandler.cs	Playback track selection and Discovery HTTP client
-open	AUDIT	DC bot/Interface/Service/Music/Events/IPlaybackEventHandlerService.cs	Match existing Playback ports before moving remaining interfaces
-open	MOVE	DC bot/Interface/Service/Music/ILavaLinkService.cs	Playback SDK adapters
-open	MOVE	DC bot/Interface/Service/Music/Lavalink/ILavalinkNodeConnectionService.cs	Playback SDK adapters
-open	AUDIT	DC bot/Interface/Service/Music/Lifecycle/IPlayerConnectionService.cs	Match existing Playback ports before moving remaining interfaces
-open	AUDIT	DC bot/Interface/Service/Music/Playback/ICurrentTrackService.cs	Match existing Playback ports before moving remaining interfaces
-open	AUDIT	DC bot/Interface/Service/Music/Playback/IPlaybackControlService.cs	Match existing Playback ports before moving remaining interfaces
-open	AUDIT	DC bot/Interface/Service/Music/Playback/IPlaybackFilterService.cs	Match existing Playback ports before moving remaining interfaces
-open	AUDIT	DC bot/Interface/Service/Music/Playback/IPlaybackRequestService.cs	Match existing Playback ports before moving remaining interfaces
-open	AUDIT	DC bot/Interface/Service/Music/Playback/ITrackPlaybackService.cs	Match existing Playback ports before moving remaining interfaces
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/IPlaylistService.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/AddSongResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/CreatePlaylistResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/DeletePlaylistResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/ImportPlaylistResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/ListPlaylistsResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/ListPlaylistsStatus.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/LoadPlaylistResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/LoadPlaylistStatus.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/PlaylistDto.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/PlaylistSummaryDto.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/PlaylistTrackDto.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/RemoveSongResult.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/RenamePlaylistResult.cs	Playback orchestration and Playlists HTTP client
-open	AUDIT	DC bot/Interface/Service/Music/Queue/IMusicQueueService.cs	Match existing Playback ports before moving remaining interfaces
-open	AUDIT	DC bot/Interface/Service/Music/Queue/Models/QueueTrackToEnqueue.cs	Match existing Playback ports before moving remaining interfaces
-open	SPLIT	DC bot/Interface/Service/Music/Search/ITrackSearchResolverService.cs	Playback track selection and Discovery HTTP client
-open	MOVE	DC bot/Interface/Service/Music/Tracks/ITrackSerializer.cs	Playback SDK adapters
+done	MOVE	DC bot/Commands/TextCommands/Music/AutoplayCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/MusicSettings/Commands/AutoplayCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/BassBoostCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/AudioEffects/Commands/BassBoostCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/FavoriteCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Discovery/Commands/FavoriteCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/FiltersCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/AudioEffects/Commands/FiltersCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/ForwardCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/ForwardCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/JoinCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Lifecycle/Commands/JoinCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/KaraokeCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/AudioEffects/Commands/KaraokeCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/LeaveCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Lifecycle/Commands/LeaveCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/LyricsCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Discovery/Commands/LyricsCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/MusicConfigCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/MusicSettings/Commands/MusicConfigCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/MusicStatusCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/MusicSettings/Commands/MusicStatusCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/NowPlayingCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/NowPlayingCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/PauseCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/PauseCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/PitchCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/AudioEffects/Commands/PitchCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/PlayCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/PlayCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/PlayNextCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/PlayNextCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/PreviousCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/PreviousCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/RecommendationsCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Discovery/Commands/RecommendationsCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/RestartCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/RestartCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/ResumeCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/ResumeCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/RewindCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/RewindCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/SearchPickerCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Search/Commands/SearchPickerCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/SeekCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/SeekCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/SkipCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/SkipCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/SpeedCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/AudioEffects/Commands/SpeedCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/TwentyFourSevenCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Lifecycle/Commands/TwentyFourSevenCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Music/VolumeCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/VolumeCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/AddSongToPlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/AddSongToPlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/CreatePlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/CreatePlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/DeletePlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/DeletePlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/ImportPlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/ImportPlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/ListPlaylistsCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/ListPlaylistsCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/LoadPlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/LoadPlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/RemoveSongFromPlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/RemoveSongFromPlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/RenamePlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/RenamePlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Playlist/ViewPlaylistCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playlists/Commands/ViewPlaylistCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/ClearCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/ClearCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/HistoryCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/HistoryCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/MoveCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/MoveCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/QueueCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/QueueCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/QueueFindCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/QueueFindCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/RemoveCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/RemoveCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/RepeatCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/RepeatCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/RepeatListCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Playback/Commands/RepeatListCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/ShuffleCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/ShuffleCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Queue/SkipToCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Queue/Commands/SkipToCommand.cs
+done	MOVE	DC bot/Commands/TextCommands/Utility/LanguageCommand.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Features/Guilds/Commands/LanguageCommand.cs
+done	MOVE	DC bot/Configuration/LavalinkSettings.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Configuration/LavalinkSettings.cs
+done	MOVE	DC bot/Configuration/PlaybackLifecycleOptions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Configuration/PlaybackLifecycleOptions.cs
+done	SPLIT	DC bot/Configuration/SearchResolverOptions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Configuration/SearchResolverOptions.cs
+done	MOVE	DC bot/Exceptions/Music/LavalinkOperationException.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Exceptions/Music/LavalinkOperationException.cs
+done	MOVE	DC bot/Exceptions/Music/TrackLoadException.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Exceptions/Music/TrackLoadException.cs
+done	MOVE	DC bot/Interface/Service/BotControl/IBotControlRuntimeResolver.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/BotControl/IBotControlRuntimeResolver.cs
+done	SPLIT	DC bot/Interface/Service/Music/Discovery/IFavoriteService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Discovery/IFavoriteService.cs
+done	SPLIT	DC bot/Interface/Service/Music/Discovery/ILyricsService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Discovery/ILyricsService.cs
+done	SPLIT	DC bot/Interface/Service/Music/Discovery/IRecommendationService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Discovery/IRecommendationService.cs
+done	SPLIT	DC bot/Interface/Service/Music/Discovery/ISearchPickerHandler.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Discovery/ISearchPickerHandler.cs
+done	AUDIT	DC bot/Interface/Service/Music/Events/IPlaybackEventHandlerService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Events/IPlaybackEventHandlerService.cs
+done	MOVE	DC bot/Interface/Service/Music/ILavaLinkService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/ILavaLinkService.cs
+done	MOVE	DC bot/Interface/Service/Music/Lavalink/ILavalinkNodeConnectionService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Lavalink/ILavalinkNodeConnectionService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Lifecycle/IPlayerConnectionService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Lifecycle/IPlayerConnectionService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Playback/ICurrentTrackService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Playback/ICurrentTrackService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Playback/IPlaybackControlService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Playback/IPlaybackControlService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Playback/IPlaybackFilterService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Playback/IPlaybackFilterService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Playback/IPlaybackRequestService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Playback/IPlaybackRequestService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Playback/ITrackPlaybackService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Playback/ITrackPlaybackService.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/IPlaylistService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/IPlaylistService.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/AddSongResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/AddSongResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/CreatePlaylistResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/CreatePlaylistResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/DeletePlaylistResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/DeletePlaylistResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/ImportPlaylistResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/ImportPlaylistResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/ListPlaylistsResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/ListPlaylistsResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/ListPlaylistsStatus.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/ListPlaylistsStatus.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/LoadPlaylistResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/LoadPlaylistResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/LoadPlaylistStatus.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/LoadPlaylistStatus.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/PlaylistDto.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/PlaylistDto.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/PlaylistSummaryDto.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/PlaylistSummaryDto.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/PlaylistTrackDto.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/PlaylistTrackDto.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/RemoveSongResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/RemoveSongResult.cs
+done	SPLIT	DC bot/Interface/Service/Music/PlaylistServiceInterface/Models/RenamePlaylistResult.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/PlaylistServiceInterface/Models/RenamePlaylistResult.cs
+done	AUDIT	DC bot/Interface/Service/Music/Queue/IMusicQueueService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Queue/IMusicQueueService.cs
+done	AUDIT	DC bot/Interface/Service/Music/Queue/Models/QueueTrackToEnqueue.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Queue/Models/QueueTrackToEnqueue.cs
+done	SPLIT	DC bot/Interface/Service/Music/Search/ITrackSearchResolverService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Search/ITrackSearchResolverService.cs
+done	MOVE	DC bot/Interface/Service/Music/Tracks/ITrackSerializer.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Abstractions/Service/Music/Tracks/ITrackSerializer.cs
 open	SPLIT	DC bot/Program.cs	Playback.Host startup and owner-only dependency injection
 open	DELETE	DC bot/Properties/AssemblyInfo.cs	Remove friend assembly with legacy tests
-open	MOVE	DC bot/Service/BotControl/BotControlCommandDispatcher.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlContextResolver.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlDiscordChannelResolver.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlDiscordMember.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlDiscordMessage.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlDiscordResponseService.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlDiscordVoiceState.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlRuntimeContext.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/BotControlRuntimeResolver.cs	Playback.Host command dispatch
+done	MOVE	DC bot/Service/BotControl/BotControlCommandDispatcher.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlCommandDispatcher.cs
+done	MOVE	DC bot/Service/BotControl/BotControlContextResolver.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlContextResolver.cs
+done	MOVE	DC bot/Service/BotControl/BotControlDiscordChannelResolver.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlDiscordChannelResolver.cs
+done	MOVE	DC bot/Service/BotControl/BotControlDiscordMember.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlDiscordMember.cs
+done	MOVE	DC bot/Service/BotControl/BotControlDiscordMessage.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlDiscordMessage.cs
+done	MOVE	DC bot/Service/BotControl/BotControlDiscordResponseService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlDiscordResponseService.cs
+done	MOVE	DC bot/Service/BotControl/BotControlDiscordVoiceState.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlDiscordVoiceState.cs
+done	MOVE	DC bot/Service/BotControl/BotControlRuntimeContext.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlRuntimeContext.cs
+done	MOVE	DC bot/Service/BotControl/BotControlRuntimeResolver.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/BotControlRuntimeResolver.cs
 open	DELETE	DC bot/Service/BotControl/GuildPremiumAccess.cs	Remove local adapter with the last shared-storage host. Playback.Infrastructure owns the Identity client.
-open	MOVE	DC bot/Service/BotControl/GuildSettingsBotControlHandler.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/MobilePlayInput.cs	Playback.Host command dispatch
-open	MOVE	DC bot/Service/BotControl/PlaylistBotControlHandler.cs	Playback.Host command dispatch
-open	SPLIT	DC bot/Service/BotService.cs	Playback.Host startup and owner-only dependency injection
-open	MOVE	DC bot/Service/IBotDiscordClient.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Localization/IdentityLanguageClient.cs	Playback.Infrastructure Identity client
+done	MOVE	DC bot/Service/BotControl/GuildSettingsBotControlHandler.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/GuildSettingsBotControlHandler.cs
+done	MOVE	DC bot/Service/BotControl/MobilePlayInput.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/MobilePlayInput.cs
+done	MOVE	DC bot/Service/BotControl/PlaylistBotControlHandler.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotControl/PlaylistBotControlHandler.cs
+done	SPLIT	DC bot/Service/BotService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/BotService.cs
+done	MOVE	DC bot/Service/IBotDiscordClient.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/IBotDiscordClient.cs
+done	MOVE	DC bot/Service/Localization/IdentityLanguageClient.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Localization/IdentityLanguageClient.cs
 open	DELETE	DC bot/Service/Localization/LegacyGuildLanguageRepository.cs	Identity language client after bot cutover
-open	MOVE	DC bot/Service/Music/Controls/MusicControlSettingsService.cs	Playback.Host music and lifecycle adapters
-open	SPLIT	DC bot/Service/Music/Discovery/FavoriteService.cs	Playback track selection and Discovery HTTP client
+done	MOVE	DC bot/Service/Music/Controls/MusicControlSettingsService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Controls/MusicControlSettingsService.cs
+done	SPLIT	DC bot/Service/Music/Discovery/FavoriteService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Discovery/FavoriteService.cs
 open	SPLIT	DC bot/Service/Music/Discovery/LocalSearchPickerClient.cs	Playback track selection and Discovery HTTP client
-open	SPLIT	DC bot/Service/Music/Discovery/LyricsService.cs	Playback track selection and Discovery HTTP client
-open	SPLIT	DC bot/Service/Music/Discovery/RecommendationService.cs	Playback track selection and Discovery HTTP client
-open	SPLIT	DC bot/Service/Music/Discovery/SearchPickerHandler.cs	Playback track selection and Discovery HTTP client
-open	MOVE	DC bot/Service/Music/Events/DiscordPlaybackContinuation.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Events/PlaybackContinuationContextFactory.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Events/PlaybackEventHandlerService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/LavaLinkService.cs	Playback SDK adapters
-open	MOVE	DC bot/Service/Music/Lavalink/LavalinkNodeConnectionService.cs	Playback SDK adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Cleanup/LavalinkCleanupAdapter.cs	Playback SDK adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Cleanup/VoiceLifecycleTransport.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Connections/PlayerConnectionService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Models/PlaybackSession.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/PersistentVoice/PersistentVoiceRecoveryService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/PersistentVoice/TwentyFourSevenService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Recovery/DiscordVoiceTransport.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Recovery/PlaybackRecoveryService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Recovery/PlaybackRecoveryWorker.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Recovery/TrackStartRecovery.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Lifecycle/Sessions/GuildPlaybackSessions.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/CurrentTrackService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/DiscordPlaybackFeedback.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/DiscordPlaybackRequestContext.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/PlaybackControlPersistence.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/PlaybackControlService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/PlaybackFilterPresenter.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/PlaybackFilterService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/PlaybackRequestService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/TrackPlaybackService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Playback/TrackSearchModeNames.cs	Playback.Host music and lifecycle adapters
+done	SPLIT	DC bot/Service/Music/Discovery/LyricsService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Discovery/LyricsService.cs
+done	SPLIT	DC bot/Service/Music/Discovery/RecommendationService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Discovery/RecommendationService.cs
+done	SPLIT	DC bot/Service/Music/Discovery/SearchPickerHandler.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Discovery/SearchPickerHandler.cs
+done	MOVE	DC bot/Service/Music/Events/DiscordPlaybackContinuation.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Events/DiscordPlaybackContinuation.cs
+done	MOVE	DC bot/Service/Music/Events/PlaybackContinuationContextFactory.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Events/PlaybackContinuationContextFactory.cs
+done	MOVE	DC bot/Service/Music/Events/PlaybackEventHandlerService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Events/PlaybackEventHandlerService.cs
+done	MOVE	DC bot/Service/Music/LavaLinkService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/LavaLinkService.cs
+done	MOVE	DC bot/Service/Music/Lavalink/LavalinkNodeConnectionService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lavalink/LavalinkNodeConnectionService.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Cleanup/LavalinkCleanupAdapter.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Cleanup/LavalinkCleanupAdapter.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Cleanup/VoiceLifecycleTransport.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Cleanup/VoiceLifecycleTransport.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Connections/PlayerConnectionService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Connections/PlayerConnectionService.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Models/PlaybackSession.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Models/PlaybackSession.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/PersistentVoice/PersistentVoiceRecoveryService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/PersistentVoice/PersistentVoiceRecoveryService.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/PersistentVoice/TwentyFourSevenService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/PersistentVoice/TwentyFourSevenService.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Recovery/DiscordVoiceTransport.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Recovery/DiscordVoiceTransport.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Recovery/PlaybackRecoveryService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Recovery/PlaybackRecoveryService.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Recovery/PlaybackRecoveryWorker.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Recovery/PlaybackRecoveryWorker.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Recovery/TrackStartRecovery.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Recovery/TrackStartRecovery.cs
+done	MOVE	DC bot/Service/Music/Lifecycle/Sessions/GuildPlaybackSessions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Lifecycle/Sessions/GuildPlaybackSessions.cs
+done	MOVE	DC bot/Service/Music/Playback/CurrentTrackService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/CurrentTrackService.cs
+done	MOVE	DC bot/Service/Music/Playback/DiscordPlaybackFeedback.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/DiscordPlaybackFeedback.cs
+done	MOVE	DC bot/Service/Music/Playback/DiscordPlaybackRequestContext.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/DiscordPlaybackRequestContext.cs
+done	MOVE	DC bot/Service/Music/Playback/PlaybackControlPersistence.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/PlaybackControlPersistence.cs
+done	MOVE	DC bot/Service/Music/Playback/PlaybackControlService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/PlaybackControlService.cs
+done	MOVE	DC bot/Service/Music/Playback/PlaybackFilterPresenter.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/PlaybackFilterPresenter.cs
+done	MOVE	DC bot/Service/Music/Playback/PlaybackFilterService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/PlaybackFilterService.cs
+done	MOVE	DC bot/Service/Music/Playback/PlaybackRequestService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/PlaybackRequestService.cs
+done	MOVE	DC bot/Service/Music/Playback/TrackPlaybackService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/TrackPlaybackService.cs
+done	MOVE	DC bot/Service/Music/Playback/TrackSearchModeNames.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Playback/TrackSearchModeNames.cs
 open	SPLIT	DC bot/Service/Music/PlaylistService/LavalinkPlaylistTrackProvider.cs	Playback orchestration and Playlists HTTP client
 open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistMutationService.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistPlaybackService.cs	Playback orchestration and Playlists HTTP client
+done	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistPlaybackService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/PlaylistService/PlaylistPlaybackService.cs
 open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistQueryService.cs	Playback orchestration and Playlists HTTP client
 open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistService.cs	Playback orchestration and Playlists HTTP client
 open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistTrackDisplayMapper.cs	Playback orchestration and Playlists HTTP client
-open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistTrackLoader.cs	Playback orchestration and Playlists HTTP client
+done	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistTrackLoader.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/PlaylistService/PlaylistTrackLoader.cs
 open	SPLIT	DC bot/Service/Music/PlaylistService/PlaylistTrackMutationService.cs	Playback orchestration and Playlists HTTP client
-open	MOVE	DC bot/Service/Music/Queue/MusicQueueService.cs	Playback.Host music and lifecycle adapters
-open	MOVE	DC bot/Service/Music/Queue/QueueTrackReader.cs	Playback.Host music and lifecycle adapters
-open	SPLIT	DC bot/Service/Music/TrackSearchResolverService.cs	Playback track selection and Discovery HTTP client
-open	MOVE	DC bot/Service/Music/Tracks/LavalinkTrackSerializer.cs	Playback SDK adapters
+done	MOVE	DC bot/Service/Music/Queue/MusicQueueService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Queue/MusicQueueService.cs
+done	MOVE	DC bot/Service/Music/Queue/QueueTrackReader.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Queue/QueueTrackReader.cs
+done	SPLIT	DC bot/Service/Music/TrackSearchResolverService.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/TrackSearchResolverService.cs
+done	MOVE	DC bot/Service/Music/Tracks/LavalinkTrackSerializer.cs	src/Services/Playback/MelodiasMario.Playback.Host/Runtime/Music/Tracks/LavalinkTrackSerializer.cs
 open	SPLIT	DC bot/Startup/BotApplication.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/BotConfigurationLoader.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/BotHandlerRegistrar.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/BotRuntimeSettings.cs	Playback.Host startup and owner-only dependency injection
+done	SPLIT	DC bot/Startup/BotConfigurationLoader.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/BotConfigurationLoader.cs
+done	SPLIT	DC bot/Startup/BotHandlerRegistrar.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/BotHandlerRegistrar.cs
+done	SPLIT	DC bot/Startup/BotRuntimeSettings.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/BotRuntimeSettings.cs
 open	SPLIT	DC bot/Startup/BotServiceProviderFactory.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/DependencyInjection/CommandServiceCollectionExtensions.cs	Playback.Host startup and owner-only dependency injection
+done	SPLIT	DC bot/Startup/DependencyInjection/CommandServiceCollectionExtensions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/DependencyInjection/CommandServiceCollectionExtensions.cs
 open	SPLIT	DC bot/Startup/DependencyInjection/CoreServiceCollectionExtensions.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/DependencyInjection/DiscordServiceCollectionExtensions.cs	Playback.Host startup and owner-only dependency injection
+done	SPLIT	DC bot/Startup/DependencyInjection/DiscordServiceCollectionExtensions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/DependencyInjection/DiscordServiceCollectionExtensions.cs
 open	SPLIT	DC bot/Startup/DependencyInjection/LavalinkServiceCollectionExtensions.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/DependencyInjection/LoggingServiceCollectionExtensions.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/DependencyInjection/MusicServiceCollectionExtensions.cs	Playback.Host startup and owner-only dependency injection
+done	SPLIT	DC bot/Startup/DependencyInjection/LoggingServiceCollectionExtensions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/DependencyInjection/LoggingServiceCollectionExtensions.cs
+done	SPLIT	DC bot/Startup/DependencyInjection/MusicServiceCollectionExtensions.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/DependencyInjection/MusicServiceCollectionExtensions.cs
 open	SPLIT	DC bot/Startup/DependencyInjection/SearchPickerRegistration.cs	Playback.Host startup and owner-only dependency injection
-open	SPLIT	DC bot/Startup/DiscordRuntime.cs	Playback.Host startup and owner-only dependency injection
-open	MOVE	DC bot/Wrapper/Discord/DiscordClientEventHandler.cs	Playback SDK adapters
-open	MOVE	DC bot/Wrapper/Lavalink/LavaLinkTrackWrapper.cs	Playback SDK adapters
+done	SPLIT	DC bot/Startup/DiscordRuntime.cs	src/Services/Playback/MelodiasMario.Playback.Host/Hosting/DiscordRuntime.cs
+done	MOVE	DC bot/Wrapper/Discord/DiscordClientEventHandler.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Common/Adapters/DiscordClientEventHandler.cs
+done	MOVE	DC bot/Wrapper/Lavalink/LavaLinkTrackWrapper.cs	src/Services/Playback/MelodiasMario.Playback.Host/Discord/Common/Adapters/LavaLinkTrackWrapper.cs
+open	DELETE	DC bot/Startup/DependencyInjection/LocalPlaylistRegistration.cs	Required only by the rollback bot until its shared database is retired
+open	DELETE	DC bot/Startup/SharedGuildInitializer.cs	Required only by the rollback bot until its shared database is retired

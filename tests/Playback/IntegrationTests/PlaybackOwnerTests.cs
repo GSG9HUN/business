@@ -3,9 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using API.Services.Playback;
-using DC_bot.DependencyInjection;
 using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Repositories.Playback;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.MobileGateway.Clients;
@@ -13,7 +11,6 @@ using MelodiasMario.Playback.Contracts.Owner.V1;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
-using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
@@ -25,6 +22,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
+using RepeatChangeResult = MelodiasMario.MobileGateway.Clients.Models.RepeatChangeResult;
 
 namespace DC_bot_tests.IntegrationTests.Playback;
 
@@ -77,7 +75,7 @@ public sealed class PlaybackOwnerTests
             Assert.Equal(12, Assert.Single(await view.GetDisplayItemsAsync(42)).Id);
             Assert.Empty(await view.GetSnapshotItemsAsync(42, [13], default));
             Assert.Equal("Listening", (await view.GetByGuildIdsAsync([42, 43]))[42].ConnectedVoiceChannelName);
-            Assert.True((await view.ExecuteAsync(42, 19, default)).Persistent);
+            Assert.True((await view.GetGuildSettingsAsync(42, 19, default)).Persistent);
             Assert.Equal(RepeatChangeResult.Invalid, await view.SetRepeatAsync(42, 19, "bad", default));
             Assert.Equal(RepeatChangeResult.TrackEnabled, await view.SetRepeatAsync(42, 19, "one", default));
             Assert.Equal(RepeatChangeResult.TrackEnabled, await view.SetRepeatAsync(42, 19, "one", default));
@@ -128,8 +126,7 @@ public sealed class PlaybackOwnerTests
             ["InternalClients:playback:Key"] = key
         });
         var services = builder.Services;
-        services.AddPersistenceServices(connection);
-        services.AddSingleton<IPlaybackView, PlaybackView>();
+        services.AddPlaybackStorage(connection);
         services.AddSingleton<IQueueView>(provider => provider.GetRequiredService<IQueueRepository>());
         services.AddSingleton<IGuildStatusReader>(provider => provider.GetRequiredService<IGuildBotStatusRepository>());
         services.AddSingleton<IGuildSettingsReader, GetGuildSettingsUseCase>();

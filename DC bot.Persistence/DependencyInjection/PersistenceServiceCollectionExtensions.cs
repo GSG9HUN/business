@@ -63,7 +63,7 @@ public static class PersistenceServiceCollectionExtensions
                 provider.GetRequiredService<IDbContextFactory<BotDbContext>>(),
                 provider.GetRequiredService<IGuildRepository>().EnsureGuildExistsAsync))
             .AddSingleton<IGuildRepository>(provider => new GuildIdentityRepository(provider.GetRequiredService<IDbContextFactory<BotDbContext>>()))
-            .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository>()
+            .AddSingleton<IPlaybackStateRepository, PlaybackStateRepository<BotDbContext>>()
             .AddSingleton<QueueClaimService<BotDbContext>>()
             .AddSingleton<QueueBatchRepository<BotDbContext>>()
             .AddSingleton<IQueueRepository, QueueRepository<BotDbContext>>()

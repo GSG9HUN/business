@@ -10,9 +10,12 @@ public sealed class PlaylistTrackMutationService(
     AddPlaylistTrackUseCase addPlaylistTrackUseCase,
     ImportPlaylistUseCase importPlaylistUseCase,
     RemovePlaylistTrackUseCase removePlaylistTrackUseCase,
-    ILogger<PlaylistService> logger)
+    ILogger<PlaylistService> logger) : IQueuedPlaylistWriter
 {
-    internal async Task<ImportPlaylistResult> ImportPlaylistAsync(
+    public Task<AddSongResult> AddTrackAsync(ulong guildId, long playlistId, string source, string commandId, CancellationToken ct) =>
+        AddAsync(new PlaylistReference<PlaylistMutationTarget>.Resolved(new PlaylistMutationTarget(guildId, playlistId)), source, commandId, ct);
+
+    public async Task<ImportPlaylistResult> ImportPlaylistAsync(
         ulong guildId, string name, string source, CancellationToken cancellationToken, string? commandId = null)
     {
         return (await ImportPlaylistWithCountAsync(guildId, name, source, cancellationToken, commandId)).Status;

@@ -128,7 +128,7 @@ if (remotePlayback)
 }
 else
 {
-    builder.Services.AddSingleton<IPlaybackView, PlaybackView>();
+    builder.Services.AddSingleton<IPlaybackView, PlaybackView<DC_bot.Db.BotDbContext>>();
     builder.Services.AddSingleton<IQueueView>(sp => sp.GetRequiredService<IQueueRepository>());
     builder.Services.AddSingleton<IGuildStatusReader>(sp => sp.GetRequiredService<IGuildBotStatusRepository>());
     builder.Services.AddScoped<IGuildSettingsReader, GetGuildSettingsUseCase>();

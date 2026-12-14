@@ -1,6 +1,6 @@
 # Playback owner cutover, phase 26
 
-The scripts operate on PostgreSQL 16. The owner database is `playback_db`. The current bot executable supplies the remaining Discord SDK and EF adapters to `PlaybackOwnerHost` in the same process. Its owner mode starts one Discord client, recovery loop, command worker and authenticated internal API. The standalone foundation image remains a probe and command bridge. Use the owner Compose file to run the combined process.
+The scripts operate on PostgreSQL 16. The owner database is `playback_db`. With PlaybackOwner__Enabled=true, MelodiasMario.Playback.Host starts one Discord client, recovery loop, command worker and authenticated internal API. The owner image uses the versioned Playback schema directly. The shared database executable remains available for rollback. Never run both with the same credentials.
 
 ## Rehearsal
 

@@ -43,18 +43,9 @@ public static class CoreServiceCollectionExtensions
             services.AddSingleton<IGuildPremiumAccess, GuildPremiumAccess>();
         }
 
-        return services.AddDiscordPresentation(botSettings, identityOwnerEnabled)
-            .AddSingleton<DiscordClientEventHandler>()
-            .AddSingleton<BotService>()
-            .AddSingleton<IBotControlRuntimeResolver, BotControlRuntimeResolver>()
-            .AddSingleton<IBotControlCommandDispatcher, BotControlCommandDispatcher>()
-            .AddSingleton<PlaylistBotControlHandler>()
-            .AddSingleton<GuildSettingsBotControlHandler>()
-            .AddSingleton<IBotControlContextResolver, BotControlContextResolver>()
-            .AddSingleton<IBotControlResultFactory, BotControlResultFactory>()
-            .AddSingleton<IBotControlDiscordResponseService, BotControlDiscordResponseService>()
-            .AddSingleton<IBotControlWorker, BotControlWorker>()
-            .AddSingleton<IReactionPlayback>(provider => provider.GetRequiredService<ILavaLinkService>())
+        return services.AddDiscordRuntimeServices(botSettings, identityOwnerEnabled)
+            .AddSingleton<MelodiasMario.Playback.Host.Owner.IPlaybackGuildInitializer, SharedGuildInitializer>()
+            .AddSingleton<Func<ulong, string, bool>>(provider => provider.GetRequiredService<SetGuildLanguageUseCase>().Execute)
             .AddSingleton<IGuildLanguageRepository, LegacyGuildLanguageRepository>()
             .AddSingleton<SetGuildLanguageUseCase>();
     }

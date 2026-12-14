@@ -39,12 +39,6 @@
         <ProjectReference Include="..\DC bot.Persistence\DC bot.Persistence.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <Content Include="localization\**\*.*">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-            <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-        </Content>
-    </ItemGroup>
-    <ItemGroup>
         <Content Include="guildFiles\**\*.*">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
