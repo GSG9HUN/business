@@ -28,6 +28,33 @@ trap cleanup EXIT
 # Check default file and environment discovery without loading developer credentials.
 cp docker-compose.yaml "$work/"
 (cd "$work" && docker compose config --quiet)
+
+# Exercise older environment files and custom values without logging resolved secrets.
+unset MS_APP_AUTH_ISSUER MS_APP_AUTH_AUDIENCE MS_MUSIC_JOIN_DEADLINE MS_MUSIC_LEAVE_DEADLINE
+check_settings() {
+    "${stack[@]}" config --format json | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+identity = services["identity"]["environment"]
+gateway = services["mobile-gateway"]["environment"]
+playback = services["playback"]["environment"]
+issuer, audience, join, leave = sys.argv[1:]
+assert identity["AppAuth__Issuer"] == gateway["APP_AUTH_ISSUER"] == issuer
+assert identity["AppAuth__Audience"] == gateway["APP_AUTH_AUDIENCE"] == audience
+assert playback["MUSIC_JOIN_DEADLINE"] == join
+assert playback["MUSIC_LEAVE_DEADLINE"] == leave
+' "$@"
+}
+sed -i -E '/^MS_(APP_AUTH_(ISSUER|AUDIENCE)|MUSIC_(JOIN|LEAVE)_DEADLINE)=/d' "$env_file"
+check_settings melodias-local mobile 00:00:30 00:00:15
+cat >> "$env_file" <<'ENV'
+MS_APP_AUTH_ISSUER=local-test
+MS_APP_AUTH_AUDIENCE=test-client
+MS_MUSIC_JOIN_DEADLINE=00:00:42
+MS_MUSIC_LEAVE_DEADLINE=00:00:23
+ENV
+check_settings local-test test-client 00:00:42 00:00:23
+
 databases=(identity-db playlist-db discovery-db playback-db)
 "${stack[@]}" up -d --wait --wait-timeout 120 "${databases[@]}"
 for db in "${databases[@]}"; do

@@ -32,6 +32,7 @@ The generator sets mode 0600, creates distinct keys and computes the callback. I
 | `MS_PUBLIC_HOST` and `MS_DISCORD_OAUTH_REDIRECT_URI` | Register the exact generated `https://api.example.org/api/auth/discord/callback` in Discord. Keep the hostname and callback in sync. |
 | `MS_DISCORD_OAUTH_ANDROID_REDIRECT_URI` | Keep `myapp://auth` for the current Android manifest. |
 | `MS_BOT_PREFIX` and provider keys | Carry over the desired prefix and optional music provider credentials using the names in the [template](../../.env.example). |
+| `MS_APP_AUTH_ISSUER`, `MS_APP_AUTH_AUDIENCE`, `MS_MUSIC_JOIN_DEADLINE`, `MS_MUSIC_LEAVE_DEADLINE` | Optional [token claims and voice timeouts](../local/README.md#optional-authentication-and-voice-settings). Existing files retain the same defaults. |
 
 For an **existing five-service installation**, preserve the original project name, volumes, passwords and signing keys. Copy its environment to `/opt/melodias/service.env` with mode 0600, add the public hostname and update the callback. Check the [one-time setup metadata upgrade](../local/README.md#existing-service-volumes-from-pr-142) before starting new images. Never regenerate credentials for existing volumes.
 

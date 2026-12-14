@@ -11,13 +11,26 @@ Stop the previous stack with its original Compose file and credentials before st
 - Already using the five services? Keep the existing project name (default `melodias-microservices`) and all generated secrets. Move any unrelated `.env` to a secure location before renaming `.env.microservices` to `.env`. Alternatively, pass `--env-file .env.microservices` to each Compose command. Do not generate replacement credentials.
 - Coming from the shared database? Securely archive its `.env` outside the repository and follow the first-start steps below. The new databases start empty. The old volume is neither imported nor deleted.
 
+## Optional authentication and voice settings
+
+The same settings work in the local `.env` and production `service.env`. Existing files can omit them. Add only the lines you want to change and keep the original generated keys. Compose uses the defaults below for missing or empty values.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MS_APP_AUTH_ISSUER` | `melodias-local` | Issuer of mobile access tokens |
+| `MS_APP_AUTH_AUDIENCE` | `mobile` | Intended recipient of mobile access tokens |
+| `MS_MUSIC_JOIN_DEADLINE` | `00:00:30` | Playback voice connection timeout |
+| `MS_MUSIC_LEAVE_DEADLINE` | `00:00:15` | Playback voice disconnection timeout |
+
+Identity and MobileGateway share both token settings. Changing either invalidates access tokens with the old claims. Use positive durations in `hh:mm:ss` for the timeouts. Apply local changes with `docker compose up -d --wait`.
+
 ## Client and preset formats
 
 Use `playlistName` in playlist creation requests. A request with only `name` returns HTTP 400. Saved audio presets use schema 2 with integer dB values. Schema 1 presets are unsupported and are never applied or converted. Recreate any that you still need.
 
 ## First start with empty databases
 
-1. Run `python3 deploy/local/configure.py`. It generates unique internal keys and passwords in a private `.env` and refuses to replace it. Keep this file with the volumes. Editing a password does not rotate a PostgreSQL role. Never commit the generated file or print expanded Compose settings to shared logs.
+1. Run `python3 deploy/local/configure.py` (Windows: `py -3 deploy/local/configure.py`). It replaces each `GENERATE_HEX` and `GENERATE_BASE64` placeholder with a separate random value in a private `.env` and refuses to replace existing files. Keep this file with the volumes. Editing a password does not rotate a PostgreSQL role. Never commit the generated file or print expanded Compose settings to shared logs.
 2. Set `MS_DISCORD_TOKEN`, `MS_DISCORD_OAUTH_CLIENT_ID` and `MS_DISCORD_OAUTH_CLIENT_SECRET` in that file. Use a test application with the bot's privileged intents enabled. Stop any other process using the same token. Register the exact `MS_DISCORD_OAUTH_REDIRECT_URI` in Discord. Adjust the port and callback together if 5281 is occupied. The Android deep link defaults to `myapp://auth`. Use a reachable callback for physical devices. Provider credentials are optional and affect which music sources work.
 3. Validate and start the private stack.
 

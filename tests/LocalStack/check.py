@@ -14,9 +14,9 @@ def encode(data):
     return base64.urlsafe_b64encode(data).rstrip(b"=")
 
 
-def token(key):
+def token(key, issuer, audience):
     header = encode(b'{"alg":"HS256","typ":"JWT"}')
-    claims = {"iss": "melodias-local", "aud": "mobile", "sub": "42", "exp": int(time.time()) + 90}
+    claims = {"iss": issuer, "aud": audience, "sub": "42", "exp": int(time.time()) + 90}
     signed = header + b"." + encode(json.dumps(claims).encode())
     return (signed + b"." + encode(hmac.digest(key.encode(), signed, hashlib.sha256))).decode()
 
@@ -38,7 +38,7 @@ def call(path, status=200, data=None, authenticated=True):
 
 
 env = dict(line.split("=", 1) for line in Path(sys.argv[1]).read_text().splitlines() if line.startswith("MS_"))
-bearer = token(env["MS_APP_AUTH_SIGNING_KEY"])
+bearer = token(env["MS_APP_AUTH_SIGNING_KEY"], env["MS_APP_AUTH_ISSUER"], env["MS_APP_AUTH_AUDIENCE"])
 origin = "http://" + sys.argv[2]
 guild = "/api/guilds/123"
 call("/api/guilds", 401, authenticated=False)
