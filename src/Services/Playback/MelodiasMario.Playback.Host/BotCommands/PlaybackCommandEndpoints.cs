@@ -10,13 +10,8 @@ namespace MelodiasMario.Playback.Host.BotCommands;
 
 public static class PlaybackCommandEndpoints
 {
-    public static void Register(IServiceCollection services, IConfiguration configuration, bool authenticated)
+    public static void Register(IServiceCollection services, IConfiguration configuration)
     {
-        if (!authenticated)
-        {
-            throw new InvalidOperationException("The command bridge requires internal authentication.");
-        }
-
         var connection = configuration.GetConnectionString("Playback")
             ?? throw new InvalidOperationException("Missing Playback connection string.");
         services.AddDbContextFactory<PlaybackCommandDbContext>(options => options.UseNpgsql(connection));

@@ -40,7 +40,6 @@ public sealed class ProjectDependencyTests
         const string dockerfile = "src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile";
         var compose = File.ReadAllText(Path.Combine(RepositoryRoot, manifest));
         Assert.Contains("dockerfile: " + dockerfile, compose);
-        Assert.Contains("PlaybackOwner__Enabled: \"true\"", compose);
         Assert.DoesNotContain("DC bot/Dockerfile", compose);
         var image = File.ReadAllText(Path.Combine(RepositoryRoot, dockerfile));
         Assert.Contains("MelodiasMario.Playback.Host.dll", image);

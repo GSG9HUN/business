@@ -27,12 +27,11 @@ public sealed class PlaybackCommandEndpointTests
         var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:mobile-gateway"] = key,
             ["InternalClients:playback:BaseAddress"] = "https://playback.invalid",
             ["InternalClients:playback:Key"] = key
         });
-        Assert.True(InternalRequestAuthentication.Register(builder.Services, builder.Configuration));
+        InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
         builder.Services.AddSingleton<IPlaybackCommandBridge, FakeBridge>();
         await using var app = builder.Build();
         PlaybackCommandEndpoints.Map(app);

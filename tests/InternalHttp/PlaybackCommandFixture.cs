@@ -16,11 +16,10 @@ internal static class PlaybackCommandFixture
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         var config = builder.Configuration;
-        config["InternalAuth:Enabled"] = "true";
         config["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         config["ConnectionStrings:Playback"] = "Host=unused.invalid;Database=playback_db;Username=playback_runtime";
-        PlaybackCommandEndpoints.Register(builder.Services, config,
-            InternalRequestAuthentication.Register(builder.Services, config));
+        InternalRequestAuthentication.Register(builder.Services, config);
+        PlaybackCommandEndpoints.Register(builder.Services, config);
         configure(builder);
 
         var app = builder.Build();

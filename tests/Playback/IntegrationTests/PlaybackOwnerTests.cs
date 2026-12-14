@@ -129,7 +129,6 @@ public sealed class PlaybackOwnerTests
         var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:mobile-gateway"] = key,
             ["ConnectionStrings:Playback"] = connection,
             ["InternalClients:AllowInsecureHttp"] = "true",
@@ -141,8 +140,8 @@ public sealed class PlaybackOwnerTests
         services.AddSingleton<IGuildStatusReader>(provider => provider.GetRequiredService<IGuildBotStatusRepository>());
         services.AddSingleton<IGuildSettingsReader, GetGuildSettingsUseCase>();
         services.AddSingleton<IGuildSettingsAccess, DiscordPermissions>();
-        PlaybackCommandEndpoints.Register(services, builder.Configuration,
-            InternalRequestAuthentication.Register(services, builder.Configuration));
+        InternalRequestAuthentication.Register(services, builder.Configuration);
+        PlaybackCommandEndpoints.Register(services, builder.Configuration);
         services.AddHttpClient("PlaybackCommands", http =>
             http.BaseAddress = new Uri(builder.Configuration["InternalClients:playback:BaseAddress"]!));
         services.AddSingleton(provider => new PlaybackOwnerTransport(provider.GetRequiredService<IHttpClientFactory>(),

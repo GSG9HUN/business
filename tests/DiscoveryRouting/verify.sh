@@ -22,8 +22,8 @@ reject_startup() {
 
 "${compose[@]}" build discovery discovery-probe mobile-gateway
 "${compose[@]}" up -d --wait discovery-db provider
-reject_startup ASPNETCORE_ENVIRONMENT=Production 'Discovery staging writes require'
-reject_startup LAVALINK_PASSWORD=voice-fixture 'Staging requires isolated'
+reject_startup DiscoveryProvider__TimeoutSeconds=0 'Discovery requires isolated'
+reject_startup LAVALINK_PASSWORD=voice-fixture 'Discovery requires isolated'
 db psql -X -v ON_ERROR_STOP=1 -d discovery_db <<'SQL'
 INSERT INTO favorite_track VALUES
     (7,42,upper(encode(sha256('youtube:preserved'::bytea),'hex')),'original',E'Mix, "ő"\nline','artist','2025-01-02T03:04:05.123456Z'),

@@ -23,7 +23,6 @@ internal static class IdentityOwnerFixture
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(GatewayKey),
             ["InternalAuth:Callers:playback"] = Convert.ToBase64String(PlaybackKey),
             ["ConnectionStrings:Identity"] = "Host=localhost;Database=identity_db;Username=identity_runtime",

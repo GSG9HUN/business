@@ -198,7 +198,6 @@ public sealed class DiscoveryContentTests
         builder.Configuration.Sources.Clear();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:playback"] = Convert.ToBase64String(PlaybackKey),
             ["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(GatewayKey),
             ["InternalClients:playback:BaseAddress"] = "https://localhost",

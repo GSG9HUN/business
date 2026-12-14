@@ -39,8 +39,6 @@ services:
       identity-db:
         condition: service_healthy
     environment:
-      IdentityOwner__Enabled: "true"
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: ${IDENTITY_MOBILE_KEY:?}
       InternalAuth__Callers__playlists: ${IDENTITY_PLAYLIST_KEY:?}
       ConnectionStrings__Identity: "Host=identity-db;Database=identity_db;Username=identity_runtime;Password=${OWNER_PASSWORD}"
@@ -59,13 +57,11 @@ services:
       playlist-db:
         condition: service_healthy
     environment:
-      ASPNETCORE_ENVIRONMENT: Staging
-      PlaylistOwner__StagingWrites: "true"
+      ASPNETCORE_ENVIRONMENT: Production
       PlaylistOwner__AdmissionSeconds: "5"
       PlaylistOptions__MaxTracksPerPlaylist: "2"
       PlaylistOptions__MaxImportedTracks: "2"
       PlaylistOptions__MaxPlaylistsPerGuild: "2"
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__playback-mobile: ${PLAYLIST_QUEUED_KEY:?}
       InternalAuth__Callers__playback: ${PLAYLIST_PLAYBACK_KEY:?}
       InternalAuth__Callers__mobile-gateway: ${PLAYLIST_MOBILE_KEY:?}

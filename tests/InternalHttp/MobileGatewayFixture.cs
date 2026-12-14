@@ -49,7 +49,6 @@ internal static class MobileGatewayFixture
         config["APP_AUTH_ISSUER"] = "fixture";
         config["APP_AUTH_AUDIENCE"] = "mobile";
         config["DISCORD_OAUTH_ANDROID_REDIRECT_URI"] = "mobile://login";
-        config["InternalClients:Enabled"] = "true";
         foreach (var owner in new[] { "playback", "identity", "discovery", "playlists" })
         {
             config[$"InternalClients:{owner}:Key"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));

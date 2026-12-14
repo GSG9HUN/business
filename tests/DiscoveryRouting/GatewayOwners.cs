@@ -10,10 +10,7 @@ internal static class GatewayOwners
     internal static async Task RunAsync(string owner)
     {
         var builder = WebApplication.CreateBuilder();
-        if (!InternalAuthentication.Register(builder.Services, builder.Configuration, owner, "mobile-gateway"))
-        {
-            throw new InvalidOperationException("The rehearsal requires signed gateway requests.");
-        }
+        InternalAuthentication.Register(builder.Services, builder.Configuration, owner, "mobile-gateway");
 
         await using var app = builder.Build();
         app.UseAuthentication();

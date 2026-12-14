@@ -1,6 +1,6 @@
 # Run the five services locally
 
-The root Compose file runs all five applications in Staging. Use a dedicated test bot, Docker Compose v2.24.4 or newer and Python 3.
+The root Compose file uses the ASP.NET Core Production environment. Hosts require valid credentials at startup. Internal HTTP stays on private Compose networks. This configuration alone does not publish or deploy the bot. Use a dedicated test bot, Docker Compose v2.24.4 or newer and Python 3.
 
 ## Existing installations
 

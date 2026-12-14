@@ -5,9 +5,9 @@ namespace MelodiasMario.Discovery.Api.Security;
 
 public static class InternalRequestAuthentication
 {
-    public static bool Register(IServiceCollection services, IConfiguration configuration)
+    public static void Register(IServiceCollection services, IConfiguration configuration)
     {
-        return InternalAuthentication.Register(
+        InternalAuthentication.Register(
             services,
             configuration,
             "discovery",
