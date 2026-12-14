@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
-/// Carries immutable bot control command values across the shared storage or mobile-command boundary.
+/// Carries immutable bot control command values within Playback.
 /// </summary>
 /// <param name = "CommandId">The command id value used by this storage contract.</param>
 /// <param name = "GuildId">The Discord guild whose persisted state is addressed.</param>

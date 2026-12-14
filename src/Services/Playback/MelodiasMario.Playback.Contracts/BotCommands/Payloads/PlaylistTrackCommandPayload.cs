@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 
 /// <summary>
-/// Carries immutable playlist track command values across the shared storage or mobile-command boundary.
+/// Carries immutable playlist track command values within Playback.
 /// </summary>
 /// <param name = "PlaylistId">The durable playlist identifier.</param>
 /// <param name = "PlaylistName">The stored guild-owned playlist name.</param>

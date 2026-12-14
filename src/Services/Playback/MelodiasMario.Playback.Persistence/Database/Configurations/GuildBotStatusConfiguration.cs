@@ -6,8 +6,7 @@ namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild bot status.
 /// </summary>
-public class GuildBotStatusConfiguration<TGuild> : IEntityTypeConfiguration<GuildBotStatusEntity>
-    where TGuild : PlaybackGuild
+public class GuildBotStatusConfiguration : IEntityTypeConfiguration<GuildBotStatusEntity>
 {
 
     /// <inheritdoc/>
@@ -33,7 +32,7 @@ public class GuildBotStatusConfiguration<TGuild> : IEntityTypeConfiguration<Guil
             .IsRequired()
             .HasDefaultValueSql("now()")
             .ValueGeneratedNever();
-        builder.HasOne<TGuild>(nameof(GuildBotStatusEntity.Guild))
+        builder.HasOne<PlaybackGuild>(nameof(GuildBotStatusEntity.Guild))
             .WithOne(guild => guild.BotStatus)
             .HasForeignKey<GuildBotStatusEntity>(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

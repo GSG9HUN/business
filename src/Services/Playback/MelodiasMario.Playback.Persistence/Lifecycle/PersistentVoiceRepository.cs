@@ -1,15 +1,13 @@
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Lifecycle;
 
 /// <summary>Owns persistent voice fields in Playback.</summary>
-public sealed class PersistentVoiceRepository<TContext, TGuild>(
-    IDbContextFactory<TContext> factory,
-    Func<ulong, CancellationToken, Task> ensureGuildAsync) : IPersistentVoiceRepository
-    where TContext : DbContext
-    where TGuild : class, IPersistentVoiceGuild
+public sealed class PersistentVoiceRepository(
+    IDbContextFactory<PlaybackDbContext> factory) : IPersistentVoiceRepository
 {
     public async Task<TwentyFourSevenSettingsRecord> GetTwentyFourSevenSettingsAsync(
         ulong guildId,
@@ -17,7 +15,7 @@ public sealed class PersistentVoiceRepository<TContext, TGuild>(
     {
         await using var dbContext = await factory.CreateDbContextAsync(cancellationToken);
 
-        var settings = await dbContext.Set<TGuild>()
+        var settings = await dbContext.GuildData
             .AsNoTracking()
             .Where(guild => guild.GuildId == guildId)
             .Select(guild => new TwentyFourSevenSettingsRecord(
@@ -46,11 +44,10 @@ public sealed class PersistentVoiceRepository<TContext, TGuild>(
             throw new ArgumentException("Enabling twenty-four-seven mode requires voice and text channels.");
         }
 
-        await ensureGuildAsync(guildId, cancellationToken);
-
         await using var dbContext = await factory.CreateDbContextAsync(cancellationToken);
 
-        var guild = await dbContext.Set<TGuild>()
+        await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
+        var guild = await dbContext.GuildData
             .FirstAsync(entity => entity.GuildId == guildId, cancellationToken);
 
         guild.IsTwentyFourSevenEnabled = enabled;

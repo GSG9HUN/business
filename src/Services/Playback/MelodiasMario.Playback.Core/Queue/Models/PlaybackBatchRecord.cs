@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
-/// Carries immutable playback batch values across the shared storage or mobile-command boundary.
+/// Carries immutable playback batch values within Playback.
 /// </summary>
 /// <param name = "Id">The id value used by this storage contract.</param>
 /// <param name = "CreatedAtUtc">The created at utc value used by this storage contract.</param>

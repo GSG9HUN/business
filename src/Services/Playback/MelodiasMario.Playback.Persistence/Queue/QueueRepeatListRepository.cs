@@ -11,7 +11,7 @@ internal static class QueueRepeatListRepository
 
     /// <summary>Excludes removed canonical occurrences and saves the surviving repeat order in the caller's transaction.</summary>
     internal static async Task SynchronizeAsync(
-        IQueueDbContext dbContext,
+        PlaybackDbContext dbContext,
         ulong guildId,
         IReadOnlyList<GuildQueueItemEntity> previousQueue,
         IReadOnlyList<GuildQueueItemEntity> updatedQueue,
@@ -69,7 +69,7 @@ internal static class QueueRepeatListRepository
     }
 
     /// <summary>Prevents the active list from refilling while retaining canonical and occurrence history.</summary>
-    internal static async Task ClearAsync(IQueueDbContext dbContext, ulong guildId, CancellationToken cancellationToken)
+    internal static async Task ClearAsync(PlaybackDbContext dbContext, ulong guildId, CancellationToken cancellationToken)
     {
         var waitingIds = dbContext.GuildQueueItems
             .Where(item => item.GuildId == guildId && item.State == QueueItemState.Queued)

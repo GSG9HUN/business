@@ -12,8 +12,7 @@ namespace MelodiasMario.Playback.Persistence.Playback;
 /// Reads and mutates playback state state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class PlaybackStateRepository<TContext>(IDbContextFactory<TContext> dbContextFactory) : IPlaybackStateRepository
-    where TContext : DbContext, IQueueDbContext
+public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbContextFactory) : IPlaybackStateRepository
 {
 
     /// <inheritdoc/>

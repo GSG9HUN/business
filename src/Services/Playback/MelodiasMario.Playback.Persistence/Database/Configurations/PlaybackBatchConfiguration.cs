@@ -7,8 +7,7 @@ namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for playback batch.
 /// </summary>
-public class PlaybackBatchConfiguration<TGuild> : IEntityTypeConfiguration<PlaybackBatchEntity>
-    where TGuild : PlaybackGuild
+public class PlaybackBatchConfiguration : IEntityTypeConfiguration<PlaybackBatchEntity>
 {
 
     /// <inheritdoc/>
@@ -29,7 +28,7 @@ public class PlaybackBatchConfiguration<TGuild> : IEntityTypeConfiguration<Playb
             .IsUnique()
             .HasFilter("completed_at_utc IS NULL");
         builder.HasIndex(x => new { x.GuildId, x.CreatedAtUtc });
-        builder.HasOne<TGuild>(nameof(PlaybackBatchEntity.Guild))
+        builder.HasOne<PlaybackGuild>(nameof(PlaybackBatchEntity.Guild))
             .WithMany()
             .HasForeignKey(x => x.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

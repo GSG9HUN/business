@@ -10,8 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MelodiasMario.Playback.Persistence.Playback;
 
 /// <summary>Serializes repeat decisions and realtime publication with the active batch.</summary>
-public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> factory) : IRepeatModeRepository
-    where TContext : DbContext, IQueueDbContext
+public sealed class RepeatListRepository(IDbContextFactory<PlaybackDbContext> factory) : IRepeatModeRepository
 {
     private const int FreeRepeatLimit = 50;
 
@@ -70,7 +69,7 @@ public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> f
             };
         }, cancellationToken);
 
-    private static async Task EnsureRepeatLimitAsync(TContext db, GuildPlaybackStateEntity state, CancellationToken token)
+    private static async Task EnsureRepeatLimitAsync(PlaybackDbContext db, GuildPlaybackStateEntity state, CancellationToken token)
     {
         var count = await db.GuildQueueItems.CountAsync(row => row.GuildId == state.GuildId
             && (row.State == QueueItemState.Queued || row.State == QueueItemState.Starting), token);

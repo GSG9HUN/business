@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 
 /// <summary>
-/// Carries immutable queue enqueue command values across the shared storage or mobile-command boundary.
+/// Carries immutable queue enqueue command values within Playback.
 /// </summary>
 /// <param name = "Query">The query value used by this storage contract.</param>
 /// <param name = "SearchMode">The search mode value used by this storage contract.</param>

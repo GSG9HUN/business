@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
-/// Defines shared storage operations for bot control command notifier, including caller cancellation and immutable result contracts.
+/// Defines Playback operations for bot control command notifier, including caller cancellation and immutable result contracts.
 /// </summary>
 public interface IBotControlCommandNotifier
 {

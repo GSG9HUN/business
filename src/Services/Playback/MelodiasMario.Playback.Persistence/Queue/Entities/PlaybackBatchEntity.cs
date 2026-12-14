@@ -1,9 +1,10 @@
+using MelodiasMario.Playback.Persistence.Database;
 namespace MelodiasMario.Playback.Persistence.Queue.Entities;
 
 /// <summary>
 /// Represents the persisted playback batch row mapped by the EF Core model.
 /// </summary>
-public class PlaybackBatchEntity : IPlaybackBatchRow
+public class PlaybackBatchEntity
 {
 
     /// <summary>
@@ -41,5 +42,5 @@ public class PlaybackBatchEntity : IPlaybackBatchRow
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public IQueueGuild Guild { get; set; } = null!;
+    public PlaybackGuild Guild { get; set; } = null!;
 }
