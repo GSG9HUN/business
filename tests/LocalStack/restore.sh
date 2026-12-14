@@ -3,7 +3,7 @@
 set -euo pipefail
 export PGUSER=postgres
 unset PGHOST PGPORT
-[[ "$MS_DB_INIT" == fresh ]]
+[[ -f "$PGDATA/.mm-ready" ]]
 case "$POSTGRES_DB" in
     identity_db) history=identity_schema_migrations; versions=1 ;;
     playlist_db) history=playlist_schema_migrations; versions=1,2 ;;

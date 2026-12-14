@@ -10,7 +10,7 @@ services:
   lavalink:
     image: python:3.13-alpine
     volumes:
-      - ./deploy/migrations/discovery/provider.py:/provider.py:ro
+      - ./tests/DiscoveryRouting/provider.py:/provider.py:ro
     environment:
       DISCOVERY_REST_KEY: ${MS_NODE_KEY:?}
     command: ["python", "/provider.py"]

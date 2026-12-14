@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../../deploy"
 export DISCOVERY_RUNTIME_PASSWORD="$(openssl rand -hex 24)" DISCOVERY_ADMIN_PASSWORD="$(openssl rand -hex 24)"
 export DISCOVERY_REST_KEY="$(openssl rand -hex 32)"
 export DISCOVERY_MOBILE_KEY="$(openssl rand -base64 32)" DISCOVERY_PLAYBACK_KEY="$(openssl rand -base64 32)"
@@ -24,7 +24,17 @@ reject_startup() {
 "${compose[@]}" up -d --wait discovery-db provider
 reject_startup ASPNETCORE_ENVIRONMENT=Production 'Discovery staging writes require'
 reject_startup LAVALINK_PASSWORD=voice-fixture 'Staging requires isolated'
-db sh /migration/fixture.sh /tmp/discovery-transfer
+db psql -X -v ON_ERROR_STOP=1 -d discovery_db <<'SQL'
+INSERT INTO favorite_track VALUES
+    (7,42,upper(encode(sha256('youtube:preserved'::bytea),'hex')),'original',E'Mix, "ő"\nline','artist','2025-01-02T03:04:05.123456Z'),
+    (8,43,repeat('A',64),'second','untouched','author',now());
+ALTER SEQUENCE favorite_track_id_seq RESTART WITH 40;
+INSERT INTO user_music_settings VALUES (42,true),(18446744073709551615,false);
+SQL
+if db psql -X -U discovery_runtime -d discovery_db -c 'UPDATE favorite_track SET user_id = 1'; then
+    echo "Runtime unexpectedly changed favorite ownership" >&2
+    exit 1
+fi
 "${compose[@]}" up -d --wait mobile-gateway
 probe write
 
@@ -36,7 +46,5 @@ db psql -X -v ON_ERROR_STOP=1 -d discovery_db -c 'GRANT DELETE ON favorite_track
 probe restart
 "${compose[@]}" stop provider
 probe outage
-"${compose[@]}" stop discovery
-db sh /migration/verify-rollback.sh /tmp/discovery-transfer
-"${compose[@]}" start discovery
+db psql -X -v ON_ERROR_STOP=1 -d discovery_db -c 'UPDATE discovery_cutover SET active=false'
 probe unready

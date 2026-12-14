@@ -1,13 +1,14 @@
-# Disposable transfer rehearsal. No published ports or Discord credentials.
+# Disposable Discovery routing test. No published ports or Discord credentials.
 services:
   discovery-db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: discovery_db
       POSTGRES_PASSWORD: ${DISCOVERY_ADMIN_PASSWORD:?Set a disposable admin password}
-      DISCOVERY_RUNTIME_PASSWORD: ${DISCOVERY_RUNTIME_PASSWORD:?Set a disposable database password}
+      RUNTIME_PASSWORD: ${DISCOVERY_RUNTIME_PASSWORD:?Set a disposable database password}
     volumes:
       - ./migrations/discovery:/migration:ro
+      - ./local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
       - discovery-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d discovery_db"]
@@ -21,7 +22,7 @@ services:
     environment:
       DISCOVERY_REST_KEY: ${DISCOVERY_REST_KEY:?Set an isolated provider key}
     volumes:
-      - ./migrations/discovery/provider.py:/provider.py:ro
+      - ../tests/DiscoveryRouting/provider.py:/provider.py:ro
     command: ["python", "/provider.py"]
     networks: [discovery-private]
 

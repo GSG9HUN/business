@@ -27,7 +27,6 @@ cleanup() {
 }
 trap cleanup EXIT
 "${base[@]}" config --quiet
-"${base[@]}" -f deploy/local/import.yaml config --quiet
 databases=(identity-db playlist-db discovery-db playback-db)
 "${stack[@]}" up -d --wait --wait-timeout 120 "${databases[@]}"
 for db in "${databases[@]}"; do

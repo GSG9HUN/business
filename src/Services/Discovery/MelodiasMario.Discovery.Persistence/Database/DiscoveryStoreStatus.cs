@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace MelodiasMario.Discovery.Persistence.Database;
 
-/// <summary>Check the active transfer and effective permissions using only the runtime connection.</summary>
+/// <summary>Check database activation and effective permissions using only the runtime connection.</summary>
 public sealed class DiscoveryStoreStatus(NpgsqlDataSource dataSource)
 {
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken)

@@ -63,6 +63,7 @@
 
     <ItemGroup>
         <None Include="../deploy/migrations/playback/*.sql" Link="PlaybackSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../tests/Playback/Fixtures/state.sql" Link="PlaybackSql/state.sql" CopyToOutputDirectory="PreserveNewest" />
         <Compile Include="../tests/Playback/**/*.cs" Exclude="../tests/Playback/**/obj/**;../tests/Playback/**/bin/**"
                  Link="Playback/%(RecursiveDir)%(Filename)%(Extension)" />
         <Compile Include="../tests/Discovery/**/*.cs" Exclude="../tests/Discovery/**/obj/**;../tests/Discovery/**/bin/**"

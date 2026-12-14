@@ -122,7 +122,7 @@ ServiceProvider CreateClientServices()
 
 async Task VerifyCommandsAsync()
 {
-    Check(await picker.ConfigurePickerAsync(42, null, default), "imported picker");
+    Check(await picker.ConfigurePickerAsync(42, null, default), "initial picker");
     var sessions = new GuildPlaybackSessions();
     var localization = Mock.Of<ILocalizationService>();
     var searchPicker = new SearchPickerHandler(picker, sessions, localization, NullLogger<SearchPickerHandler>.Instance, Mock.Of<IResponseBuilder>());

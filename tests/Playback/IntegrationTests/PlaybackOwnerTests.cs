@@ -57,7 +57,7 @@ public sealed class PlaybackOwnerTests
         await RunAsync("CREATE ROLE playback_runtime LOGIN PASSWORD 'only-for-this-container'");
         await RunAsync(Script("001_initial_schema"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => PlaybackLease.AcquireAsync(runtime, default));
-        await RunAsync(Script("fixture").Replace("VALUES (42,true,true,72)", "VALUES (42,false,true,72)"));
+        await RunAsync(Script("state"));
         await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("validate")));
         await RunAsync("UPDATE bot_control_commands SET status=3,completed_at_utc=now() WHERE command_id='in-flight'");
         await RunAsync(Script("activate").Replace("\\ir validate.sql", Script("validate")));

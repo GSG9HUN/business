@@ -1,5 +1,5 @@
 INSERT INTO guild_data(guild_id, is_premium, is_twenty_four_seven_enabled, preferred_voice_channel_id)
-VALUES (42,true,true,72),(43,false,false,NULL);
+VALUES (42,false,true,72),(43,false,false,NULL);
 INSERT INTO guild_music_control_settings VALUES (42,true,333);
 INSERT INTO guild_music_settings VALUES (42,true);
 INSERT INTO guild_bot_status VALUES (42,'Listening',3,now());

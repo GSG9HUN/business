@@ -2,10 +2,6 @@
 # PostgreSQL entrypoint sources non-executable scripts. Keep variables and error options local.
 (
     set -euo pipefail
-    case "$MS_DB_INIT" in
-        fresh|import) ;;
-        *) echo "Choose fresh or import for MS_DB_INIT" >&2; exit 1 ;;
-    esac
     case "$POSTGRES_DB" in
         identity_db|playlist_db|discovery_db|playback_db) ;;
         *) exit 1 ;;
@@ -28,20 +24,12 @@ SQL
             ;;
         discovery_db)
             "${sql[@]}" -f /migration/001_search_picker.sql -f /migration/002_favorites.sql -f /migration/003_cutover.sql
-            if [[ "$MS_DB_INIT" == fresh ]]; then
-                "${sql[@]}" -1 -f /local/empty-discovery.sql
-            fi
+            "${sql[@]}" -1 -f /migration/activate.sql
             ;;
         playback_db)
-            # cutover.sh prepare owns schema creation on import targets.
-            if [[ "$MS_DB_INIT" == fresh ]]; then
-                "${sql[@]}" -1 -f /migration/001_initial_schema.sql -f /migration/activate.sql
-            fi
+            "${sql[@]}" -1 -f /migration/001_initial_schema.sql -f /migration/activate.sql
             ;;
     esac
 
-    touch "$PGDATA/.mm-$MS_DB_INIT"
-    if [[ "$MS_DB_INIT" == fresh ]]; then
-        touch "$PGDATA/.mm-ready"
-    fi
+    touch "$PGDATA/.mm-ready"
 )

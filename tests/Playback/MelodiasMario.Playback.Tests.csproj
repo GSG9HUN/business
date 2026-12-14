@@ -19,6 +19,7 @@
         <Compile Remove="UnitTests/Service/GuildPremiumRegistrationTests.cs" />
         <Compile Remove="UnitTests/Startup/DiscoveryRegistrationTests.cs" />
         <None Include="../../deploy/migrations/playback/*.sql" Link="PlaybackSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="Fixtures/state.sql" Link="PlaybackSql/state.sql" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../../src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" />

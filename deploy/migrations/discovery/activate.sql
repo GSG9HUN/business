@@ -1,4 +1,4 @@
--- Only for a newly initialized, empty Discovery cluster. Import uses cutover.sql.
+-- Grant runtime access only on a newly initialized, empty Discovery database.
 DO $$
 BEGIN
     IF current_database() <> 'discovery_db'
