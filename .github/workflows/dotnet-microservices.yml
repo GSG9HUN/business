@@ -28,6 +28,14 @@ jobs:
       - name: Verify fresh databases, isolated stack, restart and backup restore
         run: bash tests/LocalStack/verify.sh
 
+  production-operations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the production overlay with simulated Discord and Lavalink
+        run: bash tests/Production/verify.sh
+
   mobile-guard:
     if: github.ref == 'refs/heads/refactor/microservices' || startsWith(github.base_ref, 'refactor/')
     runs-on: ubuntu-latest

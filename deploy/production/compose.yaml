@@ -1,0 +1,75 @@
+# Overlay for the root docker-compose.yaml. Only Caddy publishes ports.
+x-managed: &managed
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-store: &store
+  <<: *managed
+  cpus: "${MS_DB_CPUS:-1.0}"
+  mem_limit: "${MS_DB_MEMORY:-512m}"
+  shm_size: 128m
+
+x-service: &service
+  <<: *managed
+  cpus: "${MS_SERVICE_CPUS:-1.0}"
+  mem_limit: "${MS_SERVICE_MEMORY:-512m}"
+
+services:
+  identity-db: *store
+  discovery-db: *store
+  playlist-db: *store
+  playback-db: *store
+
+  identity: *service
+  discovery: *service
+  playlists: *service
+  playback:
+    <<: *managed
+    cpus: "${MS_PLAYBACK_CPUS:-2.0}"
+    mem_limit: "${MS_PLAYBACK_MEMORY:-1g}"
+  mobile-gateway:
+    <<: *service
+    ports: !reset []
+    environment:
+      Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics: Warning
+
+  lavalink:
+    <<: *managed
+    cpus: "${MS_LAVALINK_CPUS:-2.0}"
+    mem_limit: "${MS_LAVALINK_MEMORY:-2g}"
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=55.0"
+  yt-cipher:
+    <<: *managed
+    cpus: "${MS_CIPHER_CPUS:-1.0}"
+    mem_limit: "${MS_CIPHER_MEMORY:-512m}"
+  discovery-rest:
+    <<: *managed
+    cpus: "0.5"
+    mem_limit: "128m"
+
+  caddy:
+    <<: *managed
+    image: caddy:2-alpine
+    cpus: "${MS_PROXY_CPUS:-1.0}"
+    mem_limit: "${MS_PROXY_MEMORY:-256m}"
+    depends_on:
+      mobile-gateway: {condition: service_healthy}
+    ports:
+      - "80:80"
+      - "443:443"
+    networks: [edge]
+    environment:
+      MS_PUBLIC_HOST: "${MS_PUBLIC_HOST:?Set MS_PUBLIC_HOST to the gateway DNS name}"
+    volumes:
+      - ./deploy/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:
