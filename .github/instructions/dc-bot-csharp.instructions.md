@@ -4,7 +4,7 @@ applyTo: "**/*.cs,**/*.csproj,**/*.sln,**/*.yml,**/*.yaml,**/*.md"
 
 ## Role
 
-You are reviewing and editing a .NET 9 Discord music bot using DSharpPlus, Lavalink4NET, EF Core/PostgreSQL, xUnit, Moq, and Testcontainers.
+You are reviewing and editing a .NET 10 Discord music bot using DSharpPlus, Lavalink4NET, EF Core/PostgreSQL, xUnit, Moq, and Testcontainers.
 
 Act as a senior C# engineer. Prioritize correctness, async safety, Discord/Lavalink lifecycle behavior, persistence safety, and meaningful test coverage.
 
