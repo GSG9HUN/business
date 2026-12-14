@@ -1,29 +1,15 @@
 using System.Text.Json.Nodes;
-using DC_bot.Db;
-using DC_bot.DependencyInjection;
 using MelodiasMario.Playback.Core.AudioEffects;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Testcontainers.PostgreSql;
 
 namespace DC_bot_tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
-public sealed class FilterPresetTransactionTests
+public sealed class FilterPresetTransactionTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>
 {
     [Fact]
     public async Task ConcurrentCreatesUseTheRegisteredRetryPolicyAndRetainJsonAndGuildOwnership()
     {
-        await using var container = new PostgreSqlBuilder("postgres:16-alpine").Build();
-        await container.StartAsync();
-        await using var services = new ServiceCollection()
-            .AddPersistenceServices(container.GetConnectionString())
-            .BuildServiceProvider();
-        var factory = services.GetRequiredService<IDbContextFactory<BotDbContext>>();
-        await using var database = await factory.CreateDbContextAsync();
-        await database.Database.EnsureCreatedAsync();
-
-        var repository = services.GetRequiredService<IAudioEffectPresetRepository>();
+        var repository = database.Get<IAudioEffectPresetRepository>();
         const string definition = "{\"equalizerUnit\":\"dB\",\"equalizer\":[{\"band\":1,\"gainDb\":6}]}";
         var results = await Task.WhenAll(repository.SaveAsync(7, "demo", 2, definition, 11, false),
             repository.SaveAsync(7, "demo", 2, definition, 12, false));

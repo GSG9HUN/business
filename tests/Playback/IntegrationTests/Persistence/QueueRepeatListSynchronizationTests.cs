@@ -7,7 +7,7 @@ using Npgsql;
 namespace DC_bot_tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
-public sealed class QueueRepeatListSynchronizationTests(QueueDatabaseFixture database) : IClassFixture<QueueDatabaseFixture>
+public sealed class QueueRepeatListSynchronizationTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>
 {
     [Fact]
     public async Task CompetingTogglesEnableExactlyOneMode()

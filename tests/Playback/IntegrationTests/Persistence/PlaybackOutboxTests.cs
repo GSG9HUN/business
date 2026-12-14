@@ -1,4 +1,4 @@
-using DC_bot.Db;
+using MelodiasMario.Playback.Persistence.Database;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
@@ -10,7 +10,7 @@ using Npgsql;
 namespace DC_bot_tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
-public sealed class PlaybackOutboxTests(QueueDatabaseFixture database) : IClassFixture<QueueDatabaseFixture>
+public sealed class PlaybackOutboxTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>
 {
     [Fact]
     public async Task DuplicateSubmissionAndCompetingClaimsPublishExactlyOneTransitionEach()
@@ -18,7 +18,7 @@ public sealed class PlaybackOutboxTests(QueueDatabaseFixture database) : IClassF
         var repository = database.Get<IBotControlCommandsRepository>();
         var submit = new SubmitBotCommandUseCase(repository);
         var status = new GetBotCommandStatusUseCase(repository);
-        var bridge = new PlaybackCommandBridge<BotDbContext>(submit, status, database.Get<IDbContextFactory<BotDbContext>>());
+        var bridge = new PlaybackCommandBridge<PlaybackDbContext>(submit, status, database.Get<IDbContextFactory<PlaybackDbContext>>());
         var request = new SubmitBotCommand(ulong.MaxValue, 42, "seek", "{}", "retry");
         var commands = await Task.WhenAll(bridge.SubmitAsync(request, default), bridge.SubmitAsync(request, default));
         var id = commands[0].CommandId;
@@ -26,7 +26,10 @@ public sealed class PlaybackOutboxTests(QueueDatabaseFixture database) : IClassF
         await Assert.ThrowsAsync<CommandKeyConflictException>(() => bridge.SubmitAsync(request with { PayloadJson = """{"positionSeconds":5}""" }, default));
         await Assert.ThrowsAsync<CommandAccessDeniedException>(() => bridge.StatusAsync(id, 43, default));
         Assert.Null(await bridge.StatusAsync("missing", 42, default));
-        Assert.Equal(id, (await bridge.SubmitAsync(request with { PayloadJson = "{ }" }, default)).CommandId);
+        Assert.Equal(id, (await bridge.SubmitAsync(request with
+        {
+            PayloadJson = "{ }"
+        }, default)).CommandId);
         Assert.Equal("Pending", (await bridge.StatusAsync(id, 42, default))!.State);
 
         var claims = await Task.WhenAll(repository.ClaimNextPendingAsync(default), repository.ClaimNextPendingAsync(default));
@@ -43,21 +46,27 @@ public sealed class PlaybackOutboxTests(QueueDatabaseFixture database) : IClassF
         Assert.Equal(3, page.Events.Select(item => item.EventId).Distinct().Count());
         Assert.Empty((await bridge.PollAsync(7, 0, default)).Events);
         Assert.Empty((await bridge.PollAsync(request.GuildId, page.Head, default)).Events);
-        Assert.NotEqual(id, (await bridge.SubmitAsync(request with { UserId = 43 }, default)).CommandId);
-        Assert.NotEqual(id, (await bridge.SubmitAsync(request with { Type = "play" }, default)).CommandId);
+        Assert.NotEqual(id, (await bridge.SubmitAsync(request with
+        {
+            UserId = 43
+        }, default)).CommandId);
+        Assert.NotEqual(id, (await bridge.SubmitAsync(request with
+        {
+            Type = "play"
+        }, default)).CommandId);
     }
 
     [Fact]
     public async Task OutboxFailureRollsBackQueueWriteAndVersion()
     {
         await using var db = await database.OpenAsync();
-        await db.Database.ExecuteSqlRawAsync(
+        await database.ExecuteAdminAsync(
             "ALTER TABLE playback_outbox ADD CONSTRAINT reject_test_guild CHECK (guild_id <> 818)");
         await Assert.ThrowsAsync<PostgresException>(() =>
             database.Queue.EnqueueManyAsync(818, [new("rejected", null, null, null)]));
         Assert.Empty(await database.Queue.GetQueuedItemsAsync(818));
         Assert.Equal(0, (await OutboxRepository.ReadAsync(db, 818, 0, default)).Head);
-        await db.Database.ExecuteSqlRawAsync("ALTER TABLE playback_outbox DROP CONSTRAINT reject_test_guild");
+        await database.ExecuteAdminAsync("ALTER TABLE playback_outbox DROP CONSTRAINT reject_test_guild");
         await database.Queue.EnqueueManyAsync(818, [new("saved", null, null, null)]);
         var page = await OutboxRepository.ReadAsync(db, 818, 0, default);
         Assert.Equal(1, page.Head);

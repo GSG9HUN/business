@@ -53,15 +53,15 @@ open	MOVE	DC bot tests/EndToEndTests/Commands/TextCommands/Playlist/PlaylistText
 open	MOVE	DC bot tests/EndToEndTests/EndToEndTestConfiguration.cs	Playback E2E suite with dedicated Discord fixtures
 open	MOVE	DC bot tests/IntegrationTests/Persistence/AuthSessionRotationIntegrationTests.cs	Identity integration tests
 done	MOVE	DC bot tests/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs	tests/Discovery/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs
-open	MOVE	DC bot tests/IntegrationTests/Persistence/FilterPresetTransactionTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/FilterPresetTransactionTests.cs	tests/Playback/IntegrationTests/Persistence/FilterPresetTransactionTests.cs
 open	SPLIT	DC bot tests/IntegrationTests/Persistence/GuildOwnershipIntegrationTests.cs	Identity entitlement and Playback guild isolation tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/PlaybackOutboxTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/PlaybackOutboxTests.cs	tests/Playback/IntegrationTests/Persistence/PlaybackOutboxTests.cs
 open	SPLIT	DC bot tests/IntegrationTests/Persistence/PlaylistSnapshotTransactionTests.cs	Playlists write and Playback command receipt tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/ProfileSettingsOwnershipIntegrationTests.cs	Identity integration tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueBatchPersistenceTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/QueueBatchPersistenceTests.cs	tests/Playback/IntegrationTests/Persistence/QueueBatchPersistenceTests.cs
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueDatabaseFixture.cs	Playback tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueReadIntegrationTests.cs	Playback tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs	Playback tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs	tests/Playback/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs
 done	MOVE	DC bot tests/IntegrationTests/Persistence/SearchSettingsTests.cs	tests/Discovery/IntegrationTests/Persistence/SearchSettingsTests.cs
 done	SPLIT	DC bot tests/UnitTests/API/AuthHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/DiscoveryHandlerTests.cs	tests/InternalHttp/GatewayDiscoveryTests.cs and owner coverage
@@ -78,7 +78,7 @@ done	SPLIT	DC bot tests/UnitTests/API/QueuePlaylistSnapshotTests.cs	tests/Intern
 open	MOVE	DC bot tests/UnitTests/Commands/TextCommands/Utility/LanguageCommandTests.cs	Playback tests
 open	SPLIT	DC bot tests/UnitTests/Persistence/DatabaseMigrationRunnerTests.cs	Migration checks for all four databases
 open	MOVE	DC bot tests/UnitTests/Persistence/FavoriteRepositoryTests.cs	Discovery tests
-open	MOVE	DC bot tests/UnitTests/Persistence/FilterPresetRepositoryTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Persistence/FilterPresetRepositoryTests.cs	tests/Playback/UnitTests/Persistence/FilterPresetRepositoryTests.cs
 open	SPLIT	DC bot tests/UnitTests/Persistence/GuildDataRepositoryTests.cs	Identity entitlement and Playback guild isolation tests
 open	MOVE	DC bot tests/UnitTests/Persistence/GuildMusicControlSettingsRepositoryTests.cs	Playback tests
 done	MOVE	DC bot tests/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs

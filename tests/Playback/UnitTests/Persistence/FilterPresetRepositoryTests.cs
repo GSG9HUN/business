@@ -1,4 +1,4 @@
-using DC_bot.Db;
+using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.AudioEffects;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -8,18 +8,18 @@ namespace DC_bot_tests.UnitTests.Persistence;
 [Trait("Category", "Unit")]
 public sealed class FilterPresetRepositoryTests
 {
-    private readonly FilterPresetRepository<BotDbContext> _presets;
+    private readonly FilterPresetRepository<PlaybackDbContext> _presets;
 
     public FilterPresetRepositoryTests()
     {
-        var options = new DbContextOptionsBuilder<BotDbContext>()
+        var options = new DbContextOptionsBuilder<PlaybackDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-        var factory = new Mock<IDbContextFactory<BotDbContext>>();
+        var factory = new Mock<IDbContextFactory<PlaybackDbContext>>();
         factory.Setup(f => f.CreateDbContextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new BotDbContext(options));
+            .ReturnsAsync(() => new PlaybackDbContext(options));
         _presets = new(factory.Object, async (operation, token) =>
         {
-            await using var context = new BotDbContext(options);
+            await using var context = new PlaybackDbContext(options);
             return await operation(context, token);
         });
     }

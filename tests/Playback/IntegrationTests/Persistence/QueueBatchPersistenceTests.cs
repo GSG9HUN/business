@@ -4,7 +4,7 @@ using MelodiasMario.Playback.Core.Queue.Models;
 namespace DC_bot_tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
-public sealed class QueueBatchPersistenceTests(QueueDatabaseFixture database) : IClassFixture<QueueDatabaseFixture>
+public sealed class QueueBatchPersistenceTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>
 {
     [Fact]
     public async Task ConcurrentClaimsHaveOneOwnerAndCommittedRetriesCannotConsumeTheNextItem()
@@ -50,7 +50,7 @@ public sealed class QueueBatchPersistenceTests(QueueDatabaseFixture database) : 
         await Assert.ThrowsAsync<QueueCapacityExceededException>(() => queue.EnqueueManyAsync(9, items));
         Assert.Empty(await queue.GetQueuedItemsAsync(9));
         await using var db = await database.OpenAsync();
-        var guild = new GuildDataEntity { GuildId = 9, IsPremium = true };
+        var guild = new PlaybackGuild { GuildId = 9, IsPremium = true, PremiumUntilUtc = DateTimeOffset.UtcNow.AddMinutes(1) };
         db.GuildData.Add(guild);
         await db.SaveChangesAsync();
         await queue.EnqueueManyAsync(9, items);
