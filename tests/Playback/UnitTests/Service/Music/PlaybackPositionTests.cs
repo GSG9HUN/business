@@ -18,7 +18,10 @@ public sealed class PlaybackPositionTests
     {
         await _playback.StartAsync();
         _playback.Transport.Setup(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track with { Duration = TimeSpan.FromHours(2) });
+            .Returns(_playback.Track with
+            {
+                Duration = TimeSpan.FromHours(2)
+            });
         var seekPlaybackUseCase = new SeekPlaybackUseCase(_playback.Positions);
 
         var result = await seekPlaybackUseCase.ExecuteAsync(_playback.Target, input);
@@ -105,7 +108,11 @@ public sealed class PlaybackPositionTests
     {
         await _playback.StartAsync();
         _playback.Transport.Setup(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track with { Position = TimeSpan.Zero, Duration = TimeSpan.FromTicks(1) });
+            .Returns(_playback.Track with
+            {
+                Position = TimeSpan.Zero,
+                Duration = TimeSpan.FromTicks(1)
+            });
 
         var result = await MoveAsync(true, "1");
 
@@ -147,7 +154,10 @@ public sealed class PlaybackPositionTests
         await _playback.StartAsync();
         var restartPlaybackUseCase = new RestartPlaybackUseCase(_playback.Positions);
 
-        var result = await restartPlaybackUseCase.ExecuteAsync(_playback.Target with { VoiceChannelId = 99 });
+        var result = await restartPlaybackUseCase.ExecuteAsync(_playback.Target with
+        {
+            VoiceChannelId = 99
+        });
 
         Assert.Equal(PlaybackControlStatus.WrongVoiceChannel, result.Status);
         VerifyNoSeek();
@@ -181,7 +191,10 @@ public sealed class PlaybackPositionTests
     {
         await _playback.StartAsync();
         _playback.Transport.Setup(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track with { Duration = TimeSpan.Zero });
+            .Returns(_playback.Track with
+            {
+                Duration = TimeSpan.Zero
+            });
         var restartPlaybackUseCase = new RestartPlaybackUseCase(_playback.Positions);
 
         var result = await restartPlaybackUseCase.ExecuteAsync(_playback.Target);

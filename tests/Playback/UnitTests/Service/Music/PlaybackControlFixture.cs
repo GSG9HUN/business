@@ -10,14 +10,29 @@ internal sealed class PlaybackControlFixture
 {
     internal PlaybackControlTarget Target { get; } = new(7, 7, 12);
     internal PlayerHandle Player { get; } = new(7);
-    internal PlaybackSessionStore<string> Sessions { get; }
+    internal PlaybackSessionStore<string> Sessions
+    {
+        get;
+    }
     internal Mock<IPlaybackSessionValidator> Validator { get; } = new();
     internal Mock<IPlaybackControlTransport> Transport { get; } = new();
     internal Mock<IPlaybackControlPersistence> Persistence { get; } = new();
-    internal CurrentTrackSnapshot Track { get; } = new(Guid.NewGuid(), "Artist", "Title",
-        TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(3), false, 75.5f) { IsSeekable = true };
-    internal PlaybackPositionController Positions { get; }
-    internal SessionBoundPlaybackExecutor Executor { get; }
+    internal CurrentTrackSnapshot Track
+    {
+        get;
+    } = new(Guid.NewGuid(), "Artist", "Title",
+        TimeSpan.FromSeconds(15), TimeSpan.FromMinutes(3), false, 75.5f)
+    {
+        IsSeekable = true
+    };
+    internal PlaybackPositionController Positions
+    {
+        get;
+    }
+    internal SessionBoundPlaybackExecutor Executor
+    {
+        get;
+    }
 
     internal PlaybackControlFixture()
     {

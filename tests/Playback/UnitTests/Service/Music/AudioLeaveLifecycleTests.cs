@@ -48,7 +48,10 @@ public sealed class AudioLeaveLifecycleTests
         _voice.Setup(v => v.SetTwentyFourSevenSettingsAsync(123, false, null, null, It.IsAny<CancellationToken>()))
             .Callback(() => order.Add("disable")).Returns(Task.CompletedTask);
         _transport.Setup(t => t.CleanupAsync(123, session.Player)).Callback(() => order.Add("cleanup"))
-            .ReturnsAsync(confirmed ? Settled : Settled with { RemoteDisconnected = LeavePhaseState.Unknown });
+            .ReturnsAsync(confirmed ? Settled : Settled with
+            {
+                RemoteDisconnected = LeavePhaseState.Unknown
+            });
         _queue.Setup(q => q.CloseActiveBatchAsync(123, It.IsAny<CancellationToken>()))
             .Callback(() => order.Add("close")).Returns(Task.CompletedTask);
 

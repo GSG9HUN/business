@@ -43,7 +43,11 @@ public sealed class MobileSeekCommandTests
         var session = await _playback.StartAsync();
         var attempt = _playback.Sessions.GetReadyAttemptId(session)!.Value;
         _playback.Transport.Setup(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track with { IsLiveStream = live, IsSeekable = seekable });
+            .Returns(_playback.Track with
+            {
+                IsLiveStream = live,
+                IsSeekable = seekable
+            });
         var seekPlaybackUseCase = new SeekPlaybackUseCase(_playback.Positions);
 
         var result = await seekPlaybackUseCase.ExecuteAsync(_playback.Target, "60", attempt);
@@ -60,7 +64,10 @@ public sealed class MobileSeekCommandTests
         var session = await _playback.StartAsync();
         var occurrence = _playback.Sessions.GetReadyOccurrence(session)!.Value;
         _playback.Transport.Setup(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track with { IsPaused = paused });
+            .Returns(_playback.Track with
+            {
+                IsPaused = paused
+            });
         var seekPlaybackUseCase = new SeekPlaybackUseCase(_playback.Positions);
 
         var result = await seekPlaybackUseCase.ExecuteAsync(_playback.Target, "60", occurrence.AttemptId);
@@ -102,7 +109,10 @@ public sealed class MobileSeekCommandTests
     public async Task DispatcherRejectsMissingOrEmptyAttemptBeforeResolvingPlayer(bool missing)
     {
         var command = CreateCommand(missing
-            ? new { PositionSeconds = 12 }
+            ? new
+            {
+                PositionSeconds = 12
+            }
             : new SeekPlaybackCommandPayload(12, Guid.Empty));
         var contexts = new Mock<IBotControlContextResolver>();
         var dispatcher = new BotControlCommandDispatcher(null!, new BotControlResultFactory(), contexts.Object,

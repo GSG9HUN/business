@@ -23,7 +23,10 @@ public sealed class PlaybackPresentationTests
 
         var normal = presenter.NowPlaying(7, new PlaybackControlOutcome(PlaybackControlStatus.Information, Track));
         var live = presenter.NowPlaying(7, new PlaybackControlOutcome(PlaybackControlStatus.Information,
-            Track with { IsLiveStream = true }));
+            Track with
+            {
+                IsLiveStream = true
+            }));
 
         Assert.True(normal.IsInformational);
         Assert.Contains("01:03 / 01:30:00", normal.Message);
@@ -60,7 +63,11 @@ public sealed class PlaybackPresentationTests
             Failure: new IOException("internal database details"));
 
         var pause = presenter.PauseState(7, pending, true);
-        var volume = presenter.Volume(7, pending with { Track = null, VolumePercent = 80 });
+        var volume = presenter.Volume(7, pending with
+        {
+            Track = null,
+            VolumePercent = 80
+        });
 
         Assert.True(pause.Success && pause.HasWarning);
         Assert.True(volume.Success && volume.HasWarning);

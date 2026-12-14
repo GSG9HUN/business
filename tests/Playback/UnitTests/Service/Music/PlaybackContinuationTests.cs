@@ -195,7 +195,10 @@ public sealed class PlaybackContinuationTests
     {
         var session = await JoinAsync(true);
         var previous = new PreviousTrackUseCase(_sessions, _queue.Object, Starter);
-        _queue.Setup(q => q.GetPreviousItemAsync(123, default)).ReturnsAsync(_item with { Id = 6 });
+        _queue.Setup(q => q.GetPreviousItemAsync(123, default)).ReturnsAsync(_item with
+        {
+            Id = 6
+        });
         var result = await previous.ExecuteAsync(session, _context.Object.Feedback, default);
         Assert.Equal(PlaybackStartStatus.Empty, result.Status);
         _queue.Verify(q => q.ClaimForStartAsync(123, It.IsAny<Guid>(), 6, default), Times.Once);

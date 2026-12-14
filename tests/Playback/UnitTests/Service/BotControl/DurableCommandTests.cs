@@ -22,7 +22,10 @@ public sealed class DurableCommandTests
     {
         var dispatcher = new BotControlCommandDispatcher(null!, new BotControlResultFactory(), null!, null!,
             null!, null!, null!, null!, null!, null!, null!, null!);
-        var result = await dispatcher.DispatchAsync(Pause with { Type = type });
+        var result = await dispatcher.DispatchAsync(Pause with
+        {
+            Type = type
+        });
         Assert.False(result.Success);
         Assert.False(result.ShouldNotifyDiscord);
         Assert.Equal("UnsupportedCommandType", JsonDocument.Parse(result.ResultJson).RootElement.GetProperty("errorCode").GetString());

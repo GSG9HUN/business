@@ -127,7 +127,10 @@ public sealed class GuildPlaybackSessionsTests
         _sessions.RememberConfirmedVolume(session, 0.4f);
         _sessions.ConfirmFilters(session, filters);
         var result = await _sessions.LeaveAsync(Guild, _ =>
-            Task.FromResult(Success with { RemoteDisconnected = LeavePhaseState.Unknown })).WaitAsync(Timeout);
+            Task.FromResult(Success with
+            {
+                RemoteDisconnected = LeavePhaseState.Unknown
+            })).WaitAsync(Timeout);
 
         Assert.False(result.FullySucceeded);
         Assert.NotNull(_sessions.Players.Find(Guild, _player));

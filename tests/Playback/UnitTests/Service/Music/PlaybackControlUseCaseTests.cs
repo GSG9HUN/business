@@ -46,7 +46,10 @@ public sealed class PlaybackControlUseCaseTests
     public async Task PauseAndResumeSaveAcknowledgedPositionAndReleaseControl(bool paused)
     {
         var session = await _playback.JoinAsync();
-        var updated = _playback.Track with { Position = TimeSpan.FromSeconds(19) };
+        var updated = _playback.Track with
+        {
+            Position = TimeSpan.FromSeconds(19)
+        };
         _playback.Transport.Setup(t => t.SetPausedAsync(_playback.Player, paused, default))
             .Callback(() => _playback.Transport.Setup(t => t.ReadTrack(_playback.Player)).Returns(updated))
             .Returns(ValueTask.CompletedTask);
@@ -67,10 +70,16 @@ public sealed class PlaybackControlUseCaseTests
         var pausePlaybackUseCase = new PausePlaybackUseCase(_playback.Executor);
         var resumePlaybackUseCase = new ResumePlaybackUseCase(_playback.Executor);
         var setVolumeUseCase = new SetVolumeUseCase(_playback.Executor);
-        var wrongChannel = _playback.Target with { VoiceChannelId = 99 };
+        var wrongChannel = _playback.Target with
+        {
+            VoiceChannelId = 99
+        };
 
         var pause = await pausePlaybackUseCase.ExecuteAsync(wrongChannel);
-        var resume = await resumePlaybackUseCase.ExecuteAsync(_playback.Target with { VoiceGuildId = 99 });
+        var resume = await resumePlaybackUseCase.ExecuteAsync(_playback.Target with
+        {
+            VoiceGuildId = 99
+        });
         var volume = await setVolumeUseCase.ExecuteAsync(wrongChannel, "80");
 
         Assert.Equal(PlaybackControlStatus.WrongVoiceChannel, pause.Status);
@@ -183,7 +192,10 @@ public sealed class PlaybackControlUseCaseTests
     {
         await _playback.JoinAsync();
         _playback.Transport.SetupSequence(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track).Returns(_playback.Track with { Identity = Guid.NewGuid() });
+            .Returns(_playback.Track).Returns(_playback.Track with
+            {
+                Identity = Guid.NewGuid()
+            });
 
         var result = await ChangePauseStateAsync(true);
 
@@ -233,7 +245,10 @@ public sealed class PlaybackControlUseCaseTests
         Assert.False(pausing.IsCompleted);
 
         _playback.Transport.Setup(t => t.ReadTrack(_playback.Player))
-            .Returns(_playback.Track with { Identity = Guid.NewGuid() });
+            .Returns(_playback.Track with
+            {
+                Identity = Guid.NewGuid()
+            });
         gate.SetResult(true);
         await earlier;
         var result = await pausing.WaitAsync(TimeSpan.FromSeconds(5));

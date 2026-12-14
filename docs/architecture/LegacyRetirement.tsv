@@ -52,7 +52,7 @@ open	DELETE	API/Validation/RequestValidation.cs	MobileGateway after baseline Com
 open	MOVE	DC bot tests/EndToEndTests/Commands/TextCommands/Playlist/PlaylistTextCommandEndToEndTests.cs	Playback E2E suite with dedicated Discord fixtures
 open	MOVE	DC bot tests/EndToEndTests/EndToEndTestConfiguration.cs	Playback E2E suite with dedicated Discord fixtures
 open	MOVE	DC bot tests/IntegrationTests/Persistence/AuthSessionRotationIntegrationTests.cs	Identity integration tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs	Discovery tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs	tests/Discovery/IntegrationTests/Persistence/DiscoveryFavoriteTests.cs
 open	MOVE	DC bot tests/IntegrationTests/Persistence/FilterPresetTransactionTests.cs	Playback tests
 open	SPLIT	DC bot tests/IntegrationTests/Persistence/GuildOwnershipIntegrationTests.cs	Identity entitlement and Playback guild isolation tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/PlaybackOutboxTests.cs	Playback tests
@@ -62,7 +62,7 @@ open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueBatchPersistenceTests.c
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueDatabaseFixture.cs	Playback tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueReadIntegrationTests.cs	Playback tests
 open	MOVE	DC bot tests/IntegrationTests/Persistence/QueueRepeatListSynchronizationTests.cs	Playback tests
-open	MOVE	DC bot tests/IntegrationTests/Persistence/SearchSettingsTests.cs	Discovery tests
+done	MOVE	DC bot tests/IntegrationTests/Persistence/SearchSettingsTests.cs	tests/Discovery/IntegrationTests/Persistence/SearchSettingsTests.cs
 done	SPLIT	DC bot tests/UnitTests/API/AuthHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/DiscoveryHandlerTests.cs	tests/InternalHttp/GatewayDiscoveryTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	tests/InternalHttp/GatewaySearchRoutingTests.cs and Playback startup registration tests
@@ -81,41 +81,41 @@ open	MOVE	DC bot tests/UnitTests/Persistence/FavoriteRepositoryTests.cs	Discover
 open	MOVE	DC bot tests/UnitTests/Persistence/FilterPresetRepositoryTests.cs	Playback tests
 open	SPLIT	DC bot tests/UnitTests/Persistence/GuildDataRepositoryTests.cs	Identity entitlement and Playback guild isolation tests
 open	MOVE	DC bot tests/UnitTests/Persistence/GuildMusicControlSettingsRepositoryTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistConfirmationTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistDetailUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistsUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/LoadPlaylistUseCaseTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Playlists/PlaylistTrackUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/PlaylistUseCaseConventionTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/RenamePlaylistUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Playlists/SetPlaylistArtworkUseCaseTests.cs	Playlists tests
-open	MOVE	DC bot tests/UnitTests/Service/BotControl/BotControlDiscordChannelResolverTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/BotControl/DurableCommandTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/CreatePlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistConfirmationTests.cs	tests/Playback/UnitTests/Playlists/DeletePlaylistConfirmationTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/DeletePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/DeletePlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistDetailUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/GetPlaylistDetailUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/GetPlaylistsUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/GetPlaylistsUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/LoadPlaylistUseCaseTests.cs	tests/Playback/UnitTests/Playlists/LoadPlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/PlaylistTrackUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/PlaylistTrackUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/PlaylistUseCaseConventionTests.cs	tests/Playlists/UnitTests/Playlists/PlaylistUseCaseConventionTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/RenamePlaylistUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/RenamePlaylistUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Playlists/SetPlaylistArtworkUseCaseTests.cs	tests/Playlists/UnitTests/Playlists/SetPlaylistArtworkUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/BotControl/BotControlDiscordChannelResolverTests.cs	tests/Playback/UnitTests/Service/BotControl/BotControlDiscordChannelResolverTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/BotControl/DurableCommandTests.cs	tests/Playback/UnitTests/Service/BotControl/DurableCommandTests.cs
 open	MOVE	DC bot tests/UnitTests/Service/BotControl/PlaylistBotControlHandlerTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/BotControl/PlaylistOutageTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/BotControl/PlaylistOutageTests.cs	tests/Playback/UnitTests/Service/BotControl/PlaylistOutageTests.cs
 open	MOVE	DC bot tests/UnitTests/Service/GuildLanguageLocalizationTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/AdvancedFilterTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/AudioLeaveLifecycleTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/DiscoveryPlaybackRequestTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/GuildPlaybackSessionsTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/LyricsServiceTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/MobileSeekCommandTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/MusicControlSettingsTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/MusicQueueServiceTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackCommandRoutingTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackContinuationTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/Music/AdvancedFilterTests.cs	tests/Playback/UnitTests/Service/Music/AdvancedFilterTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/AudioLeaveLifecycleTests.cs	tests/Playback/UnitTests/Service/Music/AudioLeaveLifecycleTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/DiscoveryPlaybackRequestTests.cs	tests/Playback/UnitTests/Service/Music/DiscoveryPlaybackRequestTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/GuildPlaybackSessionsTests.cs	tests/Playback/UnitTests/Service/Music/GuildPlaybackSessionsTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/LyricsServiceTests.cs	tests/Playback/UnitTests/Service/Music/LyricsServiceTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/MobileSeekCommandTests.cs	tests/Playback/UnitTests/Service/Music/MobileSeekCommandTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/MusicControlSettingsTests.cs	tests/Playback/UnitTests/Service/Music/MusicControlSettingsTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/MusicQueueServiceTests.cs	tests/Playback/UnitTests/Service/Music/MusicQueueServiceTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackCommandRoutingTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackCommandRoutingTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackContinuationTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackContinuationTests.cs
 open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlAdapterTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlFixture.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPositionTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPresentationTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/PlayerConnectionTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlFixture.cs	tests/Playback/UnitTests/Service/Music/PlaybackControlFixture.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPositionTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackPositionTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPresentationTests.cs	tests/Playback/UnitTests/Service/Music/PlaybackPresentationTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/PlayerConnectionTests.cs	tests/Playback/UnitTests/Service/Music/PlayerConnectionTests.cs
 done	SPLIT	DC bot tests/UnitTests/Service/Music/QueueSnapshotTests.cs	tests/InternalHttp/GatewayQueueTests.cs through signed owner routes
-open	MOVE	DC bot tests/UnitTests/Service/Music/RecommendationServiceTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/SearchPickerHandlerTests.cs	Playback tests
-open	MOVE	DC bot tests/UnitTests/Service/Music/TrackStarterTests.cs	Playback tests
+done	MOVE	DC bot tests/UnitTests/Service/Music/RecommendationServiceTests.cs	tests/Playback/UnitTests/Service/Music/RecommendationServiceTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/SearchPickerHandlerTests.cs	tests/Playback/UnitTests/Service/Music/SearchPickerHandlerTests.cs
+done	MOVE	DC bot tests/UnitTests/Service/Music/TrackStarterTests.cs	tests/Playback/UnitTests/Service/Music/TrackStarterTests.cs
 done	DELETE	DC bot.Contracts/Configuration/PlaylistOptions.cs	Playlists.Core/PlaylistTrackLimits
 done	DELETE	DC bot.Contracts/Interface/Service/Persistence/Exceptions/UniqueConstraintConflictException.cs	PlaylistRepository maps unique violations to owner results
 done	SPLIT	DC bot.Contracts/Interface/Service/Persistence/Guilds/IGuildDataRepository.cs	Identity.Core/IGuildRepository and Playback.Core/IPersistentVoiceRepository

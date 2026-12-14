@@ -153,7 +153,11 @@ public sealed class DiscoveryPlaybackRequestTests
     {
         var session = await JoinAsync();
         const string url = "https://example.com/link";
-        var request = _request with { Query = url, RequestedBy = " Mobile " };
+        var request = _request with
+        {
+            Query = url,
+            RequestedBy = " Mobile "
+        };
         _discovery.Setup(d => d.LoadTracksAsync(42, url, "YouTube", default))
             .ReturnsAsync(new DiscoveredTracks(playlist, ["one", "two"]));
         _transport.Setup(t => t.HasCurrentTrack(session)).Returns(true);
@@ -172,7 +176,10 @@ public sealed class DiscoveryPlaybackRequestTests
     [InlineData(false)]
     public async Task EmptyQueryNoResultsAndCancelledPickerNeverEnqueue(bool priority)
     {
-        Assert.True((await PlayAsync(_request with { Query = " " }, priority)).LoadFailed);
+        Assert.True((await PlayAsync(_request with
+        {
+            Query = " "
+        }, priority)).LoadFailed);
         _context.VerifyNoOtherCalls();
         await JoinAsync();
         _discovery.SetupSequence(d => d.LoadTracksAsync(42, "artist title", "YouTube", default))

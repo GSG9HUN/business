@@ -28,8 +28,14 @@ public sealed class LoadPlaylistUseCaseTests
         var playlist = new OrderedPlaylist(123, 17, "Mix",
             [new(2, "Queue", "second", ""), new(1, "Queue", "first", "")]);
         client.SetupSequence(item => item.ReadAsync(selection, CancellationToken.None))
-            .ReturnsAsync(playlist with { GuildId = 456 })
-            .ReturnsAsync(playlist with { Tracks = [] })
+            .ReturnsAsync(playlist with
+            {
+                GuildId = 456
+            })
+            .ReturnsAsync(playlist with
+            {
+                Tracks = []
+            })
             .ReturnsAsync(playlist);
         var loadPlaylistUseCase = new LoadPlaylistUseCase(client.Object);
 
