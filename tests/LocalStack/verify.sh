@@ -58,6 +58,8 @@ check create
 check restart
 
 "${stack[@]}" stop mobile-gateway playback discovery playlists identity
+playback_id=$("${stack[@]}" ps -aq playback)
+test "$(docker inspect --format '{{.State.ExitCode}}' "$playback_id")" = 0
 for db in "${databases[@]}"; do
     "${stack[@]}" exec -T "$db" bash -s -- restore < tests/LocalStack/restore.sh > "$work/$db.final"
     diff -u "$work/$db.initial" "$work/$db.final"

@@ -8,7 +8,9 @@ await PlaybackOwnerHost.RunAsync(connection => new OfflineRuntime(connection), C
 /// <summary>Exercise the owner session, repositories, premium projection and handlers without a Discord login.</summary>
 internal sealed class OfflineRuntime(string connection) : IPlaybackRuntime
 {
-    private readonly DiscordRuntime _runtime = new(connection);
+    // No gateway connection is opened, so there is no real shard to disconnect on shutdown.
+    private readonly DiscordRuntime _runtime = new(DiscordRuntime.CreateServices(connection)
+        .AddSingleton(Moq.Mock.Of<DSharpPlus.Clients.IShardOrchestrator>()));
 
     public IServiceProvider Services => _runtime.Services;
 

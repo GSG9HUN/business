@@ -15,11 +15,21 @@ internal sealed class DiscordRuntime : IPlaybackRuntime
     private readonly ServiceProvider _services;
 
     public DiscordRuntime(string connection, IConfiguration? configuration = null)
+        : this(CreateServices(connection, configuration))
+    {
+    }
+
+    internal DiscordRuntime(IServiceCollection services)
+    {
+        _services = services.BuildServiceProvider();
+    }
+
+    internal static IServiceCollection CreateServices(string connection, IConfiguration? configuration = null)
     {
         var settings = BotConfigurationLoader.LoadFromEnvironment(Console.Error, connection)
             ?? throw new InvalidOperationException("Missing Discord or Lavalink settings.");
         var config = configuration ?? new ConfigurationBuilder().AddEnvironmentVariables().Build();
-        _services = OwnerRuntimeRegistration.Register(settings.BotSettings, settings.LavalinkSettings, connection, config).BuildServiceProvider();
+        return OwnerRuntimeRegistration.Register(settings.BotSettings, settings.LavalinkSettings, connection, config);
     }
 
     public IServiceProvider Services => _services;
