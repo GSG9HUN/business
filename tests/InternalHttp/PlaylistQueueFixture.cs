@@ -85,8 +85,13 @@ internal sealed class PlaylistQueueFixture
         config["InternalClients:identity:BaseAddress"] = "https://identity.invalid";
         config["ConnectionStrings:Playlists"] = "Host=unused.invalid;Database=playlist_db;Username=playlist_runtime";
         config["PlaylistOwner:AdmissionSeconds"] = "5";
+        config["InternalAuth:Callers:playback"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        config["InternalAuth:Callers:playback-mobile"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        config["PlaylistOptions:MaxPlaylistsPerGuild"] = "5";
+        config["PlaylistOptions:MaxTracksPerPlaylist"] = "100";
+        config["PlaylistOptions:MaxImportedTracks"] = "100";
         Assert.True(PlaylistsAuth.Register(builder.Services, config));
-        builder.Services.AddPlaylistWriterHost(config, staging: false);
+        builder.Services.AddPlaylistWriterHost(config);
         builder.Services.AddSingleton(Catalog.Object);
         builder.Services.AddSingleton(Tracks.Object);
         builder.Services.AddSingleton(Snapshots.Object);

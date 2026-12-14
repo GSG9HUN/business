@@ -11,31 +11,9 @@ namespace MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
 /// <summary>Playback reads ordered snapshots. The mobile API can also save an authorized queue.</summary>
 public static class PlaylistSnapshotEndpoints
 {
-    public static void Map(WebApplication app, bool allowWrites)
+    internal static void MapOperations(RouteGroupBuilder group)
     {
-        var group = app.MapGroup("/internal/v1/guilds/{guildId}/playlist-snapshots")
-            .RequireAuthorization(InternalAuthentication.Policy)
-            .AddEndpointFilter(async (context, next) =>
-            {
-                // Standalone copy verification has no Identity admission filter.
-                if (!context.HttpContext.User.HasClaim("iss", "playback"))
-                {
-                    return Results.StatusCode(StatusCodes.Status403Forbidden);
-                }
-
-                return await next(context);
-            });
-
-        MapOperations(group, allowWrites);
-    }
-
-    internal static void MapOperations(RouteGroupBuilder group, bool allowWrites)
-    {
-        if (allowWrites)
-        {
-            group.MapPost("", CreateAsync);
-        }
-
+        group.MapPost("", CreateAsync);
         group.MapGet("", ReadAsync);
     }
 

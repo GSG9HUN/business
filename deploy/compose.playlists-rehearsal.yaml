@@ -1,14 +1,14 @@
-# Standalone disposable copy verification. No published ports or production routes.
+# Disposable Playlists and Identity routing test. No published ports or production routes.
 services:
   playlist-db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: playlist_db
       POSTGRES_PASSWORD: ${PLAYLIST_ADMIN_PASSWORD:?Supply a disposable admin password}
-      PLAYLIST_VERIFY_PASSWORD: ${PLAYLIST_VERIFY_PASSWORD:?Supply a disposable verifier password}
+      RUNTIME_PASSWORD: ${WRITER_PASSWORD:?}
     volumes:
       - ./migrations/playlists:/migration:ro
-      - ./migrations/playlists/init-rehearsal.sh:/docker-entrypoint-initdb.d/10-playlists.sh:ro
+      - ./local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
       - playlist-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d playlist_db"]
@@ -16,7 +16,42 @@ services:
       timeout: 3s
       retries: 45
     networks: [playlist-private]
-  playlists:
+  identity-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: identity_db
+      POSTGRES_PASSWORD: ${PLAYLIST_ADMIN_PASSWORD:?}
+      RUNTIME_PASSWORD: ${OWNER_PASSWORD:?}
+    volumes:
+      - ./migrations/identity:/migration:ro
+      - ./local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d identity_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    networks: [playlist-private]
+  identity:
+    build:
+      context: ..
+      dockerfile: src/Services/Identity/MelodiasMario.Identity.Api/Dockerfile
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    environment:
+      IdentityOwner__Enabled: "true"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: ${IDENTITY_MOBILE_KEY:?}
+      InternalAuth__Callers__playlists: ${IDENTITY_PLAYLIST_KEY:?}
+      ConnectionStrings__Identity: "Host=identity-db;Database=identity_db;Username=identity_runtime;Password=${OWNER_PASSWORD}"
+      AppAuth__SigningKey: ${APP_SIGNING_KEY:?}
+      AppAuth__Issuer: rehearsal
+      AppAuth__Audience: rehearsal
+      DiscordOAuth__ClientId: "123"
+      DiscordOAuth__ClientSecret: rehearsal
+      DiscordOAuth__RedirectUri: https://example.org/callback
+    networks: [playlist-private]
+  playlist-writer:
     build:
       context: ..
       dockerfile: src/Services/Playlists/MelodiasMario.Playlists.Api/Dockerfile
@@ -24,20 +59,41 @@ services:
       playlist-db:
         condition: service_healthy
     environment:
-      PlaylistOwner__VerifyCopy: "true"
+      ASPNETCORE_ENVIRONMENT: Staging
+      PlaylistOwner__StagingWrites: "true"
+      PlaylistOwner__AdmissionSeconds: "5"
+      PlaylistOptions__MaxTracksPerPlaylist: "2"
+      PlaylistOptions__MaxImportedTracks: "2"
+      PlaylistOptions__MaxPlaylistsPerGuild: "2"
       InternalAuth__Enabled: "true"
-      InternalAuth__Callers__playback: ${PLAYLIST_PLAYBACK_KEY:?Supply a dedicated rehearsal key}
-      ConnectionStrings__Playlists: "Host=playlist-db;Database=playlist_db;Username=playlist_verifier;Password=${PLAYLIST_VERIFY_PASSWORD}"
+      InternalAuth__Callers__playback-mobile: ${PLAYLIST_QUEUED_KEY:?}
+      InternalAuth__Callers__playback: ${PLAYLIST_PLAYBACK_KEY:?}
+      InternalAuth__Callers__mobile-gateway: ${PLAYLIST_MOBILE_KEY:?}
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: http://identity:8080
+      InternalClients__identity__Key: ${IDENTITY_PLAYLIST_KEY:?}
+      ConnectionStrings__Playlists: "Host=playlist-db;Database=playlist_db;Username=playlist_runtime;Password=${WRITER_PASSWORD}"
     networks: [playlist-private]
-  probe:
+  writer-probe:
     image: python:3.13-alpine
     profiles: [verify]
     environment:
-      PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?Supply a dedicated rehearsal key}
+      PLAYLIST_QUEUED_KEY: ${PLAYLIST_QUEUED_KEY:?}
+      PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?}
+      PLAYLIST_MOBILE_KEY: ${PLAYLIST_MOBILE_KEY:?}
     volumes:
-      - ./migrations/playlists/probe.py:/probe.py:ro
-      - ./migrations/playlists/signing.py:/signing.py:ro
-    command: ["python", "/probe.py", "http://playlists:8080"]
+      - ../tests/PlaylistRouting:/probe:ro
+    entrypoint: ["python", "/probe/write_probe.py", "http://playlist-writer:8080"]
+    networks: [playlist-private]
+  routing-probe:
+    profiles: [verify]
+    build:
+      context: ..
+      dockerfile: tests/PlaylistRouting/Dockerfile
+    environment:
+      PLAYLIST_QUEUED_KEY: ${PLAYLIST_QUEUED_KEY:?}
+      PLAYLIST_PLAYBACK_KEY: ${PLAYLIST_PLAYBACK_KEY:?}
+      PLAYLIST_MOBILE_KEY: ${PLAYLIST_MOBILE_KEY:?}
     networks: [playlist-private]
 volumes:
   playlist-data:

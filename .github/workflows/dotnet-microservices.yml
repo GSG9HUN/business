@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Verify the isolated stack and persistent restart
+      - name: Verify fresh databases, isolated stack, restart and backup restore
         run: bash tests/LocalStack/verify.sh
 
   legacy-baseline:
@@ -71,25 +71,6 @@ jobs:
           path: TestResults
           if-no-files-found: warn
 
-  playback-database-rehearsal:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      COMPOSE_PROJECT_NAME: playback-check-${{ github.run_id }}-${{ github.run_attempt }}
-      COMPOSE_FILE: deploy/compose.playback-rehearsal.yaml
-      PLAYBACK_FIXTURE_PASSWORD: isolated-playback-fixture
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate owner stack
-        run: |
-          PLAYBACK_HOST_ENV=/dev/null PLAYBACK_GATEWAY_ENV=/dev/null PLAYBACK_SERVICE_NETWORK=isolated \
-            PLAYBACK_ADMIN_PASSWORD=fixture docker compose -f deploy/compose.playback-owner.yaml --profile owner --profile gateway config --quiet
-      - name: Rehearse transfer, parity checks and restore
-        run: docker compose run --rm transfer
-      - name: Dispose isolated database
-        if: always()
-        run: docker compose down -v
-
   compose-baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -112,14 +93,6 @@ jobs:
           echo "MS_TEST_ENV_FILE=$test_env" >> "$GITHUB_ENV"
       - name: Validate isolated Compose configuration
         run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live config --quiet
-      - name: Validate private internal foundation Compose
-        shell: bash
-        run: |
-          set -euo pipefail
-          for owner in PLAYBACK PLAYLISTS DISCOVERY IDENTITY; do
-            export "MS_INTERNAL_GATEWAY_${owner}_KEY=$(openssl rand -base64 32)"
-          done
-          docker compose -p "$MS_TEST_PROJECT-internal" -f deploy/compose.internal-foundation.yaml config --quiet
       - name: Build both legacy images
         run: docker compose --env-file "$MS_TEST_ENV_FILE" -p "$MS_TEST_PROJECT" -f deploy/compose.microservices.yaml --profile live build discord-api discord-bot
       - name: Start disposable PostgreSQL only
@@ -176,29 +149,36 @@ jobs:
           path: TestResults/
           if-no-files-found: warn
 
-  identity-database-rehearsal:
+  owner-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        owner: [Playback, Playlists, Discovery]
     steps:
       - uses: actions/checkout@v4
-      - name: Rehearse Identity data migration on a disposable PostgreSQL cluster
-        run: bash deploy/migrations/identity/rehearse-fixture.sh
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Run standalone service tests against disposable storage
+        run: dotnet test "tests/${{ matrix.owner }}" --filter "Category!=E2E"
 
-  playlist-database-rehearsal:
+  playlist-routing:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Rehearse playlist copy, writes, restart and Identity outage
-        run: bash deploy/migrations/playlists/rehearse-fixture.sh
+      - name: Verify playlist writes, restart and Identity outage
+        run: bash tests/PlaylistRouting/verify.sh
 
-  discovery-database-rehearsal:
+  discovery-routing:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verify Discovery transfer, client routing, provider outage and rollback
-        run: bash deploy/migrations/discovery/rehearse-fixture.sh
+      - name: Verify Discovery routing, restart and provider outage
+        run: bash tests/DiscoveryRouting/verify.sh
 
   skeleton-images:
     runs-on: ubuntu-latest

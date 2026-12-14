@@ -12,38 +12,35 @@ namespace MelodiasMario.Playlists.Api;
 
 internal static class PlaylistWriterRegistration
 {
-    internal static void AddPlaylistWriterHost(this IServiceCollection services, IConfiguration configuration, bool staging)
+    internal static void AddPlaylistWriterHost(this IServiceCollection services, IConfiguration configuration)
     {
         var seconds = configuration.GetValue<int>("PlaylistOwner:AdmissionSeconds");
 
         if (seconds is < 1 or > 5)
         {
-            throw new InvalidOperationException("Set an explicit rehearsal admission lifetime of 1 to 5 seconds.");
+            throw new InvalidOperationException("Set an explicit admission lifetime of 1 to 5 seconds.");
         }
 
         var settings = InternalClientSettings.Read(configuration, "playlists", "identity");
-        if (staging)
+        foreach (var caller in new[] { "playback", "playback-mobile", "mobile-gateway" })
         {
-            foreach (var caller in new[] { "playback", "playback-mobile", "mobile-gateway" })
+            if (string.IsNullOrWhiteSpace(configuration[$"InternalAuth:Callers:{caller}"]))
             {
-                if (string.IsNullOrWhiteSpace(configuration[$"InternalAuth:Callers:{caller}"]))
-                {
-                    throw new InvalidOperationException($"Missing staging credential for {caller}.");
-                }
+                throw new InvalidOperationException($"Missing staging credential for {caller}.");
             }
-
-            foreach (var limit in new[] { "MaxPlaylistsPerGuild", "MaxTracksPerPlaylist", "MaxImportedTracks" })
-            {
-                if (configuration.GetValue<int>($"PlaylistOptions:{limit}") < 1)
-                {
-                    throw new InvalidOperationException($"Supply a positive staging limit for {limit}.");
-                }
-            }
-
-            services.AddSingleton(settings);
-            services.AddHealthChecks().AddCheck<PlaylistReadiness>("playlist-owner", tags: ["ready"],
-                timeout: TimeSpan.FromSeconds(5));
         }
+
+        foreach (var limit in new[] { "MaxPlaylistsPerGuild", "MaxTracksPerPlaylist", "MaxImportedTracks" })
+        {
+            if (configuration.GetValue<int>($"PlaylistOptions:{limit}") < 1)
+            {
+                throw new InvalidOperationException($"Supply a positive staging limit for {limit}.");
+            }
+        }
+
+        services.AddSingleton(settings);
+        services.AddHealthChecks().AddCheck<PlaylistReadiness>("playlist-owner", tags: ["ready"],
+            timeout: TimeSpan.FromSeconds(5));
 
         services.AddHttpContextAccessor();
         services.AddHttpClient("playlist-identity", client => client.Timeout = TimeSpan.FromSeconds(3))
@@ -85,7 +82,7 @@ internal static class PlaylistWriterRegistration
             .AddEndpointFilter(AdmitAsync);
 
         guild.MapCatalog();
-        PlaylistSnapshotEndpoints.MapOperations(guild.MapGroup("/playlist-snapshots"), allowWrites: true);
+        PlaylistSnapshotEndpoints.MapOperations(guild.MapGroup("/playlist-snapshots"));
     }
 
     private static async ValueTask<object?> AdmitAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

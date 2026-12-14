@@ -13,7 +13,6 @@ using DC_bot.Interface.Service.Music.Playback;
 using DC_bot.Interface.Service.Music.Search;
 using DC_bot.Interface.Service.Music.Tracks;
 using DC_bot.Interface.Service.Presentation;
-using MelodiasMario.Playback.Infrastructure.Clients;
 using DC_bot.Service.Music.Discovery;
 using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
@@ -22,6 +21,7 @@ using MelodiasMario.Discovery.Core.Search;
 using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Playback.Core.Discovery;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -122,7 +122,7 @@ ServiceProvider CreateClientServices()
 
 async Task VerifyCommandsAsync()
 {
-    Check(await picker.ConfigurePickerAsync(42, null, default), "imported picker");
+    Check(await picker.ConfigurePickerAsync(42, null, default), "initial picker");
     var sessions = new GuildPlaybackSessions();
     var localization = Mock.Of<ILocalizationService>();
     var searchPicker = new SearchPickerHandler(picker, sessions, localization, NullLogger<SearchPickerHandler>.Instance, Mock.Of<IResponseBuilder>());
