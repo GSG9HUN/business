@@ -1,7 +1,7 @@
-using DC_bot.Constants;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 namespace MelodiasMario.Playback.Host.Discord.Features.Utility.UseCases;
 

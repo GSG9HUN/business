@@ -1,8 +1,8 @@
-using API.Handlers.Discovery;
-using API.Validation;
 using MelodiasMario.MobileGateway.Features.Discovery;
+using MelodiasMario.MobileGateway.Handlers.Discovery;
+using MelodiasMario.MobileGateway.Public.Validation;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 public static class DiscoveryEndpoints
 {

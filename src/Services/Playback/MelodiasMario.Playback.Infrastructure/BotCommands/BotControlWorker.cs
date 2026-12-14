@@ -1,15 +1,11 @@
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
-using DC_bot.BotControl;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Repositories.Playlists.Remote;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Infrastructure.BotCommands;
 
 /// <summary>
 /// Drains durable mobile commands and recovers work left running after a worker restart.

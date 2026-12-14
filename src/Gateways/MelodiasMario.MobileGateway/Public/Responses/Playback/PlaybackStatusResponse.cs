@@ -1,6 +1,6 @@
-using API.Responses.Guilds;
+using MelodiasMario.MobileGateway.Public.Responses.Guilds;
 
-namespace API.Responses.Playback;
+namespace MelodiasMario.MobileGateway.Public.Responses.Playback;
 
 /// <summary>
 /// Carries the playback status payload returned to HTTP and mobile clients.

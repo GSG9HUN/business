@@ -1,8 +1,8 @@
-using DC_bot.Configuration;
 using DSharpPlus;
+using MelodiasMario.Playback.Host.Hosting.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Wrapper.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Creates the Discord client with configured credentials, intents, and event handling.

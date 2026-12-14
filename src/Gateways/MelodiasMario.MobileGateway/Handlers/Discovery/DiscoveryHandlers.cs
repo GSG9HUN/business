@@ -1,6 +1,7 @@
+using MelodiasMario.MobileGateway.Services.Playback;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Discovery;
+namespace MelodiasMario.MobileGateway.Handlers.Discovery;
 
 public static class DiscoveryHandlers
 {

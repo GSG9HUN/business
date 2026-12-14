@@ -1,14 +1,14 @@
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Service.Music.Discovery;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Service.Presentation;
 using Lavalink4NET;
 using MelodiasMario.Discovery.Core.Lyrics;
 using MelodiasMario.Discovery.Core.Lyrics.UseCases;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

@@ -1,4 +1,4 @@
-namespace API.Requests.Queue;
+namespace MelodiasMario.MobileGateway.Public.Requests.Queue;
 
 /// <summary>
 /// Carries client input for enqueue processing; handlers and endpoint filters validate its values.

@@ -1,10 +1,11 @@
 using System.Text.Json;
-using API.Mapping;
-using API.Requests.Queue;
-using DC_bot.BotControl.Payloads;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Requests.Queue;
+using MelodiasMario.MobileGateway.Services.Playback;
+using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.Queue;
+namespace MelodiasMario.MobileGateway.Handlers.Queue;
 
 public static class QueueHandlers
 {

@@ -1,7 +1,7 @@
-using DC_bot.Configuration;
 using Lavalink4NET.Extensions;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
 
-namespace DC_bot.Startup.DependencyInjection;
+namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
 public static class VoiceRegistration
 {

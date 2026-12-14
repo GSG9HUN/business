@@ -1,17 +1,14 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.Guilds;
-using DC_bot.Entities.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Queue;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild queue item.
 /// </summary>
-public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<GuildQueueItemEntity>
-    where TGuild : PlaybackGuild
+public class GuildQueueItemConfiguration : IEntityTypeConfiguration<GuildQueueItemEntity>
 {
 
     /// <inheritdoc/>
@@ -22,11 +19,11 @@ public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<Guil
         builder.Property(x => x.BatchItemId)
             .HasColumnName("batch_item_id");
         builder.HasIndex(x => new { x.BatchId, x.State, x.Position });
-        builder.HasOne<DC_bot.Entities.Playback.PlaybackBatchEntity>()
+        builder.HasOne<MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchEntity>()
             .WithMany()
             .HasForeignKey(x => x.BatchId)
             .OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<DC_bot.Entities.Playback.PlaybackBatchItemEntity>()
+        builder.HasOne<MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchItemEntity>()
             .WithMany()
             .HasForeignKey(x => x.BatchItemId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -98,7 +95,7 @@ public class GuildQueueItemConfiguration<TGuild> : IEntityTypeConfiguration<Guil
             .HasColumnName("playback_transport_confirmed")
             .HasDefaultValue(false);
         builder.HasIndex(entity => new { entity.GuildId, entity.State, entity.Position });
-        builder.HasOne<TGuild>(nameof(GuildQueueItemEntity.Guild))
+        builder.HasOne<PlaybackGuild>(nameof(GuildQueueItemEntity.Guild))
             .WithMany(guild => guild.QueueItems)
             .HasForeignKey(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

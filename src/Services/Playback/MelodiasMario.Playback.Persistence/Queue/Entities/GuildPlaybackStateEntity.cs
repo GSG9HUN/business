@@ -1,6 +1,5 @@
-using MelodiasMario.Playback.Persistence.Queue;
-
-namespace DC_bot.Entities.Playback;
+using MelodiasMario.Playback.Persistence.Database;
+namespace MelodiasMario.Playback.Persistence.Queue.Entities;
 
 /// <summary>
 /// Represents the persisted guild playback state row mapped by the EF Core model.
@@ -122,5 +121,5 @@ public class GuildPlaybackStateEntity
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public IQueueGuild Guild { get; set; } = null!;
+    public PlaybackGuild Guild { get; set; } = null!;
 }

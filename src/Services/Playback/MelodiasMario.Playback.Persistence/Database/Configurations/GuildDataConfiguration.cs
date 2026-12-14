@@ -1,19 +1,16 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.Guilds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Guilds;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild data.
 /// </summary>
-public class GuildDataConfiguration<TGuild> : IEntityTypeConfiguration<TGuild>
-    where TGuild : PlaybackGuild
+public class GuildDataConfiguration : IEntityTypeConfiguration<PlaybackGuild>
 {
 
     /// <inheritdoc/>
-    public void Configure(EntityTypeBuilder<TGuild> builder)
+    public void Configure(EntityTypeBuilder<PlaybackGuild> builder)
     {
         builder.ToTable("guild_data");
 

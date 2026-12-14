@@ -1,18 +1,18 @@
-using DC_bot.BotControl;
-using DC_bot.Entities.Playback;
-using DC_bot.Interface.Service.Persistence.Models.Playback;
-using DC_bot.Interface.Service.Persistence.Playback;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Playback;
+namespace MelodiasMario.Playback.Persistence.Playback;
 
 /// <summary>
 /// Reads and mutates playback state state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class PlaybackStateRepository<TContext>(IDbContextFactory<TContext> dbContextFactory) : IPlaybackStateRepository
-    where TContext : DbContext, IQueueDbContext
+public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbContextFactory) : IPlaybackStateRepository
 {
 
     /// <inheritdoc/>

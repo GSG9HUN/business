@@ -1,9 +1,9 @@
-using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Wrapper.Lavalink;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
 using MelodiasMario.Playlists.Contracts.Catalog;
 
-namespace DC_bot.Service.Music.PlaylistService;
+namespace MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
 
 internal sealed class OwnerTrackProvider(
     ITrackSearchResolverService trackSearchResolverService,

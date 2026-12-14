@@ -1,11 +1,9 @@
 using System.Text.Json;
-using DC_bot.Exceptions.Localization;
-using DC_bot.Interface.Service.IO;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Logging;
+using MelodiasMario.Playback.Host.Discord.Common.Errors;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service;
+namespace MelodiasMario.Playback.Host.Discord.Common.Localization;
 
 /// <summary>
 /// Caches bundled translation dictionaries for the languages returned by Identity.

@@ -1,4 +1,4 @@
-namespace API.Realtime.Listening;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
 public sealed class PlaybackCursor(ulong guildId, long version)
 {

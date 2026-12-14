@@ -1,6 +1,7 @@
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface.Models;
 
-namespace DC_bot.Interface.Service.Music.PlaylistServiceInterface;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface;
 
 /// <summary>
 /// Defines the playlist service boundary so callers are independent of its concrete implementation.

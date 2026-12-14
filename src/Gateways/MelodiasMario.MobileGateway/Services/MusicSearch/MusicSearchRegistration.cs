@@ -1,7 +1,7 @@
 using System.Threading.RateLimiting;
 using MelodiasMario.InternalHttp.Clients;
 
-namespace API.Services.MusicSearch;
+namespace MelodiasMario.MobileGateway.Services.MusicSearch;
 
 public static class MusicSearchRegistration
 {

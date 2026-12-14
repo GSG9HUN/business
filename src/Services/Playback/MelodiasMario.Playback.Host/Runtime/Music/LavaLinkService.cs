@@ -1,22 +1,21 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lavalink;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Service.Music.Events;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus.Entities;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
+using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lavalink;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music;
+namespace MelodiasMario.Playback.Host.Runtime.Music;
 
 /// <summary>
 /// Exposes music commands through connection, request, queue, and playback-control services.

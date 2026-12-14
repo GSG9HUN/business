@@ -1,4 +1,4 @@
-namespace API.Requests.Playlists;
+namespace MelodiasMario.MobileGateway.Public.Requests.Playlists;
 
 /// <summary>
 /// Carries client input for rename playlist processing; handlers and endpoint filters validate its values.

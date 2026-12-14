@@ -1,9 +1,7 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Helper.Factory;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Creates message adapters at the DSharpPlus command boundary.

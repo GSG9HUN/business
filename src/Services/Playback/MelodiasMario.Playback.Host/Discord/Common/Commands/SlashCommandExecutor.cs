@@ -1,15 +1,12 @@
-using DC_bot.Constants;
-using DC_bot.Exceptions;
-using DC_bot.Interface;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Interface.Service.SlashCommands;
-using DC_bot.Logging;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Errors;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.SlashCommands;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Adapts slash interactions to registered commands and completes deferred interaction responses.

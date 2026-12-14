@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface.Models;
 
 /// <summary>
 /// Reports the result of loading a saved playlist into the queue.

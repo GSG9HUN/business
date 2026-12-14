@@ -1,6 +1,4 @@
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 public interface IPlaylistCommandRecovery
 {

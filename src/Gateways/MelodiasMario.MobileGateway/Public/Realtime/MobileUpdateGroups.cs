@@ -1,4 +1,4 @@
-namespace API.Realtime;
+namespace MelodiasMario.MobileGateway.Public.Realtime;
 
 /// <summary>
 /// Defines consistent per-user and per-user-guild SignalR group names.

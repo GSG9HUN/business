@@ -1,10 +1,10 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Service.Music.Controls;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Music.Controls;
 
-namespace DC_bot.Service.Music.Lifecycle.PersistentVoice;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 
 /// <summary>Supplies a Discord join for an authorized voice preference change.</summary>
 public sealed class TwentyFourSevenService(

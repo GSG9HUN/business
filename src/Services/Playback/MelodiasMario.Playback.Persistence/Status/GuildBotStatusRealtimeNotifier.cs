@@ -1,7 +1,7 @@
 using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.GuildBotStatus;
+namespace MelodiasMario.Playback.Persistence.Status;
 
 /// <summary>
 /// Publishes guild bot status realtime notifications within the caller&apos;s database transaction.

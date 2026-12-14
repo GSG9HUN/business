@@ -1,9 +1,7 @@
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-
-namespace DC_bot.Interface.Service.Persistence.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
-/// Defines shared storage operations for bot control commands repository, including caller cancellation and immutable result contracts.
+/// Defines Playback operations for bot control commands repository, including caller cancellation and immutable result contracts.
 /// </summary>
 public interface IBotControlCommandsRepository : IBotCommandClient
 {

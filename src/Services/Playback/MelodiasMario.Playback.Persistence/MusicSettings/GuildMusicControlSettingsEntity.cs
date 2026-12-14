@@ -1,4 +1,4 @@
-namespace DC_bot.Entities.MusicControl;
+namespace MelodiasMario.Playback.Persistence.MusicSettings;
 
 /// <summary>Stores guild voting and DJ-role settings independently of discovery and 24/7.</summary>
 public sealed class GuildMusicControlSettingsEntity

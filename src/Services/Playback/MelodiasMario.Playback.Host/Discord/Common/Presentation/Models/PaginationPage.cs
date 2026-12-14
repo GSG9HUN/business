@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Contains one bounded read-only page and its current navigation metadata.</summary>
 /// <param name="Title">The localized panel title.</param>

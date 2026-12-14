@@ -1,13 +1,3 @@
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Service.BotControl;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using MelodiasMario.Playback.Core.Lifecycle;
@@ -16,11 +6,19 @@ using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.BotControl;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Controls;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Controls;
 
 /// <summary>Coordinates durable guild controls, track-scoped votes, empty-channel leave and read-only status.</summary>
 /// <param name="settings">Stores guild opt-in voting and DJ roles.</param>

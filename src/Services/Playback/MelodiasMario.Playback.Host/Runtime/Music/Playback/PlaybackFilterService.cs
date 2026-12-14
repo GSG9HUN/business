@@ -1,16 +1,16 @@
-using DC_bot.BotControl.Payloads;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus.Entities;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.AudioEffects.UseCases;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>Adapts Discord and mobile input to the shared playback runtime.</summary>
 public sealed class PlaybackFilterService(

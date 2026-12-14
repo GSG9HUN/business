@@ -1,6 +1,6 @@
-using API.Responses.Playback;
+using MelodiasMario.MobileGateway.Public.Responses.Playback;
 
-namespace API.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Carries the playback snapshot payload sent to authorized mobile realtime subscribers.

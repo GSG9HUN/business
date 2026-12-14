@@ -1,4 +1,4 @@
-namespace DC_bot.Exceptions;
+namespace MelodiasMario.Playback.Host.Discord.Common.Errors;
 
 /// <summary>
 ///     Base exception for all bot-related errors.

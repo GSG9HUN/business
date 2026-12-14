@@ -1,6 +1,6 @@
 using DSharpPlus.Entities;
 
-namespace DC_bot.Interface.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Defines the discord message factory boundary so callers are independent of its concrete implementation.

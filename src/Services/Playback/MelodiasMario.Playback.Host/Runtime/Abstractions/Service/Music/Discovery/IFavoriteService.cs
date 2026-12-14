@@ -1,7 +1,7 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Interface.Service.Music.Discovery;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
 
 /// <summary>Provides localized personal favorite commands through the existing playback result contract.</summary>
 public interface IFavoriteService

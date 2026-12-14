@@ -1,4 +1,4 @@
-namespace DC_bot.Exceptions.Localization;
+namespace MelodiasMario.Playback.Host.Discord.Common.Errors;
 
 /// <summary>
 ///     Exception thrown when localization operations fail.

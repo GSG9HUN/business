@@ -1,4 +1,4 @@
-namespace DC_bot.Constants;
+namespace MelodiasMario.Playback.Host.Discord.Common.Constants;
 
 /// <summary>
 ///     Contains all validation error keys used for user and system validation.

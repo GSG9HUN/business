@@ -1,4 +1,4 @@
-namespace API.Requests.Playback;
+namespace MelodiasMario.MobileGateway.Public.Requests.Playback;
 
 /// <summary>Requests preset persistence without applying the draft to live playback.</summary>
 /// <param name="Name">Guild-local preset name, using 1-32 ASCII letters, digits, underscores or hyphens.</param>

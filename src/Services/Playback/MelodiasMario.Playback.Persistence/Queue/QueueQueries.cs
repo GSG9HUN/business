@@ -1,14 +1,14 @@
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Queue;
 
-/// <summary>Guild-scoped EF queries. The host supplies its mapped queue set and current occurrence.</summary>
+/// <summary>Guild-scoped EF queries. Read the mapped queue set within the current Playback context.</summary>
 public static class QueueQueries
 {
-    public static async Task<IReadOnlyList<QueueItemRecord>> GetSnapshotItemsAsync<TItem>(
-        IQueryable<TItem> items, ulong guildId, IReadOnlyCollection<long> queueItemIds, CancellationToken cancellationToken)
-        where TItem : class, IQueueItemRow
+    public static async Task<IReadOnlyList<QueueItemRecord>> GetSnapshotItemsAsync(
+        IQueryable<GuildQueueItemEntity> items, ulong guildId, IReadOnlyCollection<long> queueItemIds, CancellationToken cancellationToken)
     {
         var entities = await items.AsNoTracking()
             .Where(item => item.GuildId == guildId && queueItemIds.Contains(item.Id))
@@ -17,9 +17,8 @@ public static class QueueQueries
             .ToList();
     }
 
-    public static async Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync<TItem>(
-        IQueryable<TItem> items, ulong guildId, long? currentId, CancellationToken cancellationToken)
-        where TItem : class, IQueueItemRow
+    public static async Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync(
+        IQueryable<GuildQueueItemEntity> items, ulong guildId, long? currentId, CancellationToken cancellationToken)
     {
         var activeBatches = items.Where(item => item.GuildId == guildId
                 && (item.State == QueueItemState.Queued
@@ -47,9 +46,8 @@ public static class QueueQueries
             .ToList();
     }
 
-    public static async Task<IReadOnlyList<QueueItemRecord>> GetQueuedItemsAsync<TItem>(
-        IQueryable<TItem> items, ulong guildId, CancellationToken cancellationToken)
-        where TItem : class, IQueueItemRow
+    public static async Task<IReadOnlyList<QueueItemRecord>> GetQueuedItemsAsync(
+        IQueryable<GuildQueueItemEntity> items, ulong guildId, CancellationToken cancellationToken)
     {
         var entities = await items.AsNoTracking()
             .Where(item => item.GuildId == guildId

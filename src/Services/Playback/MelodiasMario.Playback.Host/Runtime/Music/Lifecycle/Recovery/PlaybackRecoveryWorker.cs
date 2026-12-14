@@ -1,7 +1,7 @@
-using DC_bot.Service.Music.Lifecycle.PersistentVoice;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Lifecycle.Recovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 
 /// <summary>One lifetime for the pending-start scan and the shared voice and vote maintenance pass.</summary>
 public sealed class PlaybackRecoveryWorker(PlaybackRecoveryService playback, PersistentVoiceRecoveryService voice,

@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Describes registered command guidance without depending on Discord SDK builders.</summary>
 /// <param name="Name">The canonical registered command name.</param>

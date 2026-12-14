@@ -1,17 +1,15 @@
 using System.Collections.Concurrent;
 using System.Text;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Interface.Service.Presentation.Models;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>Owns expiring, caller-bound Discord pagination panels for read-only results.</summary>
 /// <param name="responses">Creates bounded status embeds.</param>

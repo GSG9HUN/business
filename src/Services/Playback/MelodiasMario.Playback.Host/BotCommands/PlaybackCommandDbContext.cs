@@ -1,4 +1,4 @@
-using DC_bot.Configurations.BotControl;
+using MelodiasMario.Playback.Persistence.BotCommands;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Host.BotCommands;

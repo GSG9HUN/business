@@ -1,5 +1,3 @@
-using DC_bot.Entities.Discovery;
-using DC_bot.Entities.MusicControl;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Persistence.Database;
@@ -9,15 +7,15 @@ namespace MelodiasMario.Playback.Persistence.MusicSettings;
 
 /// <summary>Updates tracked music-control settings with serializable conflict retries.</summary>
 /// <param name="factory">Creates independently owned database contexts.</param>
-public sealed class GuildMusicControlSettingsRepository<TContext>(IDbContextFactory<TContext> factory)
-    : IMusicSettingsRepository where TContext : DbContext
+public sealed class GuildMusicControlSettingsRepository(IDbContextFactory<PlaybackDbContext> factory)
+    : IMusicSettingsRepository
 {
 
     /// <inheritdoc />
     public async Task<GuildMusicControlSettingsRecord> GetAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.Set<GuildMusicControlSettingsEntity>().AsNoTracking()
+        return await db.GuildMusicControlSettings.AsNoTracking()
             .Where(item => item.GuildId == guildId)
             .Select(item => new GuildMusicControlSettingsRecord(item.VoteSkipEnabled, item.DjRoleId))
             .SingleOrDefaultAsync(cancellationToken) ?? new(false, null);
@@ -43,12 +41,12 @@ public sealed class GuildMusicControlSettingsRepository<TContext>(IDbContextFact
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
         {
-            var item = await db.Set<GuildMusicControlSettingsEntity>().SingleOrDefaultAsync(item => item.GuildId == guildId, token);
+            var item = await db.GuildMusicControlSettings.SingleOrDefaultAsync(item => item.GuildId == guildId, token);
 
             if (item is null)
             {
                 item = new GuildMusicControlSettingsEntity { GuildId = guildId };
-                db.Set<GuildMusicControlSettingsEntity>().Add(item);
+                db.GuildMusicControlSettings.Add(item);
             }
 
             update(item);
@@ -59,7 +57,7 @@ public sealed class GuildMusicControlSettingsRepository<TContext>(IDbContextFact
     public async Task<bool> GetAutoplayAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.Set<GuildMusicSettingsEntity>().Where(item => item.GuildId == guildId)
+        return await db.GuildMusicSettings.Where(item => item.GuildId == guildId)
             .Select(item => item.AutoplayEnabled)
             .FirstOrDefaultAsync(cancellationToken);
     }
@@ -69,12 +67,12 @@ public sealed class GuildMusicControlSettingsRepository<TContext>(IDbContextFact
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
         {
-            var item = await db.Set<GuildMusicSettingsEntity>().SingleOrDefaultAsync(item => item.GuildId == guildId, token);
+            var item = await db.GuildMusicSettings.SingleOrDefaultAsync(item => item.GuildId == guildId, token);
 
             if (item is null)
             {
                 item = new GuildMusicSettingsEntity { GuildId = guildId };
-                db.Set<GuildMusicSettingsEntity>().Add(item);
+                db.GuildMusicSettings.Add(item);
             }
 
             item.AutoplayEnabled = enabled;

@@ -1,6 +1,6 @@
 using Lavalink4NET.Players;
 
-namespace DC_bot.Service.Music.Lifecycle.Models;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 
 /// <summary>
 /// Identifies the guild player generation used to reject superseded playback work.

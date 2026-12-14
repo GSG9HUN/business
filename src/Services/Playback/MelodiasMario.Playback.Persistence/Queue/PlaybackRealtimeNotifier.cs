@@ -1,7 +1,7 @@
 using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Playback;
+namespace MelodiasMario.Playback.Persistence.Queue;
 
 /// <summary>
 /// Publishes playback realtime notifications within the caller&apos;s database transaction.

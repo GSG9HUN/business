@@ -1,10 +1,12 @@
-using API.Mapping;
-using API.Realtime.Snapshots.Interface;
-using API.Responses.Guilds;
-using API.Responses.Playback;
+using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Realtime.Snapshots.Interface;
+using MelodiasMario.MobileGateway.Public.Responses.Guilds;
+using MelodiasMario.MobileGateway.Public.Responses.Playback;
+using MelodiasMario.MobileGateway.Services.Playback;
+using MelodiasMario.MobileGateway.Snapshots.Playback;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
-namespace API.Realtime.Snapshots;
+namespace MelodiasMario.MobileGateway.Realtime.Snapshots;
 
 public sealed class RealtimeSnapshotProvider(
     PlaybackSnapshotService playbackSnapshotService,

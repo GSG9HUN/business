@@ -1,4 +1,4 @@
-namespace DC_bot.Service.Music;
+namespace MelodiasMario.Playback.Host.Runtime.Music;
 
 /// <summary>Resolve explicit aliases, then known hosts, then the keyword default. Unknown absolute URIs remain direct.</summary>
 internal static class SearchQueryMode

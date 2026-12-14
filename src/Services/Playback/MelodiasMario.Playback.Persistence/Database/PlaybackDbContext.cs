@@ -1,25 +1,15 @@
-using DC_bot.Configurations.BotControl;
-using DC_bot.Configurations.Discovery;
-using DC_bot.Configurations.Filters;
-using DC_bot.Configurations.GuildBotStatus;
-using DC_bot.Configurations.Guilds;
-using DC_bot.Configurations.MusicControl;
-using DC_bot.Configurations.Playback;
-using DC_bot.Configurations.Queue;
-using DC_bot.Entities.BotControl;
-using DC_bot.Entities.Discovery;
-using DC_bot.Entities.Filters;
-using DC_bot.Entities.GuildBotStatus;
-using DC_bot.Entities.Guilds;
-using DC_bot.Entities.MusicControl;
-using DC_bot.Entities.Playback;
-using DC_bot.Entities.Queue;
+using MelodiasMario.Playback.Persistence.AudioEffects;
+using MelodiasMario.Playback.Persistence.BotCommands;
+using MelodiasMario.Playback.Persistence.Database.Configurations;
+using MelodiasMario.Playback.Persistence.MusicSettings;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
+using MelodiasMario.Playback.Persistence.Status;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Database;
 
 /// <summary>Maps only the tables owned by playback_db. Provisioned from the versioned SQL baseline.</summary>
-public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> options) : DbContext(options), IQueueDbContext
+public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> options) : DbContext(options)
 {
     public DbSet<GuildMusicControlSettingsEntity> GuildMusicControlSettings => Set<GuildMusicControlSettingsEntity>();
     public DbSet<PlaybackGuild> GuildData => Set<PlaybackGuild>();
@@ -34,13 +24,13 @@ public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfiguration(new GuildDataConfiguration<PlaybackGuild>());
-        modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration<PlaybackGuild>());
-        modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration<PlaybackGuild>());
-        modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration<PlaybackGuild>());
+        modelBuilder.ApplyConfiguration(new GuildDataConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration());
         modelBuilder.ApplyConfiguration(new PlaybackBatchItemConfiguration());
         modelBuilder.ApplyConfiguration(new BotControlCommandsConfiguration());
-        modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration<PlaybackGuild>());
+        modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicControlSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new FilterPresetConfiguration());

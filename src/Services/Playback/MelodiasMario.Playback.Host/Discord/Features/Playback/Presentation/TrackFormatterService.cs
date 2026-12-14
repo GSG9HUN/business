@@ -1,7 +1,4 @@
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Music.Tracks;
-
-namespace DC_bot.Service.Music.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 /// <summary>
 /// Formats up to ten tracks, starting with the current track, for repeat-mode responses.

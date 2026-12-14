@@ -1,10 +1,9 @@
-using DC_bot.Helper.Validation;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Parses command arguments and presents user-validation failures before execution.

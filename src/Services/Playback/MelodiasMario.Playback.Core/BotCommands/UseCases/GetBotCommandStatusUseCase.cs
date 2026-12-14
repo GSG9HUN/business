@@ -1,6 +1,3 @@
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-
 namespace MelodiasMario.Playback.Core.BotCommands.UseCases;
 
 public sealed class GetBotCommandStatusUseCase(IBotControlCommandsRepository commands)

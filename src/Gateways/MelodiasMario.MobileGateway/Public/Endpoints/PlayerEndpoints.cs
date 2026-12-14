@@ -1,7 +1,7 @@
-using API.Handlers.Player;
-using API.Validation;
+using MelodiasMario.MobileGateway.Handlers.Player;
+using MelodiasMario.MobileGateway.Public.Validation;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the player HTTP routes and their authorization and validation filters.

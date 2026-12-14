@@ -1,7 +1,7 @@
-using DC_bot.Interface.Service.Music.Tracks;
 using Lavalink4NET.Rest.Entities.Tracks;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Interface.Service.Music.Queue.Models;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue.Models;
 
 /// <summary>
 /// Combines track, source, provider, and requester metadata for durable enqueueing.

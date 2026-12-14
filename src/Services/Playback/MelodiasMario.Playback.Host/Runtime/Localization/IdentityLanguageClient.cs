@@ -1,14 +1,15 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DC_bot.Exceptions.Localization;
 using MelodiasMario.Identity.Contracts;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
+using MelodiasMario.Playback.Host.Discord.Common.Errors;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
 using MelodiasMario.Playback.Host.Discord.Features.Guilds;
 using MelodiasMario.Playback.Infrastructure.Clients;
 
-namespace DC_bot.Service.Localization;
+namespace MelodiasMario.Playback.Host.Runtime.Localization;
 
 /// <summary>Refreshes the single Discord host cache after guild availability and acknowledged owner writes.</summary>
 public sealed class IdentityLanguageClient

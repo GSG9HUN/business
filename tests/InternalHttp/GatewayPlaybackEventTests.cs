@@ -1,7 +1,8 @@
-using API.Realtime;
-using API.Realtime.Listening;
-using API.Realtime.Publishing.Interface;
 using MelodiasMario.Identity.Core.Guilds;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
+using MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
+using MelodiasMario.MobileGateway.Realtime;
+using MelodiasMario.MobileGateway.Realtime.Listening;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.SignalR;
@@ -147,7 +148,7 @@ public sealed class GatewayPlaybackEventTests
         foreach (var invocation in proxy.Invocations)
         {
             var payload = Assert.Single((object[])invocation.Arguments[1]);
-            Assert.Equal("id", Assert.IsType<API.Realtime.Events.BotControlCommandEvent>(payload).CommandId);
+            Assert.Equal("id", Assert.IsType<MelodiasMario.MobileGateway.Public.Realtime.Events.BotControlCommandEvent>(payload).CommandId);
         }
         access.Verify(x => x.HasGuildAccessAsync(42, 123, It.IsAny<CancellationToken>()), Times.Exactly(2));
         access.Verify(x => x.IsPremiumAsync(123, It.IsAny<CancellationToken>()), Times.Exactly(stillMember ? 2 : 1));

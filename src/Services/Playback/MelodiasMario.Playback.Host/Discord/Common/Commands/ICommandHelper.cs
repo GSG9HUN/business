@@ -1,9 +1,9 @@
-using DC_bot.Helper.Validation;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Interface.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Defines the command helper boundary so callers are independent of its concrete implementation.

@@ -1,6 +1,4 @@
-using DC_bot.Interface.Discord;
-
-namespace DC_bot.Service.Music.Lifecycle.Connections;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>Reads Discord state through the existing bot's member and channel wrappers.</summary>
 internal static class DiscordVoiceContextProvider

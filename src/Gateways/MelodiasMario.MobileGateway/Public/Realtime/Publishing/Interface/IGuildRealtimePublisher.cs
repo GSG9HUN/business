@@ -1,4 +1,4 @@
-namespace API.Realtime.Publishing.Interface;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
 
 /// <summary>
 /// Defines guild playback, queue, and bot presence snapshot publication.

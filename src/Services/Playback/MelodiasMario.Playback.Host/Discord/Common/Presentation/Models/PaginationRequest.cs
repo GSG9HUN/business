@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Presentation.Models;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
 /// <summary>Describes a bounded page loader without creating a player or changing playback state.</summary>
 /// <param name="LoadPageAsync">Loads a requested one-based page within its captured owner scope.</param>

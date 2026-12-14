@@ -1,11 +1,11 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Service.Music.Lifecycle.Models;
 using DSharpPlus;
 using DSharpPlus.EventArgs;
 using MelodiasMario.Playback.Core.Discovery;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 
-namespace DC_bot.Interface.Service.Music.Discovery;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
 
 /// <summary>Owns expiring personal Discord search choices and their opt-in preference.</summary>
 public interface ISearchPickerHandler

@@ -1,9 +1,9 @@
 using System.Security.Claims;
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Repositories.BotControl;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
+using MelodiasMario.Playback.Persistence.BotCommands;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Host.BotCommands;

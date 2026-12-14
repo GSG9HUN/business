@@ -1,10 +1,9 @@
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
 
 internal sealed class PlaylistsPresenter(ILocalizationService localization)
 {

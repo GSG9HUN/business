@@ -1,13 +1,14 @@
-using DC_bot.Interface.Service.Persistence.Status;
+using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
-namespace DC_bot.Repositories.Status;
+namespace MelodiasMario.Playback.Persistence.Status;
 
 /// <summary>
 /// Probes database connectivity without converting requested cancellation into a connectivity failure.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public class DbStatusCheck<TContext>(IDbContextFactory<TContext> dbContextFactory) : IDbStatusCheck where TContext : DbContext
+public class DbStatusCheck(IDbContextFactory<PlaybackDbContext> dbContextFactory) : IDbStatusCheck
 {
 
     /// <inheritdoc/>

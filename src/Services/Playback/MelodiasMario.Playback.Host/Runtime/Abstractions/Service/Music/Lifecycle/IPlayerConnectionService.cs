@@ -1,7 +1,7 @@
-using DC_bot.Interface.Discord;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Interface.Service.Music.Lifecycle;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
 
 /// <summary>
 /// Defines the player connection service boundary so callers are independent of its concrete implementation.

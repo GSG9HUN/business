@@ -1,4 +1,4 @@
-namespace API.Requests.Playlists;
+namespace MelodiasMario.MobileGateway.Public.Requests.Playlists;
 
 /// <summary>Captures ordered queue occurrences and their source URLs at the user's save action.</summary>
 public sealed class CreateQueuePlaylistRequest

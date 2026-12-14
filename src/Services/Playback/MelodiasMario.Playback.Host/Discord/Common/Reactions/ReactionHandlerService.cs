@@ -1,13 +1,12 @@
-using DC_bot.Exceptions;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Logging;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Errors;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.ReactionHandler;
+namespace MelodiasMario.Playback.Host.Discord.Common.Reactions;
 
 /// <summary>
 /// Registers reaction events and routes supported controls for bot control messages.

@@ -1,7 +1,7 @@
-namespace DC_bot.Interface.Service.Persistence.Status;
+namespace MelodiasMario.Playback.Core.Status;
 
 /// <summary>
-/// Defines shared storage operations for db status check, including caller cancellation and immutable result contracts.
+/// Defines Playback operations for db status check, including caller cancellation and immutable result contracts.
 /// </summary>
 public interface IDbStatusCheck
 {

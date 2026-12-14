@@ -1,9 +1,9 @@
 using System.Net;
-using API.Handlers;
-using API.Handlers.Playlists;
-using API.Validation;
+using MelodiasMario.MobileGateway.Handlers;
+using MelodiasMario.MobileGateway.Handlers.Playlists;
+using MelodiasMario.MobileGateway.Public.Validation;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Endpoints;
 
 public static class PlaylistEndpoints
 {

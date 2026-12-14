@@ -1,20 +1,20 @@
-using DC_bot.Constants;
-using DC_bot.Exceptions.Music;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Presentation;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Exceptions.Music;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 /// <summary>Adapts Discord and mobile requests and presents the resulting operation status.</summary>
 public sealed class PlaybackRequestService(

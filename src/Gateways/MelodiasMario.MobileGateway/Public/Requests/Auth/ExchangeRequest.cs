@@ -1,4 +1,4 @@
-namespace API.Requests.Auth;
+namespace MelodiasMario.MobileGateway.Public.Requests.Auth;
 
 /// <summary>
 /// Carries client input for exchange processing; handlers and endpoint filters validate its values.

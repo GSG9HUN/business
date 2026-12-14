@@ -1,16 +1,16 @@
-using DC_bot.BotControl;
-using DC_bot.Configuration;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Recovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 
 /// <summary>
 /// Confirms and commits the current attempt without resolving the background recovery workflow.

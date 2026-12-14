@@ -1,16 +1,16 @@
-using DC_bot.BotControl;
-using DC_bot.Configuration;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Playback;
 using Lavalink4NET;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Cleanup;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
 
 /// <summary>
 /// Runs bounded cleanup phases and reports local, remote, and persistence outcomes separately.

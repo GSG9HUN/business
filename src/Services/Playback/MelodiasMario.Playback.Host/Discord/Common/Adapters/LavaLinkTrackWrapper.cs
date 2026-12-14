@@ -1,7 +1,7 @@
-using DC_bot.Interface.Service.Music.Tracks;
 using Lavalink4NET.Tracks;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Wrapper.Lavalink;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Adapts lava link track data and operations to the bot&apos;s Discord boundary.

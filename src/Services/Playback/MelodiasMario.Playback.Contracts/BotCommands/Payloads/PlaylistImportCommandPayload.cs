@@ -1,7 +1,7 @@
-namespace DC_bot.BotControl.Payloads;
+namespace MelodiasMario.Playback.Contracts.BotCommands.Payloads;
 
 /// <summary>
-/// Carries immutable playlist import command values across the shared storage or mobile-command boundary.
+/// Carries immutable playlist import command values within Playback.
 /// </summary>
 /// <param name = "Name">The stored guild-owned playlist name.</param>
 /// <param name = "Url">The url value used by this storage contract.</param>

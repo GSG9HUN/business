@@ -1,18 +1,17 @@
 using System.Text.Json;
-using DC_bot.BotControl.Payloads;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Repositories.Playlists.Remote;
-using DC_bot.Service.Music.PlaylistService;
+using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.PlaylistService;
+using MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 using MelodiasMario.Playlists.Contracts.ReadModels;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>Executes queued playlist mutations and loads saved tracks through the playback lifecycle.</summary>
 public sealed class PlaylistBotControlHandler(

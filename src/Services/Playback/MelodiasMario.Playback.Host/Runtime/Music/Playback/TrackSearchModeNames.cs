@@ -1,6 +1,6 @@
 using Lavalink4NET.Rest.Entities.Tracks;
 
-namespace DC_bot.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Playback;
 
 internal static class TrackSearchModeNames
 {

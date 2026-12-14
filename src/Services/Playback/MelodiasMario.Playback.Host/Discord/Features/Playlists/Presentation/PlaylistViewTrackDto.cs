@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
 
 /// <summary>
 /// Contains a saved track&apos;s display metadata and playlist position.

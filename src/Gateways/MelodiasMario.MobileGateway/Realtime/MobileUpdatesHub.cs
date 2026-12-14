@@ -1,9 +1,10 @@
 using System.Security.Claims;
-using API.Realtime.Listening;
+using MelodiasMario.MobileGateway.Public.Realtime;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
-namespace API.Realtime;
+namespace MelodiasMario.MobileGateway.Realtime;
 
 [Authorize]
 public sealed class MobileUpdatesHub(

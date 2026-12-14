@@ -1,12 +1,12 @@
-using DC_bot.Interface.Service.IO;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Service;
-using DC_bot.Service.Music.Queue;
-using DC_bot.Service.Presentation;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Core.Queue.UseCases;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Music.Queue;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

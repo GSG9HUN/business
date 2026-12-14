@@ -1,6 +1,3 @@
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
-
 namespace MelodiasMario.Playback.Core.Status;
 
 public sealed class GetBotStatusUseCase(IGuildStatusReader status)

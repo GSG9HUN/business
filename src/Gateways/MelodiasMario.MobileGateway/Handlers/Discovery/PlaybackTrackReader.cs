@@ -1,4 +1,6 @@
-namespace API.Handlers.Discovery;
+using MelodiasMario.MobileGateway.Services.Playback;
+
+namespace MelodiasMario.MobileGateway.Handlers.Discovery;
 
 public sealed class PlaybackTrackReader(PlaybackOwnerClient playback)
 {

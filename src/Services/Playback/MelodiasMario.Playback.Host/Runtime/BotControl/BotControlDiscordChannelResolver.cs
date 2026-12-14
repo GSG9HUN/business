@@ -1,7 +1,7 @@
 using DSharpPlus;
 using DSharpPlus.Entities;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Finds usable voice and response channels for mobile commands.

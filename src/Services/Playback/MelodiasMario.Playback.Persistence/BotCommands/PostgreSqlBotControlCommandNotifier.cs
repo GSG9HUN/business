@@ -1,9 +1,9 @@
 using System.Data;
-using DC_bot.Interface.Service.Persistence.BotControl;
+using MelodiasMario.Playback.Core.BotCommands;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace DC_bot.Repositories.BotControl;
+namespace MelodiasMario.Playback.Persistence.BotCommands;
 
 /// <summary>
 /// Owns the long-lived PostgreSQL LISTEN connection used to wake the durable mobile-command worker.

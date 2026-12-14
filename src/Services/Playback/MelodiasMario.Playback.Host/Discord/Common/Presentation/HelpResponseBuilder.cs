@@ -1,15 +1,13 @@
 using System.Globalization;
-using DC_bot.Configuration;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Interface.Service.Presentation.Models;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
+using MelodiasMario.Playback.Host.Hosting.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>Owns help metadata, typed view navigation and native V2 presentation without sending Discord messages.</summary>
 /// <param name="commands">Supplies authoritative registered command names and description keys.</param>

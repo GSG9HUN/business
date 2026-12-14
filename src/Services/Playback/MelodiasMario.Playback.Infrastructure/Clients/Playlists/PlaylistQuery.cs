@@ -1,4 +1,4 @@
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
 internal static class PlaylistQuery
 {

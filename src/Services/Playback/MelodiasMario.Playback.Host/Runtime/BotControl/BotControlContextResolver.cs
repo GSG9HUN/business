@@ -1,12 +1,10 @@
-using DC_bot.BotControl;
-using DC_bot.Interface.Service.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using DSharpPlus;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Resolves guild, member, and channel permissions for durable mobile commands.

@@ -1,13 +1,13 @@
-using DC_bot.Service.Music.Lifecycle.Models;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
 using CoreSession = MelodiasMario.Playback.Core.Lifecycle.Sessions.PlaybackSession;
 using PlayerHandle = MelodiasMario.Playback.Core.Lifecycle.Sessions.PlayerHandle;
 using SessionStore = MelodiasMario.Playback.Core.Lifecycle.Sessions.PlaybackSessionStore<MelodiasMario.Playback.Core.AudioEffects.Models.PlaybackFilterState>;
 
-namespace DC_bot.Service.Music.Lifecycle.Sessions;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 
 /// <summary>Adapts the bot's player references to the single Core session store.</summary>
 public sealed class GuildPlaybackSessions

@@ -1,23 +1,22 @@
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Discovery;
-using DC_bot.Interface.Service.Music.Events;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Music.Playback.Models;
-using DC_bot.Interface.Service.Music.Search;
-using DC_bot.Interface.Service.Music.Tracks;
-using DC_bot.Interface.Service.Presentation.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
-using DC_bot.Wrapper.Lavalink;
 using Lavalink4NET;
 using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using MelodiasMario.Playback.Core.Playback.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 
-namespace DC_bot.Service.Music.Discovery;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Discovery;
 
 /// <summary>Manages user-owned favorites while reusing the existing source and playback workflows.</summary>
 /// <param name="discoveryClient">Persists owner-scoped favorites.</param>
@@ -86,7 +85,7 @@ public sealed class FavoriteService(
                 var selected = result.Page;
                 var items = result.Items;
                 var lines = string.Join("\n", items.Select(item =>
-                    $"**{item.Id}.** {DC_bot.Helper.DiscordTextSanitizer.EscapeMentions(Bound(item.Title))}"));
+                    $"**{item.Id}.** {MelodiasMario.Playback.Host.Discord.Common.Presentation.DiscordTextSanitizer.EscapeMentions(Bound(item.Title))}"));
                 return new PaginationPage(localization.Get(guildId, LocalizationKeys.PaginationFavoritesTitle),
                     lines, selected, pages, total);
             }, page);

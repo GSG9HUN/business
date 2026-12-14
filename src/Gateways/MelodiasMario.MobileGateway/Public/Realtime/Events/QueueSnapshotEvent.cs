@@ -1,6 +1,6 @@
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
-namespace API.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Carries the queue snapshot payload sent to authorized mobile realtime subscribers.

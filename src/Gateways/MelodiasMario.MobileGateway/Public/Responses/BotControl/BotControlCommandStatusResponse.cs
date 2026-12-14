@@ -1,4 +1,4 @@
-namespace API.Responses.BotControl;
+namespace MelodiasMario.MobileGateway.Public.Responses.BotControl;
 
 /// <summary>
 /// Carries the bot control command status payload returned to HTTP and mobile clients.

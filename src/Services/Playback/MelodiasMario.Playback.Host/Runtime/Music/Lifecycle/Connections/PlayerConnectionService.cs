@@ -1,27 +1,27 @@
-using DC_bot.Configuration;
-using DC_bot.Constants;
-using DC_bot.Interface.Core;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Lavalink;
-using DC_bot.Interface.Service.Music.Lifecycle;
-using DC_bot.Interface.Service.Music.Playback;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Service.Music.Lifecycle.Cleanup;
-using DC_bot.Service.Music.Lifecycle.Models;
-using DC_bot.Service.Music.Lifecycle.Sessions;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lavalink;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
+using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace DC_bot.Service.Music.Lifecycle.Connections;
+namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Connections;
 
 /// <summary>
 /// Resolves and validates players while observing late joins and coordinating failed-join cleanup.

@@ -1,5 +1,5 @@
-using DC_bot.Interface.Service.Persistence.Playback;
-using DC_bot.Startup;
+using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Host.Hosting;
 using MelodiasMario.Playback.Host.Owner;
 using Microsoft.Extensions.DependencyInjection;
 

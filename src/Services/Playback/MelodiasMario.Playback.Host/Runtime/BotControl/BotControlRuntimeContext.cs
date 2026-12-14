@@ -1,6 +1,6 @@
-using DC_bot.Interface.Discord;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
-namespace DC_bot.Service.BotControl;
+namespace MelodiasMario.Playback.Host.Runtime.BotControl;
 
 /// <summary>
 /// Pairs message and voice-member adapters needed to execute a mobile music command.

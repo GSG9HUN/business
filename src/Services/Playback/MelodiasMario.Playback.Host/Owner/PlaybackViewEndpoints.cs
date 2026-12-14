@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Claims;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
 using Lavalink4NET.Tracks;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Contracts.Owner.V1;
@@ -10,6 +9,7 @@ using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
 
 namespace MelodiasMario.Playback.Host.Owner;

@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.PlaylistServiceInterface.Models;
 
 /// <summary>
 /// Contains a saved playlist&apos;s name and track count for list responses.

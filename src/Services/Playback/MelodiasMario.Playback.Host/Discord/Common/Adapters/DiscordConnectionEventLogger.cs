@@ -1,8 +1,8 @@
-using DC_bot.Logging;
 using DSharpPlus.EventArgs;
+using MelodiasMario.Playback.Host.Hosting.Logging;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Wrapper.Discord;
+namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 
 /// <summary>
 /// Records gateway and socket diagnostics with bounded unknown-event payloads.

@@ -1,8 +1,6 @@
 using System.Text.Json;
-using DC_bot.Interface.Service.Persistence.BotControl;
-using DC_bot.Interface.Service.Persistence.GuildBotStatus;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
 using MelodiasMario.Identity.Core.Guilds;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.MusicSettings;
@@ -10,6 +8,7 @@ using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playback.Infrastructure.Clients;

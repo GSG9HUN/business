@@ -1,4 +1,5 @@
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 
 namespace MelodiasMario.Playback.Persistence.Queue;
 
@@ -13,7 +14,7 @@ public static class QueueItemMapper
     /// </summary>
     /// <param name = "entity">The entity value used by this storage contract.</param>
     /// <returns>The mapped, normalized, or configured value described above.</returns>
-    public static QueueItemRecord ToRecord(IQueueItemRow entity)
+    public static QueueItemRecord ToRecord(GuildQueueItemEntity entity)
     {
         return new QueueItemRecord(
             entity.Id,

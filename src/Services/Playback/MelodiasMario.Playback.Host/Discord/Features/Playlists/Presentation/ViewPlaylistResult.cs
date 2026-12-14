@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
 
 /// <summary>
 /// Carries outcome and response data for view playlist operations.

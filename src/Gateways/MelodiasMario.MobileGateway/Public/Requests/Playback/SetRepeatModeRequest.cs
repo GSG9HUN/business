@@ -1,4 +1,4 @@
-namespace API.Requests.Playback;
+namespace MelodiasMario.MobileGateway.Public.Requests.Playback;
 
 /// <summary>
 /// Carries client input for set repeat mode processing; handlers and endpoint filters validate its values.

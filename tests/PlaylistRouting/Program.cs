@@ -1,11 +1,10 @@
 using System.Net;
 using System.Security.Claims;
-using DC_bot.BotControl;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Repositories.Playlists.Remote;
 using MelodiasMario.MobileGateway.Clients;
 using MelodiasMario.Playback.Contracts.Owner.V1;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
+using MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 using MelodiasMario.Playlists.Contracts.Catalog;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;

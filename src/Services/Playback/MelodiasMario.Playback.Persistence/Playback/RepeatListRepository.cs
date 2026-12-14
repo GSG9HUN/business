@@ -1,18 +1,16 @@
-using DC_bot.Entities.Playback;
-using DC_bot.Repositories.Playback;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Playback;
 
 /// <summary>Serializes repeat decisions and realtime publication with the active batch.</summary>
-public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> factory) : IRepeatModeRepository
-    where TContext : DbContext, IQueueDbContext
+public sealed class RepeatListRepository(IDbContextFactory<PlaybackDbContext> factory) : IRepeatModeRepository
 {
     private const int FreeRepeatLimit = 50;
 
@@ -71,7 +69,7 @@ public sealed class RepeatListRepository<TContext>(IDbContextFactory<TContext> f
             };
         }, cancellationToken);
 
-    private static async Task EnsureRepeatLimitAsync(TContext db, GuildPlaybackStateEntity state, CancellationToken token)
+    private static async Task EnsureRepeatLimitAsync(PlaybackDbContext db, GuildPlaybackStateEntity state, CancellationToken token)
     {
         var count = await db.GuildQueueItems.CountAsync(row => row.GuildId == state.GuildId
             && (row.State == QueueItemState.Queued || row.State == QueueItemState.Starting), token);

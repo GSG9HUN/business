@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Identifies the persisted execution stage of a bot control command.

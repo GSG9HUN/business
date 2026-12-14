@@ -1,4 +1,4 @@
-namespace API.Errors;
+namespace MelodiasMario.MobileGateway.Public.Errors;
 
 /// <summary>
 /// Identifies an API failure in a machine-readable form.

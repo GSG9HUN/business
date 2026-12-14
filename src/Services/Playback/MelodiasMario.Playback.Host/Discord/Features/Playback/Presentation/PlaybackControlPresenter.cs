@@ -1,12 +1,11 @@
 using System.Globalization;
-using DC_bot.Constants;
-using DC_bot.Helper;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Service.Music.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 /// <summary>Maps control outcomes to localized Discord and mobile responses.</summary>
 public sealed class PlaybackControlPresenter(

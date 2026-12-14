@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.BotControl.Models;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 
-namespace DC_bot.Interface.Service.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Defines the bot control discord response service boundary so callers are independent of its concrete implementation.

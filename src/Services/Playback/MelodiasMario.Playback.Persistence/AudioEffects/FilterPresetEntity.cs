@@ -1,4 +1,4 @@
-namespace DC_bot.Entities.Filters;
+namespace MelodiasMario.Playback.Persistence.AudioEffects;
 
 /// <summary>Stores a versioned, named effect configuration shared by one Discord guild.</summary>
 public sealed class FilterPresetEntity

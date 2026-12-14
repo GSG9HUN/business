@@ -1,5 +1,5 @@
-using DC_bot.Entities.Guilds;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Persistence.Database;
 
 namespace MelodiasMario.Playback.Tests.IntegrationTests.Persistence;
 

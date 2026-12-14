@@ -1,4 +1,4 @@
-namespace API.Realtime.Publishing;
+namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 
 internal static class MobileRealtimeEventNames
 {

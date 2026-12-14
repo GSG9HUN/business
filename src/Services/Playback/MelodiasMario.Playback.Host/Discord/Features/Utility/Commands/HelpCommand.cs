@@ -1,10 +1,10 @@
-using DC_bot.Constants;
-using DC_bot.Interface;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
 using MelodiasMario.Playback.Host.Discord.Features.Utility.UseCases;
 
-namespace DC_bot.Commands.TextCommands.Utility;
+namespace MelodiasMario.Playback.Host.Discord.Features.Utility.Commands;
 
 public sealed class HelpCommand(HelpUseCase useCase, ILocalizationService localization) : ICancellableCommand
 {

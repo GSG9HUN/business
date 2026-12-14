@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
-/// Carries immutable queue item to enqueue values across the shared storage or mobile-command boundary.
+/// Carries immutable queue item to enqueue values within Playback.
 /// </summary>
 /// <param name = "TrackIdentifier">The encoded source-track identity stored independently of any runtime player.</param>
 /// <param name = "SourceQuery">The optional original reloadable URL or query, subject to the storage length limit.</param>

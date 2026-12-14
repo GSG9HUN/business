@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 /// <summary>
 /// Defines the track formatter service boundary so callers are independent of its concrete implementation.

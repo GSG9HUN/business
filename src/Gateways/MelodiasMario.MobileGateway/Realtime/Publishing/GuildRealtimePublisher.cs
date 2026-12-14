@@ -1,10 +1,11 @@
-using API.Realtime.Events;
-using API.Realtime.Listening;
-using API.Realtime.Publishing.Interface;
-using API.Realtime.Snapshots.Interface;
+using MelodiasMario.MobileGateway.Public.Realtime;
+using MelodiasMario.MobileGateway.Public.Realtime.Events;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
+using MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
+using MelodiasMario.MobileGateway.Public.Realtime.Snapshots.Interface;
 using Microsoft.AspNetCore.SignalR;
 
-namespace API.Realtime.Publishing;
+namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 
 public sealed class GuildRealtimePublisher(
     IHubContext<MobileUpdatesHub> hubContext,

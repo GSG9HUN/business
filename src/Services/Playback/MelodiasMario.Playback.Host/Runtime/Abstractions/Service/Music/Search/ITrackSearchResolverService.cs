@@ -1,6 +1,6 @@
 using Lavalink4NET.Rest.Entities.Tracks;
 
-namespace DC_bot.Interface.Service.Music.Search;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Search;
 
 /// <summary>
 /// Defines the track search resolver service boundary so callers are independent of its concrete implementation.

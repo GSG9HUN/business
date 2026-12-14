@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Presentation.Models;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation.Models;
 
-namespace DC_bot.Interface.Service.Music.Playback.Models;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
 /// <summary>
 /// Carries the success state and response details of a playback control.

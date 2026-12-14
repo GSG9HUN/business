@@ -3,7 +3,7 @@ using MelodiasMario.Playback.Core.Queue.Models;
 namespace MelodiasMario.Playback.Core.Queue;
 
 /// <summary>
-/// Defines shared storage operations for queue repository, including caller cancellation and immutable result contracts.
+/// Defines Playback operations for queue repository, including caller cancellation and immutable result contracts.
 /// </summary>
 public interface IQueueRepository : IQueueView
 {

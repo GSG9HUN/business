@@ -1,4 +1,6 @@
-namespace DC_bot.Interface.Service.Music.Tracks;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
 
 /// <summary>
 /// Defines the track serializer boundary so callers are independent of its concrete implementation.

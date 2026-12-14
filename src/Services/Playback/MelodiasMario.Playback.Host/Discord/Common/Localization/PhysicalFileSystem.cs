@@ -1,6 +1,4 @@
-using DC_bot.Interface.Service.IO;
-
-namespace DC_bot.IO;
+namespace MelodiasMario.Playback.Host.Discord.Common.Localization;
 
 /// <summary>
 /// Implements the file-system boundary using local directories and text files.

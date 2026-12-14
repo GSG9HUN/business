@@ -1,7 +1,7 @@
-namespace DC_bot.Interface.Service.Persistence.Models.Playback;
+namespace MelodiasMario.Playback.Core.Views;
 
 /// <summary>
-/// Carries immutable playback state values across the shared storage or mobile-command boundary.
+/// Carries immutable playback state values within Playback.
 /// </summary>
 /// <param name = "GuildId">The Discord guild whose persisted state is addressed.</param>
 /// <param name = "IsRepeating">Whether single-track repetition is enabled.</param>

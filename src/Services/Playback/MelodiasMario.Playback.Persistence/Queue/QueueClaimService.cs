@@ -1,8 +1,7 @@
-using DC_bot.Entities.Playback;
-using DC_bot.Repositories.Playback;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Queue;
@@ -11,8 +10,7 @@ namespace MelodiasMario.Playback.Persistence.Queue;
 /// Applies operation-fenced queue start and completion transitions inside serializable database transactions.
 /// </summary>
 /// <param name = "factory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
-public sealed class QueueClaimService<TContext>(IDbContextFactory<TContext> factory)
-    where TContext : DbContext, IQueueDbContext
+public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> factory)
 {
 
     /// <summary>

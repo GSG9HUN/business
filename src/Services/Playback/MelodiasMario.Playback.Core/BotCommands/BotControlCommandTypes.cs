@@ -1,4 +1,4 @@
-namespace DC_bot.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Defines stable command type names for the durable API-to-bot command bridge.

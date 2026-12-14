@@ -1,6 +1,6 @@
-using API.Handlers.Status;
+using MelodiasMario.MobileGateway.Handlers.Status;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the status HTTP routes and their authorization and validation filters.

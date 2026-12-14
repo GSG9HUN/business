@@ -1,6 +1,13 @@
-using DC_bot.Constants;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
+using MelodiasMario.Playback.Host.Discord.Features.AudioEffects.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Discovery.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Queue.Presentation;
+using MelodiasMario.Playback.Host.Discord.Features.Utility.Presentation;
 
-namespace DC_bot.Service.Presentation;
+namespace MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
 /// <summary>Composes feature title mappings once. Lookup names are case insensitive, translation keys are exact.</summary>
 internal static class ResponseTitles

@@ -1,4 +1,4 @@
-namespace API.Handlers.Discovery;
+namespace MelodiasMario.MobileGateway.Handlers.Discovery;
 
 internal static class DiscoveryTrackMapper
 {

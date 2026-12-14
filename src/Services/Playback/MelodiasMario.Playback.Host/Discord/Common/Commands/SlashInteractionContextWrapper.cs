@@ -1,11 +1,9 @@
-using DC_bot.Helper;
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.SlashCommands;
-using DC_bot.Wrapper.Discord;
 using DSharpPlus.Commands;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 
-namespace DC_bot.Wrapper.SlashCommands;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Adapts slash interaction context data and operations to the bot&apos;s Discord boundary.

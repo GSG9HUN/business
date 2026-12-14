@@ -1,16 +1,13 @@
-using DC_bot.Configurations.Shared;
-using DC_bot.Entities.Guilds;
-using DC_bot.Entities.Playback;
+using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DC_bot.Configurations.Playback;
+namespace MelodiasMario.Playback.Persistence.Database.Configurations;
 
 /// <summary>
 /// Configures PostgreSQL storage, keys, and relationships for guild playback state.
 /// </summary>
-public class GuildPlaybackStateConfiguration<TGuild> : IEntityTypeConfiguration<GuildPlaybackStateEntity>
-    where TGuild : PlaybackGuild
+public class GuildPlaybackStateConfiguration : IEntityTypeConfiguration<GuildPlaybackStateEntity>
 {
 
     /// <inheritdoc/>
@@ -65,7 +62,7 @@ public class GuildPlaybackStateConfiguration<TGuild> : IEntityTypeConfiguration<
             .HasColumnName("updated_at_utc")
             .HasDefaultValueSql("now()")
             .IsRequired();
-        builder.HasOne<TGuild>(nameof(GuildPlaybackStateEntity.Guild))
+        builder.HasOne<PlaybackGuild>(nameof(GuildPlaybackStateEntity.Guild))
             .WithOne(guild => guild.PlaybackState)
             .HasForeignKey<GuildPlaybackStateEntity>(entity => entity.GuildId)
             .OnDelete(DeleteBehavior.Cascade);

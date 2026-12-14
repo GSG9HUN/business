@@ -2,7 +2,7 @@ using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue.Models;
-using Npgsql;
+using MelodiasMario.Playback.Persistence.Messaging;
 
 namespace MelodiasMario.Playback.Tests.IntegrationTests.Persistence;
 
@@ -69,12 +69,8 @@ public sealed class QueueRepeatListSynchronizationTests(PlaybackDatabaseFixture 
         await queue.EnqueueManyAsync(12, [Track("same", "alice"), Track("same", "bob")]);
         var ids = (await queue.GetQueuedItemsAsync(12)).Select(item => item.Id).ToArray();
         await queue.EnqueueManyAsync(12, [Track("tail", "charlie")]);
-        await using var listener = new NpgsqlConnection(database.ConnectionString);
-        await listener.OpenAsync();
-        var events = new List<string>();
-        listener.Notification += (_, notification) => events.Add(notification.Payload);
-        await using var listen = new NpgsqlCommand("LISTEN queue_updates", listener);
-        await listen.ExecuteNonQueryAsync();
+        await using var db = await database.OpenAsync();
+        var before = await OutboxRepository.ReadAsync(db, 12, null, default);
 
         Assert.False(await queue.MoveQueuedItemAsync(12, ids, 0, 1));
         Assert.False(await queue.TryShuffleAsync(12, ids, [ids[1], ids[1]]));
@@ -95,13 +91,11 @@ public sealed class QueueRepeatListSynchronizationTests(PlaybackDatabaseFixture 
         Assert.Equal(2, removed.QueueSize);
         Assert.Equal(["bob", "charlie"], (await queue.GetActiveBatchItemsAsync(12)).Select(item => item.RequestedBy));
         await queue.MarkAllQueuedAsSkippedAsync(12);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        while (!events.Contains("12|QueueCleared"))
-        {
-            await listener.WaitAsync(timeout.Token);
-        }
-
-        Assert.Equal(["12|QueueShuffled", "12|QueueItemMoved", "12|QueueItemRemoved", "12|QueueCleared"], events);
+        var after = await OutboxRepository.ReadAsync(db, 12, before.Head, default);
+        Assert.Equal(before.Head + 4, after.Head);
+        Assert.All(after.Events, item => Assert.Equal("queue_updates", item.Channel));
+        Assert.Equal(["QueueShuffled", "QueueItemMoved", "QueueItemRemoved", "QueueCleared"],
+            after.Events.Select(item => item.EventName));
     }
 
     [Fact]

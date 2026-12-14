@@ -1,7 +1,7 @@
-using DC_bot.Helper.Validation;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Host.Discord.Common.Commands.Models;
 
-namespace DC_bot.Interface.Core;
+namespace MelodiasMario.Playback.Host.Discord.Common.Commands;
 
 /// <summary>
 /// Defines the validation service boundary so callers are independent of its concrete implementation.

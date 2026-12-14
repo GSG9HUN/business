@@ -1,11 +1,11 @@
-using MelodiasMario.Playback.Persistence.Queue;
+using MelodiasMario.Playback.Persistence.Database;
 
-namespace DC_bot.Entities.GuildBotStatus;
+namespace MelodiasMario.Playback.Persistence.Status;
 
 /// <summary>
 /// Represents the persisted guild bot status row mapped by the EF Core model.
 /// </summary>
-public class GuildBotStatusEntity : IGuildBotStatusRow
+public class GuildBotStatusEntity
 {
 
     /// <summary>
@@ -43,5 +43,5 @@ public class GuildBotStatusEntity : IGuildBotStatusRow
     /// <summary>
     /// The guild associated with this object.
     /// </summary>
-    public IQueueGuild Guild { get; set; } = null!;
+    public PlaybackGuild Guild { get; set; } = null!;
 }

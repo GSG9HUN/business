@@ -1,4 +1,4 @@
-namespace DC_bot.Entities.Discovery;
+namespace MelodiasMario.Playback.Persistence.MusicSettings;
 
 /// <summary>Stores durable discovery opt-in settings, disabled by default.</summary>
 public sealed class GuildMusicSettingsEntity

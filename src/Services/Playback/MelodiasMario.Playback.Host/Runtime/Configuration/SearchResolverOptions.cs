@@ -1,4 +1,4 @@
-namespace DC_bot.Configuration;
+namespace MelodiasMario.Playback.Host.Runtime.Configuration;
 
 /// <summary>
 /// Defines the provider used when a query does not identify a source.

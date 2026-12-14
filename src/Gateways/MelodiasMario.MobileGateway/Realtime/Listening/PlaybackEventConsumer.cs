@@ -1,7 +1,8 @@
-using API.Realtime.Publishing;
-using API.Realtime.Publishing.Interface;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
+using MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
+using MelodiasMario.MobileGateway.Realtime.Publishing;
 
-namespace API.Realtime.Listening;
+namespace MelodiasMario.MobileGateway.Realtime.Listening;
 
 public sealed class PlaybackEventConsumer(
     IPlaybackCommandBridge bridge, IGuildRealtimePublisher guilds, BotControlRealtimePublisher commands)

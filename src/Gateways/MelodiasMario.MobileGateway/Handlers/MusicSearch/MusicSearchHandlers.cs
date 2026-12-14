@@ -1,8 +1,8 @@
-using API.Services.MusicSearch;
+using MelodiasMario.MobileGateway.Services.MusicSearch;
 using GatewaySearch = MelodiasMario.MobileGateway.Features.Search.MusicSearchHandlers;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
-namespace API.Handlers.MusicSearch;
+namespace MelodiasMario.MobileGateway.Handlers.MusicSearch;
 
 public static class MusicSearchHandlers
 {

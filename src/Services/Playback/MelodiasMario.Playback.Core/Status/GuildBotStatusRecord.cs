@@ -1,7 +1,7 @@
-namespace DC_bot.Interface.Service.Persistence.Models.GuildBotStatus;
+namespace MelodiasMario.Playback.Core.Status;
 
 /// <summary>
-/// Carries immutable guild bot status values across the shared storage or mobile-command boundary.
+/// Carries immutable guild bot status values within Playback.
 /// </summary>
 /// <param name = "GuildId">The Discord guild whose persisted state is addressed.</param>
 /// <param name = "IsConnectedToVoice">The is connected to voice value used by this storage contract.</param>

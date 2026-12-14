@@ -1,4 +1,4 @@
-namespace API.Responses.Playlists;
+namespace MelodiasMario.MobileGateway.Public.Responses.Playlists;
 
 /// <summary>Describes a saved playlist with its ordered tracks and optional cover.</summary>
 /// <param name="Id">The playlist identifier.</param>

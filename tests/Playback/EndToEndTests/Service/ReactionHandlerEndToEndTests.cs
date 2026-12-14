@@ -1,9 +1,8 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Localization;
-using DC_bot.Interface.Service.Music;
-using DC_bot.Interface.Service.Presentation;
-using DC_bot.Service.ReactionHandler;
 using DSharpPlus.Entities;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Common.Localization;
+using MelodiasMario.Playback.Host.Discord.Common.Presentation;
+using MelodiasMario.Playback.Host.Discord.Common.Reactions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 

@@ -2,7 +2,7 @@ using System.Net;
 using MelodiasMario.Playlists.Contracts.Catalog;
 using MelodiasMario.Playlists.Contracts.ReadModels;
 
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
 internal sealed class PlaylistCatalogClient(PlaylistTransport transport)
 {

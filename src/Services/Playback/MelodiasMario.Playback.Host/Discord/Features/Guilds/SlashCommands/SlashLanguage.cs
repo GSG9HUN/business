@@ -1,6 +1,6 @@
 using DSharpPlus.Commands.Processors.SlashCommands.ArgumentModifiers;
 
-namespace DC_bot.Commands.SlashCommands.Utility;
+namespace MelodiasMario.Playback.Host.Discord.Features.Guilds.SlashCommands;
 
 /// <summary>
 /// Identifies a language offered by the language slash command.

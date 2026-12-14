@@ -1,6 +1,6 @@
 using MelodiasMario.Playback.Core.Queue;
 
-namespace DC_bot.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Defines stable realtime event names shared by persistence, API, bot, and mobile consumers.

@@ -1,8 +1,8 @@
-using DC_bot.Interface.Discord;
-using DC_bot.Interface.Service.Music.Playback.Models;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Host.Discord.Common.Adapters;
+using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 
-namespace DC_bot.Interface.Service.Music.Playback;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
 
 /// <summary>Composes, confirms, inspects, and restores guild player filters without replacing output volume.</summary>
 public interface IPlaybackFilterService

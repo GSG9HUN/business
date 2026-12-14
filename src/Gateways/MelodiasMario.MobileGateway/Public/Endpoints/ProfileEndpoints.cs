@@ -1,6 +1,6 @@
-using API.Handlers.Profile;
+using MelodiasMario.MobileGateway.Handlers.Profile;
 
-namespace API.Endpoints;
+namespace MelodiasMario.MobileGateway.Public.Endpoints;
 
 /// <summary>
 /// Registers the profile HTTP routes and their authorization and validation filters.

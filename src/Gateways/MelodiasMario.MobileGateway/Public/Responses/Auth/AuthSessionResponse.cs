@@ -1,4 +1,4 @@
-namespace API.Responses.Auth;
+namespace MelodiasMario.MobileGateway.Public.Responses.Auth;
 
 /// <summary>
 /// Carries the auth session payload returned to HTTP and mobile clients.

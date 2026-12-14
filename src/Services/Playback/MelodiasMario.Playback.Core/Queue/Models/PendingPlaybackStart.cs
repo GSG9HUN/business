@@ -1,7 +1,7 @@
 namespace MelodiasMario.Playback.Core.Queue.Models;
 
 /// <summary>
-/// Carries immutable pending playback start values across the shared storage or mobile-command boundary.
+/// Carries immutable pending playback start values within Playback.
 /// </summary>
 /// <param name = "GuildId">The Discord guild whose persisted state is addressed.</param>
 /// <param name = "QueueItemId">The durable queue-item identifier, when a specific item is required.</param>

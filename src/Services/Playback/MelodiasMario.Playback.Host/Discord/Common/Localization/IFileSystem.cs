@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.IO;
+namespace MelodiasMario.Playback.Host.Discord.Common.Localization;
 
 /// <summary>
 /// Defines the file system boundary so callers are independent of its concrete implementation.

@@ -1,8 +1,6 @@
-using DC_bot.BotControl;
-using DC_bot.Interface.Service.BotControl.Models;
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using MelodiasMario.Playback.Core.BotCommands.Models;
 
-namespace DC_bot.Interface.Service.BotControl;
+namespace MelodiasMario.Playback.Core.BotCommands;
 
 /// <summary>
 /// Defines the bot control context resolver boundary so callers are independent of its concrete implementation.

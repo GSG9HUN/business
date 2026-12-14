@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.PlaylistServiceInterface.Models;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playlists.Presentation;
 
 /// <summary>
 /// Reports the result of retrieving a saved playlist's contents.

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Startup.DependencyInjection;
+namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
 /// <summary>
 /// Registers the logging runtime dependencies at the composition root.
@@ -25,9 +25,9 @@ public static class LoggingServiceCollectionExtensions
                 options.UseUtcTimestamp = true;
             })
                 .SetMinimumLevel(LogLevel.Warning)
-                .AddFilter("DC_bot.Service.Core.ValidationService", LogLevel.Debug)
-                .AddFilter("DC_bot.Wrapper.Discord.DiscordClientEventHandler", LogLevel.Information)
-                .AddFilter("DC_bot.Service.Music.Lifecycle", LogLevel.Information)
+                .AddFilter("MelodiasMario.Playback.Host.Discord.Common.Commands.ValidationService", LogLevel.Debug)
+                .AddFilter("MelodiasMario.Playback.Host.Discord.Common.Adapters.DiscordClientEventHandler", LogLevel.Information)
+                .AddFilter("MelodiasMario.Playback.Host.Runtime.Music.Lifecycle", LogLevel.Information)
                 .AddFilter("DSharpPlus", LogLevel.Debug)
                 .AddFilter("Lavalink4NET", LogLevel.Debug);
         });

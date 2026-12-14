@@ -1,10 +1,10 @@
 using System.ComponentModel;
-using DC_bot.Constants;
-using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Commands;
 using DSharpPlus.Commands.Processors.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Common.Constants;
 
-namespace DC_bot.Commands.SlashCommands.Music;
+namespace MelodiasMario.Playback.Host.Discord.Features.Playback.SlashCommands;
 
 /// <summary>
 /// Adapts the play slash command to shared command execution and interaction acknowledgement.

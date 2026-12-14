@@ -1,7 +1,7 @@
-using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playlists.Contracts.Catalog;
 
-namespace DC_bot.Repositories.Playlists.Remote;
+namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
 internal sealed class PlaylistCommandRecovery(PlaylistTransport transport) : IPlaylistCommandRecovery
 {

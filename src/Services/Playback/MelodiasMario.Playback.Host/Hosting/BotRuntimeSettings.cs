@@ -1,6 +1,7 @@
-using DC_bot.Configuration;
+using MelodiasMario.Playback.Host.Hosting.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Configuration;
 
-namespace DC_bot.Startup;
+namespace MelodiasMario.Playback.Host.Hosting;
 
 /// <summary>
 /// Groups bot, Lavalink, and database settings needed by application startup.

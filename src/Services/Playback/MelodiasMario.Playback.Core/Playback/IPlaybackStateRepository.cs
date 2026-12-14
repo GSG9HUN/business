@@ -1,6 +1,6 @@
-using DC_bot.Interface.Service.Persistence.Models.Playback;
+using MelodiasMario.Playback.Core.Views;
 
-namespace DC_bot.Interface.Service.Persistence.Playback;
+namespace MelodiasMario.Playback.Core.Playback;
 
 /// <summary>
 /// Persists playback state and projects position, votes and audio changes for a guild.

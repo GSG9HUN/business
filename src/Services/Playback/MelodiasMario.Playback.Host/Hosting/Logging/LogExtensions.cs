@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace DC_bot.Logging;
+namespace MelodiasMario.Playback.Host.Hosting.Logging;
 
 /// <summary>
 /// Defines structured log events shared by command, Discord, and playback boundaries.

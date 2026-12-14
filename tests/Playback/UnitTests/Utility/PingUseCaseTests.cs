@@ -1,5 +1,5 @@
-using DC_bot.Commands.SlashCommands.Utility;
-using DC_bot.Interface.Service.SlashCommands;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Utility.SlashCommands;
 using Moq;
 using Xunit;
 

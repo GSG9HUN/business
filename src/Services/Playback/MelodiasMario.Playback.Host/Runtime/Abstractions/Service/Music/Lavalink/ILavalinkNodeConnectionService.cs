@@ -1,4 +1,4 @@
-namespace DC_bot.Interface.Service.Music.Lavalink;
+namespace MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lavalink;
 
 /// <summary>
 /// Defines the lavalink node connection service boundary so callers are independent of its concrete implementation.

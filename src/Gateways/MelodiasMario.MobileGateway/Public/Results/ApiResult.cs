@@ -1,6 +1,6 @@
-using API.Errors;
+using MelodiasMario.MobileGateway.Public.Errors;
 
-namespace API.Results;
+namespace MelodiasMario.MobileGateway.Public.Results;
 
 /// <summary>
 /// Carries either a typed API success value or an error code and message for HTTP mapping.

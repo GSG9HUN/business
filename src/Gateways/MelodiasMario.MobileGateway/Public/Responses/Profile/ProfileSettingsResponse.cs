@@ -1,4 +1,4 @@
-namespace API.Responses.Profile;
+namespace MelodiasMario.MobileGateway.Public.Responses.Profile;
 
 /// <summary>
 /// Carries the profile settings payload returned to HTTP and mobile clients.
