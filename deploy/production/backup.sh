@@ -14,6 +14,7 @@ for owner in "${databases[@]}"; do
 done
 (
     cd "$work"
+    export LC_ALL=C
     sha256sum -- *.dump > SHA256SUMS
     sha256sum --check --strict SHA256SUMS
 )

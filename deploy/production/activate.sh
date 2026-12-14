@@ -5,7 +5,8 @@ ops="$root/deploy/production"
 [[ "$(dirname "$root")" == "$home/releases" ]] || exit 2
 [[ "$(stat -c %a "$env_file")" == 600 ]] || { echo 'service.env must have mode 600.' >&2; exit 1; }
 host=$("${stack[@]}" config --format json | python3 "$ops/check-config.py")
-if [[ -n "$(docker ps --filter name='^/discord-bot$' --format '{{.ID}}')" ]]; then
+old_bot=$(docker ps --filter name='^/discord-bot$' --format '{{.ID}}')
+if [[ -n "$old_bot" ]]; then
     echo 'Stop the previous Discord bot before deploying this stack.' >&2
     exit 1
 fi
@@ -15,7 +16,8 @@ fi
 "${stack[@]}" run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile
 
 previous=$(readlink -f "$home/current" || true)
-if [[ -L "$home/current" || -n $("${stack[@]}" ps -aq identity-db playlist-db discovery-db playback-db) ]]; then
+existing=$("${stack[@]}" ps -aq identity-db playlist-db discovery-db playback-db)
+if [[ -L "$home/current" || -n "$existing" ]]; then
     # Fail before touching running containers if any database cannot be backed up.
     bash "$ops/backup.sh"
 fi

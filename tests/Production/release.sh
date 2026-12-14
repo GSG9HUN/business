@@ -33,7 +33,10 @@ esac
 STUB
 cat > "$work/bin/curl" <<'STUB'
 #!/usr/bin/env bash
-[[ -z "${FAIL_NEW:-}" || "$(basename "$(readlink "$MM_HOME/current")")" == "$MS_RELEASE" ]]
+set -eu
+running=$(tail -1 "$MM_HOME/starts")
+[[ -z "${FAIL_NEW:-}" || "$(basename "$(readlink "$MM_HOME/current")")" == "$running" ]]
+echo "$running" >> "$MM_HOME/healthy"
 STUB
 chmod +x "$work/bin/"*
 export PATH="$work/bin:$PATH"
@@ -48,6 +51,7 @@ test "$(wc -l < "$MM_HOME/starts")" = 1
 if FAIL_NEW=1 receive; then exit 1; fi
 test "$(readlink "$MM_HOME/current")" = "$first"
 test "$(wc -l < "$MM_HOME/starts")" = 3
+test "$(wc -l < "$MM_HOME/healthy")" = 2
 test "$(tail -1 "$MM_HOME/starts")" = "$(basename "$first")"
 receive
 test "$(readlink "$MM_HOME/previous")" = "$first"
