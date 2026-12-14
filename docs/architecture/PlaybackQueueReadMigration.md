@@ -20,6 +20,6 @@ Captured labels and plain legacy names take precedence. Only unresolved mentions
 
 ## Verification and rollback
 
-Run MusicQueueServiceTests, PlaybackCommandRoutingTests, QueueSnapshotTests, QueueReadIntegrationTests, IdentityEndpointTests and the Identity database suite. Before rollout, check short and multipage history, a playing track with no waiting entries and HTTP versus realtime results in a test guild.
+Run MusicQueueServiceTests, PlaybackCommandRoutingTests, GatewayQueueTests, QueueReadIntegrationTests, IdentityEndpointTests and the Identity database suite. Before rollout, check short and multipage history, a playing track with no waiting entries and HTTP versus realtime results in a test guild.
 
 To roll back, revert the API and bot adapters, repository contracts and DI together before removing the additive Identity endpoint. Keep a single repair writer active. Already skipped occurrences remain skipped.

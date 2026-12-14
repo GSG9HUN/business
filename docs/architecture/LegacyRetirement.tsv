@@ -71,10 +71,10 @@ open	SPLIT	DC bot tests/UnitTests/API/GuildPremiumAccessTests.cs	Gateway HTTP te
 open	SPLIT	DC bot tests/UnitTests/API/GuildSettingsHandlerTests.cs	Gateway HTTP tests and private owner tests
 open	SPLIT	DC bot tests/UnitTests/API/MobileCommandClientTests.cs	Gateway HTTP tests and private owner tests
 open	SPLIT	DC bot tests/UnitTests/API/PlaybackEventConsumerTests.cs	Gateway HTTP tests and private owner tests
-open	SPLIT	DC bot tests/UnitTests/API/PlaylistArtworkTests.cs	Gateway HTTP tests and private owner tests
-open	SPLIT	DC bot tests/UnitTests/API/PlaylistCreationTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/API/PlaylistArtworkTests.cs	tests/InternalHttp/GatewayPlaylistTests.cs through signed owner routes
+done	SPLIT	DC bot tests/UnitTests/API/PlaylistCreationTests.cs	tests/InternalHttp/GatewayPlaylistTests.cs through signed owner routes
 done	SPLIT	DC bot tests/UnitTests/API/ProfileHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
-open	SPLIT	DC bot tests/UnitTests/API/QueuePlaylistSnapshotTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/API/QueuePlaylistSnapshotTests.cs	tests/InternalHttp/GatewayQueuePlaylistTests.cs through signed owner routes
 open	MOVE	DC bot tests/UnitTests/Commands/TextCommands/Utility/LanguageCommandTests.cs	Playback tests
 open	SPLIT	DC bot tests/UnitTests/Persistence/DatabaseMigrationRunnerTests.cs	Migration checks for all four databases
 open	MOVE	DC bot tests/UnitTests/Persistence/FavoriteRepositoryTests.cs	Discovery tests
@@ -112,7 +112,7 @@ open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackControlUseCaseTests.cs	Pl
 open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPositionTests.cs	Playback tests
 open	MOVE	DC bot tests/UnitTests/Service/Music/PlaybackPresentationTests.cs	Playback tests
 open	MOVE	DC bot tests/UnitTests/Service/Music/PlayerConnectionTests.cs	Playback tests
-open	SPLIT	DC bot tests/UnitTests/Service/Music/QueueSnapshotTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/Service/Music/QueueSnapshotTests.cs	tests/InternalHttp/GatewayQueueTests.cs through signed owner routes
 open	MOVE	DC bot tests/UnitTests/Service/Music/RecommendationServiceTests.cs	Playback tests
 open	MOVE	DC bot tests/UnitTests/Service/Music/SearchPickerHandlerTests.cs	Playback tests
 open	MOVE	DC bot tests/UnitTests/Service/Music/TrackStarterTests.cs	Playback tests

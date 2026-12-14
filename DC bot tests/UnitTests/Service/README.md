@@ -32,4 +32,4 @@ dotnet test "DC bot tests/DC bot tests.csproj" --filter "Category=Unit"
 
 ## Playlist Command Execution
 
-The new `PlaylistCreationTests` and `PlaylistBotControlHandlerTests` contain test scaffolds only. All scenarios are explicitly skipped with implementation pending; they do not provide behavior coverage.
+The InternalHttp suite covers mobile creation and conflict responses in `GatewayPlaylistTests`. The bot suite checks durable command replay in `PlaylistBotControlHandlerTests`.
