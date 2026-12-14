@@ -51,7 +51,7 @@ dotnet format style MelodiasMario.sln --no-restore --verify-no-changes --diagnos
 dotnet build MelodiasMario.sln --configuration Debug --no-restore
 ```
 
-CI enforces whitespace and required braces on the new solution. Naming, feature ownership, complexity and appropriate documentation still require review; the formatter cannot guarantee readable design. If formatting fails, run the formatter without --verify-no-changes, inspect the diff, and rerun tests. Do not apply a solution-wide formatter to the legacy solution or change behavior simply to satisfy a style rule.
+CI checks whitespace and required braces in `MelodiasMario.sln`. Review naming, [service boundaries](Microservices.md), complexity and documentation separately. If formatting fails, run the formatter without `--verify-no-changes`, inspect the diff and rerun tests. Keep formatting changes free of behavioral changes.
 
 Keep naming-only changes free of runtime, data or API behavior changes.
 
