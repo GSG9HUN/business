@@ -1,8 +1,8 @@
-# Legacy retirement, phases 28A–28F
+# Legacy retirement, phase 28
 
-[File inventory](LegacyRetirement.tsv) · [Release gate](ReleaseGate.md) · [Baseline tests](BaselineTests.md)
+[Full roadmap recheck](Phase28Recheck.md) · [File inventory](LegacyRetirement.tsv) · [Release gate](ReleaseGate.md) · [Baseline tests](BaselineTests.md)
 
-The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phases 28B and 28D each retire four legacy test files. Phases 28E and 28F each retire two more. The 411 open paths include 50 API sources, 162 bot sources, 144 persistence sources (78 migration files) and 55 tests. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
+The five legacy projects contained 453 C# files at [the phase 27 merge](https://github.com/GSG9HUN/business/commit/a415ac010b015d446ec111c8ed3a35f9a08223c1). Phase 28A closes 31 paths and introduces one temporary read interface under Persistence. Phases 28B and 28D each retire four legacy test files. Phases 28E and 28F each retire two more. At the end of 28F the 411 open paths included 50 API sources, 162 bot sources, 144 persistence sources (78 migration files) and 55 tests. Older folder READMEs describe the baseline. Use the inventory for current ownership and retirement conditions.
 
 ## Phase 28A
 
@@ -20,7 +20,7 @@ The rehearsal checks anonymous and denied requests, search, stale playback, favo
 
 ## Phase 28C
 
-The [local stack](../../deploy/local/README.md) runs five applications with separate PostgreSQL instances for the four owners. Its entry point is `docker-compose.microservices.yaml`. The two legacy entry points still use shared storage. Playback still starts through the bot executable.
+The [local stack](../../deploy/local/README.md) runs five applications with separate PostgreSQL instances for the four owners. Its entry point is `docker-compose.microservices.yaml`. The two legacy entry points still use shared storage. At this stage Playback still started through the bot executable.
 
 ## Phase 28D
 
@@ -77,3 +77,9 @@ Each row identifies one repository-relative source path. Keep historical paths a
 2. Transfer the remaining bot host responsibilities and local storage callers. Rehearse each owner database cutover with one writer at a time. Preserve a tested rollback path.
 3. Move remaining regression tests to their owners. Retire unused projects, solution entries, images and CI jobs together. Archive migration history after backup and restore checks.
 4. Verify the gateway and four service images, migration drift on all four databases, mobile and Discord smoke tests, and rollback before release.
+
+## Phase 28G and remaining changes in the combined PR
+
+Playback.Host now runs the Discord SDK, voice, workers and internal endpoints directly against playback_db. The owner uses signed Identity, Discovery and Playlists calls. The rollback executable retains shared storage and local adapters. The test project no longer references API. Standalone Playback, Playlists and Discovery suites join Identity in MelodiasMario.sln.
+
+The [recheck](Phase28Recheck.md) records 211 remaining paths and the evidence required before release. Earlier sections describe their respective integration tips.
