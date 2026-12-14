@@ -8,91 +8,35 @@ public sealed class ProjectDependencyTests
     private static readonly string RepositoryRoot = FindRepositoryRoot();
     private static readonly string[] ServiceOwners = { "Playback", "Playlists", "Discovery", "Identity" };
 
-    private static readonly string[] LegacyRoots = { "API", "DC bot", "DC bot.Contracts", "DC bot.Persistence", "DC bot tests" };
-
     [Fact]
-    public void EveryRemainingLegacySourceHasOneRetirementDecision()
+    public void OnlyTheServiceSolutionAndItsProjectRootsRemain()
     {
-        var inventory = Path.Combine(RepositoryRoot, "docs", "architecture", "LegacyRetirement.tsv");
-        var decisions = new HashSet<string>(StringComparer.Ordinal);
-        var open = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var line in File.ReadLines(inventory).Skip(1))
-        {
-            var fields = line.Split('\t');
-            Assert.Equal(4, fields.Length);
-            var source = fields[2];
-            Assert.True(decisions.Add(source), $"Duplicate retirement decision for {source}");
-            Assert.Contains(fields[0], new[] { "open", "done" });
-            Assert.Contains(fields[1], new[] { "MOVE", "SPLIT", "KEEP", "DELETE", "AUDIT" });
-            Assert.False(string.IsNullOrWhiteSpace(fields[3]));
-            if (fields[0] == "open")
-            {
-                open.Add(source);
-            }
-        }
-
-        foreach (var root in LegacyRoots)
+        var solution = Assert.Single(Directory.EnumerateFiles(RepositoryRoot, "*.sln"));
+        Assert.Equal("MelodiasMario.sln", Path.GetFileName(solution));
+        foreach (var root in new[] { "API", "DC bot", "DC bot.Contracts", "DC bot.Persistence", "DC bot tests" })
         {
             var directory = Path.Combine(RepositoryRoot, root);
-            if (!Directory.Exists(directory))
+            if (Directory.Exists(directory))
             {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
-            {
-                var path = Path.GetRelativePath(RepositoryRoot, file).Replace('\\', '/');
-                if (path.Split('/').Any(part => part is "obj" or "bin"))
-                {
-                    continue;
-                }
-
-                Assert.True(open.Remove(path), $"Untracked or previously retired legacy source {path}");
+                var files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+                    .Where(file => !Path.GetRelativePath(directory, file).Split(Path.DirectorySeparatorChar)
+                        .Any(part => part is "bin" or "obj"));
+                Assert.DoesNotContain(files, file => Path.GetExtension(file) is ".cs" or ".csproj" || Path.GetFileName(file) == "Dockerfile");
             }
         }
 
-        Assert.True(open.Count == 0, $"Mark retired sources done in the inventory: {string.Join(", ", open)}");
-    }
-
-    [Fact]
-    public void SharedContractsProjectStaysRetired()
-    {
-        const string retired = "DC bot.Contracts";
-        Assert.False(File.Exists(Path.Combine(RepositoryRoot, retired, retired + ".csproj")));
-
-        var roots = LegacyRoots.Concat(new[] { "src", "tests" })
-            .Select(root => Path.Combine(RepositoryRoot, root))
-            .Where(Directory.Exists);
-        var manifests = roots.SelectMany(root => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
-            .Where(path => path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(path) == "Dockerfile")
-            .Concat(Directory.EnumerateFiles(RepositoryRoot, "*.sln"));
-        foreach (var manifest in manifests)
+        foreach (var line in File.ReadLines(solution).Where(line => line.Contains(".csproj", StringComparison.OrdinalIgnoreCase)))
         {
-            Assert.DoesNotContain(retired, File.ReadAllText(manifest), StringComparison.OrdinalIgnoreCase);
-        }
-    }
-
-    [Fact]
-    public void MigrationTestsDoNotReferenceTheLegacyApi()
-    {
-        var legacyApi = Path.Combine(RepositoryRoot, "API", "API.csproj");
-        var projects = Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "tests"), "*.csproj", SearchOption.AllDirectories)
-            .Concat(Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "DC bot tests"), "*.csproj"));
-        foreach (var project in projects)
-        {
-            foreach (var reference in XDocument.Load(project).Descendants("ProjectReference"))
-            {
-                Assert.False(string.Equals(legacyApi, ResolveProjectReference(project, reference), StringComparison.OrdinalIgnoreCase),
-                    $"Exercise MobileGateway over HTTP instead of referencing the legacy API in {project}");
-            }
+            var path = line.Split('"')[5].Replace('\\', '/');
+            Assert.True(path.StartsWith("src/", StringComparison.Ordinal) || path.StartsWith("tests/", StringComparison.Ordinal), path);
+            Assert.True(File.Exists(Path.Combine(RepositoryRoot, path)), path);
         }
     }
 
     [Fact]
     public void PlaybackOwnerDeploymentUsesTheIndependentHost()
     {
-        const string manifest = "docker-compose.microservices.yaml";
+        const string manifest = "docker-compose.yaml";
         const string dockerfile = "src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile";
         var compose = File.ReadAllText(Path.Combine(RepositoryRoot, manifest));
         Assert.Contains("dockerfile: " + dockerfile, compose);
@@ -104,7 +48,7 @@ public sealed class ProjectDependencyTests
     }
 
     [Fact]
-    public void ServiceTestsAndRoutingProbesAreIndependentOfRollbackProjects()
+    public void ServiceTestsAndRoutingProbesReferenceOnlyProductionProjects()
     {
         var solution = File.ReadAllText(Path.Combine(RepositoryRoot, "MelodiasMario.sln"));
         foreach (var owner in ServiceOwners)
@@ -150,7 +94,7 @@ public sealed class ProjectDependencyTests
     }
 
     [Fact]
-    public void AllProductionProjectsAreInTheMigrationSolution()
+    public void AllProductionProjectsAreInTheSolution()
     {
         var solutionPath = Path.Combine(RepositoryRoot, "MelodiasMario.sln");
         var solution = File.ReadAllText(solutionPath).Replace('\\', '/');

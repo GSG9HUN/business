@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
-namespace DC_bot_tests.IntegrationTests.Persistence;
+namespace MelodiasMario.Playback.Tests.IntegrationTests.Persistence;
 
 /// <summary>Apply owner SQL as the migrator. All operations under test use the restricted runtime login.</summary>
 public sealed class PlaybackDatabaseFixture : IAsyncLifetime

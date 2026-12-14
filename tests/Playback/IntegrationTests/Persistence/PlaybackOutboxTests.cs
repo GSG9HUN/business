@@ -7,7 +7,7 @@ using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace DC_bot_tests.IntegrationTests.Persistence;
+namespace MelodiasMario.Playback.Tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
 public sealed class PlaybackOutboxTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>

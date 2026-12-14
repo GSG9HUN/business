@@ -11,7 +11,7 @@ using DC_bot.Service.BotControl;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.BotControl;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.BotControl;
 
 [Trait("Category", "Unit")]
 public sealed class PlaylistOutageTests

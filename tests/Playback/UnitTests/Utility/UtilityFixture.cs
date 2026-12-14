@@ -17,7 +17,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
-namespace DC_bot_tests.UnitTests.Utility;
+namespace MelodiasMario.Playback.Tests.UnitTests.Utility;
 
 internal sealed class UtilityFixture : IAsyncDisposable
 {

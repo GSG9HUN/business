@@ -3,7 +3,7 @@ using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Playlists;
+namespace MelodiasMario.Playlists.Tests.UnitTests.Playlists;
 
 [Trait("Category", "Unit")]
 public sealed class DeletePlaylistUseCaseTests

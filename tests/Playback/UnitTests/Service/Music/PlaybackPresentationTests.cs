@@ -6,7 +6,7 @@ using MelodiasMario.Playback.Core.Playback;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class PlaybackPresentationTests

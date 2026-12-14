@@ -20,28 +20,14 @@ Act as a senior C# engineer. Prioritize correctness, async safety, Discord/Laval
 
 ## Architecture Hotspots
 
-Review these areas carefully:
-
-- `Startup/DependencyInjection/` - DI registration and runtime wiring.
-- `Service/ReactionHandler/` - reaction registration, context creation, control message sending, and action dispatch.
-- `Service/Music/MusicServices/` - playback, connection, queue, repeat, and notification orchestration.
-- `Service/Music/ProgressiveTimer/` - timer lifecycle, pause/resume/stop behavior, and `IProgressTicker` usage.
-- `Persistence/Repositories/` - EF Core workflows, queue claim behavior, ordering, and transaction safety.
-- `Commands/TextCommands/` and `Commands/SlashCommands/` - command routing, validation, localization, and slash-to-text adapter consistency.
-- `Wrapper/` - DSharpPlus abstraction boundaries.
+- `src/Services/Playback` owns Discord, Lavalink, queue transactions and playback events.
+- `src/Gateways/MelodiasMario.MobileGateway` owns mobile HTTP and SignalR contracts.
+- Identity, Playlists and Discovery own their respective data. Use signed HTTP for cross-service requests.
+- Check persistence changes against the matching service SQL in `deploy/migrations`.
 
 ## Test Expectations
 
-Use the current split test layout:
-
-- Reaction handler unit tests live under `UnitTests/Service/ReactionHandler/`.
-- Progressive timer tests live under `UnitTests/Service/Music/ProgressiveTimer/`.
-- Playback control tests live under `UnitTests/Service/Music/PlaybackControl/`.
-- Localization tests live under `UnitTests/Service/Localization/`.
-- Play command tests live under `UnitTests/Commands/TextCommands/Music/`.
-- Command handler integration tests live under `IntegrationTests/Service/Core/`.
-- Reaction handler integration tests live under `IntegrationTests/Service/ReactionHandler/`.
-- Live music-flow E2E helpers live under `EndToEndTests/Service/`.
+Use the service suites under `tests`, shared HTTP integration tests and architecture checks. Use disposable storage and simulated external services for routing and stack checks.
 
 When adding behavior, add or update the matching focused test class. Avoid recreating large catch-all test files.
 
@@ -50,9 +36,10 @@ When adding behavior, add or update the matching focused test class. Avoid recre
 For normal changes, prefer:
 
 ```bash
-dotnet restore "DC bot.sln"
-dotnet build "DC bot.sln" --configuration Debug --no-restore
-dotnet test "DC bot tests/DC bot tests.csproj" --configuration Debug --no-build --filter "Category!=E2E"
+dotnet restore MelodiasMario.sln
+dotnet build MelodiasMario.sln --configuration Debug --no-restore
+dotnet test MelodiasMario.sln --configuration Debug --no-build --filter "Category!=E2E"
+bash tests/LocalStack/verify.sh
 ```
 
 ## Review Output

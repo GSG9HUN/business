@@ -5,7 +5,7 @@ using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class GuildPlaybackSessionsTests

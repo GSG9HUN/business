@@ -7,7 +7,7 @@ using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace DC_bot_tests.EndToEndTests.Service;
+namespace MelodiasMario.Playback.Tests.EndToEndTests.Service;
 
 /// <summary>Exercise the registered handler through the playback boundary without a Discord connection.</summary>
 [Trait("Category", "Integration")]

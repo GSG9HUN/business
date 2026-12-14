@@ -8,12 +8,12 @@ Start with the [local setup guide](deploy/local/README.md). It covers credential
 
 ```sh
 python3 deploy/local/configure.py
-# Set the Discord token and OAuth credentials in .env.microservices before continuing.
-docker compose --env-file .env.microservices -f docker-compose.microservices.yaml config --quiet
-docker compose --env-file .env.microservices -f docker-compose.microservices.yaml up -d --build --wait --wait-timeout 360
+# Set the Discord token and OAuth credentials in .env before continuing.
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 360
 ```
 
-The [five-service stack](docker-compose.microservices.yaml) initializes four independent PostgreSQL databases on first start. It never imports records from the old database. Only MobileGateway publishes an application port, on loopback. The default [shared database stack](docker-compose.yaml) still serves the compatibility build. Running plain `docker compose up` selects that older stack.
+The [default Compose stack](docker-compose.yaml) starts five applications and initializes four independent PostgreSQL databases on new volumes. It never imports records from the old database. Only MobileGateway publishes an application port, on loopback. Keep the same credentials for existing volumes. See the [setup guide](deploy/local/README.md) before upgrading an existing deployment.
 
 | Project | Responsibility | Database |
 | --- | --- | --- |
@@ -35,13 +35,10 @@ dotnet test MelodiasMario.sln --no-build --filter 'Category!=E2E'
 bash tests/LocalStack/verify.sh
 ```
 
-The compatibility build still uses `DC bot.sln` and the original EF schema history. Its test runner also links service tests. Do not add those duplicate results to the standalone test totals.
-
 ## Development
 
 - [C# conventions](docs/architecture/CSharpConventions.md)
 - [Playback event IDs](docs/architecture/PlaybackEvents.md)
-- [Shared-stack source inventory](docs/architecture/LegacyRetirement.tsv)
 - [Lavalink](lavalink-server/README.md)
 
 Use a `refactor/ms-*` branch against `refactor/microservices`. Keep MobileApp unchanged during backend work. The nightly workflow can merge staging-trunk into main. Coordinate release approval before targeting staging-trunk.

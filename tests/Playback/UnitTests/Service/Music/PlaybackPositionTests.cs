@@ -2,7 +2,7 @@ using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Service.Music;
+namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class PlaybackPositionTests

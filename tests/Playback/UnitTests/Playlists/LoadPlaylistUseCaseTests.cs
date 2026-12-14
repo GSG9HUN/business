@@ -15,7 +15,7 @@ using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Playlists;
+namespace MelodiasMario.Playback.Tests.UnitTests.Playlists;
 
 [Trait("Category", "Unit")]
 public sealed class LoadPlaylistUseCaseTests

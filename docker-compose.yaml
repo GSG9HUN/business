@@ -1,128 +1,279 @@
-services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: dc-bot-postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-dc_bot}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - dc-bot-network
+name: melodias-microservices
 
-  lavalink:
-    image: ghcr.io/lavalink-devs/lavalink:4.2.1
-    container_name: dc-bot-lavalink
-    restart: unless-stopped
-    depends_on:
-      yt-cipher:
-        condition: service_started
+x-application: &application
+  volumes: [./deploy/local/ready.sh:/ready.sh:ro]
+  healthcheck:
+    test: ["CMD", "bash", "/ready.sh"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+    start_period: 30s
+
+x-database: &database
+  image: postgres:16-bookworm
+  healthcheck:
+    test: ["CMD-SHELL", 'test -f "$$PGDATA/.mm-ready" && pg_isready -h 127.0.0.1 -U postgres -d "$$POSTGRES_DB"']
+    interval: 3s
+    timeout: 4s
+    retries: 30
+
+services:
+  identity-db:
+    <<: *database
     environment:
-      LAVALINK_SERVER_PASSWORD: ${LAVALINK_PASSWORD:-nagyon_eros_jelszo}
-      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
-      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
-      APPLE_MUSIC_API_TOKEN: ${APPLE_MUSIC_API_TOKEN:-}
-      DEEZER_ARL: ${DEEZER_ARL:-}
-      YANDEX_MUSIC_ACCESS_TOKEN: ${YANDEX_MUSIC_ACCESS_TOKEN:-}
-      YOUTUBE_REFRESH_TOKEN: ${YOUTUBE_REFRESH_TOKEN:-}
-      YT_CIPHER_API_TOKEN: ${YT_CIPHER_API_TOKEN:-}
-    ports:
-      - "127.0.0.1:2333:2333"
+      POSTGRES_DB: identity_db
+      POSTGRES_PASSWORD: ${MS_IDENTITY_ADMIN_PASSWORD:?Set MS_IDENTITY_ADMIN_PASSWORD}
+      RUNTIME_PASSWORD: ${MS_IDENTITY_PASSWORD:?Set MS_IDENTITY_PASSWORD}
     volumes:
-      - ./lavalink-server/application.yaml:/opt/Lavalink/application.yaml:ro
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- --header=\"Authorization: $${LAVALINK_SERVER_PASSWORD}\" http://127.0.0.1:2333/version >/dev/null 2>&1 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
-    networks:
-      dc-bot-network:
-        aliases:
-          - lavalink
+      - identity-data:/var/lib/postgresql/data
+      - ./deploy/local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./deploy/migrations/identity:/migration:ro
+    networks: [identity-storage]
+
+  playlist-db:
+    <<: *database
+    environment:
+      POSTGRES_DB: playlist_db
+      POSTGRES_PASSWORD: ${MS_PLAYLIST_ADMIN_PASSWORD:?Set MS_PLAYLIST_ADMIN_PASSWORD}
+      RUNTIME_PASSWORD: ${MS_PLAYLIST_PASSWORD:?Set MS_PLAYLIST_PASSWORD}
+    volumes:
+      - playlist-data:/var/lib/postgresql/data
+      - ./deploy/local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./deploy/migrations/playlists:/migration:ro
+    networks: [playlist-storage]
+
+  discovery-db:
+    <<: *database
+    environment:
+      POSTGRES_DB: discovery_db
+      POSTGRES_PASSWORD: ${MS_DISCOVERY_ADMIN_PASSWORD:?Set MS_DISCOVERY_ADMIN_PASSWORD}
+      RUNTIME_PASSWORD: ${MS_DISCOVERY_PASSWORD:?Set MS_DISCOVERY_PASSWORD}
+    volumes:
+      - discovery-data:/var/lib/postgresql/data
+      - ./deploy/local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./deploy/migrations/discovery:/migration:ro
+    networks: [discovery-storage]
+
+  playback-db:
+    <<: *database
+    environment:
+      POSTGRES_DB: playback_db
+      POSTGRES_PASSWORD: ${MS_PLAYBACK_ADMIN_PASSWORD:?Set MS_PLAYBACK_ADMIN_PASSWORD}
+      RUNTIME_PASSWORD: ${MS_PLAYBACK_PASSWORD:?Set MS_PLAYBACK_PASSWORD}
+    volumes:
+      - playback-data:/var/lib/postgresql/data
+      - ./deploy/local/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./deploy/migrations/playback:/migration:ro
+    networks: [playback-storage]
 
   yt-cipher:
     image: ghcr.io/kikkia/yt-cipher:master
-    container_name: dc-bot-yt-cipher
-    restart: unless-stopped
     environment:
-      API_TOKEN: ${YT_CIPHER_API_TOKEN:-}
+      API_TOKEN: ${MS_CIPHER_KEY:?}
       HOST: 0.0.0.0
-      PORT: 8001
+      PORT: "8001"
       OVERRIDE_PLAYER_VARIANT: IAS
-    networks:
-      dc-bot-network:
-        aliases:
-          - yt-cipher
+    networks: [media]
 
-  discord-api:
-    build:
-        context: .
-        dockerfile: API/Dockerfile
-    container_name: discord-api
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    env_file:
-      - .env
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.1
+    depends_on: [yt-cipher]
     environment:
-      ASPNETCORE_URLS: http://+:8080
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-dc_bot}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      LAVALINK_HOSTNAME: lavalink
-      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:-nagyon_eros_jelszo}
-      LAVALINK_PORT: 2333
-      LAVALINK_SECURED: false
-    ports:
-      - "5281:8080"
-    networks:
-      - dc-bot-network
-      
-  discord-bot:
+      LAVALINK_SERVER_PASSWORD: ${MS_NODE_KEY:?}
+      YT_CIPHER_API_TOKEN: ${MS_CIPHER_KEY:?}
+      YOUTUBE_REFRESH_TOKEN: ${MS_YOUTUBE_REFRESH_TOKEN:-}
+      SPOTIFY_CLIENT_ID: ${MS_SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${MS_SPOTIFY_CLIENT_SECRET:-}
+      APPLE_MUSIC_API_TOKEN: ${MS_APPLE_MUSIC_API_TOKEN:-}
+      DEEZER_ARL: ${MS_DEEZER_ARL:-}
+      YANDEX_MUSIC_ACCESS_TOKEN: ${MS_YANDEX_MUSIC_ACCESS_TOKEN:-}
+    volumes:
+      - ./lavalink-server/application.yaml:/opt/Lavalink/application.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'wget -qO- --header="Authorization: $$LAVALINK_SERVER_PASSWORD" http://127.0.0.1:2333/version >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+    networks: [voice, media]
+
+  discovery-rest:
+    image: nginx:1.28-alpine
+    depends_on:
+      lavalink: {condition: service_healthy}
+    environment:
+      NGINX_ENVSUBST_FILTER: '^(NODE_KEY|DISCOVERY_KEY)$$'
+      NODE_KEY: ${MS_NODE_KEY:?}
+      DISCOVERY_KEY: ${MS_DISCOVERY_REST_KEY:?}
+    volumes:
+      - ./deploy/local/discovery.conf.template:/etc/nginx/templates/default.conf.template:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'wget -qO- --header="Authorization: $$DISCOVERY_KEY" http://127.0.0.1:8080/v4/info >/dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks: [voice, rest]
+
+  identity:
+    <<: *application
     build:
       context: .
-      dockerfile: DC bot/Dockerfile
-    container_name: discord-bot
-    restart: unless-stopped
+      dockerfile: src/Services/Identity/MelodiasMario.Identity.Api/Dockerfile
     depends_on:
-      postgres:
-        condition: service_healthy
-      lavalink:
-        condition: service_healthy
-    env_file:
-      - .env
+      identity-db: {condition: service_healthy}
+    networks: [owners, identity-storage, oauth]
     environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-dc_bot}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      LAVALINK_HOSTNAME: lavalink
-      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:-nagyon_eros_jelszo}
-      LAVALINK_PORT: 2333
-      LAVALINK_SECURED: false
-    networks:
-      - dc-bot-network
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: "Staging"
+      ConnectionStrings__Identity: "Host=identity-db;Database=identity_db;Username=identity_runtime;Password=${MS_IDENTITY_PASSWORD:?Set MS_IDENTITY_PASSWORD}"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_IDENTITY_KEY:?Set MS_GATEWAY_IDENTITY_KEY}"
+      InternalAuth__Callers__playback: "${MS_PLAYBACK_IDENTITY_KEY:?Set MS_PLAYBACK_IDENTITY_KEY}"
+      InternalAuth__Callers__playlists: "${MS_PLAYLISTS_IDENTITY_KEY:?Set MS_PLAYLISTS_IDENTITY_KEY}"
+      IdentityOwner__Enabled: "true"
+      AppAuth__SigningKey: "${MS_APP_AUTH_SIGNING_KEY:?}"
+      AppAuth__Issuer: "melodias-local"
+      AppAuth__Audience: "mobile"
+      DiscordOAuth__ClientId: "${MS_DISCORD_OAUTH_CLIENT_ID:?}"
+      DiscordOAuth__ClientSecret: "${MS_DISCORD_OAUTH_CLIENT_SECRET:?}"
+      DiscordOAuth__RedirectUri: "${MS_DISCORD_OAUTH_REDIRECT_URI:?}"
+
+  playlists:
+    <<: *application
+    build:
+      context: .
+      dockerfile: src/Services/Playlists/MelodiasMario.Playlists.Api/Dockerfile
+    depends_on:
+      playlist-db: {condition: service_healthy}
+      identity: {condition: service_healthy}
+    networks: [owners, playlist-storage]
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: "Staging"
+      ConnectionStrings__Playlists: "Host=playlist-db;Database=playlist_db;Username=playlist_runtime;Password=${MS_PLAYLIST_PASSWORD:?Set MS_PLAYLIST_PASSWORD}"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_PLAYLISTS_KEY:?Set MS_GATEWAY_PLAYLISTS_KEY}"
+      InternalAuth__Callers__playback: "${MS_PLAYBACK_PLAYLISTS_KEY:?Set MS_PLAYBACK_PLAYLISTS_KEY}"
+      InternalAuth__Callers__playback-mobile: "${MS_QUEUED_PLAYLISTS_KEY:?Set MS_QUEUED_PLAYLISTS_KEY}"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: "http://identity:8080"
+      InternalClients__identity__Key: "${MS_PLAYLISTS_IDENTITY_KEY:?Set MS_PLAYLISTS_IDENTITY_KEY}"
+      PlaylistOwner__StagingWrites: "true"
+      PlaylistOwner__AdmissionSeconds: "5"
+      PlaylistOptions__MaxPlaylistsPerGuild: "${MS_MAX_PLAYLISTS:-5}"
+      PlaylistOptions__MaxTracksPerPlaylist: "${MS_MAX_TRACKS:-100}"
+      PlaylistOptions__MaxImportedTracks: "${MS_MAX_IMPORTED:-100}"
+
+  discovery:
+    <<: *application
+    build:
+      context: .
+      dockerfile: src/Services/Discovery/MelodiasMario.Discovery.Api/Dockerfile
+    depends_on:
+      discovery-db: {condition: service_healthy}
+      discovery-rest: {condition: service_healthy}
+    networks: [owners, discovery-storage, rest]
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: "Staging"
+      ConnectionStrings__Discovery: "Host=discovery-db;Database=discovery_db;Username=discovery_runtime;Password=${MS_DISCOVERY_PASSWORD:?Set MS_DISCOVERY_PASSWORD}"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_DISCOVERY_KEY:?Set MS_GATEWAY_DISCOVERY_KEY}"
+      InternalAuth__Callers__playback: "${MS_PLAYBACK_DISCOVERY_KEY:?Set MS_PLAYBACK_DISCOVERY_KEY}"
+      DiscoveryOwner__StagingWrites: "true"
+      DiscoveryProvider__BaseAddress: "http://discovery-rest:8080"
+      DiscoveryProvider__Password: "${MS_DISCOVERY_REST_KEY:?}"
+      DiscoveryProvider__TimeoutSeconds: "8"
+
+  playback:
+    <<: *application
+    build:
+      context: .
+      dockerfile: src/Services/Playback/MelodiasMario.Playback.Host/Dockerfile
+    depends_on:
+      playback-db: {condition: service_healthy}
+      identity: {condition: service_healthy}
+      playlists: {condition: service_healthy}
+      discovery: {condition: service_healthy}
+      lavalink: {condition: service_healthy}
+    networks: [owners, playback-storage, voice, discord]
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: "Staging"
+      ConnectionStrings__Playback: "Host=playback-db;Database=playback_db;Username=playback_runtime;Password=${MS_PLAYBACK_PASSWORD:?Set MS_PLAYBACK_PASSWORD}"
+      InternalAuth__Enabled: "true"
+      InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_PLAYBACK_KEY:?Set MS_GATEWAY_PLAYBACK_KEY}"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: "http://identity:8080"
+      InternalClients__identity__Key: "${MS_PLAYBACK_IDENTITY_KEY:?Set MS_PLAYBACK_IDENTITY_KEY}"
+      InternalClients__playlists__BaseAddress: "http://playlists:8080"
+      InternalClients__playlists__Key: "${MS_PLAYBACK_PLAYLISTS_KEY:?Set MS_PLAYBACK_PLAYLISTS_KEY}"
+      InternalClients__discovery__BaseAddress: "http://discovery:8080"
+      InternalClients__discovery__Key: "${MS_PLAYBACK_DISCOVERY_KEY:?Set MS_PLAYBACK_DISCOVERY_KEY}"
+      InternalClients__mobile-playlists__BaseAddress: "http://playlists:8080"
+      InternalClients__mobile-playlists__Key: "${MS_QUEUED_PLAYLISTS_KEY:?Set MS_QUEUED_PLAYLISTS_KEY}"
+      PlaybackOwner__Enabled: "true"
+      IdentityOwner__Enabled: "true"
+      DiscoveryOwner__RemoteEnabled: "true"
+      PlaylistOwner__RemoteEnabled: "true"
+      DISCORD_TOKEN: "${MS_DISCORD_TOKEN:?Set a dedicated test bot token}"
+      BOT_PREFIX: "${MS_BOT_PREFIX:-!}"
+      MUSIC_JOIN_DEADLINE: "00:00:30"
+      MUSIC_LEAVE_DEADLINE: "00:00:15"
+      LAVALINK_HOSTNAME: "lavalink"
+      LAVALINK_PASSWORD: "${MS_NODE_KEY:?}"
+      LAVALINK_PORT: "2333"
+      LAVALINK_SECURED: "false"
+
+  mobile-gateway:
+    <<: *application
+    build:
+      context: .
+      dockerfile: src/Gateways/MelodiasMario.MobileGateway/Dockerfile
+    depends_on:
+      identity: {condition: service_healthy}
+      playlists: {condition: service_healthy}
+      discovery: {condition: service_healthy}
+      playback: {condition: service_healthy}
+    networks: [owners, edge]
+    ports: ["127.0.0.1:${MS_GATEWAY_PORT:-5281}:8080"]
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: "Staging"
+      InternalClients__AllowInsecureHttp: "true"
+      InternalClients__identity__BaseAddress: "http://identity:8080"
+      InternalClients__identity__Key: "${MS_GATEWAY_IDENTITY_KEY:?Set MS_GATEWAY_IDENTITY_KEY}"
+      InternalClients__playlists__BaseAddress: "http://playlists:8080"
+      InternalClients__playlists__Key: "${MS_GATEWAY_PLAYLISTS_KEY:?Set MS_GATEWAY_PLAYLISTS_KEY}"
+      InternalClients__discovery__BaseAddress: "http://discovery:8080"
+      InternalClients__discovery__Key: "${MS_GATEWAY_DISCOVERY_KEY:?Set MS_GATEWAY_DISCOVERY_KEY}"
+      InternalClients__playback__BaseAddress: "http://playback:8080"
+      InternalClients__playback__Key: "${MS_GATEWAY_PLAYBACK_KEY:?Set MS_GATEWAY_PLAYBACK_KEY}"
+      Gateway__Enabled: "true"
+      InternalClients__Enabled: "true"
+      APP_AUTH_SIGNING_KEY: "${MS_APP_AUTH_SIGNING_KEY:?}"
+      APP_AUTH_ISSUER: "melodias-local"
+      APP_AUTH_AUDIENCE: "mobile"
+      DISCORD_OAUTH_ANDROID_REDIRECT_URI: "${MS_DISCORD_OAUTH_ANDROID_REDIRECT_URI:?}"
 
 volumes:
-  postgres_data:
-  caddy_data:
-  caddy_config:
+  identity-data:
+  playlist-data:
+  discovery-data:
+  playback-data:
 
 networks:
-  dc-bot-network:
-    driver: bridge
+  identity-storage: {internal: true}
+  playlist-storage: {internal: true}
+  discovery-storage: {internal: true}
+  playback-storage: {internal: true}
+  owners: {internal: true}
+  rest: {internal: true}
+  voice: {internal: true}
+  edge:
+  discord:
+  oauth:
+  media:

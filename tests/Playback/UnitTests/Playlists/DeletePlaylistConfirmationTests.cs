@@ -6,7 +6,7 @@ using DC_bot.Interface.Service.SlashCommands;
 using DSharpPlus.Entities;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Playlists;
+namespace MelodiasMario.Playback.Tests.UnitTests.Playlists;
 
 [Trait("Category", "Unit")]
 public sealed class DeletePlaylistConfirmationTests

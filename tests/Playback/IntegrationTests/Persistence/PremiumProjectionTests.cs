@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace DC_bot_tests.IntegrationTests.Persistence;
+namespace MelodiasMario.Playback.Tests.IntegrationTests.Persistence;
 
 [Trait("Category", "Integration")]
 public sealed class PremiumProjectionTests(PlaybackDatabaseFixture database) : IClassFixture<PlaybackDatabaseFixture>

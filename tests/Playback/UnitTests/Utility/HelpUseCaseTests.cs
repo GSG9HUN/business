@@ -3,7 +3,7 @@ using DSharpPlus.Entities;
 using Moq;
 using Xunit;
 
-namespace DC_bot_tests.UnitTests.Utility;
+namespace MelodiasMario.Playback.Tests.UnitTests.Utility;
 
 [Trait("Category", "Unit")]
 public sealed class HelpUseCaseTests

@@ -3,7 +3,7 @@ using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 
-namespace DC_bot_tests.UnitTests.Persistence;
+namespace MelodiasMario.Playback.Tests.UnitTests.Persistence;
 
 [Trait("Category", "Unit")]
 public sealed class FilterPresetRepositoryTests

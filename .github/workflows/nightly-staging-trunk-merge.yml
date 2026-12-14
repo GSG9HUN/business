@@ -95,36 +95,23 @@ jobs:
         if: steps.changes.outputs.has_changes == 'true'
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          global-json-file: global.json
 
       - name: Restore merged result
         if: steps.changes.outputs.has_changes == 'true'
-        run: dotnet restore "./DC bot.sln"
+        run: dotnet restore MelodiasMario.sln
 
       - name: Build merged result
         if: steps.changes.outputs.has_changes == 'true'
-        run: dotnet build "./DC bot.sln" --configuration Debug --no-restore
-
-      - name: Install EF Core CLI
-        if: steps.changes.outputs.has_changes == 'true'
-        run: |
-          dotnet tool install --global dotnet-ef --version 9.0.10
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-
-      - name: Check EF migrations
-        if: steps.changes.outputs.has_changes == 'true'
-        run: dotnet ef migrations has-pending-model-changes --project "./DC bot.Persistence/DC bot.Persistence.csproj" --startup-project "./DC bot.Persistence/DC bot.Persistence.csproj" --no-build
+        run: dotnet build MelodiasMario.sln --configuration Debug --no-restore
 
       - name: Test merged result
         if: steps.changes.outputs.has_changes == 'true'
-        env:
-          BOT_PREFIX: "!"
-          DISCORD_TOKEN: "ci-dummy-token"
-          LAVALINK_HOSTNAME: "localhost"
-          LAVALINK_PASSWORD: "ci-dummy-password"
-          LAVALINK_PORT: "2333"
-          LAVALINK_SECURED: "false"
-        run: dotnet test "./DC bot tests/DC bot tests.csproj" --configuration Debug --no-build --filter "Category!=E2E"
+        run: dotnet test MelodiasMario.sln --configuration Debug --no-build --filter "Category!=E2E"
+
+      - name: Verify the default stack with simulated providers
+        if: steps.changes.outputs.has_changes == 'true'
+        run: bash tests/LocalStack/verify.sh
 
       - name: Push main
         if: steps.changes.outputs.has_changes == 'true'

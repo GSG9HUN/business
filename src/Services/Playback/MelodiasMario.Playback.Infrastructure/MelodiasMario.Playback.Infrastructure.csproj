@@ -18,7 +18,6 @@
         <ProjectReference Include="../../Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Identity.Contracts.csproj" />
     </ItemGroup>
     <ItemGroup>
-        <InternalsVisibleTo Include="DC bot.Persistence" />
         <InternalsVisibleTo Include="MelodiasMario.Playback.Host" />
         <InternalsVisibleTo Include="PlaylistRouting" />
     </ItemGroup>
