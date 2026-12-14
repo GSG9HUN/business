@@ -1,0 +1,20 @@
+# Requests terminate here. Only the proxy and Playback receive the voice node credential.
+server {
+    listen 8080;
+    access_log off;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $node http://lavalink:2333;
+
+    location / {
+        if ($request_method != GET) { return 405; }
+        if ($http_authorization != "${DISCOVERY_KEY}") { return 401; }
+        if ($request_uri !~ "^/v4/(info|loadtracks|loadsearch|lyrics)([?].*)?$") { return 403; }
+        proxy_pass_request_headers off;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Authorization "${NODE_KEY}";
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 10s;
+        proxy_pass $node$request_uri;
+    }
+}
