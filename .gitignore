@@ -72,3 +72,5 @@ Directory.Build.props
 
 # OMX local runtime files
 .omx/
+
+/DC bot/logs

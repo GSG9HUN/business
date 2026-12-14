@@ -192,10 +192,3 @@ using (logger.BeginCommandScope(commandName, userId, channelId, guildId))
 `CommandName` groups executions of the same command; it is not a unique execution ID. Several users can invoke `play` concurrently. Use the available guild, user, and channel context together with the relevant log category and timestamps. For lifecycle operations that explicitly log `OperationId`, correlate messages by that operation ID as well.
 
 These extension declarations do not define universal `Duration`, `Timestamp`, or `logs` properties. Performance analysis requires actual timing fields emitted by the operation or an explicitly defined external log/export model.
-
-## Related Components
-
-- `DC bot/Logging/README.md` — Logging components, method signatures, and usage examples.
-- `DC bot/Logging/LogExtensions.cs` — Source of the event IDs, levels, and message templates listed here.
-- `DC bot/Logging/LoggingScopes.cs` — Command and Discord scope fields.
-- `DC bot/Startup/DependencyInjection/LoggingServiceCollectionExtensions.cs` — Provider setup and category-specific visibility rules.
