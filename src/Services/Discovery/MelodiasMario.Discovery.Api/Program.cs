@@ -9,62 +9,34 @@ using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Discovery.Infrastructure.Tracks;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.Discovery.Persistence.Search;
-using MelodiasMario.InternalHttp.Hosting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-
-var staging = builder.Configuration.GetValue<bool>("DiscoveryOwner:StagingWrites");
-if (staging && !builder.Environment.IsStaging())
+InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
+RequireCaller("mobile-gateway");
+RequireCaller("playback");
+builder.Services.AddDiscoveryReadiness();
+builder.Services.AddDiscoveryProvider(builder.Configuration);
+builder.Services.AddSearchProvider();
+var database = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Discovery"));
+if (database.Database != "discovery_db" || database.Username != "discovery_runtime")
 {
-    throw new InvalidOperationException("Discovery staging writes require the Staging environment.");
+    throw new InvalidOperationException("Discovery storage requires discovery_runtime on discovery_db.");
 }
 
-var internalEnabled = InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
-if (staging)
-{
-    if (!internalEnabled)
-    {
-        throw new InvalidOperationException("Discovery operations require internal authentication.");
-    }
-
-    RequireCaller("mobile-gateway");
-    RequireCaller("playback");
-    builder.Services.AddDiscoveryReadiness();
-    builder.Services.AddDiscoveryProvider(builder.Configuration);
-    builder.Services.AddSearchProvider();
-    var database = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Discovery"));
-    if (database.Database != "discovery_db" || database.Username != "discovery_runtime")
-    {
-        throw new InvalidOperationException("Discovery storage requires discovery_runtime on discovery_db.");
-    }
-
-    database.SearchPath = "pg_catalog,public";
-    builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
-    builder.Services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
-    builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
-    builder.Services.AddSingleton<IFavoriteRepository, FavoriteRepository>();
-    builder.Services.AddFavoriteOperations().AddTrackProviders();
-}
-else
-{
-    builder.Services.AddUnconfiguredHealthCheck();
-}
+database.SearchPath = "pg_catalog,public";
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
+builder.Services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
+builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
+builder.Services.AddSingleton<IFavoriteRepository, FavoriteRepository>();
+builder.Services.AddFavoriteOperations().AddTrackProviders();
 
 var app = builder.Build();
-
-if (internalEnabled)
-{
-    InternalRequestAuthentication.Map(app);
-}
-
-if (staging)
-{
-    app.MapDiscoverySearch();
-    app.MapSearchPicker();
-    app.MapDiscoveryContent();
-}
+InternalRequestAuthentication.Map(app);
+app.MapDiscoverySearch();
+app.MapSearchPicker();
+app.MapDiscoveryContent();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

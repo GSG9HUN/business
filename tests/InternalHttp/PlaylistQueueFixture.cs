@@ -66,7 +66,7 @@ internal sealed class PlaylistQueueFixture
     internal async Task<WebApplication> StartPlaybackAsync()
     {
         var builder = OwnerBuilder();
-        Assert.True(PlaybackAuth.Register(builder.Services, builder.Configuration));
+        PlaybackAuth.Register(builder.Services, builder.Configuration);
         builder.Services.AddSingleton(Queue.Object);
         builder.Services.AddSingleton(Mock.Of<IPlaybackView>(MockBehavior.Strict));
         builder.Services.AddSingleton(Mock.Of<IGuildSettingsReader>(MockBehavior.Strict));
@@ -90,7 +90,7 @@ internal sealed class PlaylistQueueFixture
         config["PlaylistOptions:MaxPlaylistsPerGuild"] = "5";
         config["PlaylistOptions:MaxTracksPerPlaylist"] = "100";
         config["PlaylistOptions:MaxImportedTracks"] = "100";
-        Assert.True(PlaylistsAuth.Register(builder.Services, config));
+        PlaylistsAuth.Register(builder.Services, config);
         builder.Services.AddPlaylistWriterHost(config);
         builder.Services.AddSingleton(Catalog.Object);
         builder.Services.AddSingleton(Tracks.Object);
@@ -112,7 +112,6 @@ internal sealed class PlaylistQueueFixture
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Configuration["InternalAuth:Enabled"] = "true";
         builder.Configuration["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         return builder;
     }

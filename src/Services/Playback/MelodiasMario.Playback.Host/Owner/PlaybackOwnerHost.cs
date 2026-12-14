@@ -17,8 +17,8 @@ public static class PlaybackOwnerHost
     internal static async Task RunAsync(WebApplicationBuilder builder, Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct)
     {
         var config = builder.Configuration;
-        var authenticated = InternalRequestAuthentication.Register(builder.Services, config);
-        PlaybackCommandEndpoints.Register(builder.Services, config, authenticated);
+        InternalRequestAuthentication.Register(builder.Services, config);
+        PlaybackCommandEndpoints.Register(builder.Services, config);
         var connection = config.GetConnectionString("Playback")!;
         await using var lease = await PlaybackLease.AcquireAsync(connection, ct);
         await using var runtime = createRuntime(connection);

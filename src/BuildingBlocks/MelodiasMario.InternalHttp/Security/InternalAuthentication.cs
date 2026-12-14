@@ -19,17 +19,12 @@ public static class InternalAuthentication
 
     private const int SkewSeconds = 5;
 
-    public static bool Register(
+    public static void Register(
         IServiceCollection services,
         IConfiguration configuration,
         string audience,
         params string[] allowedCallers)
     {
-        if (!configuration.GetValue<bool>("InternalAuth:Enabled"))
-        {
-            return false;
-        }
-
         var signingKeys = ReadSigningKeys(configuration, audience, allowedCallers);
 
         services.AddAuthentication()
@@ -44,8 +39,6 @@ public static class InternalAuthentication
                 policy.AddAuthenticationSchemes(Scheme);
                 policy.RequireAuthenticatedUser();
             });
-
-        return true;
     }
 
     /// <summary>

@@ -34,9 +34,7 @@ services:
       discovery-db:
         condition: service_healthy
     environment:
-      ASPNETCORE_ENVIRONMENT: Staging
-      DiscoveryOwner__StagingWrites: "true"
-      InternalAuth__Enabled: "true"
+      ASPNETCORE_ENVIRONMENT: Production
       InternalAuth__Callers__mobile-gateway: ${DISCOVERY_MOBILE_KEY:?Set a gateway key}
       InternalAuth__Callers__playback: ${DISCOVERY_PLAYBACK_KEY:?Set a Playback key}
       DiscoveryProvider__BaseAddress: http://provider:2333
@@ -53,7 +51,6 @@ services:
     command: ["identity"]
     environment:
       ASPNETCORE_URLS: http://+:8080
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: ${FIXTURE_IDENTITY_KEY:?}
     networks: [discovery-private]
 
@@ -64,7 +61,6 @@ services:
     command: ["playback"]
     environment:
       ASPNETCORE_URLS: http://+:8080
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: ${FIXTURE_PLAYBACK_KEY:?}
     networks: [discovery-private]
 
@@ -75,12 +71,10 @@ services:
       dockerfile: src/Gateways/MelodiasMario.MobileGateway/Dockerfile
     depends_on: [identity-fixture, playback-fixture, discovery]
     environment:
-      Gateway__Enabled: "true"
       APP_AUTH_SIGNING_KEY: ${FIXTURE_MOBILE_KEY:?}
       APP_AUTH_ISSUER: fixture
       APP_AUTH_AUDIENCE: mobile
       DISCORD_OAUTH_ANDROID_REDIRECT_URI: mobile://login
-      InternalClients__Enabled: "true"
       InternalClients__AllowInsecureHttp: "true"
       InternalClients__identity__BaseAddress: http://identity-fixture:8080
       InternalClients__identity__Key: ${FIXTURE_IDENTITY_KEY:?}

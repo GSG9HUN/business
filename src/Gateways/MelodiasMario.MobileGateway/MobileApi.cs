@@ -21,10 +21,6 @@ public static class MobileApi
 {
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
-        if (!configuration.GetValue<bool>("InternalClients:Enabled"))
-        {
-            throw new InvalidOperationException("The mobile API requires the four internal clients.");
-        }
         InternalClientsRegistration.Register(services, configuration);
         services.AddHealthChecks();
         services.AddMusicSearch(configuration);

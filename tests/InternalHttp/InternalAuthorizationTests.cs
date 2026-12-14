@@ -185,14 +185,11 @@ public sealed class InternalAuthorizationTests
     }
 
     [Fact]
-    public async Task DisabledAuthentication_DoesNotExposeProbe()
+    public void MissingCallerConfiguration_FailsClosed()
     {
-        await using var app = await StartAsync("playback", enabled: false);
-        using var client = app.GetTestClient();
-
-        var status = await SendAsync(client, ProbePath, null);
-
-        Assert.Equal(HttpStatusCode.NotFound, status);
+        var builder = WebApplication.CreateBuilder();
+        var empty = new ConfigurationBuilder().Build();
+        Assert.Throws<InvalidOperationException>(() => PlaybackAuthentication.Register(builder.Services, empty));
     }
 
     [Fact]
@@ -202,7 +199,6 @@ public sealed class InternalAuthorizationTests
 
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:playlists"] = Convert.ToBase64String(GatewayKey)
         });
 
@@ -212,8 +208,7 @@ public sealed class InternalAuthorizationTests
 
     private static async Task<WebApplication> StartAsync(
         string owner,
-        bool allowPlayback = false,
-        bool enabled = true)
+        bool allowPlayback = false)
     {
         var builder = WebApplication.CreateBuilder();
 
@@ -221,7 +216,6 @@ public sealed class InternalAuthorizationTests
 
         var settings = new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = enabled.ToString(),
             ["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(GatewayKey)
         };
 
@@ -232,22 +226,26 @@ public sealed class InternalAuthorizationTests
 
         builder.Configuration.AddInMemoryCollection(settings);
 
-        var registered = owner switch
+        switch (owner)
         {
-            "playback" => PlaybackAuthentication.Register(builder.Services, builder.Configuration),
-            "playlists" => PlaylistsAuthentication.Register(builder.Services, builder.Configuration),
-            "discovery" => DiscoveryAuthentication.Register(builder.Services, builder.Configuration),
-            "identity" => IdentityAuthentication.Register(builder.Services, builder.Configuration),
-            _ => throw new ArgumentOutOfRangeException(nameof(owner))
-        };
-
-        var app = builder.Build();
-
-        if (registered)
-        {
-            MapProbeEndpoints(app, owner);
+            case "playback":
+                PlaybackAuthentication.Register(builder.Services, builder.Configuration);
+                break;
+            case "playlists":
+                PlaylistsAuthentication.Register(builder.Services, builder.Configuration);
+                break;
+            case "discovery":
+                DiscoveryAuthentication.Register(builder.Services, builder.Configuration);
+                break;
+            case "identity":
+                IdentityAuthentication.Register(builder.Services, builder.Configuration);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(owner));
         }
 
+        var app = builder.Build();
+        MapProbeEndpoints(app, owner);
         await app.StartAsync();
 
         return app;

@@ -124,13 +124,11 @@ services:
     networks: [owners, identity-storage, oauth]
     environment:
       ASPNETCORE_URLS: "http://+:8080"
-      ASPNETCORE_ENVIRONMENT: "Staging"
+      ASPNETCORE_ENVIRONMENT: "Production"
       ConnectionStrings__Identity: "Host=identity-db;Database=identity_db;Username=identity_runtime;Password=${MS_IDENTITY_PASSWORD:?Set MS_IDENTITY_PASSWORD}"
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_IDENTITY_KEY:?Set MS_GATEWAY_IDENTITY_KEY}"
       InternalAuth__Callers__playback: "${MS_PLAYBACK_IDENTITY_KEY:?Set MS_PLAYBACK_IDENTITY_KEY}"
       InternalAuth__Callers__playlists: "${MS_PLAYLISTS_IDENTITY_KEY:?Set MS_PLAYLISTS_IDENTITY_KEY}"
-      IdentityOwner__Enabled: "true"
       AppAuth__SigningKey: "${MS_APP_AUTH_SIGNING_KEY:?}"
       AppAuth__Issuer: "melodias-local"
       AppAuth__Audience: "mobile"
@@ -149,16 +147,14 @@ services:
     networks: [owners, playlist-storage]
     environment:
       ASPNETCORE_URLS: "http://+:8080"
-      ASPNETCORE_ENVIRONMENT: "Staging"
+      ASPNETCORE_ENVIRONMENT: "Production"
       ConnectionStrings__Playlists: "Host=playlist-db;Database=playlist_db;Username=playlist_runtime;Password=${MS_PLAYLIST_PASSWORD:?Set MS_PLAYLIST_PASSWORD}"
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_PLAYLISTS_KEY:?Set MS_GATEWAY_PLAYLISTS_KEY}"
       InternalAuth__Callers__playback: "${MS_PLAYBACK_PLAYLISTS_KEY:?Set MS_PLAYBACK_PLAYLISTS_KEY}"
       InternalAuth__Callers__playback-mobile: "${MS_QUEUED_PLAYLISTS_KEY:?Set MS_QUEUED_PLAYLISTS_KEY}"
       InternalClients__AllowInsecureHttp: "true"
       InternalClients__identity__BaseAddress: "http://identity:8080"
       InternalClients__identity__Key: "${MS_PLAYLISTS_IDENTITY_KEY:?Set MS_PLAYLISTS_IDENTITY_KEY}"
-      PlaylistOwner__StagingWrites: "true"
       PlaylistOwner__AdmissionSeconds: "5"
       PlaylistOptions__MaxPlaylistsPerGuild: "${MS_MAX_PLAYLISTS:-5}"
       PlaylistOptions__MaxTracksPerPlaylist: "${MS_MAX_TRACKS:-100}"
@@ -175,12 +171,10 @@ services:
     networks: [owners, discovery-storage, rest]
     environment:
       ASPNETCORE_URLS: "http://+:8080"
-      ASPNETCORE_ENVIRONMENT: "Staging"
+      ASPNETCORE_ENVIRONMENT: "Production"
       ConnectionStrings__Discovery: "Host=discovery-db;Database=discovery_db;Username=discovery_runtime;Password=${MS_DISCOVERY_PASSWORD:?Set MS_DISCOVERY_PASSWORD}"
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_DISCOVERY_KEY:?Set MS_GATEWAY_DISCOVERY_KEY}"
       InternalAuth__Callers__playback: "${MS_PLAYBACK_DISCOVERY_KEY:?Set MS_PLAYBACK_DISCOVERY_KEY}"
-      DiscoveryOwner__StagingWrites: "true"
       DiscoveryProvider__BaseAddress: "http://discovery-rest:8080"
       DiscoveryProvider__Password: "${MS_DISCOVERY_REST_KEY:?}"
       DiscoveryProvider__TimeoutSeconds: "8"
@@ -202,9 +196,8 @@ services:
       replicas: 1
     environment:
       ASPNETCORE_URLS: "http://+:8080"
-      ASPNETCORE_ENVIRONMENT: "Staging"
+      ASPNETCORE_ENVIRONMENT: "Production"
       ConnectionStrings__Playback: "Host=playback-db;Database=playback_db;Username=playback_runtime;Password=${MS_PLAYBACK_PASSWORD:?Set MS_PLAYBACK_PASSWORD}"
-      InternalAuth__Enabled: "true"
       InternalAuth__Callers__mobile-gateway: "${MS_GATEWAY_PLAYBACK_KEY:?Set MS_GATEWAY_PLAYBACK_KEY}"
       InternalClients__AllowInsecureHttp: "true"
       InternalClients__identity__BaseAddress: "http://identity:8080"
@@ -215,7 +208,6 @@ services:
       InternalClients__discovery__Key: "${MS_PLAYBACK_DISCOVERY_KEY:?Set MS_PLAYBACK_DISCOVERY_KEY}"
       InternalClients__mobile-playlists__BaseAddress: "http://playlists:8080"
       InternalClients__mobile-playlists__Key: "${MS_QUEUED_PLAYLISTS_KEY:?Set MS_QUEUED_PLAYLISTS_KEY}"
-      PlaybackOwner__Enabled: "true"
       DISCORD_TOKEN: "${MS_DISCORD_TOKEN:?Set a dedicated test bot token}"
       BOT_PREFIX: "${MS_BOT_PREFIX:-!}"
       MUSIC_JOIN_DEADLINE: "00:00:30"
@@ -239,7 +231,7 @@ services:
     ports: ["127.0.0.1:${MS_GATEWAY_PORT:-5281}:8080"]
     environment:
       ASPNETCORE_URLS: "http://+:8080"
-      ASPNETCORE_ENVIRONMENT: "Staging"
+      ASPNETCORE_ENVIRONMENT: "Production"
       InternalClients__AllowInsecureHttp: "true"
       InternalClients__identity__BaseAddress: "http://identity:8080"
       InternalClients__identity__Key: "${MS_GATEWAY_IDENTITY_KEY:?Set MS_GATEWAY_IDENTITY_KEY}"
@@ -249,8 +241,6 @@ services:
       InternalClients__discovery__Key: "${MS_GATEWAY_DISCOVERY_KEY:?Set MS_GATEWAY_DISCOVERY_KEY}"
       InternalClients__playback__BaseAddress: "http://playback:8080"
       InternalClients__playback__Key: "${MS_GATEWAY_PLAYBACK_KEY:?Set MS_GATEWAY_PLAYBACK_KEY}"
-      Gateway__Enabled: "true"
-      InternalClients__Enabled: "true"
       APP_AUTH_SIGNING_KEY: "${MS_APP_AUTH_SIGNING_KEY:?}"
       APP_AUTH_ISSUER: "melodias-local"
       APP_AUTH_AUDIENCE: "mobile"

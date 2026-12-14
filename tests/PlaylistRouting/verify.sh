@@ -25,12 +25,12 @@ ALTER TABLE playlist_tracks ADD CHECK (track_identifier <> 'reject');
 SQL
 "${compose[@]}" up --build -d --wait identity playlist-writer
 probe() { "${compose[@]}" run --rm --no-deps writer-probe "$1"; }
-# A staging configuration copied to Production must fail before binding a port.
-if output=$(timeout 30s "${compose[@]}" run --rm --no-deps -e ASPNETCORE_ENVIRONMENT=Production playlist-writer 2>&1); then
-    echo 'Staging writes unexpectedly started outside Staging' >&2
+# Check fail-closed startup independently of the environment name.
+if output=$(timeout 30s "${compose[@]}" run --rm --no-deps -e PlaylistOptions__MaxImportedTracks=0 playlist-writer 2>&1); then
+    echo 'Invalid playlist limit unexpectedly accepted' >&2
     exit 1
 fi
-grep -q 'Staging writes require the Staging environment' <<<"$output"
+grep -q 'Supply a positive limit for MaxImportedTracks' <<<"$output"
 probe write
 db() { "${compose[@]}" exec -T playlist-db psql -X -v ON_ERROR_STOP=1 -U postgres -d playlist_db -c "$1"; }
 db 'REVOKE INSERT ON playlist_closed_commands FROM playlist_runtime'

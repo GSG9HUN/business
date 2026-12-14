@@ -130,7 +130,6 @@ public sealed class PlaylistSnapshotEndpointTests
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["InternalAuth:Enabled"] = "true",
             ["InternalAuth:Callers:playback"] = Convert.ToBase64String(Key),
             ["InternalAuth:Callers:playback-mobile"] = Convert.ToBase64String(QueuedKey),
             ["InternalAuth:Callers:mobile-gateway"] = Convert.ToBase64String(GatewayKey),

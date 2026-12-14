@@ -8,11 +8,6 @@ internal static class InternalClientsRegistration
 
     internal static void Register(IServiceCollection services, IConfiguration configuration)
     {
-        if (!configuration.GetValue<bool>("InternalClients:Enabled"))
-        {
-            return;
-        }
-
         InternalClientRegistration.EnsureDistinctKeys(
             configuration,
             "playback",

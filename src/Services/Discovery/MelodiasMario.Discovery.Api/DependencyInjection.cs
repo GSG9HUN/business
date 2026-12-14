@@ -12,7 +12,7 @@ internal static class DependencyInjection
         checks.AddCheck<DiscoveryReadiness>("discovery-store", tags: ["ready"], timeout: TimeSpan.FromSeconds(4));
     }
 
-    /// <summary>Staging accepts a dedicated REST origin and key only. Never inherit Playback's node settings.</summary>
+    /// <summary>Discovery accepts a dedicated REST origin and key only. Never inherit Playback's node settings.</summary>
     internal static void AddDiscoveryProvider(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSearchOptions(configuration);
@@ -26,7 +26,7 @@ internal static class DependencyInjection
             || !string.IsNullOrEmpty(configuration["LAVALINK_HOSTNAME"])
             || !string.IsNullOrEmpty(configuration["MusicSearch:Password"]))
         {
-            throw new InvalidOperationException("Staging requires isolated DiscoveryProvider REST settings and a 1-10 second timeout.");
+            throw new InvalidOperationException("Discovery requires isolated DiscoveryProvider REST settings and a 1-10 second timeout.");
         }
 
         services.PostConfigure<MusicSearchOptions>(options =>

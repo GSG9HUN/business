@@ -26,7 +26,7 @@ internal static class PlaylistWriterRegistration
         {
             if (string.IsNullOrWhiteSpace(configuration[$"InternalAuth:Callers:{caller}"]))
             {
-                throw new InvalidOperationException($"Missing staging credential for {caller}.");
+                throw new InvalidOperationException($"Missing caller credential for {caller}.");
             }
         }
 
@@ -34,7 +34,7 @@ internal static class PlaylistWriterRegistration
         {
             if (configuration.GetValue<int>($"PlaylistOptions:{limit}") < 1)
             {
-                throw new InvalidOperationException($"Supply a positive staging limit for {limit}.");
+                throw new InvalidOperationException($"Supply a positive limit for {limit}.");
             }
         }
 
