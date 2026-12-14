@@ -50,7 +50,7 @@ internal static class BotServiceProviderFactory
         var discordToken = botSettings.Token ?? throw new Exception("DISCORD_TOKEN is not set.");
         var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         return new ServiceCollection().AddBotLogging()
-            .AddCoreBotServices(botSettings)
+            .AddCoreBotServices(botSettings, configuration)
             .AddSingleton<IGuildSettingsAccess>(provider => new DiscordGuildSettingsClient(
                 provider.GetRequiredService<IHttpClientFactory>().CreateClient("GuildSettings"), discordToken))
             .AddDiscordRuntime(discordToken)

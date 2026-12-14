@@ -6,6 +6,7 @@ using MelodiasMario.Identity.Contracts;
 using MelodiasMario.Identity.Core.Language;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
+using MelodiasMario.Playback.Infrastructure.Clients;
 
 namespace DC_bot.Service.Localization;
 
@@ -47,7 +48,7 @@ public sealed class IdentityLanguageClient
 
         try
         {
-            using var client = _httpClientFactory.CreateClient("IdentityLanguage");
+            using var client = _httpClientFactory.CreateClient(IdentityClientRegistration.ClientName);
             client.BaseAddress = _identitySettings.BaseAddress;
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _identitySettings.CreateToken(actor));
             var path = $"/internal/v1/identity/playback/{guildId}";

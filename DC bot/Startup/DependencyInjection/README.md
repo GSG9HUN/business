@@ -57,7 +57,7 @@ Registers routing, durable commands, localization and response presentation. `Op
 - `AddCoreBotServices` — Registers the core bot services dependencies with the shared service collection.
 
 ```csharp
-public static IServiceCollection AddCoreBotServices(this IServiceCollection services, BotSettings botSettings);
+public static IServiceCollection AddCoreBotServices(this IServiceCollection services, BotSettings botSettings, IConfiguration configuration);
 ```
 
 **Usage:**
@@ -65,7 +65,7 @@ public static IServiceCollection AddCoreBotServices(this IServiceCollection serv
 The caller supplies the component and argument values used in this example.
 
 ```csharp
-var result = services.AddCoreBotServices(botSettings);
+var result = services.AddCoreBotServices(botSettings, configuration);
 ```
 
 ---

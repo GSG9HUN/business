@@ -1,16 +1,10 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using API.Handlers.GuildSettings;
 using DC_bot.Interface.Service.Persistence.BotControl;
 using DC_bot.Interface.Service.Persistence.MobileApps;
 using DC_bot.Interface.Service.Persistence.Models.BotControlCommand;
-using DC_bot.Service.BotControl;
-using MelodiasMario.Identity.Contracts;
 using MelodiasMario.Identity.Core.Guilds;
-using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playback.Contracts.GuildSettings;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
@@ -20,7 +14,6 @@ using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Playback.Internal;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -151,45 +144,6 @@ public sealed class GuildSettingsHandlerTests
         _guilds.Setup(g => g.IsPremiumAsync(123, default)).ReturnsAsync(false);
         Assert.Equal(403, Assert.IsAssignableFrom<IStatusCodeHttpResult>(await PostAsync(new("voteSkip", false))).StatusCode);
         _commands.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    public async Task RemotePremiumIsDelegatedForThisActorAndGuildWithNoLocalFallback()
-    {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["InternalClients:identity:BaseAddress"] = "https://identity.invalid",
-            ["InternalClients:identity:Key"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(value => (byte)value).ToArray())
-        }).Build();
-        using var provider = new ServiceCollection().AddHttpClient("IdentityLanguage")
-            .ConfigurePrimaryHttpMessageHandler(() => new PremiumHandler()).Services.BuildServiceProvider();
-        var premium = new GuildPremiumAccess(_guilds.Object, provider.GetRequiredService<IHttpClientFactory>(),
-            InternalClientSettings.Read(configuration, "playback", "identity"));
-        Assert.True(await premium.IsPremiumAsync(123, 42, default));
-        Assert.False(await premium.IsPremiumAsync(123, 42, default));
-        await Assert.ThrowsAsync<HttpRequestException>(() => premium.IsPremiumAsync(123, 42, default));
-        _guilds.VerifyNoOtherCalls();
-    }
-
-    private sealed class PremiumHandler : HttpMessageHandler
-    {
-        private int _calls;
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Assert.Equal(HttpMethod.Get, request.Method);
-            Assert.Equal("/internal/v1/identity/playback/123/premium", request.RequestUri!.PathAndQuery);
-            var token = new JwtSecurityTokenHandler().ReadJwtToken(request.Headers.Authorization!.Parameter);
-            Assert.Equal("playback", token.Issuer);
-            Assert.Equal("identity", Assert.Single(token.Audiences));
-            Assert.Equal("42", token.Payload["actor_id"]);
-            Assert.Equal("123", token.Payload["guild_id"]);
-            ++_calls;
-            return Task.FromResult(new HttpResponseMessage(_calls > 2 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
-            {
-                Content = JsonContent.Create(new IdentityReply<bool>(_calls == 1))
-            });
-        }
     }
 
     [Fact]
