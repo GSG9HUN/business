@@ -69,8 +69,8 @@ open	SPLIT	DC bot tests/UnitTests/API/DiscoveryRoutingTests.cs	Gateway HTTP test
 done	SPLIT	DC bot tests/UnitTests/API/GuildHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
 done	SPLIT	DC bot tests/UnitTests/API/GuildPremiumAccessTests.cs	tests/InternalHttp/GatewayGuildAccessTests.cs and Identity membership checks
 done	SPLIT	DC bot tests/UnitTests/API/GuildSettingsHandlerTests.cs	tests/InternalHttp/GatewayGuildSettingsTests.cs and Playback settings tests
-open	SPLIT	DC bot tests/UnitTests/API/MobileCommandClientTests.cs	Gateway HTTP tests and private owner tests
-open	SPLIT	DC bot tests/UnitTests/API/PlaybackEventConsumerTests.cs	Gateway HTTP tests and private owner tests
+done	SPLIT	DC bot tests/UnitTests/API/MobileCommandClientTests.cs	tests/InternalHttp/GatewayCommandStatusTests.cs through signed owner routes
+done	SPLIT	DC bot tests/UnitTests/API/PlaybackEventConsumerTests.cs	tests/InternalHttp/GatewayPlaybackEventTests.cs through signed owner routes
 done	SPLIT	DC bot tests/UnitTests/API/PlaylistArtworkTests.cs	tests/InternalHttp/GatewayPlaylistTests.cs through signed owner routes
 done	SPLIT	DC bot tests/UnitTests/API/PlaylistCreationTests.cs	tests/InternalHttp/GatewayPlaylistTests.cs through signed owner routes
 done	SPLIT	DC bot tests/UnitTests/API/ProfileHandlerContractTests.cs	tests/InternalHttp/GatewayIdentityTests.cs and owner coverage
