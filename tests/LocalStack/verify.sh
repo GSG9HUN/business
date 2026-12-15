@@ -27,7 +27,24 @@ cleanup() {
 trap cleanup EXIT
 # Check default file and environment discovery without loading developer credentials.
 cp docker-compose.yaml "$work/"
-(cd "$work" && docker compose config --quiet)
+# The CI overlay replaces the gateway port. Check the real mapping without starting it.
+unset MS_GATEWAY_HOST MS_GATEWAY_PORT
+check_gateway_port() {
+    (cd "$work" && docker compose config --format json) | python3 -c '
+import json, sys
+services = json.load(sys.stdin)["services"]
+assert [name for name, service in services.items() if service.get("ports")] == ["mobile-gateway"]
+port, = services["mobile-gateway"]["ports"]
+assert port["host_ip"] == sys.argv[1]
+assert int(port["published"]) == int(sys.argv[2]) and port["target"] == 8080
+' "$@"
+}
+check_gateway_port 127.0.0.1 5281
+sed -i '/^MS_GATEWAY_HOST=/d' "$env_file"
+check_gateway_port 127.0.0.1 5281
+MS_GATEWAY_HOST= MS_GATEWAY_PORT= check_gateway_port 127.0.0.1 5281
+MS_GATEWAY_HOST=0.0.0.0 check_gateway_port 0.0.0.0 5281
+MS_GATEWAY_HOST=192.0.2.10 MS_GATEWAY_PORT=6200 check_gateway_port 192.0.2.10 6200
 
 # Exercise older environment files and custom values without logging resolved secrets.
 unset MS_APP_AUTH_ISSUER MS_APP_AUTH_AUDIENCE MS_MUSIC_JOIN_DEADLINE MS_MUSIC_LEAVE_DEADLINE

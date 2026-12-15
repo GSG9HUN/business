@@ -228,7 +228,7 @@ services:
       discovery: {condition: service_healthy}
       playback: {condition: service_healthy}
     networks: [owners, edge]
-    ports: ["127.0.0.1:${MS_GATEWAY_PORT:-5281}:8080"]
+    ports: ["${MS_GATEWAY_HOST:-127.0.0.1}:${MS_GATEWAY_PORT:-5281}:8080"]
     environment:
       ASPNETCORE_URLS: "http://+:8080"
       ASPNETCORE_ENVIRONMENT: "Production"

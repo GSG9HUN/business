@@ -17,7 +17,7 @@ docker compose config --quiet
 docker compose up -d --build --wait --wait-timeout 360
 ```
 
-The [default Compose stack](docker-compose.yaml) starts five applications and initializes four independent PostgreSQL databases on new volumes. It never imports records from the old database. Only MobileGateway publishes an application port, on loopback. Keep the same credentials for existing volumes. See the [setup guide](deploy/local/README.md) before upgrading an existing deployment.
+The [default Compose stack](docker-compose.yaml) starts five applications and initializes four independent PostgreSQL databases on new volumes. It never imports records from the old database. Only MobileGateway publishes an application port. It defaults to loopback. See [local gateway access](deploy/local/README.md#local-gateway-access) for USB and Wi-Fi clients. Keep the same credentials for existing volumes. See the [setup guide](deploy/local/README.md) before upgrading an existing deployment.
 
 | Project | Responsibility | Database |
 | --- | --- | --- |
