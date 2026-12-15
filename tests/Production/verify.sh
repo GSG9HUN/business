@@ -18,7 +18,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-bash "$ops/compose.sh" config --format json | python3 "$ops/check-config.py"
+# Caddy must remain the only entry point even with a local wildcard binding.
+MS_GATEWAY_HOST=0.0.0.0 bash "$ops/compose.sh" config --format json | python3 "$ops/check-config.py"
 if MS_PUBLIC_HOST=other.example.org bash "$ops/compose.sh" config --format json | python3 "$ops/check-config.py"; then
     echo "Unexpected callback accepted" >&2
     exit 1

@@ -43,7 +43,23 @@ curl -fsS http://127.0.0.1:5281/health/ready
 
 Use `docker compose logs -f playback` to check the Discord connection and `docker compose down` to stop without removing data.
 
-MobileGateway is the only published application, bound to loopback. It requires the four owners to be ready before starting. Its readiness endpoint alone does not guarantee continuing downstream availability. The Playback container runs MelodiasMario.Playback.Host directly and maps only playback_db. Only Playback connects to Discord voice. Discovery can reach the four allowed Lavalink GET routes through a separate authenticated proxy. Each PostgreSQL server is on a dedicated internal network. Only its application's restricted runtime credential is passed to the application.
+MobileGateway is the only published application and defaults to loopback. It requires the four owners to be ready before starting. Its readiness endpoint alone does not guarantee continuing downstream availability. The Playback container runs MelodiasMario.Playback.Host directly and maps only playback_db. Only Playback connects to Discord voice. Discovery can reach the four allowed Lavalink GET routes through a separate authenticated proxy. Each PostgreSQL server is on a dedicated internal network. Only its application's restricted runtime credential is passed to the application.
+
+## Local gateway access
+
+Local Compose uses `MS_GATEWAY_HOST=127.0.0.1` and `MS_GATEWAY_PORT=5281` when these settings are missing or empty. The Gateway listens on port 8080 inside Docker. The production overlay removes this mapping and publishes only Caddy.
+
+- **Laptop or USB** — Keep the defaults and use `http://localhost:5281/api`. For an Android device with USB debugging enabled, run `adb reverse tcp:5281 tcp:5281` to use the same URL on the device.
+- **Wi-Fi** — Set `MS_GATEWAY_HOST` in the existing `.env` to the laptop's LAN IPv4 address, for example `192.168.1.20`. This binds only that interface. Use `MS_GATEWAY_HOST=0.0.0.0` for both localhost and all IPv4 interfaces. Restrict inbound connections to trusted devices. Local HTTP is unencrypted.
+
+Apply the change and inspect the published port without regenerating credentials.
+
+```sh
+docker compose up -d
+docker compose port mobile-gateway 8080
+```
+
+On Wi-Fi, open `http://192.168.1.20:5281/health/ready` from the phone and use `http://192.168.1.20:5281/api` as the client base URL. Substitute the laptop's actual IP and port. Never use `0.0.0.0` as a client address. For Discord sign-in, register a reachable callback matching `MS_DISCORD_OAUTH_REDIRECT_URI`. Changing the bind address does not change the callback. Restore `127.0.0.1` and rerun Compose to return to laptop-only access.
 
 ## Database lifecycle
 
