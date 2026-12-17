@@ -56,7 +56,7 @@ public static class PlaybackViewEndpoints
             var json = (await view.StateAsync(guildId, ct)).AudioEffectsJson;
             return Wrap(guildId, new
             {
-                Filters = json is null ? null : AudioEffectsStorageCodec.NormalizeDecibels(json)
+                Filters = json is null ? AudioEffectsStorageCodec.CreateDefaultFilters() : AudioEffectsStorageCodec.NormalizeDecibels(json)
             });
         });
         reads.MapGet("/state/{guildId}", async (ulong guildId, IPlaybackView view, CancellationToken ct) =>

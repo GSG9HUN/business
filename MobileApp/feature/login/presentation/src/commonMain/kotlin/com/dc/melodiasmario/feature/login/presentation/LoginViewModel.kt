@@ -2,7 +2,7 @@ package com.dc.melodiasmario.feature.login.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dc.melodiasmario.core.common.AppConstants.PollingIntervalMs
+import com.dc.melodiasmario.core.common.AppConstants.POLLING_INTERVAL_MS
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.auth.usecase.AuthDeepLinkDispatcher
 import com.dc.melodiasmario.core.domain.auth.usecase.ExchangeAuthTicketUseCase
@@ -120,7 +120,7 @@ class LoginViewModel(
         presentationJobHandler.launchIfIdle(key = JobKey.StatusPolling) {
             while (isActive) {
                 checkApiStatus()
-                delay(duration = PollingIntervalMs.milliseconds)
+                delay(duration = POLLING_INTERVAL_MS.milliseconds)
             }
         }
     }

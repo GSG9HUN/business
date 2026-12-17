@@ -13,7 +13,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationEventHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
 
 /** Connects a guild-scoped editor to its ViewModel and terminal feedback for a Navigation3 destination. */

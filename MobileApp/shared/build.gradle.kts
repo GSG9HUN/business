@@ -28,8 +28,11 @@ kotlin {
 
     android {
         namespace = "com.dc.melodiasmario.shared"
-        compileSdk = libs.versions.android.compileSdk.get()
-            .toInt()
+        compileSdk{
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = 1
+            }
+        }
         minSdk = libs.versions.android.minSdk.get()
             .toInt()
 

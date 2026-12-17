@@ -21,12 +21,15 @@ fun MResultList(
     mAddMusicSheetState: MAddMusicSheetState,
     mAddMusicLabels: MAddMusicLabels,
     onResultClicked: (resultId: String) -> Unit,
+    onSelectedResultAddClicked: () -> Unit,
     onNextPageRequested: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth()
             .heightIn(max = 320.dp),
-        verticalArrangement = Arrangement.spacedBy(space = 8.dp)
+        verticalArrangement = Arrangement.spacedBy(
+            space = 8.dp
+        )
     ) {
         itemsIndexed(
             items = mAddMusicSheetState.results,
@@ -36,16 +39,21 @@ fun MResultList(
                 result = result,
                 mAddMusicLabels = mAddMusicLabels,
                 selected = mAddMusicSheetState.selectedResultId == result.id,
-                onClick = { onResultClicked(result.id) }
+                commandInFlight = mAddMusicSheetState.commandInFlight,
+                onClick = {
+                    onResultClicked(result.id)
+                },
+                onAddClicked = onSelectedResultAddClicked
             )
         }
 
-        if (mAddMusicSheetState.nextPageToken != null) {
+        mAddMusicSheetState.nextPageToken?.let{
             item {
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onNextPageRequested,
-                    enabled = !mAddMusicSheetState.isLoadingNextPage && !mAddMusicSheetState.isSearching
+                    enabled = !mAddMusicSheetState.isLoadingNextPage &&
+                        !mAddMusicSheetState.isSearching
                 ) {
                     MText(text = mAddMusicLabels.loadMore)
                 }

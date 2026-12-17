@@ -10,6 +10,11 @@ public static class AudioEffectsStorageCodec
     /// <summary>Schema version of custom presets with a dB-tagged EQ definition.</summary>
     public const int SchemaVersion = 2;
 
+    private const string EmptyFilterDefinition = "{}";
+
+    public static string CreateDefaultFilters() =>
+        NormalizeDecibels(EmptyFilterDefinition);
+
     /// <summary>Normalizes a Lavalink filter map or an already tagged storage map to integer-decibel storage.</summary>
     /// <param name="definitionJson">A filter-map JSON object; raw node responses use Lavalink gains.</param>
     /// <returns>A JSON object with equalizerUnit=dB and integer gainDb fields, with no raw EQ gain fields.</returns>

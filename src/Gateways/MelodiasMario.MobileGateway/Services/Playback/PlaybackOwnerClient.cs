@@ -4,7 +4,7 @@ namespace MelodiasMario.MobileGateway.Services.Playback;
 
 public sealed class PlaybackOwnerClient(PlaybackOwnerTransport transport)
 {
-    public sealed record Effects(string? Filters);
+    public sealed record Effects(string Filters);
 
     public Task<Effects> EffectsAsync(ulong guildId, CancellationToken ct) =>
         transport.ReadAsync<Effects>($"read/effects/{guildId}", guildId, ct);

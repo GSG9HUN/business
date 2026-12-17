@@ -14,7 +14,7 @@ import org.koin.core.annotation.Single
  */
 @Single
 class CurrentUserApiService(
-    @Property(value = AppConstants.Properties.ApiBaseUrl)
+    @Property(value = AppConstants.Properties.API_BASE_URL)
     private val baseUrl: String,
     private val httpClient: HttpClient
 ) {

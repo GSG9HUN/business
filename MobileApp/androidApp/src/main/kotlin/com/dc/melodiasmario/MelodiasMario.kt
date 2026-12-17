@@ -20,7 +20,7 @@ class MelodiasMario : Application() {
 
             properties(
                 values = mapOf(
-                    AppConstants.Properties.ApiBaseUrl to AppConstants.URLs.BaseUrl
+                    AppConstants.Properties.API_BASE_URL to AppConstants.URLs.BASE_URL
                 )
             )
 

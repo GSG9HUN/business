@@ -16,7 +16,7 @@ kotlin {
     android {
         namespace = "com.dc.melodiasmario.feature.login.ui"
         compileSdk {
-            version = release(36) {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = 1
             }
         }

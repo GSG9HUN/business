@@ -29,7 +29,9 @@ public static class AudioEffectsHandlers
         var guild = await identity.GetGuildForUserAsync(userId, guildId, ct);
         var canManage = guild is not null
             && (guild.IsOwner || (guild.Permissions & (8UL | 32UL)) != 0);
-        JsonElement? filters = state.Filters is null ? null : JsonSerializer.Deserialize<JsonElement>(state.Filters);
+
+        var filters = JsonSerializer.Deserialize<JsonElement>(state.Filters);
+
         return HttpResults.Ok(new
         {
             Filters = filters,
@@ -66,6 +68,7 @@ public static class AudioEffectsHandlers
 
         var command = await commands.EnqueueAsync(
             guildId, userId, BotControlCommandTypes.AudioEffects, JsonSerializer.Serialize(request), ct);
+
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
@@ -100,6 +103,7 @@ public static class AudioEffectsHandlers
         var payload = new AudioEffectsCommandPayload([.. request.Commands, saveCommand]);
         var command = await commands.EnqueueAsync(
             guildId, userId, BotControlCommandTypes.AudioEffects, JsonSerializer.Serialize(payload), ct);
+
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
