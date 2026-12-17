@@ -14,7 +14,7 @@ compose.resources {
 kotlin {
     android {
         namespace = "com.dc.melodiasmario.core.commonui"
-        compileSdk { version = release(36) { minorApiLevel = 1 } }
+        compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 1 } }
         minSdk = 24
 
         androidResources { enable = true }

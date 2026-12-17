@@ -51,8 +51,11 @@ dependencies {
 
 android {
     namespace = "com.dc.melodiasmario"
-    compileSdk = libs.versions.android.compileSdk.get()
-        .toInt()
+    compileSdk{
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.dc.melodiasmario"

@@ -17,7 +17,8 @@ import org.koin.core.annotation.Single
 /** Sends authenticated discovery HTTP requests using typed serializable DTOs. */
 @Single
 class DiscoveryApiService(
-    @Property(value = AppConstants.Properties.ApiBaseUrl) private val baseUrl: String,
+    @Property(value = AppConstants.Properties.API_BASE_URL)
+    private val baseUrl: String,
     private val httpClient: HttpClient
 ) {
     /** Reads one view using the caller's bearer token. */

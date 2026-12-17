@@ -12,7 +12,7 @@ object AppConstants {
         /**
          * Base url exposed by urls.
          */
-        const val BaseUrl: String = "http://192.168.100.6:5281/api"
+        const val BASE_URL: String = "https://api.melodiasmario.hu/api"
 
     }
 
@@ -23,11 +23,11 @@ object AppConstants {
         /**
          * Api base url exposed by properties.
          */
-        const val ApiBaseUrl: String = "api_base_url"
+        const val API_BASE_URL: String = "api_base_url"
     }
 
     /**
      * Polling interval ms exposed by app constants.
      */
-    const val PollingIntervalMs: Long = 2000L
+    const val POLLING_INTERVAL_MS: Long = 2000L
 }

@@ -18,7 +18,8 @@ import org.koin.core.annotation.Single
 /** Typed authenticated HTTP transport for guild music preferences. */
 @Single
 class ServerSettingsApiService(
-    @Property(value = AppConstants.Properties.ApiBaseUrl) private val baseUrl: String,
+    @Property(value = AppConstants.Properties.API_BASE_URL)
+    private val baseUrl: String,
     private val httpClient: HttpClient
 ) {
 

@@ -137,7 +137,7 @@ actual class MobileRealtimeClient {
     }
 
     private fun buildHubUrl(accessToken: String): String {
-        val realtimeBaseUrl = AppConstants.URLs.BaseUrl.removeSuffix(suffix = "/api")
+        val realtimeBaseUrl = AppConstants.URLs.BASE_URL.removeSuffix(suffix = "/api")
         val encodedToken = URLEncoder.encode(accessToken, "UTF-8")
 
         return "$realtimeBaseUrl/hubs/mobile?access_token=$encodedToken"

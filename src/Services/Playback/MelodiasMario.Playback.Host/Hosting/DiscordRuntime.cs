@@ -38,7 +38,9 @@ internal sealed class DiscordRuntime : IPlaybackRuntime
     {
         _ = Services.GetRequiredService<IOptions<PlaybackLifecycleOptions>>().Value;
         await Services.GetRequiredService<IPlaybackStateRepository>().InvalidateAllAudioEffectsAsync(cancellationToken);
+
         BotHandlerRegistrar.RegisterHandlers(Services);
+
         await Services.GetRequiredService<BotService>().ConnectAsync(cancellationToken);
     }
 
@@ -46,12 +48,16 @@ internal sealed class DiscordRuntime : IPlaybackRuntime
     {
         var worker = Services.GetRequiredService<IBotControlWorker>();
         var recovery = Services.GetRequiredService<PlaybackRecoveryWorker>();
+
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
         var commands = worker.RunAsync(lifetime.Token);
         var scan = recovery.RunAsync(lifetime.Token);
+
         await Task.WhenAny(commands, scan);
         await lifetime.CancelAsync();
         await Task.WhenAll(commands, scan);
+
         cancellationToken.ThrowIfCancellationRequested();
         throw new InvalidOperationException("A Playback worker terminated unexpectedly.");
     }

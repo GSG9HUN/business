@@ -45,8 +45,6 @@ fun MSearchContent(
         MMusicSearchKind.Playlist -> !selectedProvider.supportsPlaylistSearch
     }
     val canSearch = !mAddMusicSheetState.isCapabilitiesLoading && !providerUnavailable && !kindUnavailable
-    val selectedResult =
-        mAddMusicSheetState.results.firstOrNull { searchResult -> searchResult.id == mAddMusicSheetState.selectedResultId }
     fun submitSearch() {
         keyboardController?.hide()
         focusManager.clearFocus()
@@ -101,19 +99,11 @@ fun MSearchContent(
             onSearchRetryClicked = onSearchRetryClicked
         )
 
-        selectedResult?.let { result ->
-            MSelectedResultCard(
-                result = result,
-                mAddMusicLabels = mAddMusicLabels,
-                commandInFlight = mAddMusicSheetState.commandInFlight,
-                onAddClicked = onSelectedResultAddClicked
-            )
-        }
-
         MResultList(
             mAddMusicSheetState = mAddMusicSheetState,
             mAddMusicLabels = mAddMusicLabels,
             onResultClicked = onResultClicked,
+            onSelectedResultAddClicked = onSelectedResultAddClicked,
             onNextPageRequested = onNextPageRequested
         )
     }

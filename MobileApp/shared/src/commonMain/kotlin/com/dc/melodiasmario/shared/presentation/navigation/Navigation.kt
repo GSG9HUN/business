@@ -1,6 +1,7 @@
 package com.dc.melodiasmario.shared.presentation.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -78,7 +79,9 @@ fun Navigation(
             )
             { innerPadding ->
                 NavDisplay(
-                    modifier = Modifier.padding(paddingValues = innerPadding),
+                    modifier = Modifier
+                        .padding(paddingValues = innerPadding)
+                        .consumeWindowInsets(paddingValues = innerPadding),
                     backStack = backStack,
                     onBack = { backStack.goBack() },
                     transitionSpec = { melodiasForwardTransition() },

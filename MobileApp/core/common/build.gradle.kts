@@ -13,7 +13,7 @@ kotlin {
     android {
         namespace = "com.dc.melodiasmario.core.common"
         compileSdk {
-            version = release(36) {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = 1
             }
         }

@@ -3,6 +3,7 @@ package com.dc.melodiasmario
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import androidx.fragment.app.FragmentActivity
 import com.dc.melodiasmario.core.commonui.biometric.BiometricAuthenticator
@@ -33,6 +34,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState = savedInstanceState)
+
+        enableEdgeToEdge()
 
         handleDeepLink(intent = intent)
 
