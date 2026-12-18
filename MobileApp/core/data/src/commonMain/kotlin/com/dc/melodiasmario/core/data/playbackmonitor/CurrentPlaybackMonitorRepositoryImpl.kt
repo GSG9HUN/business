@@ -11,10 +11,13 @@ import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
+import kotlinx.coroutines.ensureActive
 
 /**
  * Implements current playback monitor data access using the injected data sources.
@@ -38,9 +42,16 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val coroutineScope = CoroutineScope(context = SupervisorJob())
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
-
+    private val refreshRequests = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     private var monitorJob: Job? = null
     private var currentGuildId: String? = null
+
+    private fun requestRefresh() {
+        refreshRequests.tryEmit(Unit)
+    }
 
     override fun start(guildId: String) {
 
@@ -53,28 +64,35 @@ class CurrentPlaybackMonitorRepositoryImpl(
         _playbackMonitorState.value = CurrentPlaybackMonitorState(guildId = guildId, isRefreshing = true)
 
         monitorJob = coroutineScope.launch {
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                observeRefreshRequests(guildId = guildId)
+            }
             launch { observeRealtime(guildId = guildId) }
-            launch { observeConnection(guildId = guildId) }
+            launch { observeConnection() }
+            requestRefresh()
+        }
+    }
+
+    private suspend fun observeRefreshRequests(guildId: String) {
+        refreshRequests.collect {
             refreshInternal(guildId = guildId)
         }
     }
 
     override fun refresh() {
-        val guildId = currentGuildId ?: return
-        coroutineScope.launch { refreshInternal(guildId = guildId) }
+        requestRefresh()
     }
 
     private suspend fun observeRealtime(guildId: String) {
         observeGuildRealtimeUseCase(guildId = guildId)
             .collect { event ->
-
                 if (event.eventName.shouldRefreshPlayback()) {
-                    refreshInternal(guildId = guildId)
+                    requestRefresh()
                 }
             }
     }
 
-    private suspend fun observeConnection(guildId: String) {
+    private suspend fun observeConnection() {
         observeRealtimeConnectionStateUseCase()
             .map { connectionState ->
                 connectionState == RealtimeConnectionState.Connected
@@ -87,22 +105,29 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 }
 
                 isConnected.takeIf { it }?.let {
-                    refreshInternal(guildId = guildId)
-                } ?: pollFallback(guildId = guildId)
+                    requestRefresh()
+                } ?: pollFallback()
             }
     }
 
-    private suspend fun pollFallback(guildId: String) {
+    private suspend fun pollFallback() {
 
         while (currentCoroutineContext().isActive) {
-            delay(duration = 15_000.milliseconds)
-            refreshInternal(guildId = guildId)
+            delay(duration = REFRESH_INTERVAL_MILLIS.milliseconds)
+            requestRefresh()
         }
     }
 
     private suspend fun refreshInternal(guildId: String) {
         getCurrentTrackUseCase(guildId = guildId)
             .collect { result ->
+
+                currentCoroutineContext().ensureActive()
+
+                if (currentGuildId != guildId) {
+                    return@collect
+                }
+
                 when (result) {
                     Resource.Loading -> _playbackMonitorState.update { currentPlaybackMonitorState ->
                         currentPlaybackMonitorState.copy(
@@ -159,5 +184,9 @@ class CurrentPlaybackMonitorRepositoryImpl(
             MobileRealtimeEventNames.BotLeftVoiceChannel,
             MobileRealtimeEventNames.BotVoiceUserCountChanged
         )
+    }
+
+    private companion object {
+        const val REFRESH_INTERVAL_MILLIS = 15_000L
     }
 }
