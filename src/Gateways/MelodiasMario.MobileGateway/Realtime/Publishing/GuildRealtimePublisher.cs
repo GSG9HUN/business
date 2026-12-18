@@ -14,24 +14,51 @@ public sealed class GuildRealtimePublisher(
     ILogger<GuildRealtimePublisher> logger,
     IdentityClient identity) : IGuildRealtimePublisher
 {
-    public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, CancellationToken cancellationToken)
+    public async Task<Func<CancellationToken, Task>> CaptureAsync(
+        ulong guildId,
+        CancellationToken cancellationToken)
     {
         var id = guildId.ToString();
         var playback = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
         var queue = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
         var status = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
+
         var now = DateTimeOffset.UtcNow;
+
         return async token =>
         {
             const string playbackEvent = MobileRealtimeEventNames.PlaybackSnapshotChanged;
             const string queueEvent = MobileRealtimeEventNames.QueueSnapshotChanged;
             const string statusEvent = MobileRealtimeEventNames.GuildBotStatusChanged;
-            await PublishGuildEventAsync(guildId, playbackEvent, playbackEvent,
-                new PlaybackSnapshotEvent(id, playbackEvent, now, playback), token);
-            await PublishGuildEventAsync(guildId, queueEvent, queueEvent,
-                new QueueSnapshotEvent(id, queueEvent, now, queue), token);
-            await PublishGuildEventAsync(guildId, statusEvent, statusEvent,
-                new GuildBotStatusEvent(id, statusEvent, now, status), token);
+            const string audioEffectsEvent = MobileRealtimeEventNames.AudioEffectsSnapshotChanged;
+
+            await PublishGuildEventAsync(
+                guildId,
+                playbackEvent,
+                playbackEvent,
+                new PlaybackSnapshotEvent(id, playbackEvent, now, playback),
+                token);
+
+            await PublishGuildEventAsync(
+                guildId,
+                queueEvent,
+                queueEvent,
+                new QueueSnapshotEvent(id, queueEvent, now, queue),
+                token);
+
+            await PublishGuildEventAsync(
+                guildId,
+                statusEvent,
+                statusEvent,
+                new GuildBotStatusEvent(id, statusEvent, now, status),
+                token);
+
+            await PublishGuildEventAsync(
+                guildId,
+                audioEffectsEvent,
+                audioEffectsEvent,
+                new AudioEffectsRealtimeEvent(id, audioEffectsEvent, now),
+                token);
         };
     }
 
@@ -54,6 +81,26 @@ public sealed class GuildRealtimePublisher(
         var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
         var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
+    }
+
+    public async Task PublishAudioEffectsAsync(
+        ulong guildId,
+        string eventName,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = new AudioEffectsRealtimeEvent(
+            GuildId: guildId.ToString(),
+            EventName: eventName,
+            UpdatedAtUtc: DateTimeOffset.UtcNow
+        );
+
+        await PublishGuildEventAsync(
+            guildId,
+            eventName,
+            eventName,
+            payload,
+            cancellationToken
+        );
     }
 
     private async Task PublishGuildEventAsync<TPayload>(

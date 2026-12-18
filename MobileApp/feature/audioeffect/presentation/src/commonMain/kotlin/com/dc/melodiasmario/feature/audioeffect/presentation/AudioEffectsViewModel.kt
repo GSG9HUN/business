@@ -13,6 +13,7 @@ import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPl
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
+import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.curve.createBassEqualizerCurve
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
@@ -44,6 +45,7 @@ class AudioEffectsViewModel(
     private val applyAudioEffectsUseCase: ApplyAudioEffectsUseCase,
     private val saveAudioEffectPresetUseCase: SaveAudioEffectPresetUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
@@ -118,11 +120,19 @@ class AudioEffectsViewModel(
             )
         }
     )
-    private val audioEffectsSnapshotObserver = AudioEffectsSnapshotObserver(
-        presentationJobHandler = presentationJobHandler,
-        uiState = uiState,
-        refreshSnapshot = { audioEffectsReadHandler.refreshSnapshot(replaceDraft = false) }
-    )
+    private val audioEffectsSnapshotObserver =
+        AudioEffectsSnapshotObserver(
+            presentationJobHandler = presentationJobHandler,
+            uiState = uiState,
+            observeGuildRealtimeUseCase = observeGuildRealtimeUseCase,
+            observeRealtimeConnectionStateUseCase =
+                observeRealtimeConnectionStateUseCase,
+            refreshSnapshot = {
+                audioEffectsReadHandler.refreshSnapshot(
+                    replaceDraft = false
+                )
+            }
+        )
 
     init {
         collectEvents()
@@ -158,7 +168,7 @@ class AudioEffectsViewModel(
             }
         }
         playbackMonitorObserver.start()
-        audioEffectsSnapshotObserver.start()
+        audioEffectsSnapshotObserver.start(guildId = guildId)
     }
 
     private fun clearSession() {

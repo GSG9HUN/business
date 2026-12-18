@@ -5,7 +5,9 @@ using MelodiasMario.MobileGateway.Realtime.Publishing;
 namespace MelodiasMario.MobileGateway.Realtime.Listening;
 
 public sealed class PlaybackEventConsumer(
-    IPlaybackCommandBridge bridge, IGuildRealtimePublisher guilds, BotControlRealtimePublisher commands)
+    IPlaybackCommandBridge bridge,
+    IGuildRealtimePublisher guilds,
+    BotControlRealtimePublisher commands)
 {
     public async Task<bool> DrainAsync(PlaybackCursor cursor, CancellationToken cancellationToken)
     {
@@ -67,9 +69,15 @@ public sealed class PlaybackEventConsumer(
         {
             "bot_control_command_updates" when item.Command is { } command && command.GuildId == guildId =>
                 commands.PublishCommandAsync(command, item.EventName, cancellationToken),
+
             "playback_state_updates" => guilds.PublishPlaybackAsync(guildId, item.EventName, cancellationToken),
+
             "queue_updates" => guilds.PublishQueueAsync(guildId, item.EventName, cancellationToken),
+
             "guild_bot_status_updates" => guilds.PublishGuildBotStatusAsync(guildId, item.EventName, cancellationToken),
+
+            "audio_effects_updates" => guilds.PublishAudioEffectsAsync(guildId, item.EventName, cancellationToken),
+
             _ => throw new InvalidDataException("Unexpected playback event.")
         };
 }

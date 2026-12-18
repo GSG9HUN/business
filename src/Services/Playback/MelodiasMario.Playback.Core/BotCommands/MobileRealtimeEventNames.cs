@@ -187,4 +187,14 @@ public static class MobileRealtimeEventNames
     /// The realtime protocol event name for session refresh required notifications.
     /// </summary>
     public const string SessionRefreshRequired = "SessionRefreshRequired";
+
+    /// <summary>
+    /// The realtime protocol event name for audio effects changed notifications.
+    /// </summary>
+    public const string AudioEffectsChanged = "AudioEffectsChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for audio effect presets changed notifications.
+    /// </summary>
+    public const string AudioEffectPresetsChanged = "AudioEffectPresetsChanged";
 }

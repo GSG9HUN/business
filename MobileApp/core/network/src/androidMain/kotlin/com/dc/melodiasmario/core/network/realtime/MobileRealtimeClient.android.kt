@@ -4,6 +4,7 @@ import com.dc.melodiasmario.core.common.AppConstants
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaybackRealtimeEventDto
@@ -80,9 +81,11 @@ actual class MobileRealtimeClient {
         try {
             connection.start()
                 .blockingAwait()
-            _connectionState.value = RealtimeConnectionState.Connected
+
             connection.invoke("JoinGuildAsync", guildId)
                 .blockingAwait()
+
+            _connectionState.value = RealtimeConnectionState.Connected
         } catch (error: Throwable) {
             hubConnection = null
             _connectionState.value = RealtimeConnectionState.Reconnecting
@@ -132,6 +135,14 @@ actual class MobileRealtimeClient {
                 eventName,
                 { payload: BotControlCommandRealtimeEventDto -> onEvent(payload.toDomain(eventNameOverride = eventName)) },
                 BotControlCommandRealtimeEventDto::class.java
+            )
+        }
+
+        AudioEffectsEventNames.forEach { eventName ->
+            hubConnection.on(
+                eventName,
+                { payload: AudioEffectsRealtimeEventDto -> onEvent(payload.toDomain()) },
+                AudioEffectsRealtimeEventDto::class.java
             )
         }
     }
@@ -185,6 +196,12 @@ actual class MobileRealtimeClient {
             MobileRealtimeEventNames.BotControlCommandFailed,
             MobileRealtimeEventNames.BotControlCommandInterrupted,
             MobileRealtimeEventNames.BotControlCommandUpdated
+        )
+
+        val AudioEffectsEventNames = listOf(
+            MobileRealtimeEventNames.AudioEffectsSnapshotChanged,
+            MobileRealtimeEventNames.AudioEffectsChanged,
+            MobileRealtimeEventNames.AudioEffectPresetsChanged
         )
     }
 }

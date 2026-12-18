@@ -1,7 +1,7 @@
 namespace MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
 
 /// <summary>
-/// Defines guild playback, queue, and bot presence snapshot publication.
+/// Defines guild-scoped realtime snapshot and change notification publication.
 /// </summary>
 public interface IGuildRealtimePublisher
 {
@@ -34,4 +34,13 @@ public interface IGuildRealtimePublisher
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
     Task PublishGuildBotStatusAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Publishes an audio effects change notification to authorized guild subscribers.
+    /// </summary>
+    /// <param name="guildId">The guild id value for this operation.</param>
+    /// <param name="eventName">The event name value for this operation.</param>
+    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
+    /// <returns>A task that completes when the operation and its required side effects finish.</returns>
+    Task PublishAudioEffectsAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
 }

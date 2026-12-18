@@ -158,4 +158,19 @@ object MobileRealtimeEventNames {
      * Bot voice user count changed exposed by mobile realtime event names.
      */
     const val BotVoiceUserCountChanged: String = "BotVoiceUserCountChanged"
+
+    /**
+     * Audio effects snapshot changed exposed by mobile realtime event names.
+     */
+    const val AudioEffectsSnapshotChanged: String = "AudioEffectsSnapshotChanged"
+
+    /**
+     * Audio effects changed exposed by mobile realtime event names.
+     */
+    const val AudioEffectsChanged: String = "AudioEffectsChanged"
+
+    /**
+     * Audio effect presets changed exposed by mobile realtime event names.
+     */
+    const val AudioEffectPresetsChanged: String = "AudioEffectPresetsChanged"
 }

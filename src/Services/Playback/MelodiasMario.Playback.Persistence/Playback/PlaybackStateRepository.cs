@@ -87,9 +87,14 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             state.AudioEffectsJson = audioEffectsJson;
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
             await dbContext.SaveChangesAsync(cancellationToken);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
-                dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+            await PlaybackRealtimeNotifier.NotifyAudioEffectsUpdatedAsync(
+                dbContext,
+                guildId,
+                MobileRealtimeEventNames.AudioEffectsChanged,
+                cancellationToken
+            );
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)
@@ -278,6 +283,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     public async Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
         var updatedAtUtc = DateTimeOffset.UtcNow;
 
         await dbContext.GuildPlaybackStates.Where(state => state.AudioEffectsJson != null)
