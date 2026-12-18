@@ -18,6 +18,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -51,8 +54,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
         monitorJob = coroutineScope.launch {
             launch { observeRealtime(guildId = guildId) }
-            launch { observeConnection() }
-            launch { pollFallback(guildId = guildId) }
+            launch { observeConnection(guildId = guildId) }
             refreshInternal(guildId = guildId)
         }
     }
@@ -72,12 +74,21 @@ class CurrentPlaybackMonitorRepositoryImpl(
             }
     }
 
-    private suspend fun observeConnection() {
+    private suspend fun observeConnection(guildId: String) {
         observeRealtimeConnectionStateUseCase()
-            .collect { connectionState ->
-                _playbackMonitorState.update { currentPlaybackMonitorState ->
-                    currentPlaybackMonitorState.copy(isConnected = connectionState == RealtimeConnectionState.Connected)
+            .map { connectionState ->
+                connectionState == RealtimeConnectionState.Connected
+            }
+            .distinctUntilChanged()
+            .collectLatest { isConnected ->
+
+                _playbackMonitorState.update { state ->
+                    state.copy(isConnected = isConnected)
                 }
+
+                isConnected.takeIf { it }?.let {
+                    refreshInternal(guildId = guildId)
+                } ?: pollFallback(guildId = guildId)
             }
     }
 
@@ -93,9 +104,11 @@ class CurrentPlaybackMonitorRepositoryImpl(
         getCurrentTrackUseCase(guildId = guildId)
             .collect { result ->
                 when (result) {
-                    Resource.Loading -> _playbackMonitorState.update { currentPlaybackMonitorState -> currentPlaybackMonitorState.copy(
-                        isRefreshing = true
-                    ) }
+                    Resource.Loading -> _playbackMonitorState.update { currentPlaybackMonitorState ->
+                        currentPlaybackMonitorState.copy(
+                            isRefreshing = true
+                        )
+                    }
 
                     is Resource.Success -> _playbackMonitorState.update { currentPlaybackMonitorState ->
                         currentPlaybackMonitorState.copy(

@@ -17,6 +17,7 @@ import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue_state_playing
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue_state_played
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue_state_skipped
+import com.dc.melodiasmario.core.model.currenttrack.QueueTrackState
 import com.dc.melodiasmario.core.model.currenttrack.Track
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,7 +34,14 @@ fun LazyListScope.queueBatchItems(
 ) {
     val batchIds = (displayTracks + items).mapNotNull { track -> track.batchId }
         .distinct()
-    val history = displayTracks.filter { track -> track.queueState != "Queued" }
+    val history = displayTracks
+        .filter { track ->
+            QueueTrackState.from(track.queueState) in setOf(
+                QueueTrackState.Playing,
+                QueueTrackState.Played,
+                QueueTrackState.Skipped
+            )
+        }
         .groupBy { track -> track.batchId }
     val emittedHistory = mutableSetOf<String?>()
     var previousBatch: String? = null
@@ -56,7 +64,9 @@ fun LazyListScope.queueBatchItems(
         history[batchId].orEmpty()
             .sortedBy { track -> track.batchPosition }
             .forEach { track ->
-                item(key = "history:${track.queueItemId}") { QueueBatchHistoryRow(track = track) }
+                item(key = "history:${track.queueItemId}") {
+                    MTrackHistoryRow(track = track)
+                }
             }
     }
 
@@ -78,26 +88,4 @@ fun LazyListScope.queueBatchItems(
             header(batchId = batchId, sectionKey = "history-batch:$batchId")
             historyRows(batchId = batchId)
         }
-}
-
-/** Displays a read-only completed occurrence, or highlights the currently playing occurrence. */
-@Composable
-private fun QueueBatchHistoryRow(track: Track) {
-    val playing = track.queueState == "Playing"
-    val state = when (track.queueState) {
-        "Playing" -> Res.string.queue_state_playing
-        "Played" -> Res.string.queue_state_played
-        else -> Res.string.queue_state_skipped
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth()
-            .alpha(alpha = if (playing) 1f else 0.45f),
-        color = if (playing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(modifier = Modifier.padding(all = 12.dp)) {
-            MText(text = track.title)
-            MText(text = "${track.artist} · ${stringResource(resource = state)}")
-        }
-    }
 }
