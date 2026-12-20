@@ -2,19 +2,24 @@ package com.dc.melodiasmario.feature.serversettings.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
+import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.domain.serversettings.usecase.GetServerSettingsUseCase
 import com.dc.melodiasmario.core.domain.serversettings.usecase.UpdateServerSettingsUseCase
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.realtime.ServerSettingsRealtimeEvent
 import com.dc.melodiasmario.core.model.serversettings.ServerSettingsChange
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
+import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.serversettings.presentation.command.ServerSettingsCommandHandler
 import com.dc.melodiasmario.feature.serversettings.presentation.state.ServerSettingsUiState
@@ -24,6 +29,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,7 +46,9 @@ class ServerSettingsViewModel(
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
+    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
+    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = ServerSettingsUiState())
 
@@ -57,7 +67,8 @@ class ServerSettingsViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke
+        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
     private val serverSettingsCommandHandler = ServerSettingsCommandHandler(
         updateServerSettingsUseCase = updateServerSettingsUseCase,
@@ -76,8 +87,20 @@ class ServerSettingsViewModel(
         }
     )
 
+    private val isScreenVisible = MutableStateFlow(value = false)
+
+    private val realtimeRefreshObserver = RealtimeRefreshObserver(
+        connectionState = observeRealtimeConnectionStateUseCase(),
+        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
+    )
+
     init {
         collectEvents()
+    }
+
+    /** Updates whether screen-specific synchronization is allowed. */
+    fun setScreenVisible(visible: Boolean) {
+        isScreenVisible.value = visible
     }
 
     /** Submits UI intentions through the shared serialized event pattern. */
@@ -131,12 +154,18 @@ class ServerSettingsViewModel(
         if (currentGuildId != guildId) {
             presentationJobHandler.cancelAll()
             botCommandCoordinator.clear()
+
             currentGuildId = guildId
+
             _uiState.value = ServerSettingsUiState()
         }
 
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
+
+        observeSettingsChanges(guildId = guildId)
+        observeConnection(guildId = guildId)
+
         loadSettings()
     }
 
@@ -214,9 +243,50 @@ class ServerSettingsViewModel(
         }
     }
 
+    private fun observeSettingsChanges(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.Realtime) {
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .filterIsInstance<ServerSettingsRealtimeEvent>()
+                .conflate()
+                .collect {
+                    if (!isScreenVisible.value) {
+                        return@collect
+                    }
+
+                    _uiState.first {
+                        settingsState -> !settingsState.isCommandInFlight && !settingsState.isLoading
+                    }
+
+                    presentationJobHandler.ensureCurrent()
+
+                    if (currentGuildId == guildId) {
+                        loadSettings()
+                    }
+                }
+        }
+    }
+
+    private fun observeConnection(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.Connection) {
+            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
+                _uiState.first { settingsState -> !settingsState.isLoading && !settingsState.isCommandInFlight }
+
+                if (currentGuildId == guildId) {
+                    loadSettings()
+                }
+            }
+        }
+    }
+
     private enum class JobKey {
         MusicStatus,
         Read,
-        Command
+        Command,
+        Realtime,
+        Connection
+    }
+
+    private companion object {
+        const val FALLBACK_INTERVAL_MILLIS = 30_000L
     }
 }

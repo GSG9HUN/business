@@ -10,6 +10,7 @@ import com.dc.melodiasmario.feature.playlist.presentation.PlaylistsEffect
 import com.dc.melodiasmario.feature.playlist.presentation.PlaylistsEvent
 import com.dc.melodiasmario.feature.playlist.presentation.PlaylistsViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 
 /**
  * Connects playlists presentation state and effects to its screen callbacks.
@@ -29,6 +30,12 @@ fun PlaylistsRoute(
 
     LaunchedEffect(key1 = guildId) {
         playlistsViewModel.onEvent(event = PlaylistsEvent.LoadPlaylists(guildId = guildId))
+    }
+
+    LifecycleStartEffect(key1 = playlistsViewModel) {
+        playlistsViewModel.setScreenVisible(visible = true)
+
+        onStopOrDispose { playlistsViewModel.setScreenVisible(visible = false) }
     }
 
     LaunchedEffect(key1 = playlistsViewModel) {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.dc.melodiasmario.feature.guild.presentation.GuildSelectorEffect
 import com.dc.melodiasmario.feature.guild.presentation.GuildSelectorEvent
 import com.dc.melodiasmario.feature.guild.presentation.GuildSelectorViewModel
@@ -39,6 +40,12 @@ fun GuildSelectorRoute(
                 }
             }
         }
+    }
+
+    LifecycleStartEffect(key1 = guildSelectorViewModel) {
+        guildSelectorViewModel.setScreenVisible(visible = true)
+
+        onStopOrDispose { guildSelectorViewModel.setScreenVisible(visible = false) }
     }
 
     GuildSelectorScreen(

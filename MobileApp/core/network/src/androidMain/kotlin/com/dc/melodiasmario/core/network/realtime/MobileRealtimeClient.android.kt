@@ -8,7 +8,10 @@ import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventD
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaybackRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
 import com.microsoft.signalr.HubConnection
 import com.microsoft.signalr.HubConnectionBuilder
 import java.net.URLEncoder
@@ -19,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 
 /**
- * Provides mobile realtime client for the realtime layer.
+ * Provides a mobile realtime client for the realtime layer.
  */
 actual class MobileRealtimeClient {
     private var hubConnection: HubConnection? = null
@@ -33,10 +36,7 @@ actual class MobileRealtimeClient {
     /**
      * Observes realtime events for the requested guild.
      */
-    actual fun observeGuild(
-        accessToken: String,
-        guildId: String
-    ): Flow<RealtimeEvent> = callbackFlow {
+    actual fun observeGuild(accessToken: String, guildId: String?): Flow<RealtimeEvent> = callbackFlow {
         var isExpectedClose = false
 
         connect(
@@ -62,9 +62,18 @@ actual class MobileRealtimeClient {
         }
     }
 
+    /**
+     * Disconnects the realtime transport and releases its active subscription.
+     */
+    actual suspend fun disconnect() {
+        hubConnection?.stop()
+        hubConnection = null
+        _connectionState.value = RealtimeConnectionState.Disconnected
+    }
+
     private fun connect(
         accessToken: String,
-        guildId: String,
+        guildId: String?,
         onEvent: (realtimeEvent: RealtimeEvent) -> Unit,
         onClosed: (error: Throwable?) -> Unit
     ) {
@@ -79,11 +88,13 @@ actual class MobileRealtimeClient {
         connection.onClosed { error -> onClosed(error) }
 
         try {
-            connection.start()
-                .blockingAwait()
+            connection.start().blockingAwait()
 
-            connection.invoke("JoinGuildAsync", guildId)
-                .blockingAwait()
+            connection.invoke("JoinGuildAsync", guildId).blockingAwait()
+
+            guildId?.let {
+                connection.invoke("JoinGuildAsync", guildId).blockingAwait()
+            }
 
             _connectionState.value = RealtimeConnectionState.Connected
         } catch (error: Throwable) {
@@ -93,19 +104,7 @@ actual class MobileRealtimeClient {
         }
     }
 
-    /**
-     * Disconnects the realtime transport and releases its active subscription.
-     */
-    actual suspend fun disconnect() {
-        hubConnection?.stop()
-        hubConnection = null
-        _connectionState.value = RealtimeConnectionState.Disconnected
-    }
-
-    private fun registerHandlers(
-        hubConnection: HubConnection,
-        onEvent: (realtimeEvent: RealtimeEvent) -> Unit
-    ) {
+    private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: RealtimeEvent) -> Unit) {
         PlaybackEventNames.forEach { eventName ->
             hubConnection.on(
                 eventName,
@@ -145,6 +144,28 @@ actual class MobileRealtimeClient {
                 AudioEffectsRealtimeEventDto::class.java
             )
         }
+
+        PlaylistEventNames.forEach { eventName ->
+            hubConnection.on(
+                eventName,
+                { payload: PlaylistRealtimeEventDto -> onEvent(payload.toDomain()) },
+                PlaylistRealtimeEventDto::class.java
+            )
+        }
+
+        UserEventNames.forEach { eventName ->
+            hubConnection.on(
+                eventName,
+                { payload: UserRealtimeEventDto -> onEvent(payload.toDomain()) },
+                UserRealtimeEventDto::class.java
+            )
+        }
+
+        hubConnection.on(
+            MobileRealtimeEventNames.ServerSettingsChanged,
+            { payload: ServerSettingsRealtimeEventDto -> onEvent(payload.toDomain()) },
+            ServerSettingsRealtimeEventDto::class.java
+        )
     }
 
     private fun buildHubUrl(accessToken: String): String {
@@ -202,6 +223,19 @@ actual class MobileRealtimeClient {
             MobileRealtimeEventNames.AudioEffectsSnapshotChanged,
             MobileRealtimeEventNames.AudioEffectsChanged,
             MobileRealtimeEventNames.AudioEffectPresetsChanged
+        )
+
+        val PlaylistEventNames = listOf(
+            MobileRealtimeEventNames.PlaylistCreated,
+            MobileRealtimeEventNames.PlaylistUpdated,
+            MobileRealtimeEventNames.PlaylistDeleted,
+            MobileRealtimeEventNames.PlaylistTracksChanged
+        )
+
+        val UserEventNames = listOf(
+            MobileRealtimeEventNames.FavoritesChanged,
+            MobileRealtimeEventNames.GuildListChanged,
+            MobileRealtimeEventNames.GuildAccessChanged
         )
     }
 }

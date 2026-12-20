@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.commonui.music.validation.canSubmitMusicInput
 import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
@@ -25,16 +26,21 @@ import com.dc.melodiasmario.core.domain.queue.usecase.MoveTrackToIndexUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.RemoveFromQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
+import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
+import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackCommandHandler
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackFavoriteHandler
@@ -47,6 +53,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -82,7 +91,10 @@ class CurrentTrackViewModel(
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
-    private val playbackNotificationController: PlaybackNotificationController
+    private val playbackNotificationController: PlaybackNotificationController,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
+    private val observeUserRealtimeUseCase: ObserveUserRealtimeUseCase,
+    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = CurrentTrackUiState())
 
@@ -117,7 +129,8 @@ class CurrentTrackViewModel(
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
         observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
-        currentUserIdProvider = { currentUserId }
+        currentUserIdProvider = { currentUserId },
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
     private val currentTrackFavoriteHandler = CurrentTrackFavoriteHandler(
         getCurrentFavoriteUseCase = getCurrentFavoriteUseCase,
@@ -203,8 +216,20 @@ class CurrentTrackViewModel(
         currentGuildIdProvider = { currentGuildId }
     )
 
+    private val isScreenVisible = MutableStateFlow(value = false)
+
+    private val realtimeRefreshObserver = RealtimeRefreshObserver(
+        connectionState = observeRealtimeConnectionStateUseCase(),
+        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
+    )
+
     init {
         collectEvents()
+    }
+
+    /** Updates whether screen-specific synchronization is allowed. */
+    fun setScreenVisible(visible: Boolean) {
+        isScreenVisible.value = visible
     }
 
     /**
@@ -260,21 +285,35 @@ class CurrentTrackViewModel(
 
             CurrentTrackEvent.FavoriteClicked -> currentTrackFavoriteHandler.toggleFavorite()
             is CurrentTrackEvent.LoadCurrentTrack -> {
-
                 if (currentGuildId != event.guildId) {
                     presentationJobHandler.cancel(key = JobKey.MusicStatus)
+                    presentationJobHandler.cancel(key = JobKey.Favorites)
+                    presentationJobHandler.cancel(key = JobKey.FavoritesConnection)
+
                     clearCommandExecution()
-                    musicSearchController.resetForGuildChange(newGuildId = event.guildId, currentGuildId = currentGuildId)
+
+                    musicSearchController.resetForGuildChange(
+                        newGuildId = event.guildId,
+                        currentGuildId = currentGuildId
+                    )
+
                     currentGuildId = event.guildId
                     currentUserId = null
+
                     _uiState.value = CurrentTrackUiState(isLoading = true)
+
+                    currentTrackFavoriteHandler.clear()
                 }
 
                 botCommandCoordinator.start(guildId = event.guildId)
                 startCurrentPlaybackMonitorUseCase(guildId = event.guildId)
                 playbackNotificationController.start(guildId = event.guildId)
-                currentTrackFavoriteHandler.clear()
+
                 updatePlayback(playbackState = observeCurrentPlaybackMonitorUseCase().value)
+
+                observeFavorites()
+                observeFavoritesConnection(guildId = event.guildId)
+
                 loadCurrentUser()
                 loadMusicStatus()
             }
@@ -444,36 +483,27 @@ class CurrentTrackViewModel(
 
         val track = playbackState.currentTrack?.takeIf { currentTrack -> currentTrack.guildId == guildId }
         _uiState.update { value ->
-
-            if (track == null) {
-                value.copy(
-                    isLoading = playbackState.isRefreshing,
-                    errorMessage = playbackState.errorMessage,
-                    header = value.header.copy(guildName = "", guildIconUrl = null),
-                    playback = CurrentTrackPlaybackUiState(),
-                    queue = value.queue.copy(tracks = emptyList(), displayTracks = emptyList())
-                )
-            } else {
-                value.copy(
-                    isLoading = false,
-                    errorMessage = null,
-                    header = value.header.copy(
-                        guildName = track.guildName,
-                        guildIconUrl = track.guildIconUrl,
-                        guildBotStatus = track.guildBotStatus
-                    ),
-                    playback = value.playback.copy(
-                        currentTrack = track,
-                        isPlaying = track.isPlaying,
-                        repeatMode = track.repeatMode,
+            value.copy(
+                isLoading = track == null && playbackState.isRefreshing,
+                errorMessage = playbackState.errorMessage.takeIf { track == null },
+                header = value.header.copy(
+                    guildName = track?.guildName.orEmpty(),
+                    guildIconUrl = track?.guildIconUrl,
+                    guildBotStatus = track?.guildBotStatus ?: value.header.guildBotStatus
+                ),
+                playback = track?.let {
+                    value.playback.copy(
+                        currentTrack = it,
+                        isPlaying = it.isPlaying,
+                        repeatMode = it.repeatMode,
                         isConnected = playbackState.isConnected
-                    ),
-                    queue = value.queue.copy(
-                        tracks = track.queuedTracks,
-                        displayTracks = track.displayTracks
                     )
+                } ?: CurrentTrackPlaybackUiState(),
+                queue = value.queue.copy(
+                    tracks = track?.queuedTracks.orEmpty(),
+                    displayTracks = track?.displayTracks.orEmpty()
                 )
-            }
+            )
         }
         currentTrackFavoriteHandler.loadFavoriteStatus()
     }
@@ -503,9 +533,48 @@ class CurrentTrackViewModel(
         }
     }
 
+    private fun observeFavorites() {
+        presentationJobHandler.launchIfIdle(key = JobKey.Favorites) {
+            observeUserRealtimeUseCase()
+                .filter { userEvent ->
+                    userEvent.eventName == MobileRealtimeEventNames.FavoritesChanged
+                }
+                .conflate()
+                .collect {
+                    if (!isScreenVisible.value) {
+                        return@collect
+                    }
+
+                    _uiState.first { currentTrackState -> !currentTrackState.favorite.isLoading }
+
+                    presentationJobHandler.ensureCurrent()
+
+                    currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
+                }
+        }
+    }
+
+    private fun observeFavoritesConnection(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.FavoritesConnection) {
+            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
+                _uiState.first { currentTrackState -> !currentTrackState.favorite.isLoading }
+
+                if (currentGuildId == guildId && _uiState.value.favorite.trackUri != null) {
+                    currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val FALLBACK_INTERVAL_MILLIS = 30_000L
+    }
+
     private enum class JobKey {
         MusicStatus,
         CurrentUser,
-        Command
+        Command,
+        Favorites,
+        FavoritesConnection
     }
 }

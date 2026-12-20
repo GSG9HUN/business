@@ -8,9 +8,7 @@ import org.koin.core.annotation.Single
  * Provides user settings storage for the settings layer.
  */
 @Single
-actual class UserSettingsStorage(
-    private val context: Context
-) {
+actual class UserSettingsStorage(private val context: Context) {
     private val sharedPreferences =
         context.getSharedPreferences("user_settings", Context.MODE_PRIVATE)
 
@@ -70,9 +68,9 @@ actual class UserSettingsStorage(
      * Clears the state and resources owned by UserSettingsStorage.
      */
     actual suspend fun clear() {
-        sharedPreferences.edit()
-            .clear()
-            .apply()
+        SETTINGS_KEYS.forEach { settingKey ->
+            sharedPreferences.edit().remove(settingKey).apply()
+        }
     }
 
     private companion object {
@@ -81,5 +79,13 @@ actual class UserSettingsStorage(
         private const val KEY_HAPTIC_FEEDBACK_ENABLED = "haptic_feedback_enabled"
         private const val KEY_SOUND_EFFECTS_ENABLED = "sound_effects_enabled"
         private const val KEY_TELEMETRY_ENABLED = "telemetry_enabled"
+
+        val SETTINGS_KEYS = listOf(
+            KEY_THEME,
+            KEY_LANGUAGE_CODE,
+            KEY_HAPTIC_FEEDBACK_ENABLED,
+            KEY_SOUND_EFFECTS_ENABLED,
+            KEY_TELEMETRY_ENABLED
+        )
     }
 }

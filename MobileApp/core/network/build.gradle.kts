@@ -55,6 +55,7 @@ kotlin {
         iosMain {
             dependencies {
                 implementation(dependencyNotation = libs.ktor.client.darwin)
+                implementation(dependencyNotation = libs.ktor.client.websockets)
             }
         }
         getByName("androidDeviceTest") {

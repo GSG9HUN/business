@@ -2,6 +2,7 @@ package com.dc.melodiasmario.core.domain.realtime
 
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,6 +19,9 @@ interface RealtimeRepository {
      * Exposes the realtime event stream for the requested guild.
      */
     fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent>
+
+    /** Observes notifications scoped to the current authenticated user. */
+    fun observeUserRealtime(): Flow<UserRealtimeEvent>
 
     /**
      * Disconnects the realtime transport and releases its active subscription.

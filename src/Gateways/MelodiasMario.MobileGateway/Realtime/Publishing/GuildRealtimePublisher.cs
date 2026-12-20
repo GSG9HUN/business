@@ -31,6 +31,7 @@ public sealed class GuildRealtimePublisher(
             const string queueEvent = MobileRealtimeEventNames.QueueSnapshotChanged;
             const string statusEvent = MobileRealtimeEventNames.GuildBotStatusChanged;
             const string audioEffectsEvent = MobileRealtimeEventNames.AudioEffectsSnapshotChanged;
+            const string serverSettingsEvent = MobileRealtimeEventNames.ServerSettingsChanged;
 
             await PublishGuildEventAsync(
                 guildId,
@@ -59,9 +60,16 @@ public sealed class GuildRealtimePublisher(
                 audioEffectsEvent,
                 new AudioEffectsRealtimeEvent(id, audioEffectsEvent, now),
                 token);
+
+            await PublishServerSettingsAsync(
+                guildId,
+                serverSettingsEvent,
+                token
+            );
         };
     }
 
+    /// <inheritdoc/>
     public async Task PublishPlaybackAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
     {
         var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
@@ -69,6 +77,7 @@ public sealed class GuildRealtimePublisher(
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
     }
 
+    /// <inheritdoc/>
     public async Task PublishQueueAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
     {
         var snapshot = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
@@ -76,6 +85,7 @@ public sealed class GuildRealtimePublisher(
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.QueueSnapshotChanged, payload, cancellationToken);
     }
 
+    /// <inheritdoc/>
     public async Task PublishGuildBotStatusAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
     {
         var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
@@ -83,6 +93,7 @@ public sealed class GuildRealtimePublisher(
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
     }
 
+    /// <inheritdoc/>
     public async Task PublishAudioEffectsAsync(
         ulong guildId,
         string eventName,
@@ -95,6 +106,24 @@ public sealed class GuildRealtimePublisher(
         );
 
         await PublishGuildEventAsync(
+            guildId,
+            eventName,
+            eventName,
+            payload,
+            cancellationToken
+        );
+    }
+
+    /// <inheritdoc/>
+    public Task PublishServerSettingsAsync(ulong guildId, string eventName, CancellationToken cancellationToken)
+    {
+        var payload = new ServerSettingsRealtimeEvent(
+            GuildId: guildId.ToString(),
+            EventName: eventName,
+            UpdatedAtUtc: DateTimeOffset.UtcNow
+        );
+
+        return PublishGuildEventAsync(
             guildId,
             eventName,
             eventName,

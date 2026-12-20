@@ -78,6 +78,8 @@ public sealed class PlaybackEventConsumer(
 
             "audio_effects_updates" => guilds.PublishAudioEffectsAsync(guildId, item.EventName, cancellationToken),
 
+            "server_settings_updates" => guilds.PublishServerSettingsAsync(guildId, item.EventName, cancellationToken),
+
             _ => throw new InvalidDataException("Unexpected playback event.")
         };
 }

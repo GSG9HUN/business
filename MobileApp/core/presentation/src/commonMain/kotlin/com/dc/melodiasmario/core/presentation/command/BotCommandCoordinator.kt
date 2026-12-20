@@ -9,6 +9,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeoutOrNull
+import com.dc.melodiasmario.core.common.Resource
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 
 /**
  * Matches accepted commands to terminal realtime events within the selected guild.
@@ -21,7 +29,11 @@ class BotCommandCoordinator(
     coroutineScope: CoroutineScope,
     observeGuildRealtime: (guildId: String) -> Flow<RealtimeEvent>,
     private val currentUserIdProvider: () -> String? = { null },
-    private val timeoutMillis: Long = 30_000L
+    private val observeCommandStatus: (
+        guildId: String,
+        commandId: String,
+        timeoutMillis: Long
+    ) -> Flow<Resource<BotControlCommand>> = { _, _, _ -> emptyFlow() }
 ) {
     private var guildId: String? = null
     private var generation = 0L
@@ -31,16 +43,18 @@ class BotCommandCoordinator(
         coroutineScope = coroutineScope,
         observeGuildRealtime = observeGuildRealtime,
         onSucceeded = { commandEvent -> onTerminal(event = commandEvent, result = BotCommandResult.Succeeded) },
-        onFailed = { commandEvent -> onTerminal(
-            event = commandEvent,
-            result = BotCommandResult.Failed(
-                errorKey = commandEvent.errorKey
+        onFailed = { commandEvent ->
+            onTerminal(
+                event = commandEvent,
+                result = BotCommandResult.Failed(
+                    errorKey = commandEvent.errorKey
+                )
             )
-        ) }
+        }
     )
 
     init {
-        require(value = timeoutMillis > 0) {
+        require(value = DEFAULT_TIMEOUT_MILLIS.milliseconds > 0.milliseconds) {
             "Command timeout must be positive"
         }
     }
@@ -63,18 +77,22 @@ class BotCommandCoordinator(
     /**
      * Awaits the matching terminal command event, retaining early events and returning a timeout when necessary.
      */
+    /**
+     * Awaits terminal command completion through realtime or REST recovery.
+     * Cancels pending recovery work when the command or guild session ends.
+     */
     suspend fun awaitCompletion(command: BotControlCommand): BotCommandResult {
-        check(value = guildId != null) {
+        val selectedGuildId = checkNotNull(value = guildId) {
             "Start guild observation before awaiting a command"
         }
 
-        when (command.state.lowercase()) {
-            "done", "succeeded" -> return BotCommandResult.Succeeded
-            "failed", "interrupted" -> return BotCommandResult.Failed()
-        }
+        command.toTerminalResult()
+            ?.let { terminalResult -> return terminalResult }
+
         completed.remove(key = command.commandId)
-            ?.takeIf { terminalEvent -> matchesUser(event = terminalEvent.event) }
-            ?.let { terminalEvent -> return terminalEvent.result }
+            ?.takeIf { terminalEvent ->
+                matchesUser(event = terminalEvent.event)
+            }?.let { terminalEvent -> return terminalEvent.result }
 
         check(value = command.commandId !in pending) {
             "This command already has an active waiter"
@@ -82,24 +100,51 @@ class BotCommandCoordinator(
 
         val waiter = CompletableDeferred<BotCommandResult>()
         val commandGeneration = generation
+        val commandUserId = currentUserIdProvider()
 
         pending[command.commandId] = waiter
 
+        fun isPendingCommand(): Boolean = commandGeneration == generation && pending[command.commandId] === waiter
+        fun isCurrentCommand(): Boolean = isPendingCommand() && selectedGuildId == guildId &&
+            (commandUserId == null || commandUserId == currentUserIdProvider())
+
         try {
-            return withTimeoutOrNull(timeout = timeoutMillis.milliseconds) {
-                waiter.await()
+
+            return withTimeoutOrNull(timeout = DEFAULT_TIMEOUT_MILLIS.milliseconds) {
+                val fallbackJob = launch {
+
+                    observeCommandStatus(
+                        selectedGuildId,
+                        command.commandId,
+                        DEFAULT_TIMEOUT_MILLIS
+                    )
+                        .filterIsInstance<Resource.Success<BotControlCommand>>()
+                        .map { it.data }
+                        .filter {
+                            it.commandId == command.commandId &&
+                                it.type == command.type
+                        }
+                        .mapNotNull { it.toTerminalResult() }
+                        .firstOrNull()
+                        ?.takeIf { isCurrentCommand() }
+                        ?.let { waiter.complete(value = it) }
+                }
+
+                try {
+                    waiter.await()
+                } finally {
+                    fallbackJob.cancel()
+                }
             } ?: BotCommandResult.TimedOut
         } finally {
-
-            if (commandGeneration == generation
-                && pending[command.commandId] === waiter) {
+            if (isPendingCommand()) {
                 pending.remove(key = command.commandId)
                 completed.remove(key = command.commandId)
             }
-
             waiter.cancel()
         }
     }
+
 
     /**
      * Awaits terminal completion and dispatches the matching feature callback.
@@ -114,6 +159,7 @@ class BotCommandCoordinator(
     ) {
         val result = awaitCompletion(command = command)
         onCompleted()
+
         when (result) {
             BotCommandResult.Succeeded -> onSucceeded()
             is BotCommandResult.Failed -> onFailed(result.errorKey)
@@ -129,9 +175,7 @@ class BotCommandCoordinator(
 
         val waiter = pending[event.commandId]
 
-        if (waiter != null) {
-            waiter.complete(value = result)
-        } else {
+        waiter?.also { waiter.complete(value = result) } ?: run {
             completed[event.commandId] = TerminalEvent(event = event, result = result)
 
             while (completed.size > MAX_EARLY_EVENTS) {
@@ -142,6 +186,7 @@ class BotCommandCoordinator(
 
     private fun matchesUser(event: BotControlCommandRealtimeEvent): Boolean {
         val userId = currentUserIdProvider()
+
         return userId == null || event.userId == userId
     }
 
@@ -157,6 +202,21 @@ class BotCommandCoordinator(
         completed.clear()
     }
 
+
+    private fun BotControlCommand.toTerminalResult(): BotCommandResult? {
+        return when (state.lowercase()) {
+            COMMAND_DONE,
+            COMMAND_SUCCEEDED -> BotCommandResult.Succeeded
+
+            COMMAND_FAILED,
+            COMMAND_INTERRUPTED -> BotCommandResult.Failed(
+                errorKey = errorKey
+            )
+
+            else -> null
+        }
+    }
+
     private data class TerminalEvent(
         val event: BotControlCommandRealtimeEvent,
         val result: BotCommandResult
@@ -164,5 +224,11 @@ class BotCommandCoordinator(
 
     private companion object {
         const val MAX_EARLY_EVENTS = 64
+        const val DEFAULT_TIMEOUT_MILLIS = 30_000L
+
+        const val COMMAND_DONE = "done"
+        const val COMMAND_SUCCEEDED = "succeeded"
+        const val COMMAND_FAILED = "failed"
+        const val COMMAND_INTERRUPTED = "interrupted"
     }
 }

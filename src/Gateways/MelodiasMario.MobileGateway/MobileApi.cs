@@ -21,13 +21,24 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace MelodiasMario.MobileGateway;
 
+/// <summary>
+/// Contains the registration and mapping logic for the mobile gateway API.
+/// </summary>
 public static class MobileApi
 {
+    /// <summary>
+    /// Registers the mobile gateway API services with the specified service collection and configuration.
+    /// </summary>
+    /// <param name="services">The service collection to register the services with.</param>
+    /// <param name="configuration">The configuration to use for service registration.</param>
+    /// <exception cref="InvalidOperationException">Thrown when a required configuration value is missing.</exception>
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
         InternalClientsRegistration.Register(services, configuration);
+
         services.AddHealthChecks();
         services.AddMusicSearch(configuration);
+
         foreach (var name in new[] { "identity", "discovery-content", "playlists" })
         {
             services.AddHttpClient(name, client =>
@@ -41,6 +52,20 @@ public static class MobileApi
                 ConnectTimeout = TimeSpan.FromSeconds(3)
             }).RemoveAllLoggers();
         }
+
+        services.AddHttpClient("user-realtime", client => { client.Timeout = TimeSpan.FromSeconds(5); })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
+                    AllowAutoRedirect = false,
+                    UseCookies = false,
+                    ConnectTimeout = TimeSpan.FromSeconds(3)
+                }
+            ).RemoveAllLoggers();
+
+        services.AddSingleton<UserRealtimeSubscriptions>();
+        services.AddSingleton<UserRealtimeClient>();
+        services.AddHostedService<UserRealtimeWorker>();
+
         services.AddScoped<IdentityClient>()
             .AddScoped<PlaylistClient>()
             .AddScoped<TrackDiscoveryClient>()
@@ -62,7 +87,9 @@ public static class MobileApi
         var jwtKey = Required("APP_AUTH_SIGNING_KEY");
         var issuer = Required("APP_AUTH_ISSUER");
         var audience = Required("APP_AUTH_AUDIENCE");
+
         _ = Required("DISCORD_OAUTH_ANDROID_REDIRECT_URI");
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -109,6 +136,10 @@ public static class MobileApi
         services.AddSignalR();
     }
 
+    /// <summary>
+    /// Maps the mobile gateway API endpoints to the specified web application.
+    /// </summary>
+    /// <param name="app">The web application to map the endpoints to.</param>
     public static void Map(WebApplication app)
     {
         app.Use(async (http, next) =>

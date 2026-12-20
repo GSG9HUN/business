@@ -4,17 +4,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.commonui.music.validation.canSubmitMusicInput
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.AddPlaylistTrackUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.GetPlaylistDetailUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.LoadPlaylistUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.RemovePlaylistTrackUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
+import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
+import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,6 +29,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +48,9 @@ class PlaylistTrackViewModel(
     private val loadPlaylistUseCase: LoadPlaylistUseCase,
     private val getMusicSearchCapabilitiesUseCase: GetMusicSearchCapabilitiesUseCase,
     private val searchMusicUseCase: SearchMusicUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
+    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
+    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = PlaylistTrackUiState())
 
@@ -63,7 +74,8 @@ class PlaylistTrackViewModel(
 
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke
+        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
     private val musicSearchController = MusicSearchController(
@@ -75,9 +87,20 @@ class PlaylistTrackViewModel(
         coroutineScope = viewModelScope,
         currentGuildIdProvider = { currentGuildId }
     )
+    private val isScreenVisible = MutableStateFlow(value = false)
+
+    private val realtimeRefreshObserver = RealtimeRefreshObserver(
+        connectionState = observeRealtimeConnectionStateUseCase(),
+        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
+    )
 
     init {
         collectEvents()
+    }
+
+    /** Updates whether screen-specific synchronization is allowed. */
+    fun setScreenVisible(visible: Boolean) {
+        isScreenVisible.value = visible
     }
 
     /**
@@ -155,20 +178,26 @@ class PlaylistTrackViewModel(
 
     private fun loadPlaylist(guildId: String, playlistId: String) {
 
-        if (currentGuildId == guildId
-            && currentPlaylistId == playlistId
-            && _uiState.value.playlist != null
-        ) {
+        if (currentGuildId == guildId && currentPlaylistId == playlistId && _uiState.value.playlist != null) {
             return
         }
 
         presentationJobHandler.cancel(key = JobKey.Page)
+
         clearCommandExecution()
         musicSearchController.clear()
+
         currentGuildId = guildId
         currentPlaylistId = playlistId
+
         botCommandCoordinator.start(guildId = guildId)
+
         _uiState.value = PlaylistTrackUiState()
+
+        observePlaylistChanges(guildId = guildId, playlistId = playlistId)
+
+        observeConnection(guildId = guildId, playlistId = playlistId)
+
         refreshPlaylist()
     }
 
@@ -274,12 +303,12 @@ class PlaylistTrackViewModel(
         val track = _uiState.value.tracks.firstOrNull { track -> track.orderNumber == orderNumber } ?: return
         removePlaylistTrackUseCase(playlistId = playlistId, trackNumber = track.orderNumber)
             .runAction(
-            uiState = _uiState,
-            effects = _effect,
-            successEffect = PlaylistTrackEffect.Message.TrackRemoved,
-            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
-            afterSuccess = { closeDialog() }
-        )
+                uiState = _uiState,
+                effects = _effect,
+                successEffect = PlaylistTrackEffect.Message.TrackRemoved,
+                failureEffect = PlaylistTrackEffect.Message.OperationFailed,
+                afterSuccess = { closeDialog() }
+            )
         fetchPlaylist(playlistId = playlistId)
     }
 
@@ -291,22 +320,22 @@ class PlaylistTrackViewModel(
 
         loadPlaylistUseCase(playlistId = playlistId)
             .runBotCommand(
-            uiState = _uiState,
-            effects = _effect,
-            acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
-            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
-            afterAccepted = { command ->
-                botCommandCoordinator.handleCompletion(
-                    command = command,
-                    onSucceeded = {
-                        closeDialog()
-                        _effect.emit(value = PlaylistTrackEffect.Message.PlaylistLoaded)
-                    },
-                    onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
-                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
-                )
-            }
-        )
+                uiState = _uiState,
+                effects = _effect,
+                acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
+                failureEffect = PlaylistTrackEffect.Message.OperationFailed,
+                afterAccepted = { command ->
+                    botCommandCoordinator.handleCompletion(
+                        command = command,
+                        onSucceeded = {
+                            closeDialog()
+                            _effect.emit(value = PlaylistTrackEffect.Message.PlaylistLoaded)
+                        },
+                        onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
+                        onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
+                    )
+                }
+            )
         fetchPlaylist(playlistId = playlistId)
     }
 
@@ -319,22 +348,22 @@ class PlaylistTrackViewModel(
 
         addPlaylistTrackUseCase(playlistId = playlistId, query = query)
             .runBotCommand(
-            uiState = _uiState,
-            effects = _effect,
-            acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
-            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
-            afterAccepted = { command ->
-                botCommandCoordinator.handleCompletion(
-                    command = command,
-                    onSucceeded = {
-                        closeDialog()
-                        _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
-                    },
-                    onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
-                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
-                )
-            }
-        )
+                uiState = _uiState,
+                effects = _effect,
+                acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
+                failureEffect = PlaylistTrackEffect.Message.OperationFailed,
+                afterAccepted = { command ->
+                    botCommandCoordinator.handleCompletion(
+                        command = command,
+                        onSucceeded = {
+                            closeDialog()
+                            _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
+                        },
+                        onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
+                        onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
+                    )
+                }
+            )
         fetchPlaylist(playlistId = playlistId)
     }
 
@@ -350,22 +379,22 @@ class PlaylistTrackViewModel(
 
         addPlaylistTrackUseCase(playlistId = playlistId, query = url)
             .runBotCommand(
-            uiState = _uiState,
-            effects = _effect,
-            acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
-            failureEffect = PlaylistTrackEffect.Message.OperationFailed,
-            afterAccepted = { command ->
-                botCommandCoordinator.handleCompletion(
-                    command = command,
-                    onSucceeded = {
-                        closeDialog()
-                        _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
-                    },
-                    onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
-                    onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
-                )
-            }
-        )
+                uiState = _uiState,
+                effects = _effect,
+                acceptedEffect = PlaylistTrackEffect.Message.CommandAccepted,
+                failureEffect = PlaylistTrackEffect.Message.OperationFailed,
+                afterAccepted = { command ->
+                    botCommandCoordinator.handleCompletion(
+                        command = command,
+                        onSucceeded = {
+                            closeDialog()
+                            _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
+                        },
+                        onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
+                        onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
+                    )
+                }
+            )
         fetchPlaylist(playlistId = playlistId)
     }
 
@@ -382,7 +411,8 @@ class PlaylistTrackViewModel(
 
         if (currentPlaylistId == null
             || !_uiState.value.canModify
-            || !commandLock.startIfIdle()) {
+            || !commandLock.startIfIdle()
+        ) {
             return false
         }
 
@@ -409,11 +439,68 @@ class PlaylistTrackViewModel(
         presentationJobHandler.cancel(key = JobKey.Page)
         clearCommandExecution()
         musicSearchController.cancel()
+        presentationJobHandler.cancel(key = JobKey.Realtime)
         super.onCleared()
+    }
+
+    private fun observePlaylistChanges(
+        guildId: String,
+        playlistId: String
+    ) {
+        presentationJobHandler.launchLatest(key = JobKey.Realtime) {
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .filterIsInstance<PlaylistRealtimeEvent>()
+                .filter { playlistEvent ->
+                    playlistEvent.playlistId == playlistId
+                }
+                .collect { playlistEvent ->
+                    if (!isScreenVisible.value) {
+                        return@collect
+                    }
+
+                    presentationJobHandler.ensureCurrent()
+
+                    when (playlistEvent.eventName) {
+                        MobileRealtimeEventNames.PlaylistDeleted -> {
+                            presentationJobHandler.cancel(key = JobKey.Page)
+
+                            _effect.emit(
+                                value = PlaylistTrackEffect.Navigation.Back
+                            )
+                        }
+
+                        MobileRealtimeEventNames.PlaylistUpdated,
+                        MobileRealtimeEventNames.PlaylistTracksChanged -> {
+                            refreshPlaylist()
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun observeConnection(
+        guildId: String,
+        playlistId: String
+    ) {
+        presentationJobHandler.launchLatest(key = JobKey.Connection) {
+            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
+                _uiState.first { playlistState -> !playlistState.isLoading && !playlistState.isRefreshing && !playlistState.isCommandInFlight }
+
+                if (currentGuildId == guildId && currentPlaylistId == playlistId) {
+                    refreshPlaylist()
+                }
+            }
+        }
     }
 
     private enum class JobKey {
         Command,
-        Page
+        Page,
+        Realtime,
+        Connection
+    }
+
+    private companion object {
+        const val FALLBACK_INTERVAL_MILLIS = 15_000L
     }
 }

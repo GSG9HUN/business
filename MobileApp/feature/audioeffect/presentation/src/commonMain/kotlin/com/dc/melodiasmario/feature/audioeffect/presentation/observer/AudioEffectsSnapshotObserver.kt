@@ -8,6 +8,7 @@ import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.isActive
 
 /** Observes audio effects changes with connection-dependent fallback polling. */
 internal class AudioEffectsSnapshotObserver(
@@ -77,13 +79,10 @@ internal class AudioEffectsSnapshotObserver(
             .distinctUntilChanged()
             .collectLatest { isConnected ->
 
-                if (isConnected) {
-                    refreshRequests.trySend(Unit)
-                } else {
-                    pollFallback(
-                        refreshRequests = refreshRequests
-                    )
-                }
+                isConnected.takeUnless { it }
+                    ?.let {
+                        pollFallback(refreshRequests = refreshRequests)
+                    }
             }
     }
 
@@ -102,15 +101,16 @@ internal class AudioEffectsSnapshotObserver(
     private suspend fun pollFallback(
         refreshRequests: Channel<Unit>
     ) {
-        while (true) {
+        while (currentCoroutineContext().isActive) {
             delay(timeMillis = REFRESH_INTERVAL_MILLIS)
-            refreshRequests.trySend(Unit)
+            refreshRequests.trySend(element = Unit)
         }
     }
 
     private fun String.shouldRefreshAudioEffects(): Boolean {
         return this in AUDIO_EFFECTS_EVENT_NAMES
     }
+
     private companion object {
         const val REFRESH_INTERVAL_MILLIS = 5_000L
 

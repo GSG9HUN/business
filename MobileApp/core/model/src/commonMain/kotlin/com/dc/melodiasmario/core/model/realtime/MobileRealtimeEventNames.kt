@@ -173,4 +173,44 @@ object MobileRealtimeEventNames {
      * Audio effect presets changed exposed by mobile realtime event names.
      */
     const val AudioEffectPresetsChanged: String = "AudioEffectPresetsChanged"
+
+    /**
+     * Server settings changed exposed by mobile realtime event names.
+     */
+    const val ServerSettingsChanged: String = "ServerSettingsChanged"
+
+    /**
+     * Playlist created exposed by mobile realtime event names.
+     */
+    const val PlaylistCreated: String = "PlaylistCreated"
+
+    /**
+     * Playlist updated exposed by mobile realtime event names.
+     */
+    const val PlaylistUpdated: String = "PlaylistUpdated"
+
+    /**
+     * Playlist deleted exposed by mobile realtime event names.
+     */
+    const val PlaylistDeleted: String = "PlaylistDeleted"
+
+    /**
+     * Playlist tracks changed exposed by mobile realtime event names.
+     */
+    const val PlaylistTracksChanged: String = "PlaylistTracksChanged"
+
+    /**
+     * Favorites changed exposed by mobile realtime event names.
+     */
+    const val FavoritesChanged: String = "FavoritesChanged"
+
+    /**
+     * Guild list changed exposed by mobile realtime event names.
+     */
+    const val GuildListChanged: String = "GuildListChanged"
+
+    /**
+     * Guild access changed exposed by mobile realtime event names.
+     */
+    const val GuildAccessChanged: String = "GuildAccessChanged"
 }

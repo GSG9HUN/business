@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEffect
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEvent
@@ -41,6 +42,12 @@ fun DiscoveryRoute(
                 }
             }
         }
+    }
+
+    LifecycleStartEffect(key1 = discoveryViewModel) {
+        discoveryViewModel.setScreenVisible(visible = true)
+
+        onStopOrDispose { discoveryViewModel.setScreenVisible(visible = false) }
     }
 
     LaunchedEffect(key1 = guildId, key2 = discoveryViewModel) {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.ApplyAudioEffectsUseCase
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.GetAudioEffectsUseCase
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.SaveAudioEffectPresetUseCase
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
@@ -51,7 +52,8 @@ class AudioEffectsViewModel(
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val playUseCase: PlayUseCase,
     private val pauseUseCase: PauseUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
+    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = AudioEffectsUiState())
 
@@ -75,7 +77,8 @@ class AudioEffectsViewModel(
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
         observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
-        currentUserIdProvider = { currentUserId }
+        currentUserIdProvider = { currentUserId },
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
 

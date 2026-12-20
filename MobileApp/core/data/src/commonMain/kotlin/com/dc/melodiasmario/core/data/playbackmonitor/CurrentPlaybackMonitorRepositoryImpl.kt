@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -64,6 +65,18 @@ class CurrentPlaybackMonitorRepositoryImpl(
         _playbackMonitorState.value = CurrentPlaybackMonitorState(guildId = guildId, isRefreshing = true)
 
         monitorJob = coroutineScope.launch {
+            _playbackMonitorState.subscriptionCount.map { subscriberCount -> subscriberCount > 0 }
+                .distinctUntilChanged()
+                .collectLatest { hasSubscribers ->
+                    if (hasSubscribers) {
+                        observeActiveGuild(guildId = guildId)
+                    }
+                }
+        }
+    }
+
+    private suspend fun observeActiveGuild(guildId: String) {
+        coroutineScope {
             launch(start = CoroutineStart.UNDISPATCHED) {
                 observeRefreshRequests(guildId = guildId)
             }

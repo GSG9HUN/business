@@ -5,8 +5,13 @@ namespace MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
 /// </summary>
 public interface IGuildRealtimePublisher
 {
+    /// <summary>
+    /// Captures the current playback and queue state for a guild, returning a delegate that can be invoked to publish the captured state to authorized subscribers.
+    /// </summary>
+    /// <param name="guildId">The guild id value for this operation.</param>
+    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
+    /// <returns>A task that completes when the operation and its required side effects finish.</returns>
     Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, CancellationToken cancellationToken);
-
 
     /// <summary>
     /// Reads and publishes the current playback snapshot to authorized guild subscribers.
@@ -43,4 +48,13 @@ public interface IGuildRealtimePublisher
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
     Task PublishAudioEffectsAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Publishes a server settings change notification to authorized guild subscribers.
+    /// </summary>
+    /// <param name="guildId">The guild id value for this operation.</param>
+    /// <param name="itemEventName">The event name value for this operation.</param>
+    /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
+    /// <returns>A task that completes when the operation and its required side effects finish.</returns>
+    Task PublishServerSettingsAsync(ulong guildId, string itemEventName, CancellationToken cancellationToken);
 }

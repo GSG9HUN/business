@@ -1,10 +1,8 @@
 package com.dc.melodiasmario.core.network.realtime.dto
 
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
+import com.dc.melodiasmario.core.network.botcontrol.mapper.toErrorKey
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Represents bot control command realtime event dto in the API transport contract.
@@ -52,20 +50,4 @@ data class BotControlCommandRealtimeEventDto(
         completedAtUtc = completedAtUtc,
         eventName = eventNameOverride ?: eventName
     )
-
-    private fun String?.toErrorKey(): String? {
-
-        if (isNullOrBlank()) {
-            return null
-        }
-
-        return runCatching {
-            Json.parseToJsonElement(string = this)
-                .jsonObject["errorCode"]
-                ?.jsonPrimitive
-                ?.content
-                ?.takeIf { textValue -> textValue.isNotBlank() }
-        }
-            .getOrNull()
-    }
 }

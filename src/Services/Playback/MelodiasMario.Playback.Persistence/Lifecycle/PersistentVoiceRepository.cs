@@ -1,6 +1,7 @@
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Lifecycle;
@@ -45,6 +46,7 @@ public sealed class PersistentVoiceRepository(
         }
 
         await using var dbContext = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
         var guild = await dbContext.GuildData
@@ -59,7 +61,16 @@ public sealed class PersistentVoiceRepository(
         }
 
         guild.UpdatedAtUtc = DateTimeOffset.UtcNow;
-
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (dbContext.ChangeTracker.HasChanges())
+        {
+            await PlaybackRealtimeNotifier.NotifyServerSettingsUpdatedAsync(
+                dbContext,
+                guildId,
+                cancellationToken
+            );
+        }
+        await transaction.CommitAsync(cancellationToken);
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.commonui.music.validation.canSubmitMusicInput
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
@@ -54,7 +55,8 @@ class QueueViewModel(
     private val moveTrackToIndexUseCase: MoveTrackToIndexUseCase,
     private val queuePlaylistSaveManager: QueuePlaylistSaveManager,
     private val getMusicSearchCapabilitiesUseCase: GetMusicSearchCapabilitiesUseCase,
-    private val searchMusicUseCase: SearchMusicUseCase
+    private val searchMusicUseCase: SearchMusicUseCase,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = QueueUiState())
 
@@ -91,7 +93,8 @@ class QueueViewModel(
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
         observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
-        currentUserIdProvider = { currentUserId }
+        currentUserIdProvider = { currentUserId },
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
     private val queueCommandHandler = QueueCommandHandler(

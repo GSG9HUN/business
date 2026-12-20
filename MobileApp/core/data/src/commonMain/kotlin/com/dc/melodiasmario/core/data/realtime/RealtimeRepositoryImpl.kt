@@ -4,6 +4,7 @@ import com.dc.melodiasmario.core.data.auth.AuthorizedSessionProvider
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.network.realtime.MobileRealtimeClient
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.shareIn
@@ -39,30 +41,44 @@ class RealtimeRepositoryImpl(
     override val connectionState: StateFlow<RealtimeConnectionState> = mobileRealtimeClient.connectionState
 
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Default)
-    private val selectedGuildId = MutableStateFlow<String?>(value = null)
 
-    private val sharedEvents = selectedGuildId.flatMapLatest { guildId ->
+    private val realtimeTarget = MutableStateFlow<RealtimeTarget>(
+        value = RealtimeTarget.Disconnected
+    )
 
-        guildId?.let { selectedGuildId -> observeWithReconnect(guildId = selectedGuildId) }
-            ?: emptyFlow()
-    }
-        .shareIn(
+    private val sharedEvents = realtimeTarget
+        .flatMapLatest { target ->
+            when (target) {
+                RealtimeTarget.Disconnected -> emptyFlow()
+
+                RealtimeTarget.User -> observeWithReconnect(guildId = null)
+
+                is RealtimeTarget.Guild -> observeWithReconnect(guildId = target.guildId)
+            }
+        }.shareIn(
             scope = coroutineScope,
             started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 0),
             replay = 0
         )
 
     override fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent> = flow {
-        selectedGuildId.value = guildId
+        realtimeTarget.value = RealtimeTarget.Guild(guildId = guildId)
+
         emitAll(flow = sharedEvents.filter { sharedEvent -> sharedEvent.guildId == guildId })
     }
 
+    override fun observeUserRealtime(): Flow<UserRealtimeEvent> = flow {
+        realtimeTarget.compareAndSet(expect = RealtimeTarget.Disconnected, update = RealtimeTarget.User)
+
+        emitAll(flow = sharedEvents.filterIsInstance<UserRealtimeEvent>())
+    }
+
     override suspend fun disconnect() {
-        selectedGuildId.value = null
+        realtimeTarget.value = RealtimeTarget.Disconnected
         mobileRealtimeClient.disconnect()
     }
 
-    private fun observeWithReconnect(guildId: String): Flow<RealtimeEvent> = flow {
+    private fun observeWithReconnect(guildId: String?): Flow<RealtimeEvent> = flow {
         var retryAttempt = 0
 
         while (currentCoroutineContext().isActive) {
@@ -95,4 +111,15 @@ class RealtimeRepositoryImpl(
         const val INITIAL_RECONNECT_DELAY_MILLIS = 1_000L
         const val MAX_RECONNECT_BACKOFF_STEP = 4
     }
+}
+
+private sealed interface RealtimeTarget {
+
+    data object Disconnected : RealtimeTarget
+
+    data object User : RealtimeTarget
+
+    data class Guild(
+        val guildId: String
+    ) : RealtimeTarget
 }

@@ -1,0 +1,147 @@
+﻿using MelodiasMario.Identity.Contracts.Realtime;
+using MelodiasMario.MobileGateway.Public.Realtime;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
+using MelodiasMario.MobileGateway.Realtime.Publishing;
+using Microsoft.AspNetCore.SignalR;
+
+namespace MelodiasMario.MobileGateway.Realtime.Listening;
+
+/// <summary>
+/// Represents a background service that observes real-time changes in user favorites and guilds, publishing updates to connected clients via SignalR.
+/// </summary>
+/// <param name="subscriptions">The user realtime subscriptions.</param>
+/// <param name="userRealtimeClient">The user realtime client.</param>
+/// <param name="hubContext">The SignalR hub context.</param>
+/// <param name="logger">The logger instance.</param>
+public sealed class UserRealtimeWorker(
+    UserRealtimeSubscriptions subscriptions,
+    UserRealtimeClient userRealtimeClient,
+    IHubContext<MobileUpdatesHub> hubContext,
+    ILogger<UserRealtimeWorker> logger) : BackgroundService
+{
+    private const int BatchSize = 250;
+
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
+
+    private readonly Dictionary<ulong, long> _favoriteVersions = new();
+
+    private readonly Dictionary<ulong, GuildRealtimeRevision> _guildVersions = new();
+
+    /// <inheritdoc />
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(RefreshInterval);
+
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            var activeUsers = subscriptions.ActiveUsers();
+
+            RemoveInactiveUsers(activeUsers);
+
+            foreach (var batch in activeUsers.Chunk(BatchSize))
+            {
+                await Task.WhenAll(
+                    ObserveFavoritesAsync(batch, stoppingToken),
+                    ObserveGuildsAsync(batch, stoppingToken)
+                );
+            }
+        }
+    }
+
+    private async Task ObserveFavoritesAsync(ulong[] userIds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var revisions = await userRealtimeClient.GetFavoriteRevisionsAsync(userIds, cancellationToken);
+
+            foreach (var userId in userIds)
+            {
+                if (!revisions.TryGetValue(userId, out var version))
+                {
+                    continue;
+                }
+
+                if (!_favoriteVersions.TryGetValue(userId, out var previousVersion) || previousVersion != version)
+                {
+                    await PublishAsync(userId, MobileRealtimeEventNames.FavoritesChanged, cancellationToken);
+                }
+
+                _favoriteVersions[userId] = version;
+            }
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Failed to synchronize favorite revisions.");
+        }
+    }
+
+    private async Task ObserveGuildsAsync(ulong[] userIds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var revisions = await userRealtimeClient.GetGuildRevisionsAsync(userIds, cancellationToken);
+
+            foreach (var userId in userIds)
+            {
+                if (!revisions.TryGetValue(userId, out var current))
+                {
+                    continue;
+                }
+
+                var hasPrevious = _guildVersions.TryGetValue(userId, out var previous);
+
+                if (!hasPrevious || previous!.Version != current.Version)
+                {
+                    await PublishAsync(userId, MobileRealtimeEventNames.GuildListChanged, cancellationToken);
+                }
+
+                if (hasPrevious && previous!.ActivePremiumGuilds != current.ActivePremiumGuilds)
+                {
+                    await PublishAsync(userId, MobileRealtimeEventNames.GuildAccessChanged, cancellationToken);
+                }
+
+                _guildVersions[userId] = current;
+            }
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Failed to synchronize guild revisions.");
+        }
+    }
+
+    private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken)
+    {
+        return hubContext.Clients
+            .Group(MobileUpdateGroups.User(userId))
+            .SendAsync(
+                eventName,
+                new
+                {
+                    EventName = eventName,
+                    UpdatedAtUtc = DateTimeOffset.UtcNow
+                },
+                cancellationToken
+            );
+    }
+
+    private void RemoveInactiveUsers(ulong[] activeUsers)
+    {
+        var activeUserIds = activeUsers.ToHashSet();
+
+        foreach (var userId in _favoriteVersions.Keys.ToArray())
+        {
+            if (!activeUserIds.Contains(userId))
+            {
+                _favoriteVersions.Remove(userId);
+            }
+        }
+
+        foreach (var userId in _guildVersions.Keys.ToArray())
+        {
+            if (!activeUserIds.Contains(userId))
+            {
+                _guildVersions.Remove(userId);
+            }
+        }
+    }
+}

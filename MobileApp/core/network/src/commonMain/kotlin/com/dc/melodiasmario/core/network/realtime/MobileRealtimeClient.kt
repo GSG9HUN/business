@@ -17,10 +17,7 @@ expect class MobileRealtimeClient() {
     /**
      * Observes realtime events for the requested guild.
      */
-    fun observeGuild(
-        accessToken: String,
-        guildId: String
-    ): Flow<RealtimeEvent>
+    fun observeGuild(accessToken: String, guildId: String?): Flow<RealtimeEvent>
 
     /**
      * Disconnects the realtime transport and releases its active subscription.

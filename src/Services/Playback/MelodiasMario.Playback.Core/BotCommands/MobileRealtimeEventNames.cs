@@ -197,4 +197,9 @@ public static class MobileRealtimeEventNames
     /// The realtime protocol event name for audio effect presets changed notifications.
     /// </summary>
     public const string AudioEffectPresetsChanged = "AudioEffectPresetsChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for server settings changed notifications.
+    /// </summary>
+    public const string ServerSettingsChanged = "ServerSettingsChanged";
 }
