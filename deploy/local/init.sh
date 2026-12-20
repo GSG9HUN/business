@@ -20,7 +20,7 @@ SQL
             "${sql[@]}" -f /migration/001_initial_schema.sql  -f /migration/002_guild_realtime.sql -f /migration/grant_runtime.sql
             ;;
         playlist_db)
-            "${sql[@]}" -f /migration/001_initial_schema.sql -f /migration/002_command_closure.sql -f /migration/grant_runtime.sql
+            "${sql[@]}" -f /migration/001_initial_schema.sql -f /migration/002_command_closure.sql -f /migration/003_playlist_realtime.sql -f /migration/grant_runtime.sql
             ;;
         discovery_db)
             "${sql[@]}" -f /migration/001_search_picker.sql -f /migration/002_favorites.sql -f /migration/003_readiness.sql -f /migration/004_favorite_realtime.sql

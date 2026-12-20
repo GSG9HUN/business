@@ -32,7 +32,7 @@ internal fun iosModule(keychain: IosKeychain): Module = module {
 
     single<SecureAuthSessionStorage> {
         SecureAuthSessionStorageImpl(
-            storage = keychain.createSessionStorage(),
+            sessionStorage = keychain.createSessionStorage(),
             ioDispatcher = Dispatchers.IO
         )
     }
@@ -44,13 +44,10 @@ internal fun iosModule(keychain: IosKeychain): Module = module {
             override suspend fun show(result: QueuePlaylistSaveResult) {
                 toastHostState.showToast(
                     toast = MToastData(
-                        message = result.errorDetail
-                            ?: result.playlistName,
-                        type = if (result.succeeded) {
+                        message = result.errorDetail ?: result.playlistName,
+                        type = result.succeeded.takeIf { it }?.let {
                             MToastType.Success
-                        } else {
-                            MToastType.Error
-                        }
+                        } ?: MToastType.Error
                     )
                 )
             }
@@ -66,10 +63,7 @@ internal fun iosModule(keychain: IosKeychain): Module = module {
             hasStoredSession = { secureAuthSessionStorage.getSession() != null },
             loadEnabled = { biometricSettingsStorage.isEnabled() },
             saveEnabled = { enabled -> biometricSettingsStorage.setEnabled(enabled = enabled) },
-            clearLocalSession = {
-                secureAuthSessionStorage.clearSession()
-                authSessionMemoryCache.clear()
-            }
+            clearLocalSession = { authSessionMemoryCache.clearLocal(storage = secureAuthSessionStorage) }
         )
     }
 }

@@ -3,6 +3,7 @@ package com.dc.melodiasmario.shared.presentation.startup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.common.Resource
+import com.dc.melodiasmario.core.domain.auth.SessionFailure
 import com.dc.melodiasmario.core.domain.auth.usecase.RefreshSessionUseCase
 import com.dc.melodiasmario.core.domain.profile.usecase.ObserveUserSettingsUseCase
 import com.dc.melodiasmario.core.domain.profile.usecase.RestoreUserSettingsUseCase
@@ -17,7 +18,7 @@ import org.koin.core.annotation.KoinViewModel
 /** Coordinates preference restoration and authenticated application startup. */
 @KoinViewModel
 class AppStartupViewModel(
-    observeUserSettingsUseCase: ObserveUserSettingsUseCase,
+    private val observeUserSettingsUseCase: ObserveUserSettingsUseCase,
     private val restoreUserSettingsUseCase: RestoreUserSettingsUseCase,
     private val refreshSessionUseCase: RefreshSessionUseCase
 ) : ViewModel() {
@@ -50,7 +51,7 @@ class AppStartupViewModel(
                         }
 
                         is Resource.Error -> {
-                            _uiState.update { state -> state.copy(phase = AppStartupPhase.AwaitingUnlock, settingsRestoreFailed = true) }
+                            _uiState.update { state -> state.copy(phase = AppStartupPhase.AwaitingUnlock) }
                         }
                     }
                 }
@@ -78,10 +79,23 @@ class AppStartupViewModel(
                         }
 
                         is Resource.Error -> {
-                            _uiState.update { state -> state.copy(phase = AppStartupPhase.Login) }
+                            _uiState.update { state -> state.copy(phase = startupFailurePhase(result.error)) }
                         }
                     }
                 }
+        }
+    }
+
+    /** Retries the failed step without bypassing the application lock. */
+    fun retry() {
+        when (_uiState.value.phase) {
+            AppStartupPhase.SettingsError -> {
+                _uiState.value = AppStartupUiState()
+                restoreSettings()
+            }
+            AppStartupPhase.RefreshError, AppStartupPhase.StorageError ->
+                _uiState.update { it.copy(phase = AppStartupPhase.AwaitingUnlock) }
+            else -> Unit
         }
     }
 
@@ -106,4 +120,10 @@ class AppStartupViewModel(
         Settings,
         Session
     }
+}
+
+internal fun startupFailurePhase(error: Throwable): AppStartupPhase = when (error) {
+    is SessionFailure.Missing, is SessionFailure.Rejected -> AppStartupPhase.Login
+    is SessionFailure.Storage -> AppStartupPhase.StorageError
+    else -> AppStartupPhase.RefreshError
 }

@@ -1,5 +1,6 @@
 using MelodiasMario.Playlists.Api;
 using MelodiasMario.Playlists.Api.Security;
+using MelodiasMario.Playlists.Api.Features.Realtime;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +10,7 @@ builder.Services.AddPlaylistWriterHost(builder.Configuration);
 var app = builder.Build();
 InternalRequestAuthentication.Map(app);
 app.MapPlaylistWriter();
+app.MapPlaylistEvents();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

@@ -1,129 +1,90 @@
 package com.dc.melodiasmario.core.data.realtime
 
+import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import com.dc.melodiasmario.core.data.auth.AuthorizedSessionProvider
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
-import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.network.realtime.MobileRealtimeClient
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import org.koin.core.annotation.Single
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Implements realtime data access using the injected data sources.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
 @Single(binds = [RealtimeRepository::class])
 class RealtimeRepositoryImpl(
     private val authorizedSessionProvider: AuthorizedSessionProvider,
-    private val mobileRealtimeClient: MobileRealtimeClient
+    private val mobileRealtimeClient: MobileRealtimeClient,
+    private val sessions: AuthSessionMemoryCache
 ) : RealtimeRepository {
-    override val connectionState: StateFlow<RealtimeConnectionState> = mobileRealtimeClient.connectionState
+    override val connectionState = mobileRealtimeClient.connectionState
 
-    private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Default)
-
-    private val realtimeTarget = MutableStateFlow<RealtimeTarget>(
-        value = RealtimeTarget.Disconnected
+    private val subscriptions = RealtimeSubscriptions(
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        generation = sessions.generation,
+        connect = ::observeWithReconnect,
+        stop = mobileRealtimeClient::disconnect
     )
 
-    private val sharedEvents = realtimeTarget
-        .flatMapLatest { target ->
-            when (target) {
-                RealtimeTarget.Disconnected -> emptyFlow()
-
-                RealtimeTarget.User -> observeWithReconnect(guildId = null)
-
-                is RealtimeTarget.Guild -> observeWithReconnect(guildId = target.guildId)
-            }
-        }.shareIn(
-            scope = coroutineScope,
-            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 0),
-            replay = 0
-        )
-
-    override fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent> = flow {
-        realtimeTarget.value = RealtimeTarget.Guild(guildId = guildId)
-
-        emitAll(flow = sharedEvents
+    override fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent> =
+        subscriptions.events(guildId = guildId)
             .filterIsInstance<RealtimeEvent>()
-            .filter { sharedEvent -> sharedEvent.guildId == guildId }
-        )
-    }
+            .filter { it.guildId == guildId }
 
-    override fun observeUserRealtime(): Flow<UserRealtimeEvent> = flow {
-        realtimeTarget.compareAndSet(expect = RealtimeTarget.Disconnected, update = RealtimeTarget.User)
+    override fun observeUserRealtime(): Flow<UserRealtimeEvent> =
+        subscriptions.events(guildId = null).filterIsInstance<UserRealtimeEvent>()
 
-        emitAll(flow = sharedEvents.filterIsInstance<UserRealtimeEvent>())
-    }
+    override suspend fun disconnect() = subscriptions.disconnect()
 
-    override suspend fun disconnect() {
-        realtimeTarget.value = RealtimeTarget.Disconnected
-        mobileRealtimeClient.disconnect()
-    }
+    private fun observeWithReconnect(guildId: String?, expected: Long): Flow<MobileRealtimeEvent> = flow {
+        var attempt = 0
 
-    private fun observeWithReconnect(guildId: String?): Flow<MobileRealtimeEvent> = flow {
-        var retryAttempt = 0
-
-        while (currentCoroutineContext().isActive) {
-            try {
-                val accessToken = authorizedSessionProvider.getValidSession()
-
-                mobileRealtimeClient.observeGuild(accessToken = accessToken, guildId = guildId)
-                    .collect { event ->
-                        retryAttempt = 0
-                        emit(value = event)
+        while (currentCoroutineContext().isActive && isCurrentSession(expected)) {
+            observeAuthorizedGuild(guildId = guildId, expected = expected)
+                .catch { error ->
+                    if (error is CancellationException || error !is Exception) {
+                        throw error
                     }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Throwable) {
-                currentCoroutineContext()
-                    .ensureActive()
+
+                    currentCoroutineContext().ensureActive()
+                }.collect { event ->
+                    attempt = 0
+
+                    if (isCurrentSession(expected)) {
+                        emit(event)
+                    }
+                }
+
+            if (!isCurrentSession(expected)) {
+                break
             }
 
-            delay(duration = reconnectDelayMillis(retryAttempt = retryAttempt).milliseconds)
-            retryAttempt++
+            delay(reconnectDelay(attempt))
+            attempt = (attempt + 1).coerceAtMost(MAX_STEP)
         }
     }
 
-    private fun reconnectDelayMillis(retryAttempt: Int): Long {
-        val multiplier = 1 shl retryAttempt.coerceAtMost(maximumValue = MAX_RECONNECT_BACKOFF_STEP)
-        return INITIAL_RECONNECT_DELAY_MILLIS * multiplier
+    private fun observeAuthorizedGuild(guildId: String?, expected: Long): Flow<MobileRealtimeEvent> = flow {
+        val token = authorizedSessionProvider.getValidSession()
+
+        if (isCurrentSession(expected)) {
+            emitAll(mobileRealtimeClient.observeGuild(accessToken = token, guildId = guildId))
+        }
     }
+
+    /**
+     * Calculates the reconnect delay using exponential backoff.
+     * The left bit shift (1 shl attempt) is equivalent to 2^attempt,
+     * doubling the initial delay with each consecutive retry.
+     */
+    private fun reconnectDelay(attempt: Int): Duration = INITIAL_DELAY_MILLIS.milliseconds * (1 shl attempt)
+
+    private fun isCurrentSession(expected: Long): Boolean = expected == sessions.generation.value
 
     private companion object {
-        const val INITIAL_RECONNECT_DELAY_MILLIS = 1_000L
-        const val MAX_RECONNECT_BACKOFF_STEP = 4
+        const val INITIAL_DELAY_MILLIS = 1_000L
+        const val MAX_STEP = 4
     }
-}
-
-private sealed interface RealtimeTarget {
-
-    data object Disconnected : RealtimeTarget
-
-    data object User : RealtimeTarget
-
-    data class Guild(
-        val guildId: String
-    ) : RealtimeTarget
 }

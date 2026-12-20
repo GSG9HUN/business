@@ -3,9 +3,11 @@ package com.dc.melodiasmario.core.domain.auth.usecase
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.auth.AuthRepository
 import com.dc.melodiasmario.core.domain.auth.SecureAuthSessionStorage
+import com.dc.melodiasmario.core.domain.auth.SessionFailure
 import com.dc.melodiasmario.core.model.auth.AuthSession
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import org.koin.core.annotation.Factory
 
@@ -25,13 +27,17 @@ class RefreshSessionUseCase(
 
         try {
             val session = secureAuthSessionStorage.getSession()
-            val refreshToken = session?.refreshToken ?: throw Exception("No refresh token found")
-            val newRefreshToken = authRepository.refreshSession(refreshToken = refreshToken)
-            emit(value = Resource.Success(data = newRefreshToken))
+            val refreshToken = session?.refreshToken
+                ?.takeIf { it.isNotBlank() }
+                ?: throw SessionFailure.Missing()
+
+            val refreshedSession = authRepository.refreshSession(refreshToken = refreshToken)
+
+            emit(value = Resource.Success(data = refreshedSession))
         } catch (error: CancellationException) {
             throw error
-        } catch (exception: Exception) {
-            emit(value = Resource.Error(error = exception))
+        } catch (error: Exception) {
+            emit(value = Resource.Error(error = error))
         }
     }
 }

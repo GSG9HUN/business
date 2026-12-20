@@ -1,0 +1,6 @@
+<resources>
+    <string name="startup_settings_failed">A beállításokat nem sikerült betölteni.</string>
+    <string name="startup_storage_failed">A mentett munkamenet nem érhető el.</string>
+    <string name="startup_refresh_failed">A munkamenetet nem sikerült frissíteni. Ellenőrizd a kapcsolatot és próbáld újra.</string>
+    <string name="startup_retry">Újrapróbálkozás</string>
+</resources>

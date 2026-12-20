@@ -18,6 +18,11 @@ actual class SessionStorage internal constructor(
     private val dataStore: DataStore<Preferences>
 ) {
 
+    constructor(context: Context) : this(
+        cipher = AuthSessionCipher(),
+        dataStore = context.applicationContext.authSessionDataStore
+    )
+
     actual suspend fun read(): String? {
         val encryptedSession = dataStore.data
             .first()[KEY_SESSION]

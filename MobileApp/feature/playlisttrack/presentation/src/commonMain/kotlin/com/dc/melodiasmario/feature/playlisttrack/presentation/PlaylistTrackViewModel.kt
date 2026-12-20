@@ -450,7 +450,8 @@ class PlaylistTrackViewModel(
             observeGuildRealtimeUseCase(guildId = guildId)
                 .filterIsInstance<PlaylistRealtimeEvent>()
                 .filter { playlistEvent ->
-                    playlistEvent.playlistId == playlistId
+                    playlistEvent.playlistId == playlistId ||
+                        (playlistEvent.eventName == MobileRealtimeEventNames.PlaylistUpdated && playlistEvent.playlistId == ALL_PLAYLISTS)
                 }
                 .collect { playlistEvent ->
                     if (!isScreenVisible.value) {
@@ -500,6 +501,7 @@ class PlaylistTrackViewModel(
     }
 
     private companion object {
+        const val ALL_PLAYLISTS = "*"
         const val FALLBACK_INTERVAL_MILLIS = 15_000L
     }
 }

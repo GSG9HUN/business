@@ -10,9 +10,6 @@ struct iOSApp: App {
 
         MainViewControllerKt.initializeIos(keychain: keychain)
 
-        PlaybackIntentHandler.execute = { guildId, action in
-            try await MainViewControllerKt.performPlaybackAction(guildId: guildId, action: action)
-        }
     }
 
     var body: some Scene {

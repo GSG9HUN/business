@@ -1,5 +1,8 @@
 package com.dc.melodiasmario.core.data.playbackmonitor
 
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.GetCurrentTrackUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRepository
@@ -36,6 +39,7 @@ import kotlinx.coroutines.ensureActive
  */
 @Single(binds = [CurrentPlaybackMonitorRepository::class])
 class CurrentPlaybackMonitorRepositoryImpl(
+    private val authSessionMemoryCache: AuthSessionMemoryCache,
     private val getCurrentTrackUseCase: GetCurrentTrackUseCase,
     private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
     private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
@@ -47,6 +51,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
+    private var owner: Long? = null
     private var monitorJob: Job? = null
     private var currentGuildId: String? = null
 
@@ -55,16 +60,29 @@ class CurrentPlaybackMonitorRepositoryImpl(
     }
 
     override fun start(guildId: String) {
+        val account = authSessionMemoryCache.generation.value
 
-        if (currentGuildId == guildId && monitorJob?.isActive == true) {
+        if (owner == account && currentGuildId == guildId && monitorJob?.isActive == true) {
             return
         }
 
         monitorJob?.cancel()
+        owner = account
         currentGuildId = guildId
+
         _playbackMonitorState.value = CurrentPlaybackMonitorState(guildId = guildId, isRefreshing = true)
 
         monitorJob = coroutineScope.launch {
+            val monitor = this
+
+            launch {
+                authSessionMemoryCache.generation.first { it != account }
+                if (owner == account && currentGuildId == guildId) {
+                    _playbackMonitorState.value = CurrentPlaybackMonitorState()
+                }
+                monitor.cancel()
+            }
+
             _playbackMonitorState.subscriptionCount.map { subscriberCount -> subscriberCount > 0 }
                 .distinctUntilChanged()
                 .collectLatest { hasSubscribers ->

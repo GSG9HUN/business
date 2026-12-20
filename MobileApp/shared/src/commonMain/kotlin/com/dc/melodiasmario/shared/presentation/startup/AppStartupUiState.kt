@@ -5,13 +5,13 @@ enum class AppStartupPhase {
     LoadingSettings,
     AwaitingUnlock,
     RestoringSession,
+    SettingsError,
+    StorageError,
+    RefreshError,
     Login,
     GuildSelector,
     Ready
 }
 
 /** Represents application-wide startup state. */
-data class AppStartupUiState(
-    val phase: AppStartupPhase = AppStartupPhase.LoadingSettings,
-    val settingsRestoreFailed: Boolean = false
-)
+data class AppStartupUiState(val phase: AppStartupPhase = AppStartupPhase.LoadingSettings)

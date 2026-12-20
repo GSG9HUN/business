@@ -29,7 +29,7 @@ class AuthorizedSessionProvider(
 
             val validSession = session.takeUnless { storedSession -> storedSession.isExpiredOrCloseToExpiry() }
                 ?: authRepository.refreshSession(refreshToken = session.refreshToken)
-            authSessionMemoryCache.save(session = validSession)
+
             validSession.accessToken
         }
     }

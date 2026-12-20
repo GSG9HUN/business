@@ -50,10 +50,7 @@ class SecureAuthSessionStorageImplTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dataStore = createTestDataStore(context = context)
         val storage = createStorage(dataStore = dataStore)
-        val session = authSession(
-            accessToken = "encrypted-access",
-            refreshToken = "encrypted-refresh"
-        )
+        val session = authSession(accessToken = "encrypted-access", refreshToken = "encrypted-refresh")
 
         storage.saveSession(session = session)
 
@@ -71,10 +68,7 @@ class SecureAuthSessionStorageImplTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dataStore = createTestDataStore(context = context)
         val storage = createStorage(dataStore = dataStore)
-        val session = authSession(
-            accessToken = "persisted-access",
-            refreshToken = "persisted-refresh"
-        )
+        val session = authSession(accessToken = "persisted-access", refreshToken = "persisted-refresh")
 
         storage.saveSession(session = session)
 
@@ -110,39 +104,28 @@ class SecureAuthSessionStorageImplTest {
     }
 
     private suspend fun createStorage(): SecureAuthSessionStorageImpl {
-        val context = ApplicationProvider
-            .getApplicationContext<Context>()
+        val context = ApplicationProvider.getApplicationContext<Context>()
 
-        return createStorage(
-            dataStore = createTestDataStore(context = context)
-        ).also { storage ->
-            storage.clearSession()
-        }
+        return createStorage(dataStore = createTestDataStore(context = context))
+            .also { storage ->
+                storage.clearSession()
+            }
     }
 
-    private fun createStorage(
-        dataStore: DataStore<Preferences>
-    ): SecureAuthSessionStorageImpl {
+    private fun createStorage(dataStore: DataStore<Preferences>): SecureAuthSessionStorageImpl {
         return SecureAuthSessionStorageImpl(
-            storage = SessionStorage(
-                cipher = TestAuthSessionCipher,
-                dataStore = dataStore
-            ),
+            sessionStorage = SessionStorage(cipher = TestAuthSessionCipher, dataStore = dataStore),
             ioDispatcher = Dispatchers.IO
         )
     }
 
-    private fun createTestDataStore(
-        context: Context
-    ): DataStore<Preferences> {
+    private fun createTestDataStore(context: Context): DataStore<Preferences> {
         val fileName = "secure_auth_session_test_${UUID.randomUUID()}.preferences_pb"
 
         return PreferenceDataStoreFactory.create(
             scope = CoroutineScope(context = Dispatchers.IO + SupervisorJob()),
             produceFile = {
-                File(context.filesDir, "datastore/$fileName").also { file ->
-                    file.parentFile?.mkdirs()
-                }
+                File(context.filesDir, "datastore/$fileName").also { file -> file.parentFile?.mkdirs() }
             }
         )
     }
@@ -157,10 +140,7 @@ class SecureAuthSessionStorageImplTest {
         }
     }
 
-    private fun authSession(
-        accessToken: String = "access",
-        refreshToken: String = "refresh"
-    ): AuthSession = AuthSession(
+    private fun authSession(accessToken: String = "access", refreshToken: String = "refresh"): AuthSession = AuthSession(
         accessToken = accessToken,
         refreshToken = refreshToken,
         expiresInSeconds = 3600,

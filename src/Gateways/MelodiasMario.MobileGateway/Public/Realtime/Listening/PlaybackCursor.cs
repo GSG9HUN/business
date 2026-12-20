@@ -5,6 +5,8 @@ public sealed class PlaybackCursor(ulong guildId, long version)
     internal readonly Dictionary<string, ulong> Connections = [];
     internal int Generation;
     internal int PublishedGeneration = -1;
+    internal long? PlaylistVersion;
+    internal int PlaylistGeneration = -1;
     private readonly HashSet<Guid> _seen = [];
     private readonly Queue<Guid> _recent = [];
 

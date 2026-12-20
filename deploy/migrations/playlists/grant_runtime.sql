@@ -24,6 +24,7 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, playlist_runtime;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, playlist_runtime;
 GRANT CONNECT ON DATABASE playlist_db TO playlist_runtime;
 GRANT USAGE ON SCHEMA public TO playlist_runtime;
+GRANT SELECT ON playlist_event_heads, playlist_outbox TO playlist_runtime;
 GRANT SELECT ON playlist_schema_migrations TO playlist_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON playlists, playlist_tracks TO playlist_runtime;
 GRANT SELECT, INSERT ON playlist_snapshot_receipts, playlist_command_receipts, playlist_closed_commands TO playlist_runtime;

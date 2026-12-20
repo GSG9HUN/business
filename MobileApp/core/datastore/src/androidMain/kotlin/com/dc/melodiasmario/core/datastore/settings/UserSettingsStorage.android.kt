@@ -9,8 +9,7 @@ import org.koin.core.annotation.Single
  */
 @Single
 actual class UserSettingsStorage(private val context: Context) {
-    private val sharedPreferences =
-        context.getSharedPreferences("user_settings", Context.MODE_PRIVATE)
+    private val sharedPreferences = context.getSharedPreferences("user_settings", Context.MODE_PRIVATE)
 
     /**
      * Reads the current user settings.

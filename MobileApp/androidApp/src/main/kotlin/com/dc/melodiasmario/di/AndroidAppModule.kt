@@ -39,7 +39,7 @@ internal val androidAppModule: Module = module {
     single { BiometricSettingsStorage(context = androidContext()) }
     single<SecureAuthSessionStorage> {
         SecureAuthSessionStorageImpl(
-            storage = SessionStorage(context = androidContext()),
+            sessionStorage = SessionStorage(context = androidContext()),
             ioDispatcher = Dispatchers.IO
         )
     }
@@ -52,10 +52,7 @@ internal val androidAppModule: Module = module {
             hasStoredSession = { sessionStorage.getSession() != null },
             loadEnabled = { settingsStorage.isEnabled() },
             saveEnabled = { enabled -> settingsStorage.setEnabled(enabled = enabled) },
-            clearLocalSession = {
-                sessionStorage.clearSession()
-                sessionCache.clear()
-            },
+            clearLocalSession = { sessionCache.clearLocal(storage = sessionStorage) },
             nowMillis = { SystemClock.elapsedRealtime() }
         )
     }

@@ -21,9 +21,7 @@ class SecureAuthSessionStorageImpl(
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    override suspend fun saveSession(
-        session: AuthSession
-    ) {
+    override suspend fun saveSession(session: AuthSession) {
         access {
             val serializedSession = json.encodeToString(
                 serializer = AuthSession.serializer(),

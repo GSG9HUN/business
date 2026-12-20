@@ -1,14 +1,9 @@
 package com.dc.melodiasmario
 
-import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
 import com.dc.melodiasmario.core.common.AppConstants
-import com.dc.melodiasmario.core.common.navigation.guildIdOrNull
-import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
 import com.dc.melodiasmario.core.datastore.locale.AppLocaleController
 import com.dc.melodiasmario.core.domain.auth.usecase.AuthDeepLinkDispatcher
-import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
-import com.dc.melodiasmario.core.presentation.biometric.AppLockController
 import com.dc.melodiasmario.di.iosModule
 import com.dc.melodiasmario.platform.IosKeychain
 import com.dc.melodiasmario.shared.di.SharedModule
@@ -29,11 +24,7 @@ fun initializeIos(keychain: IosKeychain) {
     }
 
     iosKoin = startKoin {
-        properties(
-            values = mapOf(
-                AppConstants.Properties.API_BASE_URL to AppConstants.URLs.BASE_URL
-            )
-        )
+        properties(values = mapOf(AppConstants.Properties.API_BASE_URL to AppConstants.URLs.BASE_URL))
 
         modules(
             SharedModule().module(),

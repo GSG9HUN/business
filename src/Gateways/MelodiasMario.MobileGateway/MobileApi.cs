@@ -65,6 +65,9 @@ public static class MobileApi
         services.AddSingleton<UserRealtimeSubscriptions>();
         services.AddSingleton<UserRealtimeClient>();
         services.AddHostedService<UserRealtimeWorker>();
+        services.AddSingleton<PlaylistRealtimeClient>();
+        services.AddScoped<PlaylistEventConsumer>();
+        services.AddHostedService<PlaylistEventWorker>();
 
         services.AddScoped<IdentityClient>()
             .AddScoped<PlaylistClient>()
