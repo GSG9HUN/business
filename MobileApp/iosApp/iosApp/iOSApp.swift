@@ -7,12 +7,8 @@ struct iOSApp: App {
     @MainActor
     init() {
         let keychain = KeychainStorage()
-        //let playbackDisplay = PlaybackLiveActivityManager()
 
-        MainViewControllerKt.initializeIos(
-            keychain: keychain,
-            playbackDisplay: "playbackDisplay"
-        )
+        MainViewControllerKt.initializeIos(keychain: keychain)
 
         PlaybackIntentHandler.execute = { guildId, action in
             try await MainViewControllerKt.performPlaybackAction(guildId: guildId, action: action)

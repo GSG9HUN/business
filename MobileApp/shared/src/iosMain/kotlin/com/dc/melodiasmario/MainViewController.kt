@@ -3,7 +3,6 @@ package com.dc.melodiasmario
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
 import com.dc.melodiasmario.core.common.AppConstants
-import com.dc.melodiasmario.core.common.navigation.AppRoute
 import com.dc.melodiasmario.core.common.navigation.guildIdOrNull
 import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
 import com.dc.melodiasmario.core.datastore.locale.AppLocaleController
@@ -24,7 +23,7 @@ import platform.UIKit.UIViewController
 private lateinit var iosKoin: Koin
 
 /** Initializes dependencies provided by the native iOS application. */
-fun initializeIos(keychain: IosKeychain, playbackDisplay: String = "") {
+fun initializeIos(keychain: IosKeychain) {
     if (::iosKoin.isInitialized) {
         return
     }
@@ -38,52 +37,27 @@ fun initializeIos(keychain: IosKeychain, playbackDisplay: String = "") {
 
         modules(
             SharedModule().module(),
-            iosModule(
-                keychain = keychain,
-                playbackDisplay = playbackDisplay
-            )
+            iosModule(keychain = keychain)
         )
     }.koin
 }
 
-/** Creates the native host for the shared Compose application. */
+/**
+ * Creates the native host for the shared Compose application.
+ */
 fun MainViewController(): UIViewController {
     val koin = iosKoin
 
     val localeController = koin.get<AppLocaleController>()
-    val playbackController =
-        koin.get<PlaybackNotificationController>()
-    val appLockController = koin.get<AppLockController>()
-    //val playbackDisplay = koin.get<IosPlaybackDisplay>()
 
     return ComposeUIViewController {
-        val observePlayback = remember {
-            koin.get<ObserveCurrentPlaybackMonitorUseCase>()
-        }
-
-        /*BindIosPlayback(
-            controller = playbackController,
-            observePlayback = observePlayback,
-            appLockController = appLockController,
-            display = playbackDisplay
-        )*/
-
         MelodiasMarioRoot(
             toastHostState = koin.get(),
             feedbackVibrator = koin.get(),
-            appLockController = appLockController,
+            appLockController = koin.get(),
             biometricAuthenticator = koin.get(),
             applyLocale = localeController::applyLocale,
-            isAppForeground = {
-                UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive
-            },
-            onRouteChanged = { route ->
-                val guildId = route.guildIdOrNull()
-
-                /*if (route == AppRoute.Login || route == AppRoute.GuildSelector || (guildId != null && playbackController.guildId.value != guildId)) {
-                    playbackController.stop()
-                }*/
-            }
+            isAppForeground = { UIApplication.sharedApplication.applicationState == UIApplicationState.UIApplicationStateActive }
         )
     }
 }

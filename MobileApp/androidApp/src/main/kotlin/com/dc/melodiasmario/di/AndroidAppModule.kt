@@ -6,6 +6,9 @@ import com.dc.melodiasmario.core.commonui.feedback.FeedbackVibrator
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
 import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
+import com.dc.melodiasmario.core.datastore.auth.SessionStorage
+import com.dc.melodiasmario.core.datastore.auth.SecureAuthSessionStorageImpl
+import kotlinx.coroutines.Dispatchers
 import com.dc.melodiasmario.core.datastore.biometric.BiometricSettingsStorage
 import com.dc.melodiasmario.core.datastore.locale.AppLocaleController
 import com.dc.melodiasmario.core.domain.auth.SecureAuthSessionStorage
@@ -33,8 +36,13 @@ internal val androidAppModule: Module = module {
         )
     }
     single { FeedbackVibrator(context = androidContext()) }
-    single {BiometricSettingsStorage(context = androidContext())}
-
+    single { BiometricSettingsStorage(context = androidContext()) }
+    single<SecureAuthSessionStorage> {
+        SecureAuthSessionStorageImpl(
+            storage = SessionStorage(context = androidContext()),
+            ioDispatcher = Dispatchers.IO
+        )
+    }
     single {
         val settingsStorage = get<BiometricSettingsStorage>()
         val sessionStorage = get<SecureAuthSessionStorage>()

@@ -17,9 +17,12 @@ import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSav
 import com.dc.melodiasmario.platform.IosKeychain
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import com.dc.melodiasmario.core.datastore.auth.SessionStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 
 private const val KEYCHAIN_SUCCESS = 0
-internal fun iosModule(keychain: IosKeychain, playbackDisplay: String = ""): Module = module {
+internal fun iosModule(keychain: IosKeychain): Module = module {
     single { MToastHostState() }
     single { FeedbackVibrator() }
     single { BiometricSettingsStorage() }
@@ -29,29 +32,8 @@ internal fun iosModule(keychain: IosKeychain, playbackDisplay: String = ""): Mod
 
     single<SecureAuthSessionStorage> {
         SecureAuthSessionStorageImpl(
-            readValue = {
-                val result = keychain.read()
-
-                check(value = result.status == KEYCHAIN_SUCCESS) {
-                    "Unable to read Keychain item: ${result.status}"
-                }
-
-                result.value
-            },
-            writeValue = { value ->
-                val status = keychain.write(value = value)
-
-                check(value = status == KEYCHAIN_SUCCESS) {
-                    "Unable to save Keychain item: $status"
-                }
-            },
-            deleteValue = {
-                val status = keychain.delete()
-
-                check(value = status == KEYCHAIN_SUCCESS) {
-                    "Unable to delete Keychain item: $status"
-                }
-            }
+            storage = keychain.createSessionStorage(),
+            ioDispatcher = Dispatchers.IO
         )
     }
 
@@ -90,4 +72,31 @@ internal fun iosModule(keychain: IosKeychain, playbackDisplay: String = ""): Mod
             }
         )
     }
+}
+
+
+private fun IosKeychain.createSessionStorage(): SessionStorage {
+    return SessionStorage(
+        readValue = {
+            val result = read()
+
+            check(value = result.status == KEYCHAIN_SUCCESS) {
+                "Unable to read Keychain item: ${result.status}"
+            }
+
+            result.value
+        },
+        writeValue = { value ->
+            val status = write(value = value)
+
+            check(value = status == KEYCHAIN_SUCCESS) { "Unable to save Keychain item: $status" }
+        },
+        deleteValue = {
+            val status = delete()
+
+            check(value = status == KEYCHAIN_SUCCESS) {
+                "Unable to delete Keychain item: $status"
+            }
+        }
+    )
 }

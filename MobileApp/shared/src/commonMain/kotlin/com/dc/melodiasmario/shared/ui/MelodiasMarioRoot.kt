@@ -34,7 +34,6 @@ fun MelodiasMarioRoot(
     appLockController: AppLockController,
     biometricAuthenticator: BiometricAuthenticator,
     applyLocale: (languageCode: String) -> Unit,
-    onRouteChanged: (route: AppRoute) -> Unit = {},
     appStartupViewModel: AppStartupViewModel = koinViewModel()
 ) {
     val startupState by appStartupViewModel.uiState.collectAsStateWithLifecycle()
@@ -75,14 +74,6 @@ fun MelodiasMarioRoot(
             }
 
             else -> Unit
-        }
-    }
-
-    val currentRoute = backStack.last()
-
-    LaunchedEffect(key1 = currentRoute, key2 = startupState.phase) {
-        if (startupState.phase == AppStartupPhase.Ready) {
-            onRouteChanged(currentRoute)
         }
     }
 

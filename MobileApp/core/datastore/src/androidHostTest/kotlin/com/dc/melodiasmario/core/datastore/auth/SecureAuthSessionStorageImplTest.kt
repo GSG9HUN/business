@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import com.dc.melodiasmario.core.model.auth.AuthSession
 import java.io.File
@@ -18,8 +20,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.assertFailsWith
 
 @RunWith(RobolectricTestRunner::class)
 class SecureAuthSessionStorageImplTest {
@@ -45,7 +49,7 @@ class SecureAuthSessionStorageImplTest {
     fun saveSessionWritesEncryptedPayloadToDataStore(): TestResult = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dataStore = createTestDataStore(context = context)
-        val storage = createStorage(context = context, dataStore = dataStore)
+        val storage = createStorage(dataStore = dataStore)
         val session = authSession(
             accessToken = "encrypted-access",
             refreshToken = "encrypted-refresh"
@@ -66,7 +70,7 @@ class SecureAuthSessionStorageImplTest {
     fun saveSessionPersistsAcrossStorageInstances(): TestResult = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dataStore = createTestDataStore(context = context)
-        val storage = createStorage(context = context, dataStore = dataStore)
+        val storage = createStorage(dataStore = dataStore)
         val session = authSession(
             accessToken = "persisted-access",
             refreshToken = "persisted-refresh"
@@ -74,7 +78,7 @@ class SecureAuthSessionStorageImplTest {
 
         storage.saveSession(session = session)
 
-        val restoredStorage = createStorage(context = context, dataStore = dataStore)
+        val restoredStorage = createStorage(dataStore = dataStore)
 
         assertEquals(expected = session, actual = restoredStorage.getSession())
     }
@@ -88,21 +92,43 @@ class SecureAuthSessionStorageImplTest {
         assertNull(actual = storage.getSession())
     }
 
-    private suspend fun createStorage(): SecureAuthSessionStorageImpl {
+    @Test
+    fun corruptedSessionDoesNotReturnNull(): TestResult = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        return createStorage(context = context, dataStore = createTestDataStore(context = context)).also { storage ->
+
+        val dataStore = createTestDataStore(context = context)
+
+        val storage = createStorage(dataStore = dataStore)
+
+        dataStore.edit { preferences ->
+            preferences[stringPreferencesKey(name = "session")] = TestAuthSessionCipher.PREFIX + "invalid-json"
+        }
+
+        assertFailsWith<SerializationException> {
+            storage.getSession()
+        }
+    }
+
+    private suspend fun createStorage(): SecureAuthSessionStorageImpl {
+        val context = ApplicationProvider
+            .getApplicationContext<Context>()
+
+        return createStorage(
+            dataStore = createTestDataStore(context = context)
+        ).also { storage ->
             storage.clearSession()
         }
     }
 
     private fun createStorage(
-        context: Context,
         dataStore: DataStore<Preferences>
     ): SecureAuthSessionStorageImpl {
         return SecureAuthSessionStorageImpl(
-            context = context,
-            cipher = TestAuthSessionCipher,
-            dataStore = dataStore
+            storage = SessionStorage(
+                cipher = TestAuthSessionCipher,
+                dataStore = dataStore
+            ),
+            ioDispatcher = Dispatchers.IO
         )
     }
 
