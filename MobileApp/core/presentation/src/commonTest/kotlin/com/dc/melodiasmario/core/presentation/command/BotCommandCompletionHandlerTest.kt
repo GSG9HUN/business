@@ -92,7 +92,6 @@ class BotCommandCompletionHandlerTest {
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
             observeGuildRealtime = { emptyFlow() },
-            timeoutMillis = 10
         )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(

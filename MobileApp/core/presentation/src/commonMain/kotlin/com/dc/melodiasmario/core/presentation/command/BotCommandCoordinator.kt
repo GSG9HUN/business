@@ -53,12 +53,6 @@ class BotCommandCoordinator(
         }
     )
 
-    init {
-        require(value = DEFAULT_TIMEOUT_MILLIS.milliseconds > 0.milliseconds) {
-            "Command timeout must be positive"
-        }
-    }
-
     /**
      * Starts bot command coordinator for the supplied configuration.
      */
@@ -110,13 +104,13 @@ class BotCommandCoordinator(
 
         try {
 
-            return withTimeoutOrNull(timeout = DEFAULT_TIMEOUT_MILLIS.milliseconds) {
+            return withTimeoutOrNull(timeout = COMMAND_TIMEOUT_MILLIS.milliseconds) {
                 val fallbackJob = launch {
 
                     observeCommandStatus(
                         selectedGuildId,
                         command.commandId,
-                        DEFAULT_TIMEOUT_MILLIS
+                        COMMAND_TIMEOUT_MILLIS
                     )
                         .filterIsInstance<Resource.Success<BotControlCommand>>()
                         .map { it.data }
@@ -224,7 +218,7 @@ class BotCommandCoordinator(
 
     private companion object {
         const val MAX_EARLY_EVENTS = 64
-        const val DEFAULT_TIMEOUT_MILLIS = 30_000L
+        const val COMMAND_TIMEOUT_MILLIS = 30_000L
 
         const val COMMAND_DONE = "done"
         const val COMMAND_SUCCEEDED = "succeeded"

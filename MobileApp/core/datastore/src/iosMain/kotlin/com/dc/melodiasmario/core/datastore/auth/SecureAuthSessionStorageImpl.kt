@@ -2,24 +2,48 @@ package com.dc.melodiasmario.core.datastore.auth
 
 import com.dc.melodiasmario.core.domain.auth.SecureAuthSessionStorage
 import com.dc.melodiasmario.core.model.auth.AuthSession
-import org.koin.core.annotation.Single
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
-/**
- * Provides secure auth session storage impl for the auth layer.
- */
-//TODO expect actual használat -> majd átvinni Keychain-re ios-en, EncryptedSharedPreferences vagy encrypted DataStore-ra androidon
-@Single(binds = [SecureAuthSessionStorage::class])
-class SecureAuthSessionStorageImpl : SecureAuthSessionStorage {
-    private var session: AuthSession? = null
-    override suspend fun saveSession(session: AuthSession){
-        this.session = session
+/** Persists authentication sessions through native Keychain operations. */
+class SecureAuthSessionStorageImpl(
+    private val readValue: () -> String?,
+    private val writeValue: (value: String) -> Unit,
+    private val deleteValue: () -> Unit
+) : SecureAuthSessionStorage {
+
+    private val mutex = Mutex()
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override suspend fun saveSession(session: AuthSession) {
+        withContext(context = Dispatchers.IO) {
+            mutex.withLock {
+                val serializedSession = json.encodeToString(value = session)
+
+                writeValue(serializedSession)
+            }
+        }
     }
 
     override suspend fun getSession(): AuthSession? {
-        return session
+        return withContext(context = Dispatchers.IO) {
+            mutex.withLock {
+                readValue()?.let { serializedSession ->
+                    json.decodeFromString<AuthSession>(string = serializedSession)
+                }
+            }
+        }
     }
 
     override suspend fun clearSession() {
-        session = null
+        withContext(context = Dispatchers.IO) {
+            mutex.withLock { deleteValue() }
+        }
     }
 }

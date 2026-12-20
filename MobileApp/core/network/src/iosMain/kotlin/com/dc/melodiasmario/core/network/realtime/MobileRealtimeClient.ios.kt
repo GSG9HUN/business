@@ -111,11 +111,16 @@ actual class MobileRealtimeClient {
 
             try {
                 while (currentCoroutineContext().isActive) {
-                    val message = messageReader.read()
+                    val message = withTimeoutOrNull(timeMillis = SERVER_TIMEOUT_MILLIS
+                    ) {
+                        messageReader.read()
+                    } ?: error("SignalR server timeout")
 
                     processMessage(
                         message = message,
-                        onEvent = { event -> send(element = event) }
+                        onEvent = { event ->
+                            send(element = event)
+                        }
                     )
                 }
             } finally {
@@ -272,5 +277,7 @@ actual class MobileRealtimeClient {
         const val KEEP_ALIVE_INTERVAL_MILLIS = 10_000L
 
         const val MAX_FRAME_SIZE = 8L * 1024L * 1024L
+
+        const val SERVER_TIMEOUT_MILLIS = 45_000L
     }
 }

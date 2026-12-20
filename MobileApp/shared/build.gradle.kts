@@ -111,6 +111,7 @@ kotlin {
 
             implementation(dependencyNotation = libs.jetbrains.navigation3.ui)
             implementation(dependencyNotation = libs.kotlinx.serialization.json)
+            implementation(dependencyNotation = libs.kotlinx.coroutines.core)
         }
 
         nativeMain.dependencies {

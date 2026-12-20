@@ -151,7 +151,6 @@ class BotCommandCoordinatorTest {
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
             observeGuildRealtime = { events },
-            timeoutMillis = 1_000
         )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()

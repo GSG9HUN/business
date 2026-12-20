@@ -7,21 +7,53 @@ import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
 import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
+import com.dc.melodiasmario.core.datastore.auth.SecureAuthSessionStorageImpl
 import com.dc.melodiasmario.core.datastore.biometric.BiometricSettingsStorage
 import com.dc.melodiasmario.core.datastore.locale.AppLocaleController
 import com.dc.melodiasmario.core.domain.auth.SecureAuthSessionStorage
 import com.dc.melodiasmario.core.presentation.biometric.AppLockController
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSaveFeedback
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSaveResult
+import com.dc.melodiasmario.platform.IosKeychain
+import org.koin.core.module.Module
 import org.koin.dsl.module
 
-internal val iosModule = module {
+private const val KEYCHAIN_SUCCESS = 0
+internal fun iosModule(keychain: IosKeychain, playbackDisplay: String = ""): Module = module {
     single { MToastHostState() }
     single { FeedbackVibrator() }
     single { BiometricSettingsStorage() }
     single { BiometricAuthenticator() }
     single { AppLocaleController() }
     single { PlaybackNotificationController() }
+
+    single<SecureAuthSessionStorage> {
+        SecureAuthSessionStorageImpl(
+            readValue = {
+                val result = keychain.read()
+
+                check(value = result.status == KEYCHAIN_SUCCESS) {
+                    "Unable to read Keychain item: ${result.status}"
+                }
+
+                result.value
+            },
+            writeValue = { value ->
+                val status = keychain.write(value = value)
+
+                check(value = status == KEYCHAIN_SUCCESS) {
+                    "Unable to save Keychain item: $status"
+                }
+            },
+            deleteValue = {
+                val status = keychain.delete()
+
+                check(value = status == KEYCHAIN_SUCCESS) {
+                    "Unable to delete Keychain item: $status"
+                }
+            }
+        )
+    }
 
     single<QueuePlaylistSaveFeedback> {
         val toastHostState = get<MToastHostState>()

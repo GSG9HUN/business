@@ -26,11 +26,20 @@ actual class UserSettingsStorage {
         val languageCode = sharedPreferences.stringForKey(UserSettingsKeys.LANGUAGE_CODE)
                 ?: UserSettings.Default.languageCode
 
-        val hapticFeedbackEnabled = sharedPreferences.boolForKey(UserSettingsKeys.HAPTIC_FEEDBACK_ENABLED)
+        val hapticFeedbackEnabled = getBoolean(
+            key = UserSettingsKeys.HAPTIC_FEEDBACK_ENABLED,
+            defaultValue = UserSettings.Default.hapticFeedbackEnabled
+        )
 
-        val soundEffectsEnabled = sharedPreferences.boolForKey(UserSettingsKeys.SOUND_EFFECTS_ENABLED)
+        val soundEffectsEnabled = getBoolean(
+            key = UserSettingsKeys.SOUND_EFFECTS_ENABLED,
+            defaultValue = UserSettings.Default.soundEffectsEnabled
+        )
 
-        val telemetryEnabled = sharedPreferences.boolForKey(UserSettingsKeys.TELEMETRY_ENABLED)
+        val telemetryEnabled = getBoolean(
+            key = UserSettingsKeys.TELEMETRY_ENABLED,
+            defaultValue = UserSettings.Default.telemetryEnabled
+        )
 
         return UserSettings(
             theme = theme,
@@ -59,5 +68,11 @@ actual class UserSettingsStorage {
         SETTINGS_KEYS.forEach { settingsKey ->
             sharedPreferences.removeObjectForKey(settingsKey)
         }
+    }
+
+    private fun getBoolean(key: String, defaultValue: Boolean): Boolean {
+        return sharedPreferences.objectForKey(key)
+            ?.let { sharedPreferences.boolForKey(key) }
+            ?: defaultValue
     }
 }

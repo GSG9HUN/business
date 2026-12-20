@@ -9,13 +9,11 @@ import androidx.fragment.app.FragmentActivity
 import com.dc.melodiasmario.core.commonui.biometric.BiometricAuthenticator
 import com.dc.melodiasmario.core.commonui.feedback.FeedbackVibrator
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
-import com.dc.melodiasmario.core.data.settings.UserSettingsStore
 import com.dc.melodiasmario.core.datastore.locale.AppLocaleController
-import com.dc.melodiasmario.core.datastore.settings.UserSettingsStorage
 import com.dc.melodiasmario.core.domain.auth.usecase.AuthDeepLinkDispatcher
-import com.dc.melodiasmario.core.domain.auth.usecase.RefreshSessionUseCase
 import com.dc.melodiasmario.core.presentation.biometric.AppLockController
 import com.dc.melodiasmario.feedback.AppVisibility
+import com.dc.melodiasmario.shared.ui.MelodiasMarioRoot
 import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 
@@ -23,10 +21,7 @@ import org.koin.android.ext.android.inject
  * Provides main activity for the melodiasmario layer.
  */
 class MainActivity : FragmentActivity() {
-    private val userSettingsStore: UserSettingsStore by inject()
-    private val userSettingsStorage: UserSettingsStorage by inject()
     private val appLocaleController: AppLocaleController by inject()
-    private val refreshSessionUseCase: RefreshSessionUseCase by inject()
     private val toastHostState: MToastHostState by inject()
     private val appVisibility: AppVisibility by inject()
     private val feedbackVibrator: FeedbackVibrator by inject()
@@ -41,21 +36,16 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val biometricAuthenticator = remember(key1 = this@MainActivity) {
-                BiometricAuthenticator(
-                    activity = this@MainActivity
-                )
+                BiometricAuthenticator(activity = this@MainActivity)
             }
 
             MelodiasMarioRoot(
-                userSettingsStore = userSettingsStore,
-                userSettingsStorage = userSettingsStorage,
-                appLocaleController = appLocaleController,
-                refreshSessionUseCase = refreshSessionUseCase,
                 toastHostState = toastHostState,
                 isAppForeground = { appVisibility.isForeground },
                 feedbackVibrator = feedbackVibrator,
                 appLockController = appLockController,
-                biometricAuthenticator = biometricAuthenticator
+                biometricAuthenticator = biometricAuthenticator,
+                applyLocale = appLocaleController::applyLocale
             )
         }
     }
@@ -71,8 +61,7 @@ class MainActivity : FragmentActivity() {
 
         if (uri.scheme == "myapp" && uri.host == "auth") {
             val ticket = uri.getQueryParameter("ticket")
-            val authDeepLinkDispatcher = getKoin()
-                .get<AuthDeepLinkDispatcher>()
+            val authDeepLinkDispatcher = getKoin().get<AuthDeepLinkDispatcher>()
 
             ticket?.takeIf { textValue -> textValue.isNotBlank() }
                 ?.let { authTicket ->

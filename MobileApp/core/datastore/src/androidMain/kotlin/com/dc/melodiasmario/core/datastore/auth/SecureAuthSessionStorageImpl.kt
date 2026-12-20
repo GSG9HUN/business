@@ -14,13 +14,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
 
-private val Context.authSessionDataStore by preferencesDataStore(
-    name = "secure_auth_session"
-)
+private val Context.authSessionDataStore by preferencesDataStore(name = "secure_auth_session")
 
-private val authSessionJson = Json {
-    ignoreUnknownKeys = true
-}
+private val authSessionJson = Json { ignoreUnknownKeys = true }
 
 /**
  * Provides secure auth session storage impl for the auth layer.
@@ -45,9 +41,7 @@ class SecureAuthSessionStorageImpl(
         withContext(context = Dispatchers.IO) {
             val encryptedSession = cipher.encrypt(plainText = session.toJson())
 
-            dataStore.edit { preferences ->
-                preferences[KEY_SESSION] = encryptedSession
-            }
+            dataStore.edit { preferences -> preferences[KEY_SESSION] = encryptedSession }
         }
     }
 
@@ -56,17 +50,13 @@ class SecureAuthSessionStorageImpl(
             ?: return@withContext null
 
         runCatching {
-            cipher.decrypt(encryptedPayload = encryptedSession)
-                .toAuthSession()
-        }
-            .getOrNull()
+            cipher.decrypt(encryptedPayload = encryptedSession).toAuthSession()
+        }.getOrNull()
     }
 
     override suspend fun clearSession() {
         withContext(context = Dispatchers.IO) {
-            dataStore.edit { preferences ->
-                preferences.clear()
-            }
+            dataStore.edit { preferences -> preferences.clear() }
         }
     }
 

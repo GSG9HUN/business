@@ -60,5 +60,12 @@ kotlin {
                 implementation(dependencyNotation = libs.kotlinx.serialization.json)
             }
         }
+
+        getByName("iosMain") {
+            dependencies {
+                implementation(dependencyNotation = libs.kotlinx.serialization.json)
+                implementation(dependencyNotation = libs.kotlinx.coroutines.core)
+            }
+        }
     }
 }

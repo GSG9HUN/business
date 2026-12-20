@@ -2,13 +2,16 @@ package com.dc.melodiasmario.feature.playlisttrack.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.common.TrackSearchPrefix
+import com.dc.melodiasmario.core.domain.botcontrol.BotControlRepository
 import com.dc.melodiasmario.core.domain.playlisttrack.PlaylistTrackRepository
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.AddPlaylistTrackUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.GetPlaylistDetailUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.LoadPlaylistUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.RemovePlaylistTrackUseCase
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
+import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.domain.search.MusicSearchRepository
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
@@ -17,6 +20,7 @@ import com.dc.melodiasmario.core.model.playlist.PlaylistDetail
 import com.dc.melodiasmario.core.model.playlist.PlaylistTrack
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.model.search.MusicSearchCapability
 import com.dc.melodiasmario.core.model.search.MusicSearchPage
 import com.dc.melodiasmario.core.model.search.MusicSearchResultKind
@@ -63,9 +67,17 @@ class PlaylistTrackViewModelTest {
         }
         val realtimeRepository = object : RealtimeRepository {
             override val connectionState = MutableStateFlow(value = RealtimeConnectionState.Disconnected)
+            override fun observeUserRealtime(): Flow<UserRealtimeEvent> = emptyFlow()
             override fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent> = emptyFlow()
             override suspend fun disconnect() = Unit
         }
+
+        val botControlRepository = object : BotControlRepository {
+            override suspend fun getCommandStatus(guildId: String, commandId: String): BotControlCommand {
+                error("Unexpected command status request")
+            }
+        }
+
         playlistTrackViewModel = PlaylistTrackViewModel(
             getPlaylistDetailUseCase = GetPlaylistDetailUseCase(playlistTrackRepository = fakePlaylistRepository),
             removePlaylistTrackUseCase = RemovePlaylistTrackUseCase(playlistTrackRepository = fakePlaylistRepository),
@@ -73,7 +85,12 @@ class PlaylistTrackViewModelTest {
             loadPlaylistUseCase = LoadPlaylistUseCase(playlistTrackRepository = fakePlaylistRepository),
             getMusicSearchCapabilitiesUseCase = GetMusicSearchCapabilitiesUseCase(musicSearchRepository = searchRepository),
             searchMusicUseCase = SearchMusicUseCase(musicSearchRepository = searchRepository),
-            observeGuildRealtimeUseCase = ObserveGuildRealtimeUseCase(realtimeRepository = realtimeRepository)
+            observeGuildRealtimeUseCase = ObserveGuildRealtimeUseCase(realtimeRepository = realtimeRepository),
+            observeBotCommandStatusUseCase = ObserveBotCommandStatusUseCase(
+                botControlRepository = botControlRepository,
+                realtimeRepository = realtimeRepository
+            ),
+            observeRealtimeConnectionStateUseCase = ObserveRealtimeConnectionStateUseCase(realtimeRepository = realtimeRepository)
         )
     }
 
