@@ -19,7 +19,6 @@ import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.serversettings.presentation.command.ServerSettingsCommandHandler
 import com.dc.melodiasmario.feature.serversettings.presentation.state.ServerSettingsUiState

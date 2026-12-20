@@ -20,7 +20,6 @@ import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import kotlinx.coroutines.flow.MutableSharedFlow

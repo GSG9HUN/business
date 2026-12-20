@@ -1,9 +1,9 @@
 package com.dc.melodiasmario.core.network.realtime
 
 import com.dc.melodiasmario.core.common.AppConstants
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
@@ -36,7 +36,7 @@ actual class MobileRealtimeClient {
     /**
      * Observes realtime events for the requested guild.
      */
-    actual fun observeGuild(accessToken: String, guildId: String?): Flow<RealtimeEvent> = callbackFlow {
+    actual fun observeGuild(accessToken: String, guildId: String?): Flow<MobileRealtimeEvent> = callbackFlow {
         var isExpectedClose = false
 
         connect(
@@ -74,7 +74,7 @@ actual class MobileRealtimeClient {
     private fun connect(
         accessToken: String,
         guildId: String?,
-        onEvent: (realtimeEvent: RealtimeEvent) -> Unit,
+        onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit,
         onClosed: (error: Throwable?) -> Unit
     ) {
         _connectionState.value = RealtimeConnectionState.Connecting
@@ -90,7 +90,7 @@ actual class MobileRealtimeClient {
         try {
             connection.start().blockingAwait()
 
-            connection.invoke("JoinGuildAsync", guildId).blockingAwait()
+            connection.invoke("JoinUserUpdatesAsync").blockingAwait()
 
             guildId?.let {
                 connection.invoke("JoinGuildAsync", guildId).blockingAwait()
@@ -104,7 +104,7 @@ actual class MobileRealtimeClient {
         }
     }
 
-    private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: RealtimeEvent) -> Unit) {
+    private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit) {
         PlaybackEventNames.forEach { eventName ->
             hubConnection.on(
                 eventName,

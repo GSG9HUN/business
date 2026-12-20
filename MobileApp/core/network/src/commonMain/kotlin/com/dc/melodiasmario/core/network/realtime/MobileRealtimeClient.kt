@@ -1,7 +1,7 @@
 package com.dc.melodiasmario.core.network.realtime
 
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,7 +17,7 @@ expect class MobileRealtimeClient() {
     /**
      * Observes realtime events for the requested guild.
      */
-    fun observeGuild(accessToken: String, guildId: String?): Flow<RealtimeEvent>
+    fun observeGuild(accessToken: String, guildId: String?): Flow<MobileRealtimeEvent>
 
     /**
      * Disconnects the realtime transport and releases its active subscription.

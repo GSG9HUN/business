@@ -14,7 +14,6 @@ import com.dc.melodiasmario.core.model.playlist.Playlist
 import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

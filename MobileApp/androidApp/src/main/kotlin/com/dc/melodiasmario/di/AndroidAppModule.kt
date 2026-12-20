@@ -14,30 +14,17 @@ import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSav
 import com.dc.melodiasmario.feedback.AndroidPlaylistSaveFeedback
 import com.dc.melodiasmario.feedback.AppVisibility
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
  * Android app module exposed by this module.
  */
-val androidAppModule: org.koin.core.module.Module = module {
-    single {
-        AppLocaleController(
-            context = androidContext()
-        )
-    }
-    single {
-        PlaybackNotificationController(
-            context = androidContext()
-        )
-    }
-    single(createdAtStart = true) {
-        AppVisibility(
-            application = androidContext() as Application
-        )
-    }
-    single {
-        MToastHostState()
-    }
+internal val androidAppModule: Module = module {
+    single { AppLocaleController(context = androidContext()) }
+    single { PlaybackNotificationController(context = androidContext()) }
+    single(createdAtStart = true) {AppVisibility(application = androidContext() as Application) }
+    single { MToastHostState() }
     single<QueuePlaylistSaveFeedback> {
         AndroidPlaylistSaveFeedback(
             context = androidContext(),
@@ -45,16 +32,8 @@ val androidAppModule: org.koin.core.module.Module = module {
             toastHostState = get()
         )
     }
-    single {
-        FeedbackVibrator(
-            context = androidContext()
-        )
-    }
-    single {
-        BiometricSettingsStorage(
-            context = androidContext()
-        )
-    }
+    single { FeedbackVibrator(context = androidContext()) }
+    single {BiometricSettingsStorage(context = androidContext())}
 
     single {
         val settingsStorage = get<BiometricSettingsStorage>()
@@ -62,22 +41,14 @@ val androidAppModule: org.koin.core.module.Module = module {
         val sessionCache = get<AuthSessionMemoryCache>()
 
         AppLockController(
-            hasStoredSession = {
-                sessionStorage.getSession() != null
-            },
-            loadEnabled = {
-                settingsStorage.isEnabled()
-            },
-            saveEnabled = { enabled ->
-                settingsStorage.setEnabled(enabled = enabled)
-            },
+            hasStoredSession = { sessionStorage.getSession() != null },
+            loadEnabled = { settingsStorage.isEnabled() },
+            saveEnabled = { enabled -> settingsStorage.setEnabled(enabled = enabled) },
             clearLocalSession = {
                 sessionStorage.clearSession()
                 sessionCache.clear()
             },
-            nowMillis = {
-                SystemClock.elapsedRealtime()
-            }
+            nowMillis = { SystemClock.elapsedRealtime() }
         )
     }
 }

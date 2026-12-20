@@ -3,6 +3,7 @@ package com.dc.melodiasmario.core.data.realtime
 import com.dc.melodiasmario.core.data.auth.AuthorizedSessionProvider
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.network.realtime.MobileRealtimeClient
@@ -64,7 +65,10 @@ class RealtimeRepositoryImpl(
     override fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent> = flow {
         realtimeTarget.value = RealtimeTarget.Guild(guildId = guildId)
 
-        emitAll(flow = sharedEvents.filter { sharedEvent -> sharedEvent.guildId == guildId })
+        emitAll(flow = sharedEvents
+            .filterIsInstance<RealtimeEvent>()
+            .filter { sharedEvent -> sharedEvent.guildId == guildId }
+        )
     }
 
     override fun observeUserRealtime(): Flow<UserRealtimeEvent> = flow {
@@ -78,7 +82,7 @@ class RealtimeRepositoryImpl(
         mobileRealtimeClient.disconnect()
     }
 
-    private fun observeWithReconnect(guildId: String?): Flow<RealtimeEvent> = flow {
+    private fun observeWithReconnect(guildId: String?): Flow<MobileRealtimeEvent> = flow {
         var retryAttempt = 0
 
         while (currentCoroutineContext().isActive) {

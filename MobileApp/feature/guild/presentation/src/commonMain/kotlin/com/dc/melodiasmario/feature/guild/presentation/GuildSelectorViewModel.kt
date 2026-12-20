@@ -11,7 +11,6 @@ import com.dc.melodiasmario.core.model.guild.Guild
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.observeWhileVisible
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow

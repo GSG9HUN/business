@@ -45,4 +45,24 @@ class RealtimeRefreshObserver(
             }
         }
     }
+
+    /**
+     * Runs fallback synchronization only while the screen is visible.
+     * Requests a fresh snapshot after returning to an existing screen.
+     */
+    suspend fun observeWhileVisible(isVisible: StateFlow<Boolean>, refresh: suspend () -> Unit) {
+        var hasBeenVisible = false
+
+        isVisible.collectLatest { visible ->
+            if (!visible) return@collectLatest
+
+            if (hasBeenVisible) {
+                refresh()
+            }
+
+            hasBeenVisible = true
+
+            observe(refresh = refresh)
+        }
+    }
 }
