@@ -199,7 +199,13 @@ class CurrentTrackViewModel(
                         }
                     }
                 },
-                onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
+                onCompleted = {
+                    val monitor = observeCurrentPlaybackMonitorUseCase().value
+
+                    if (monitor.guildId == currentGuildId && !monitor.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+                }
             )
         },
         onCloseDialog = ::closeDialog,

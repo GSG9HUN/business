@@ -1,5 +1,6 @@
 package com.dc.melodiasmario.core.data.playbackmonitor
 
+import PlaybackSnapshots
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
@@ -8,13 +9,14 @@ import com.dc.melodiasmario.core.domain.currenttrack.usecase.GetCurrentTrackUseC
 import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRepository
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
+import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
@@ -33,6 +35,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * Implements current playback monitor data access using the injected data sources.
@@ -44,7 +47,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
     private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
 ) : CurrentPlaybackMonitorRepository {
-    private val coroutineScope = CoroutineScope(context = SupervisorJob())
+    private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
     private val refreshRequests = MutableSharedFlow<Unit>(
@@ -87,40 +90,59 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 .distinctUntilChanged()
                 .collectLatest { hasSubscribers ->
                     if (hasSubscribers) {
-                        observeActiveGuild(guildId = guildId)
+                        observeActiveGuild(guildId = guildId, account = account)
                     }
                 }
         }
     }
 
-    private suspend fun observeActiveGuild(guildId: String) {
+    private suspend fun observeActiveGuild(guildId: String, account: Long) {
         coroutineScope {
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                observeRefreshRequests(guildId = guildId)
-            }
-            launch { observeRealtime(guildId = guildId) }
-            launch { observeConnection() }
-            requestRefresh()
-        }
-    }
+            var snapshots = PlaybackSnapshots()
 
-    private suspend fun observeRefreshRequests(guildId: String) {
-        refreshRequests.collect {
-            refreshInternal(guildId = guildId)
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                refreshRequests.collect {
+                    val checkpoint = snapshots
+
+                    getCurrentTrackUseCase(guildId = guildId)
+                        .flowOn(context = Dispatchers.Default)
+                        .collect { result ->
+                            currentCoroutineContext().ensureActive()
+
+                            if (isCurrent(guildId = guildId, account = account)) {
+                                applyRead(result = result, snapshots = snapshots, checkpoint = checkpoint)
+                            }
+                        }
+                }
+            }
+
+            requestRefresh()
+
+            launch {
+                observeGuildRealtimeUseCase(guildId = guildId)
+                    .collect { event ->
+                        currentCoroutineContext().ensureActive()
+
+                        if (event.guildId != guildId || !isCurrent(guildId = guildId, account = account)) {
+                            return@collect
+                        }
+
+                        val previous = snapshots
+
+                        snapshots = previous.accept(event = event)
+
+                        if (snapshots !== previous) {
+                            applySnapshots(guildId = guildId, snapshots = snapshots, previous = previous)
+                        }
+                    }
+            }
+
+            observeConnection()
         }
     }
 
     override fun refresh() {
         requestRefresh()
-    }
-
-    private suspend fun observeRealtime(guildId: String) {
-        observeGuildRealtimeUseCase(guildId = guildId)
-            .collect { event ->
-                if (event.eventName.shouldRefreshPlayback()) {
-                    requestRefresh()
-                }
-            }
     }
 
     private suspend fun observeConnection() {
@@ -145,76 +167,57 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
         while (currentCoroutineContext().isActive) {
             delay(duration = REFRESH_INTERVAL_MILLIS.milliseconds)
-            requestRefresh()
+
+            if (!_playbackMonitorState.value.isRefreshing) {
+                requestRefresh()
+            }
         }
     }
 
-    private suspend fun refreshInternal(guildId: String) {
-        getCurrentTrackUseCase(guildId = guildId)
-            .collect { result ->
-
-                currentCoroutineContext().ensureActive()
-
-                if (currentGuildId != guildId) {
-                    return@collect
-                }
-
-                when (result) {
-                    Resource.Loading -> _playbackMonitorState.update { currentPlaybackMonitorState ->
-                        currentPlaybackMonitorState.copy(
-                            isRefreshing = true
-                        )
-                    }
-
-                    is Resource.Success -> _playbackMonitorState.update { currentPlaybackMonitorState ->
-                        currentPlaybackMonitorState.copy(
-                            guildId = guildId,
-                            currentTrack = result.data,
-                            isRefreshing = false,
-                            lastUpdatedAtMillis = Clock.System.now()
-                                .toEpochMilliseconds(),
-                            errorMessage = null
-                        )
-                    }
-
-                    is Resource.Error -> _playbackMonitorState.update { currentPlaybackMonitorState ->
-                        currentPlaybackMonitorState.copy(
-                            isRefreshing = false,
-                            errorMessage = result.error.message
-                        )
-                    }
-                }
-            }
+    private fun isCurrent(guildId: String, account: Long): Boolean {
+        return currentGuildId == guildId && authSessionMemoryCache.generation.value == account
     }
 
-    private fun String.shouldRefreshPlayback(): Boolean {
-        return this in setOf(
-            MobileRealtimeEventNames.PlaybackSnapshotChanged,
-            MobileRealtimeEventNames.CurrentTrackChanged,
-            MobileRealtimeEventNames.PlaybackStarted,
-            MobileRealtimeEventNames.PlaybackPaused,
-            MobileRealtimeEventNames.PlaybackResumed,
-            MobileRealtimeEventNames.PlaybackStopped,
-            MobileRealtimeEventNames.PlaybackSkipped,
-            MobileRealtimeEventNames.PlaybackPreviousStarted,
-            MobileRealtimeEventNames.RepeatModeChanged,
-            MobileRealtimeEventNames.PlaybackPositionChanged,
-            MobileRealtimeEventNames.PlaybackLoadFailed,
-            MobileRealtimeEventNames.QueueSnapshotChanged,
-            MobileRealtimeEventNames.QueueItemAdded,
-            MobileRealtimeEventNames.QueueItemsAdded,
-            MobileRealtimeEventNames.QueueItemRemoved,
-            MobileRealtimeEventNames.QueueCleared,
-            MobileRealtimeEventNames.QueueShuffled,
-            MobileRealtimeEventNames.QueueItemMoved,
-            MobileRealtimeEventNames.QueueItemClaimed,
-            MobileRealtimeEventNames.QueueCompacted,
-            MobileRealtimeEventNames.RepeatListSnapshotChanged,
-            MobileRealtimeEventNames.GuildBotStatusChanged,
-            MobileRealtimeEventNames.BotJoinedVoiceChannel,
-            MobileRealtimeEventNames.BotLeftVoiceChannel,
-            MobileRealtimeEventNames.BotVoiceUserCountChanged
+    private fun applySnapshots(guildId: String, snapshots: PlaybackSnapshots, previous: PlaybackSnapshots) {
+        val state = _playbackMonitorState.value
+        val base = state.currentTrack ?: CurrentTrack(guildId = guildId)
+
+        val track = snapshots.merge(base = base, since = previous)
+
+        if (track == state.currentTrack && state.errorMessage == null) {
+            return
+        }
+
+        _playbackMonitorState.value = state.copy(
+            currentTrack = track,
+            lastUpdatedAtMillis = Clock.System.now().toEpochMilliseconds(),
+            errorMessage = null
         )
+    }
+
+    private fun applyRead(
+        result: Resource<CurrentTrack>,
+        snapshots: PlaybackSnapshots,
+        checkpoint: PlaybackSnapshots
+    ) {
+        val state = _playbackMonitorState.value
+
+        _playbackMonitorState.value = when (result) {
+
+            Resource.Loading -> state.copy(isRefreshing = true)
+
+            is Resource.Error -> state.copy(isRefreshing = false, errorMessage = result.error.message)
+
+            is Resource.Success -> state.copy(
+                currentTrack = snapshots.merge(
+                    base = result.data,
+                    since = checkpoint
+                ),
+                isRefreshing = false,
+                lastUpdatedAtMillis = Clock.System.now().toEpochMilliseconds(),
+                errorMessage = null
+            )
+        }
     }
 
     private companion object {

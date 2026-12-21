@@ -119,7 +119,13 @@ class QueueViewModel(
                     )
                 },
                 onTimedOut = { _effect.emit(value = QueueEffect.Message.BotCommandTimedOut) },
-                onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
+                onCompleted = {
+                    val monitor = observeCurrentPlaybackMonitorUseCase().value
+
+                    if (monitor.guildId == currentGuildId && !monitor.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+                }
             )
         },
         onCloseDialog = ::closeDialog,

@@ -1,0 +1,95 @@
+import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
+import com.dc.melodiasmario.core.model.realtime.GuildBotStatusRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import kotlin.time.Instant
+
+/** Keeps the latest complete payload for each independent guild stream. */
+internal data class PlaybackSnapshots(
+    private val playback: PlaybackRealtimeEvent? = null,
+    private val queue: QueueRealtimeEvent? = null,
+    private val status: GuildBotStatusRealtimeEvent? = null
+) {
+
+    /** Rejects duplicate deliveries, older timestamps and mismatched payloads. */
+    fun accept(event: RealtimeEvent): PlaybackSnapshots {
+        return when (event) {
+            is PlaybackRealtimeEvent -> {
+                if (event.snapshot.guildId != event.guildId
+                    || isOlder(incoming = event.updatedAtUtc, previous = playback?.updatedAtUtc)
+                    || event == playback) {
+                    return this
+                }
+
+                copy(playback = event)
+            }
+
+            is QueueRealtimeEvent -> {
+                if (event.snapshot.guildId != event.guildId
+                    || isOlder(incoming = event.updatedAtUtc, previous = queue?.updatedAtUtc)
+                    || event == queue
+                ) {
+                    return this
+                }
+
+                copy(queue = event)
+            }
+
+            is GuildBotStatusRealtimeEvent -> {
+                if (isOlder(incoming = event.updatedAtUtc, previous = status?.updatedAtUtc) || event == status) {
+                    return this
+                }
+
+                copy(status = event)
+            }
+
+            else -> this
+        }
+    }
+
+    /** Overlays only streams received since the supplied checkpoint. */
+    fun merge(base: CurrentTrack, since: PlaybackSnapshots): CurrentTrack {
+        val newQueue = queue?.takeUnless { event -> event === since.queue }?.snapshot
+
+        val newStatus = status?.takeUnless { event -> event === since.status }?.snapshot
+
+        val newPlayback = playback?.takeUnless { event -> event === since.playback }?.snapshot
+
+        val updated = newPlayback?.toCurrentTrack(
+            queue = newQueue ?: Queue(
+                guildId = base.guildId,
+                trackCount = base.queueTrackCount,
+                tracks = base.queuedTracks,
+                displayTracks = base.displayTracks
+            ),
+            guild = null
+        ) ?: base
+
+        return updated.copy(
+            guildName = base.guildName,
+            guildIconUrl = base.guildIconUrl,
+            guildBotStatus = newStatus ?: base.guildBotStatus,
+            queuedTracks = newQueue?.tracks ?: base.queuedTracks,
+            displayTracks = newQueue?.displayTracks ?: base.displayTracks,
+            queueTrackCount = newQueue?.trackCount ?: base.queueTrackCount
+        )
+    }
+    private fun parseTimestamp(timestamp: String): Instant? {
+        return try {
+            Instant.parse(input = timestamp)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    private fun isOlder(incoming: String, previous: String?): Boolean {
+        val previousTime = previous?.let { timestamp ->
+            parseTimestamp(timestamp = timestamp)
+        } ?: return false
+
+        val incomingTime = parseTimestamp(timestamp = incoming) ?: return false
+
+        return incomingTime < previousTime
+    }
+}

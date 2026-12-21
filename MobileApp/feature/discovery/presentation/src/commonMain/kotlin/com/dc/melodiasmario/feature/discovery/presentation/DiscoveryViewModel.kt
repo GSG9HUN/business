@@ -78,6 +78,7 @@ class DiscoveryViewModel(
     private var currentUserId: String? = null
     private var currentSourceUri: String? = null
     private var page: Int = 1
+    private var hasPlaybackSource = false
     private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
@@ -108,7 +109,13 @@ class DiscoveryViewModel(
                 onSucceeded = { _effect.emit(value = successEffect) },
                 onFailed = { _effect.emit(value = DiscoveryEffect.Message.Failed) },
                 onTimedOut = { _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown) },
-                onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
+                onCompleted = {
+                    val monitor = playbackState.value
+
+                    if (monitor.guildId == currentGuildId && !monitor.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+                }
             )
         },
         onFavoritesChanged = { load(append = false) }
@@ -148,8 +155,6 @@ class DiscoveryViewModel(
         observeFavorites()
         observeConnection(guildId = guildId)
 
-        load(append = false)
-
         presentationJobHandler.launchLatest(key = JobKey.CurrentUser) {
             getCurrentUserUseCase().onEach { presentationJobHandler.ensureCurrent() }
                 .runAction(
@@ -165,6 +170,7 @@ class DiscoveryViewModel(
         playbackMonitorObserver.stop()
         botCommandCoordinator.clear()
         commandLock.finish()
+        hasPlaybackSource = false
         currentGuildId = null
         currentUserId = null
         currentSourceUri = null
@@ -247,14 +253,21 @@ class DiscoveryViewModel(
             return
         }
 
+        if (playbackState.isRefreshing && playbackState.currentTrack?.currentTrack == null) {
+            return
+        }
+
         val sourceUri = playbackState.currentTrack?.currentTrack?.id
 
-        if (sourceUri != currentSourceUri) {
-            currentSourceUri = sourceUri
+        if (hasPlaybackSource && sourceUri == currentSourceUri) {
+            return
+        }
 
-            if (_uiState.value.section != DiscoverySection.Favorites) {
-                load(append = false)
-            }
+        hasPlaybackSource = true
+        currentSourceUri = sourceUri
+
+        if (_uiState.value.section != DiscoverySection.Favorites) {
+            load(append = false)
         }
     }
 
