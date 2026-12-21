@@ -28,4 +28,19 @@ class GetMusicStatusUseCaseTest {
     fun missingConfirmedAudioSettingsEmitAnError() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun effectsChangeReusesConfirmedSettings() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun settingsChangeReusesConfirmedEffects() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun missingBaselineReadsBothParts() {
+        throw NotImplementedError()
+    }
 }

@@ -51,6 +51,11 @@ internal object SignalRJsonProtocol {
         )
     }
 
+    /** Replaces the topic set on the already authenticated connection. */
+    fun updateTopics(invocationId: String, topics: String): String {
+        return invocation(invocationId = invocationId, target = UPDATE_SUBSCRIPTIONS, arguments = listOf(topics))
+    }
+
     /** Creates a SignalR keep-alive message. */
     fun ping(): String {
         return buildJsonObject {

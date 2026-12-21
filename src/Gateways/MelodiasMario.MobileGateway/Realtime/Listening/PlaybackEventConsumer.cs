@@ -48,8 +48,9 @@ public sealed class PlaybackEventConsumer(
 
         if (gap || cursor.Version != page.Head || cursor.PublishedGeneration != generation)
         {
-            // Buffer all three snapshots. A concurrent mutation invalidates this read before any send.
-            var publish = await guilds.CaptureAsync(cursor.GuildId, page.Head, cancellationToken);
+            // Only a durable gap requires recovery for all active devices.
+            var recoverAll = gap || cursor.Version != page.Head;
+            var publish = await guilds.CaptureAsync(cursor.GuildId, page.Head, recoverAll, cancellationToken);
             var fence = await bridge.PollAsync(cursor.GuildId, null, cancellationToken);
             if (fence.GuildId != cursor.GuildId || fence.Head != page.Head)
             {

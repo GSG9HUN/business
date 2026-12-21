@@ -1,11 +1,13 @@
 package com.dc.melodiasmario.core.data.realtime
 
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
@@ -16,7 +18,7 @@ import kotlinx.coroutines.launch
 internal class RealtimeConnectionManager(
     private val scope: CoroutineScope,
     private val generation: StateFlow<Long>,
-    private val connect: (target: RealtimeTarget) -> Flow<MobileRealtimeEvent>,
+    private val connect: (target: RealtimeTarget, topics: StateFlow<Set<RealtimeTopic>>) -> Flow<MobileRealtimeEvent>,
     private val stop: suspend () -> Unit
 ) {
 
@@ -26,10 +28,21 @@ internal class RealtimeConnectionManager(
 
     private var activeTarget: RealtimeTarget? = null
 
+    private val requestedTopics = MutableStateFlow(value = emptySet<RealtimeTopic>())
+
     private var connectionJob: Job? = null
 
     suspend fun updateConnection(target: RealtimeTarget?) {
-        if (target == activeTarget && (target == null || connectionJob?.isActive == true)) {
+        val current = activeTarget
+
+        if (current != null
+            && target != null
+            && current.guildId == target.guildId
+            && current.generation == target.generation
+            && connectionJob?.isActive == true
+        ) {
+            activeTarget = target
+            requestedTopics.value = target.topics
             return
         }
 
@@ -51,9 +64,10 @@ internal class RealtimeConnectionManager(
 
     private fun startConnection(target: RealtimeTarget) {
         activeTarget = target
+        requestedTopics.value = target.topics
 
         connectionJob = scope.launch {
-            connect(target).collect { event ->
+            connect(target, requestedTopics).collect { event ->
                 publishEvent(target = target, event = event)
             }
         }
@@ -64,6 +78,6 @@ internal class RealtimeConnectionManager(
             return
         }
 
-        _events.emit(value = target to event)
+        _events.emit(value = target.copy(topics = requestedTopics.value) to event)
     }
 }

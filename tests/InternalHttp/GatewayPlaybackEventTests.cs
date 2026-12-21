@@ -21,7 +21,7 @@ public sealed class GatewayPlaybackEventTests
 
     public GatewayPlaybackEventTests()
     {
-        _guilds.Setup(x => x.CaptureAsync(123, It.IsAny<long>(), It.IsAny<CancellationToken>())).ReturnsAsync((CancellationToken _) =>
+        _guilds.Setup(x => x.CaptureAsync(123, It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync((CancellationToken _) =>
         {
             _snapshots++;
             return Task.CompletedTask;

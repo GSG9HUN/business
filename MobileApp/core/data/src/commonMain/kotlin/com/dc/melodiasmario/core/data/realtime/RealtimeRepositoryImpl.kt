@@ -18,6 +18,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
@@ -52,12 +53,15 @@ class RealtimeRepositoryImpl(
 
     override suspend fun disconnect() = subscriptions.disconnect()
 
-    private fun observeWithReconnect(target: RealtimeTarget): Flow<MobileRealtimeEvent> = flow {
+    private fun observeWithReconnect(
+        target: RealtimeTarget,
+        topics: StateFlow<Set<RealtimeTopic>>
+    ): Flow<MobileRealtimeEvent> = flow {
         val expected = target.generation
         var attempt = 0
 
         while (currentCoroutineContext().isActive && isCurrentSession(expected = expected)) {
-            observeAuthorizedGuild(target = target)
+            observeAuthorizedGuild(target = target, topics = topics)
                 .catch { error ->
                     if (error is CancellationException || error !is Exception) {
                         throw error
@@ -81,12 +85,15 @@ class RealtimeRepositoryImpl(
         }
     }
 
-    private fun observeAuthorizedGuild(target: RealtimeTarget): Flow<MobileRealtimeEvent> = flow {
+    private fun observeAuthorizedGuild(
+        target: RealtimeTarget,
+        topics: StateFlow<Set<RealtimeTopic>>
+    ): Flow<MobileRealtimeEvent> = flow {
         val token = authorizedSessionProvider.getValidSession()
 
         if (isCurrentSession(expected = target.generation)) {
             val revisions = RealtimeRevisions()
-            val events = mobileRealtimeClient.observeGuild(accessToken = token, guildId = target.guildId, topics = target.topics)
+            val events = mobileRealtimeClient.observeGuild(accessToken = token, guildId = target.guildId, topics = topics)
 
             emitAll(flow = events.filter { event -> revisions.accept(event = event) })
         }

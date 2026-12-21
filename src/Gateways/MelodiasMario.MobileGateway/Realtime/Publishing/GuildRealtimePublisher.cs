@@ -14,76 +14,82 @@ public sealed class GuildRealtimePublisher(
     ILogger<GuildRealtimePublisher> logger,
     IdentityClient identity) : IGuildRealtimePublisher
 {
+    /// <inheritdoc/>
     public async Task<Func<CancellationToken, Task>> CaptureAsync(
         ulong guildId,
         long version,
+        bool recoverAll,
         CancellationToken cancellationToken)
     {
-        var id = guildId.ToString();
-        var playback = subscriptions.HasSubscribers(guildId, RealtimeTopic.Playback)
+        var (audience, complete) = subscriptions.BeginCapture(guildId, recoverAll);
+        var playback = audience.ContainsKey(RealtimeTopic.Playback)
             ? await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken)
             : null;
-        var queue = subscriptions.HasSubscribers(guildId, RealtimeTopic.Queue)
+        var queue = audience.ContainsKey(RealtimeTopic.Queue)
             ? await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken)
             : null;
-        var status = subscriptions.HasSubscribers(guildId, RealtimeTopic.BotStatus)
+        var status = audience.ContainsKey(RealtimeTopic.BotStatus)
             ? await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken)
             : null;
 
+        var id = guildId.ToString();
         var now = DateTimeOffset.UtcNow;
-
         return async token =>
         {
+            async Task SendAsync<T>(RealtimeTopic topic, string callback, T payload)
+            {
+                if (!audience.TryGetValue(topic, out var recipients))
+                {
+                    return;
+                }
+
+                RealtimeMetrics.Record(topic, callback, payload, recipients.Count);
+                foreach (var group in recipients.GroupBy(recipient => recipient.UserId))
+                {
+                    var access = await identity.CheckGuildAccessAsync(group.Key, guildId, token);
+                    if (access != GuildAccessStatus.Allowed)
+                    {
+                        continue;
+                    }
+
+                    var ids = group.Where(recipient => subscriptions.IsSubscribed(guildId, recipient.Id, group.Key, topic))
+                        .Select(recipient => recipient.Id).ToArray();
+                    if (ids.Length > 0)
+                    {
+                        await hubContext.Clients.Clients(ids).SendAsync(callback, payload, token);
+                    }
+                }
+            }
+
             const string playbackEvent = MobileRealtimeEventNames.PlaybackSnapshotChanged;
             const string queueEvent = MobileRealtimeEventNames.QueueSnapshotChanged;
             const string statusEvent = MobileRealtimeEventNames.GuildBotStatusChanged;
-            const string audioEffectsEvent = MobileRealtimeEventNames.AudioEffectsSnapshotChanged;
-            const string serverSettingsEvent = MobileRealtimeEventNames.ServerSettingsChanged;
+            const string effectsEvent = MobileRealtimeEventNames.AudioEffectsSnapshotChanged;
+            const string settingsEvent = MobileRealtimeEventNames.ServerSettingsChanged;
 
             if (playback is not null)
             {
-                await PublishGuildEventAsync(
-                    guildId,
-                    playbackEvent,
-                    playbackEvent,
-                    new PlaybackSnapshotEvent(id, playbackEvent, now, playback, version, Reset: true),
-                    token);
+                await SendAsync(RealtimeTopic.Playback, playbackEvent,
+                    new PlaybackSnapshotEvent(id, playbackEvent, now, playback, version, Reset: true));
             }
 
             if (queue is not null)
             {
-                await PublishGuildEventAsync(
-                    guildId,
-                    queueEvent,
-                    queueEvent,
-                    new QueueSnapshotEvent(id, queueEvent, now, queue, version, Reset: true),
-                    token);
+                await SendAsync(RealtimeTopic.Queue, queueEvent,
+                    new QueueSnapshotEvent(id, queueEvent, now, queue, version, Reset: true));
             }
 
             if (status is not null)
             {
-                await PublishGuildEventAsync(
-                    guildId,
-                    statusEvent,
-                    statusEvent,
-                    new GuildBotStatusEvent(id, statusEvent, now, status, version, Reset: true),
-                    token);
+                await SendAsync(RealtimeTopic.BotStatus, statusEvent,
+                    new GuildBotStatusEvent(id, statusEvent, now, status, version, Reset: true));
             }
 
-            await PublishGuildEventAsync(
-                guildId,
-                audioEffectsEvent,
-                audioEffectsEvent,
-                new AudioEffectsRealtimeEvent(id, audioEffectsEvent, now, version, Reset: true),
-                token);
-
-            await PublishGuildEventAsync(
-                guildId,
-                serverSettingsEvent,
-                serverSettingsEvent,
-                new ServerSettingsRealtimeEvent(id, serverSettingsEvent, now, version, Reset: true),
-                token
-            );
+            await SendAsync(RealtimeTopic.AudioEffects, effectsEvent,
+                new AudioEffectsRealtimeEvent(id, effectsEvent, now, version, Reset: true));
+            await SendAsync(RealtimeTopic.Settings, settingsEvent,
+                new ServerSettingsRealtimeEvent(id, settingsEvent, now, version, Reset: true));
+            complete();
         };
     }
 

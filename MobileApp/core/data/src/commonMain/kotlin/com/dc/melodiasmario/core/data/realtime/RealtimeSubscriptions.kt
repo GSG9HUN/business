@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 internal class RealtimeSubscriptions(
     scope: CoroutineScope,
     private val generation: StateFlow<Long>,
-    connect: (target: RealtimeTarget) -> Flow<MobileRealtimeEvent>,
+    connect: (target: RealtimeTarget, topics: StateFlow<Set<RealtimeTopic>>) -> Flow<MobileRealtimeEvent>,
     stop: suspend () -> Unit
 ) {
 

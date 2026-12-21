@@ -18,11 +18,111 @@ public sealed class PlaybackSubscriptions
                 _streams.Add(guildId, stream);
             }
 
-            stream.Connections[connectionId] = (userId, (topics ?? Enum.GetValues<RealtimeTopic>()).ToHashSet());
-            Interlocked.Increment(ref stream.Generation);
+            SetTopics(stream, connectionId, userId, (topics ?? Enum.GetValues<RealtimeTopic>()).ToHashSet());
         }
 
         Wake();
+    }
+
+    /// <summary>Updates a joined socket without rewinding the durable cursor.</summary>
+    public void UpdateTopics(ulong guildId, string connectionId, IEnumerable<RealtimeTopic> topics)
+    {
+        lock (_streams)
+        {
+            if (!_streams.TryGetValue(guildId, out var stream)
+                || !stream.Connections.TryGetValue(connectionId, out var previous))
+            {
+                throw new InvalidOperationException("The connection has not joined this guild.");
+            }
+
+            SetTopics(stream, connectionId, previous.UserId, topics.ToHashSet());
+        }
+
+        Wake();
+    }
+
+    private static void SetTopics(PlaybackCursor stream, string id, ulong userId, HashSet<RealtimeTopic> topics)
+    {
+        var previous = stream.Connections.TryGetValue(id, out var current) ? current.Topics : new HashSet<RealtimeTopic>();
+        stream.Connections[id] = (userId, topics);
+        if (topics.Contains(RealtimeTopic.Playlists) && !previous.Contains(RealtimeTopic.Playlists))
+        {
+            Interlocked.Increment(ref stream.PlaylistDemand);
+        }
+
+        var added = topics.Except(previous)
+            .Where(topic => topic is RealtimeTopic.Playback or RealtimeTopic.Queue or RealtimeTopic.BotStatus
+                or RealtimeTopic.AudioEffects or RealtimeTopic.Settings)
+            .ToHashSet();
+        if (stream.Pending.Remove(id, out var pending))
+        {
+            added.UnionWith(pending.Intersect(topics));
+        }
+
+        if (added.Count > 0)
+        {
+            stream.Pending[id] = added;
+            Interlocked.Increment(ref stream.Generation);
+        }
+    }
+
+    // Snapshot the audience before reading. Only acknowledge the exact requests that survived the outbox fence.
+    internal (Dictionary<RealtimeTopic, List<(string Id, ulong UserId)>> Audience, Action Complete)
+        BeginCapture(ulong guildId, bool recoverAll)
+    {
+        lock (_streams)
+        {
+            var audience = new Dictionary<RealtimeTopic, List<(string, ulong)>>();
+            if (!_streams.TryGetValue(guildId, out var stream))
+            {
+                return (audience, () => { });
+            }
+
+            var requests = stream.Pending.ToArray();
+            foreach (var (id, connection) in stream.Connections)
+            {
+                var topics = recoverAll ? connection.Topics : stream.Pending.GetValueOrDefault(id);
+                if (topics is null)
+                {
+                    continue;
+                }
+
+                foreach (var topic in topics)
+                {
+                    if (!audience.TryGetValue(topic, out var consumers))
+                    {
+                        consumers = [];
+                        audience.Add(topic, consumers);
+                    }
+
+                    consumers.Add((id, connection.UserId));
+                }
+            }
+
+            return (audience, () =>
+            {
+                lock (_streams)
+                {
+                    foreach (var (id, request) in requests)
+                    {
+                        if (stream.Pending.GetValueOrDefault(id) == request)
+                        {
+                            stream.Pending.Remove(id);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    internal bool IsSubscribed(ulong guildId, string id, ulong userId, RealtimeTopic topic)
+    {
+        lock (_streams)
+        {
+            return _streams.TryGetValue(guildId, out var stream)
+                && stream.Connections.TryGetValue(id, out var current)
+                && current.UserId == userId && current.Topics.Contains(topic);
+        }
     }
 
     public void Leave(string connectionId, ulong? guildId = null)
@@ -36,6 +136,7 @@ public sealed class PlaybackSubscriptions
                     continue;
                 }
 
+                stream.Pending.Remove(connectionId);
                 if (stream.Connections.Remove(connectionId) && stream.Connections.Count == 0)
                 {
                     _streams.Remove(stream.GuildId);

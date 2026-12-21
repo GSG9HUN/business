@@ -10,7 +10,7 @@ namespace MelodiasMario.InternalHttp.IntegrationTests;
 internal static class MobileHubFixture
 {
     internal static async Task<IReadOnlyList<(string Target, JsonElement Payload)>> ReceiveGuildEventsAsync(
-        WebApplication gateway, int count, string? topics = null)
+        WebApplication gateway, int count, string? topics = null, string? updateAfterFirst = null)
     {
         const char recordSeparator = '\u001e';
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -50,6 +50,16 @@ internal static class MobileHubFixture
                     var payload = message.GetProperty("arguments")[0];
                     Assert.Equal("123", payload.GetProperty("guildId").GetString());
                     events.Add((message.GetProperty("target").GetString()!, payload.Clone()));
+                    if (events.Count == 1 && updateAfterFirst is not null)
+                    {
+                        await SendAsync(JsonSerializer.Serialize(new
+                        {
+                            type = 1,
+                            invocationId = "2",
+                            target = "UpdateSubscriptionsAsync",
+                            arguments = new[] { updateAfterFirst }
+                        }));
+                    }
                 }
             }
             pending.Write(buffer, start, response.Count - start);

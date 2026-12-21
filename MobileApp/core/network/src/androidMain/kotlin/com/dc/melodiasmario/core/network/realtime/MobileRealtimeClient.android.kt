@@ -16,11 +16,15 @@ import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
 import com.microsoft.signalr.HubConnection
 import com.microsoft.signalr.HubConnectionBuilder
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 
 /**
  * Provides a mobile realtime client for the realtime layer.
@@ -40,14 +44,15 @@ actual class MobileRealtimeClient {
     actual fun observeGuild(
         accessToken: String,
         guildId: String?,
-        topics: Set<RealtimeTopic>
+        topics: StateFlow<Set<RealtimeTopic>>
     ): Flow<MobileRealtimeEvent> = callbackFlow {
+        val initial = topics.value
         var isExpectedClose = false
 
         connect(
             accessToken = accessToken,
             guildId = guildId,
-            topics = topics,
+            topics = initial,
             onEvent = { event ->
                 val delivery = trySend(element = event)
 
@@ -58,16 +63,29 @@ actual class MobileRealtimeClient {
             },
             onClosed = { error ->
 
-                if (isExpectedClose) {
-                    _connectionState.value = RealtimeConnectionState.Disconnected
-                } else {
+                if (!isExpectedClose) {
                     _connectionState.value = RealtimeConnectionState.Reconnecting
                     close(cause = error)
                 }
             }
         )
 
+        val connection = hubConnection
+        val updates = launch {
+            if (connection != null) {
+                topics.applyChanges(initial = initial) { requested ->
+                    val accepted = runInterruptible(context = Dispatchers.IO) {
+                        connection.invoke(UPDATE_SUBSCRIPTIONS, requested)
+                            .blockingAwait(TOPIC_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    }
+
+                    check(value = accepted) { "SignalR topic update timed out" }
+                }
+            }
+        }
+
         awaitClose {
+            updates.cancel()
             isExpectedClose = true
             hubConnection?.stop()
             hubConnection = null
@@ -112,6 +130,7 @@ actual class MobileRealtimeClient {
 
             _connectionState.value = RealtimeConnectionState.Connected
         } catch (error: Throwable) {
+            connection.stop()
             hubConnection = null
             _connectionState.value = RealtimeConnectionState.Reconnecting
             onClosed(error)
@@ -184,6 +203,8 @@ actual class MobileRealtimeClient {
     }
 
     private companion object {
+        const val TOPIC_TIMEOUT_SECONDS = 30L
+
         val BotControlCommandEventNames = listOf(
             MobileRealtimeEventNames.BotControlCommandCreated,
             MobileRealtimeEventNames.BotControlCommandStarted,

@@ -46,8 +46,9 @@ actual class MobileRealtimeClient {
     actual fun observeGuild(
         accessToken: String,
         guildId: String?,
-        topics: Set<RealtimeTopic>
+        topics: StateFlow<Set<RealtimeTopic>>
     ): Flow<MobileRealtimeEvent> = channelFlow {
+        val initial = topics.value
         val connectionJob = currentCoroutineContext().job
 
         check(value = activeJob.compareAndSet(expect = null, update = connectionJob)) {
@@ -70,7 +71,7 @@ actual class MobileRealtimeClient {
             val session = withTimeoutOrNull(
                 timeMillis = CONNECTION_TIMEOUT_MILLIS
             ) {
-                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${topics.queryValue()}") {
+                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${initial.queryValue()}") {
                     header(
                         key = HttpHeaders.Authorization,
                         value = "Bearer $accessToken"
@@ -104,6 +105,13 @@ actual class MobileRealtimeClient {
 
             _connectionState.value = RealtimeConnectionState.Connected
 
+            val acknowledgements = SignalRTopicUpdates()
+            val updates = launch {
+                topics.applyChanges(initial = initial) { requested ->
+                    acknowledgements.update(session = session, topics = requested)
+                }
+            }
+
             val keepAliveJob = launch {
                 while (isActive) {
                     delay(timeMillis = KEEP_ALIVE_INTERVAL_MILLIS)
@@ -119,6 +127,10 @@ actual class MobileRealtimeClient {
                         messageReader.read()
                     } ?: error("SignalR server timeout")
 
+                    if (acknowledgements.complete(message = message)) {
+                        continue
+                    }
+
                     processMessage(
                         message = message,
                         onEvent = { event ->
@@ -127,6 +139,7 @@ actual class MobileRealtimeClient {
                     )
                 }
             } finally {
+                updates.cancel()
                 keepAliveJob.cancel()
             }
         } catch (cancellationException: CancellationException) {

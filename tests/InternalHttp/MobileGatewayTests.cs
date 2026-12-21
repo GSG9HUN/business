@@ -236,6 +236,24 @@ public sealed class MobileGatewayTests
     }
 
     [Fact]
+    public async Task AddingSettingsOnTheSameSocketDoesNotRepeatTheQueueCapture()
+    {
+        await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
+            "/internal/v1/playback/events" => Reply(new PlaybackEventPage(123, 7, [])),
+            "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123" =>
+                Reply(new { guildId = 123, data = Array.Empty<object>() }),
+            _ => throw new InvalidOperationException("Unexpected owner request.")
+        });
+
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, "Queue", "Queue,Settings");
+        Assert.Equal("QueueSnapshotChanged", messages[0].Target);
+        Assert.Equal("ServerSettingsChanged", messages[1].Target);
+        Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
+    }
+
+    [Fact]
     public async Task QueueSubscriptionPreservesTheOperationAndReceivesOneCallbackBeforeRecovery()
     {
         var polls = 0;

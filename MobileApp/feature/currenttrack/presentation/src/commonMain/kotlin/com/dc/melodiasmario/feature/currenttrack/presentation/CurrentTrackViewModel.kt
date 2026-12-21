@@ -31,6 +31,7 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseC
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
+import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
@@ -40,6 +41,7 @@ import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.presentation.realtime.MusicStatusRefreshQueue
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
 import com.dc.melodiasmario.core.presentation.realtime.favoriteChanges
 import com.dc.melodiasmario.core.presentation.realtime.musicStatusChanges
@@ -128,6 +130,7 @@ class CurrentTrackViewModel(
      */
     val effect: SharedFlow<CurrentTrackEffect> = _effect.asSharedFlow()
     private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
+    private var musicStatusRequests = MusicStatusRefreshQueue()
     private var currentGuildId: String? = null
     private var currentUserId: String? = null
 
@@ -307,6 +310,7 @@ class CurrentTrackViewModel(
             is CurrentTrackEvent.LoadCurrentTrack -> {
                 if (currentGuildId != event.guildId) {
                     presentationJobHandler.cancel(key = JobKey.MusicStatus)
+                    musicStatusRequests = MusicStatusRefreshQueue()
                     presentationJobHandler.cancel(key = JobKey.Favorites)
                     presentationJobHandler.cancel(key = JobKey.FavoritesConnection)
 
@@ -529,28 +533,26 @@ class CurrentTrackViewModel(
         currentTrackFavoriteHandler.loadFavoriteStatus()
     }
 
-    private fun loadMusicStatus() {
+    private fun loadMusicStatus(parts: Set<MusicStatusPart> = MusicStatusPart.entries.toSet()) {
         val selectedGuildId = currentGuildId ?: return
-        presentationJobHandler.launchLatest(key = JobKey.MusicStatus) {
-            getMusicStatusUseCase(guildId = selectedGuildId).onEach {
-                presentationJobHandler.ensureCurrent()
+        val requests = musicStatusRequests
+        requests.request(parts = parts)
+
+        presentationJobHandler.launchIfIdle(key = JobKey.MusicStatus) {
+            requests.drain { pending, previous ->
+                getMusicStatusUseCase(guildId = selectedGuildId, parts = pending, previous = previous)
+                    .onEach { presentationJobHandler.ensureCurrent() }
+                    .runAction(
+                        uiState = _uiState,
+                        effects = _effect,
+                        onLoading = { state -> state.copy(isMusicStatusLoading = true) },
+                        onSuccessWithData = { state, status ->
+                            state.copy(musicStatus = status.toMusicStatusUiState(), isMusicStatusLoading = false)
+                        },
+                        afterSuccessWithData = { status -> requests.confirm(status = status) },
+                        onError = { state, _ -> state.copy(musicStatus = null, isMusicStatusLoading = false) }
+                    )
             }
-                .runAction(
-                    uiState = _uiState,
-                    effects = _effect,
-                    onLoading = { currentUiState ->
-                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = true)
-                    },
-                    onSuccessWithData = { currentUiState, musicStatus ->
-                        currentUiState.copy(
-                            musicStatus = musicStatus.toMusicStatusUiState(),
-                            isMusicStatusLoading = false
-                        )
-                    },
-                    onError = { currentUiState, _ ->
-                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = false)
-                    }
-                )
         }
     }
 
@@ -595,13 +597,12 @@ class CurrentTrackViewModel(
         presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
             observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.AudioEffects, RealtimeTopic.Settings))
                 .musicStatusChanges()
-                .onEach { _uiState.first { state -> !state.isMusicStatusLoading } }
                 .whileScreenVisible(isVisible = isScreenVisible)
-                .collect {
+                .collect { parts ->
                     presentationJobHandler.ensureCurrent()
 
                     if (currentGuildId == guildId) {
-                        loadMusicStatus()
+                        loadMusicStatus(parts = parts)
                     }
                 }
         }

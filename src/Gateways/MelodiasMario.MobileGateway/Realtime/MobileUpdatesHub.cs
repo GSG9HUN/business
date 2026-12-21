@@ -20,6 +20,26 @@ public sealed class MobileUpdatesHub(
     IPlaybackCommandBridge bridge,
     IdentityClient identity) : Hub
 {
+    private const string TopicKey = "mobile.topics";
+    private const string GuildKey = "mobile.guilds";
+    private const string AccountKey = "mobile.account";
+
+    // SignalR creates a hub instance per invocation. Items belongs to the authenticated connection.
+    private HashSet<ulong> JoinedGuilds
+    {
+        get
+        {
+            if (Context.Items.TryGetValue(GuildKey, out var value) && value is HashSet<ulong> joined)
+            {
+                return joined;
+            }
+
+            var guilds = new HashSet<ulong>();
+            Context.Items[GuildKey] = guilds;
+            return guilds;
+        }
+    }
+
     /// <summary>
     /// Handles the disconnection of a client from the SignalR hub, removing the connection from playback subscriptions and performing any necessary cleanup.
     /// </summary>
@@ -69,6 +89,7 @@ public sealed class MobileUpdatesHub(
                 MobileUpdateGroups.UserGuild(parsedGuildId, userId, topic), Context.ConnectionAborted);
         }
         subscriptions.Join(parsedGuildId, Context.ConnectionId, stream.Head, userId, topics);
+        JoinedGuilds.Add(parsedGuildId);
     }
 
     /// <summary>
@@ -91,6 +112,7 @@ public sealed class MobileUpdatesHub(
                 MobileUpdateGroups.UserGuild(parsedGuildId, userId, topic), Context.ConnectionAborted);
         }
         subscriptions.Leave(Context.ConnectionId, parsedGuildId);
+        JoinedGuilds.Remove(parsedGuildId);
     }
 
     /// <summary>
@@ -107,6 +129,7 @@ public sealed class MobileUpdatesHub(
         }
 
         userRealtimeSubscriptions.Join(Context.ConnectionId, userId, topics);
+        Context.Items[AccountKey] = true;
     }
 
     /// <summary>
@@ -116,6 +139,7 @@ public sealed class MobileUpdatesHub(
     {
         var userId = GetDiscordUserId();
         userRealtimeSubscriptions.Leave(Context.ConnectionId);
+        Context.Items.Remove(AccountKey);
         var topics = RequestedTopics(userScope: true);
         foreach (var topic in topics)
         {
@@ -124,20 +148,86 @@ public sealed class MobileUpdatesHub(
         }
     }
 
-    private RealtimeTopic[] RequestedTopics(bool userScope)
+    /// <summary>Updates only existing memberships. No identity or guild ID is supplied by the caller.</summary>
+    public async Task UpdateSubscriptionsAsync(string topics)
     {
-        var query = Context.GetHttpContext()?.Request.Query;
-        var available = Enum.GetValues<RealtimeTopic>()
-            .Where(topic => (topic is RealtimeTopic.Favorites or RealtimeTopic.Guilds) == userScope);
+        var userId = GetDiscordUserId();
+        var previousGuild = RequestedTopics(userScope: false);
+        var previousUser = RequestedTopics(userScope: true);
+        var nextGuild = ParseTopics(topics, userScope: false);
+        var nextUser = ParseTopics(topics, userScope: true);
 
-        // Only a missing parameter means a legacy client. Unknown names grant no subscriptions.
-        if (query is null || !query.TryGetValue("topics", out var value))
+        if (!previousGuild.SequenceEqual(nextGuild))
         {
-            return available.ToArray();
+            foreach (var guildId in JoinedGuilds)
+            {
+                var access = await identity.CheckGuildAccessAsync(userId, guildId, Context.ConnectionAborted);
+                if (access != GuildAccessStatus.Allowed)
+                {
+                    Context.Abort();
+                    throw new HubException("Guild access denied.");
+                }
+            }
         }
 
-        var requested = value.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
-        return available.Where(topic => requested.Contains(topic.ToString())).ToArray();
+        try
+        {
+            if (!previousGuild.SequenceEqual(nextGuild))
+            {
+                foreach (var guildId in JoinedGuilds)
+                {
+                    await ChangeGroupsAsync(previousGuild, nextGuild, topic => MobileUpdateGroups.UserGuild(guildId, userId, topic));
+                    subscriptions.UpdateTopics(guildId, Context.ConnectionId, nextGuild);
+                }
+            }
+
+            if (Context.Items.ContainsKey(AccountKey) && !previousUser.SequenceEqual(nextUser))
+            {
+                await ChangeGroupsAsync(previousUser, nextUser, topic => MobileUpdateGroups.User(userId, topic));
+                userRealtimeSubscriptions.Join(Context.ConnectionId, userId, nextUser);
+            }
+
+            Context.Items[TopicKey] = topics;
+        }
+        catch
+        {
+            // A partially applied group change must never outlive a failed invocation.
+            Context.Abort();
+            throw;
+        }
+    }
+
+    private async Task ChangeGroupsAsync(RealtimeTopic[] previous, RealtimeTopic[] next, Func<RealtimeTopic, string> group)
+    {
+        foreach (var removed in previous.Except(next))
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, group(removed), Context.ConnectionAborted);
+        }
+
+        foreach (var added in next.Except(previous))
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, group(added), Context.ConnectionAborted);
+        }
+    }
+
+    private RealtimeTopic[] RequestedTopics(bool userScope)
+    {
+        if (Context.Items.TryGetValue(TopicKey, out var updated) && updated is string topics)
+        {
+            return ParseTopics(topics, userScope);
+        }
+
+        var query = Context.GetHttpContext()?.Request.Query;
+        var initial = query is not null && query.TryGetValue("topics", out var value) ? value.ToString() : null;
+        return ParseTopics(initial, userScope);
+    }
+
+    private static RealtimeTopic[] ParseTopics(string? value, bool userScope)
+    {
+        var available = Enum.GetValues<RealtimeTopic>()
+            .Where(topic => (topic is RealtimeTopic.Favorites or RealtimeTopic.Guilds) == userScope);
+        var requested = value?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        return available.Where(topic => requested is null || requested.Contains(topic.ToString())).ToArray();
     }
 
     private ulong GetDiscordUserId()

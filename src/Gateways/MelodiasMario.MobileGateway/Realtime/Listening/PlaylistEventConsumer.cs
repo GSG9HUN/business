@@ -31,7 +31,7 @@ public sealed class PlaylistEventConsumer(
             return false;
         }
 
-        var generation = Volatile.Read(ref cursor.Generation);
+        var generation = Volatile.Read(ref cursor.PlaylistDemand);
         var page = await client.ReadAsync(cursor.GuildId, cursor.PlaylistVersion, ct);
 
         if (page.GuildId != cursor.GuildId || page.Head < 0 || page.Events is null)
