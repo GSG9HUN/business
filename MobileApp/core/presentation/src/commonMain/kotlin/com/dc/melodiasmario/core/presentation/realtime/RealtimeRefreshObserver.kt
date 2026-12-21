@@ -23,7 +23,7 @@ class RealtimeRefreshObserver(
     }
 
     /** Polls while offline. Streams with a gateway catch-up event can skip the recovery read. */
-    suspend fun observe(refresh: suspend () -> Unit) {
+    suspend fun observe(onReconnect: (suspend () -> Unit)? = null, refresh: suspend () -> Unit) {
         var wasDisconnected = false
 
         connectionState.map { realtimeState ->
@@ -34,7 +34,7 @@ class RealtimeRefreshObserver(
                     wasDisconnected = false
 
                     if (refreshOnReconnect) {
-                        refresh()
+                        (onReconnect ?: refresh).invoke()
                     }
                 }
 
@@ -54,7 +54,7 @@ class RealtimeRefreshObserver(
      * Runs fallback synchronization only while the screen is visible.
      * Requests a fresh snapshot after returning to an existing screen.
      */
-    suspend fun observeWhileVisible(isVisible: StateFlow<Boolean>, refresh: suspend () -> Unit) {
+    suspend fun observeWhileVisible(isVisible: StateFlow<Boolean>, onReconnect: (suspend () -> Unit)? = null, refresh: suspend () -> Unit) {
         var hasBeenVisible = false
 
         isVisible.collectLatest { visible ->
@@ -68,7 +68,7 @@ class RealtimeRefreshObserver(
 
             hasBeenVisible = true
 
-            observe(refresh = refresh)
+            observe(onReconnect = onReconnect, refresh = refresh)
         }
     }
 }

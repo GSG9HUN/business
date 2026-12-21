@@ -572,16 +572,20 @@ class CurrentTrackViewModel(
 
     private fun observeFavoritesConnection(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.FavoritesConnection) {
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
-                _uiState.first { currentTrackState -> !currentTrackState.favorite.isLoading }
-
-                if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading) {
-                    loadMusicStatus()
-                }
+            // The gateway sends ServerSettingsChanged on join. Favorites need their own catch-up.
+            val refreshFavorites: suspend () -> Unit = { _uiState.first { currentTrackState -> !currentTrackState.favorite.isLoading }
 
                 if (currentGuildId == guildId && _uiState.value.favorite.trackUri != null) {
                     currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
                 }
+            }
+
+            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
+                if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading) {
+                    loadMusicStatus()
+                }
+
+                refreshFavorites()
             }
         }
     }

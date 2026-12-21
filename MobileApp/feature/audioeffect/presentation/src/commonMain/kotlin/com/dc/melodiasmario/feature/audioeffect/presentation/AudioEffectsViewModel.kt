@@ -139,11 +139,8 @@ class AudioEffectsViewModel(
             observeGuildRealtimeUseCase = observeGuildRealtimeUseCase,
             observeRealtimeConnectionStateUseCase =
                 observeRealtimeConnectionStateUseCase,
-            refreshSnapshot = {
-                audioEffectsReadHandler.refreshSnapshot(
-                    replaceDraft = false
-                )
-            }
+            markChange = audioEffectsReadHandler::markChange,
+            refreshIfNeeded = audioEffectsReadHandler::refreshIfNeeded
         )
 
     init {

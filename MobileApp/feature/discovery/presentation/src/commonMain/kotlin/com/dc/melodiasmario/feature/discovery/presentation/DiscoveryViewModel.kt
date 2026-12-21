@@ -427,16 +427,20 @@ class DiscoveryViewModel(
 
     private fun observeConnection(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Connection) {
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
-                _uiState.first { discoveryState -> !discoveryState.isLoading && !discoveryState.isCommandInFlight }
-
-                if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading && _uiState.value.showMusicStatus) {
-                    loadMusicStatus()
-                }
+            // The gateway sends ServerSettingsChanged on join. Favorites need their own catch-up.
+            val refreshFavorites: suspend () -> Unit = { _uiState.first { discoveryState -> !discoveryState.isLoading && !discoveryState.isCommandInFlight }
 
                 if (currentGuildId == guildId && _uiState.value.section == DiscoverySection.Favorites) {
                     load(append = false)
                 }
+            }
+
+            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
+                if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading && _uiState.value.showMusicStatus) {
+                    loadMusicStatus()
+                }
+
+                refreshFavorites()
             }
         }
     }
