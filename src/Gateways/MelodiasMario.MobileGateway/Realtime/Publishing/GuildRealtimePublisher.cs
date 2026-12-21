@@ -25,6 +25,9 @@ public sealed class GuildRealtimePublisher(
         var playback = audience.ContainsKey(RealtimeTopic.Playback)
             ? await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken)
             : null;
+        var volume = audience.ContainsKey(RealtimeTopic.Volume) && playback is null
+            ? await snapshotProvider.GetVolumePercentAsync(guildId, cancellationToken)
+            : playback?.VolumePercent;
         var queue = audience.ContainsKey(RealtimeTopic.Queue)
             ? await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken)
             : null;
@@ -73,6 +76,10 @@ public sealed class GuildRealtimePublisher(
                     new PlaybackSnapshotEvent(id, playbackEvent, now, playback, version, Reset: true));
             }
 
+            const string volumeEvent = MobileRealtimeEventNames.VolumeChanged;
+            await SendAsync(RealtimeTopic.Volume, volumeEvent,
+                new VolumeChangedEvent(id, volumeEvent, now, volume, version, Reset: true));
+
             if (queue is not null)
             {
                 await SendAsync(RealtimeTopic.Queue, queueEvent,
@@ -96,6 +103,12 @@ public sealed class GuildRealtimePublisher(
     /// <inheritdoc/>
     public async Task PublishPlaybackAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
     {
+        if (eventName == MobileRealtimeEventNames.VolumeChanged)
+        {
+            await PublishVolumeAsync(guildId, version, cancellationToken);
+            return;
+        }
+
         if (!subscriptions.HasSubscribers(guildId, RealtimeTopic.Playback))
         {
             return;
@@ -104,6 +117,41 @@ public sealed class GuildRealtimePublisher(
         var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
         var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
+    }
+
+    private async Task PublishVolumeAsync(ulong guildId, long version, CancellationToken ct)
+    {
+        const string operation = MobileRealtimeEventNames.VolumeChanged;
+        var legacy = subscriptions.LegacyPlaybackRecipients(guildId);
+        var snapshot = legacy.Count > 0 ? await snapshotProvider.GetPlaybackSnapshotAsync(guildId, ct) : null;
+        if (subscriptions.HasSubscribers(guildId, RealtimeTopic.Volume))
+        {
+            var volume = snapshot is null ? await snapshotProvider.GetVolumePercentAsync(guildId, ct) : snapshot.VolumePercent;
+            var update = new VolumeChangedEvent(guildId.ToString(), operation, DateTimeOffset.UtcNow, volume, version);
+            await PublishGuildEventAsync(guildId, operation, operation, update, ct);
+        }
+
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        var payload = new PlaybackSnapshotEvent(guildId.ToString(), operation, DateTimeOffset.UtcNow, snapshot, version);
+        foreach (var (userId, ids) in legacy)
+        {
+            if (await identity.CheckGuildAccessAsync(userId, guildId, ct) != GuildAccessStatus.Allowed)
+            {
+                continue;
+            }
+
+            var active = ids.Where(id => subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Playback)
+                && !subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Volume)).ToArray();
+            if (active.Length > 0)
+            {
+                RealtimeMetrics.Record(RealtimeTopic.Playback, operation, payload, active.Length);
+                await hubContext.Clients.Clients(active).SendAsync(MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, ct);
+            }
+        }
     }
 
     /// <inheritdoc/>
@@ -184,6 +232,7 @@ public sealed class GuildRealtimePublisher(
         var topic = payload switch
         {
             PlaybackSnapshotEvent => RealtimeTopic.Playback,
+            VolumeChangedEvent => RealtimeTopic.Volume,
             QueueSnapshotEvent => RealtimeTopic.Queue,
             GuildBotStatusEvent => RealtimeTopic.BotStatus,
             AudioEffectsRealtimeEvent => RealtimeTopic.AudioEffects,

@@ -104,7 +104,9 @@ class AudioEffectsViewModel(
         effects = _effect,
         currentGuildIdProvider = { guildId },
         ensureActive = { presentationJobHandler.ensureCurrent() },
-        refreshSnapshot = { replaceDraft -> audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft) },
+        refreshSnapshot = { replaceDraft ->
+            audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft, forceRefresh = true)
+        },
         refreshPlayback = {
             val monitor = observeCurrentPlaybackMonitorUseCase().value
 

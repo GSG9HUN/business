@@ -60,12 +60,16 @@ internal class AudioEffectsReadHandler(
     }
 
     /** Reads stored settings and metadata without enqueuing a mutation; returns whether sound was available. */
-    suspend fun refreshSnapshot(replaceDraft: Boolean, page: Int = uiState.value.snapshot?.page ?: 1): Boolean {
+    suspend fun refreshSnapshot(
+        replaceDraft: Boolean,
+        page: Int = uiState.value.snapshot?.page ?: 1,
+        forceRefresh: Boolean = false
+    ): Boolean {
         val guildId = currentGuildIdProvider() ?: return false
         val requestVersion = ++snapshotRequestVersion
         val checkpoint = invalidation
         var refreshed = false
-        getAudioEffectsUseCase(guildId = guildId, page = page).onEach { ensureActive() }
+        getAudioEffectsUseCase(guildId = guildId, page = page, forceRefresh = forceRefresh).onEach { ensureActive() }
             .filter { requestVersion == snapshotRequestVersion }
             .runAction(
                 uiState = uiState,

@@ -29,4 +29,24 @@ class CurrentPlaybackMonitorRepositoryImplTest {
     fun restFallbackStopsOnReconnectAndAcceptsTheFencedBaseline() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun initialSnapshotsRequireOnlyGuildMetadata() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun missingQueueRequestsQueueAndGuildWithoutPlayback() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun notificationBaselineEndsLoadingWithoutHttp() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun switchingGuildCancelsThePreviousBaselineWait() {
+        throw NotImplementedError()
+    }
 }

@@ -52,7 +52,7 @@ public sealed class PlaybackSubscriptions
 
         var added = topics.Except(previous)
             .Where(topic => topic is RealtimeTopic.Playback or RealtimeTopic.Queue or RealtimeTopic.BotStatus
-                or RealtimeTopic.AudioEffects or RealtimeTopic.Settings)
+                or RealtimeTopic.AudioEffects or RealtimeTopic.Settings or RealtimeTopic.Volume)
             .ToHashSet();
         if (stream.Pending.Remove(id, out var pending))
         {
@@ -89,6 +89,12 @@ public sealed class PlaybackSubscriptions
 
                 foreach (var topic in topics)
                 {
+                    if (topic == RealtimeTopic.Volume && topics.Contains(RealtimeTopic.Playback))
+                    {
+                        // This connection is already receiving the volume in its full playback baseline.
+                        continue;
+                    }
+
                     if (!audience.TryGetValue(topic, out var consumers))
                     {
                         consumers = [];
@@ -112,6 +118,23 @@ public sealed class PlaybackSubscriptions
                     }
                 }
             });
+        }
+    }
+
+    internal Dictionary<ulong, string[]> LegacyPlaybackRecipients(ulong guildId)
+    {
+        lock (_streams)
+        {
+            if (!_streams.TryGetValue(guildId, out var stream))
+            {
+                return [];
+            }
+
+            return stream.Connections
+                .Where(entry => entry.Value.Topics.Contains(RealtimeTopic.Playback)
+                    && !entry.Value.Topics.Contains(RealtimeTopic.Volume))
+                .GroupBy(entry => entry.Value.UserId)
+                .ToDictionary(group => group.Key, group => group.Select(entry => entry.Key).ToArray());
         }
     }
 

@@ -39,6 +39,9 @@ object MobileRealtimeEventNames {
      */
     const val PlaybackSnapshotChanged: String = "PlaybackSnapshotChanged"
 
+    /** A committed absolute volume percentage. */
+    const val VolumeChanged: String = "VolumeChanged"
+
     /**
      * Current track changed exposed by mobile realtime event names.
      */

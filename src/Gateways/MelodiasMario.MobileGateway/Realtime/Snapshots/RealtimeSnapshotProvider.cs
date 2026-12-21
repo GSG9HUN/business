@@ -18,6 +18,9 @@ public sealed class RealtimeSnapshotProvider(
         return await playbackSnapshotService.GetSnapshotAsync(guildId, null, cancellationToken);
     }
 
+    public async Task<int?> GetVolumePercentAsync(ulong guildId, CancellationToken cancellationToken) =>
+        (await playback.StateAsync(guildId, cancellationToken)).VolumePercent;
+
     public Task<QueueResponse> GetQueueSnapshotAsync(ulong guildId, CancellationToken cancellationToken = default) =>
         queueSnapshot.ReadAsync(guildId, cancellationToken);
 

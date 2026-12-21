@@ -3,6 +3,7 @@ package com.dc.melodiasmario.core.model.realtime
 /** Stable wire names shared with the mobile gateway. */
 enum class RealtimeTopic {
     Playback,
+    Volume,
     Queue,
     BotStatus,
     AudioEffects,
@@ -17,6 +18,7 @@ enum class RealtimeTopic {
 fun MobileRealtimeEvent.topic(): RealtimeTopic {
     return when (this) {
         is PlaybackRealtimeEvent -> RealtimeTopic.Playback
+        is VolumeRealtimeEvent -> RealtimeTopic.Volume
         is QueueRealtimeEvent -> RealtimeTopic.Queue
         is GuildBotStatusRealtimeEvent -> RealtimeTopic.BotStatus
         is AudioEffectsRealtimeEvent -> RealtimeTopic.AudioEffects

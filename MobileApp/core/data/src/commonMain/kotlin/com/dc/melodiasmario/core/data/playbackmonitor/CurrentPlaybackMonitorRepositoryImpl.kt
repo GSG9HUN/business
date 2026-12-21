@@ -9,6 +9,8 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnecti
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import kotlin.time.Clock
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.annotation.Single
 
 /**
@@ -101,7 +104,12 @@ class CurrentPlaybackMonitorRepositoryImpl(
             _playbackMonitorState.subscriptionCount
                 .combine(flow = notifications.subscriptionCount) { screens, services ->
                     when {
-                        screens > 0 -> setOf(RealtimeTopic.Playback, RealtimeTopic.Queue, RealtimeTopic.BotStatus)
+                        screens > 0 -> setOf(
+                            RealtimeTopic.Playback,
+                            RealtimeTopic.Volume,
+                            RealtimeTopic.Queue,
+                            RealtimeTopic.BotStatus
+                        )
                         services > 0 -> setOf(RealtimeTopic.Playback)
                         else -> emptySet()
                     }
@@ -124,7 +132,9 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 RefreshTarget.entries.toSet()
             }
 
-            val pending = PendingRefreshes(initial = resources)
+            val pending = PendingRefreshes(initial = emptySet())
+            val received = MutableStateFlow(value = emptySet<RefreshTarget>())
+            var reading = false
             var snapshots = PlaybackSnapshots()
             requests = pending
 
@@ -136,6 +146,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
                         continue
                     }
 
+                    reading = true
                     val checkpoint = snapshots
 
                     val base = currentState.currentTrack ?: CurrentTrack(guildId = guildId)
@@ -149,6 +160,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
                                 applyRead(result = result, snapshots = snapshots, checkpoint = checkpoint)
                             }
                         }
+                    reading = false
                 }
             }
 
@@ -167,12 +179,52 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
                         if (snapshots !== previous) {
                             applySnapshots(guildId = guildId, snapshots = snapshots, previous = previous)
+                            received.value = when (event) {
+                                is PlaybackRealtimeEvent -> received.value + RefreshTarget.Playback
+                                is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
+                                else -> received.value
+                            }
                         }
                     }
             }
 
-            observeConnection()
+            launch {
+                val missing = initialReads(playbackOnly = playbackOnly, received = received)
+                if (isCurrent(guildId = guildId, account = account)) {
+                    if (missing.isEmpty() && !reading) {
+                        currentState = currentState.copy(isRefreshing = false)
+                    }
+                    pending.request(targets = missing)
+                }
+            }
+
+            try {
+                observeConnection()
+            } finally {
+                if (requests === pending) {
+                    requests = null
+                }
+            }
         }
+    }
+
+    private suspend fun initialReads(
+        playbackOnly: Boolean,
+        received: StateFlow<Set<RefreshTarget>>
+    ): Set<RefreshTarget> {
+        val expected = if (playbackOnly) {
+            setOf(RefreshTarget.Playback)
+        } else {
+            setOf(RefreshTarget.Playback, RefreshTarget.Queue)
+        }
+
+        // Playback includes volume. Only REST supplies the guild name and icon.
+        withTimeoutOrNull(timeMillis = INITIAL_SNAPSHOT_WAIT_MILLIS) {
+            received.first { delivered -> delivered.containsAll(elements = expected) }
+        }
+
+        val missing = expected - received.value
+        return if (playbackOnly) missing else missing + RefreshTarget.Guild
     }
 
     override fun refresh(targets: Set<RefreshTarget>) {
@@ -253,6 +305,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
     }
 
     private companion object {
+        const val INITIAL_SNAPSHOT_WAIT_MILLIS = 1_500L
         const val REFRESH_INTERVAL_MILLIS = 15_000L
     }
 }

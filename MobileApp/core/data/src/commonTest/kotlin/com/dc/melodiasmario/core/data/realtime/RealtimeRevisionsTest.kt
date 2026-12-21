@@ -24,4 +24,14 @@ class RealtimeRevisionsTest {
     fun newSessionDoesNotInheritThePreviousWatermark() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun volumeDoesNotAdvanceThePlaybackWatermark() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun playbackAlreadyCoversTheSameVolumeRevision() {
+        throw NotImplementedError()
+    }
 }

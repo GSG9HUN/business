@@ -11,5 +11,6 @@ public enum RealtimeTopic
     Playlists,
     Commands,
     Favorites,
-    Guilds
+    Guilds,
+    Volume
 }

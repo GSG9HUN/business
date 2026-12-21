@@ -227,7 +227,10 @@ public sealed class MobileUpdatesHub(
         var available = Enum.GetValues<RealtimeTopic>()
             .Where(topic => (topic is RealtimeTopic.Favorites or RealtimeTopic.Guilds) == userScope);
         var requested = value?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
-        return available.Where(topic => requested is null || requested.Contains(topic.ToString())).ToArray();
+        // Legacy clients rely on complete playback callbacks and cannot decode a volume-only payload.
+        return available.Where(topic => requested is null
+            ? topic != RealtimeTopic.Volume
+            : requested.Contains(topic.ToString())).ToArray();
     }
 
     private ulong GetDiscordUserId()

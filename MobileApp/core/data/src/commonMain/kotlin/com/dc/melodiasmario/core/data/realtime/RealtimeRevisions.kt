@@ -1,7 +1,9 @@
 package com.dc.melodiasmario.core.data.realtime
 
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.VolumeRealtimeEvent
 import kotlin.reflect.KClass
 
 /** Confined to a single connection for one guild and one authentication generation. */
@@ -22,6 +24,15 @@ internal class RealtimeRevisions {
 
         if (!event.reset && previous != null && event.version <= previous) {
             return false
+        }
+
+        // Full playback also establishes a volume baseline. A volume update never advances playback.
+        if (event is PlaybackRealtimeEvent) {
+            val volumeVersion = latest[VolumeRealtimeEvent::class]
+
+            if (event.reset || volumeVersion == null || event.version > volumeVersion) {
+                latest[VolumeRealtimeEvent::class] = event.version
+            }
         }
 
         latest[event::class] = event.version

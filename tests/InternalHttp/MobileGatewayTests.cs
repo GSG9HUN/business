@@ -34,6 +34,7 @@ public sealed class MobileGatewayTests
             "GET /api/guilds/{guildId}/music-search/capabilities",
             "GET /api/guilds/{guildId}/music-settings",
             "GET /api/guilds/{guildId}/playback/audio-effects",
+            "GET /api/guilds/{guildId}/playback/volume",
             "GET /api/guilds/{guildId}/player",
             "GET /api/guilds/{guildId}/playlists",
             "GET /api/guilds/{guildId}/queue",
@@ -233,6 +234,64 @@ public sealed class MobileGatewayTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal("save-1", response.Headers.GetValues("Idempotency-Key").Single());
         Assert.Equal("""{"id":"15","name":"Mix","songCount":2,"duration":100,"artworkUri":null}""", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task VolumeRecoveryReadsOnlyAuthorizedPlaybackState()
+    {
+        await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
+            "/internal/v1/playback/views/read/state/123" =>
+                Reply(new { guildId = 123, data = new { guildId = 123, volumePercent = 0 } }),
+            _ => throw new InvalidOperationException("Volume recovery must not load the queue or presence.")
+        });
+
+        using var http = Authorized(app);
+        var volume = await http.GetFromJsonAsync<JsonElement>("/api/guilds/123/playback/volume");
+        Assert.Equal(0, volume.GetProperty("volumePercent").GetInt32());
+        Assert.Single(volume.EnumerateObject());
+    }
+
+    [Theory]
+    [InlineData("Volume", "VolumeChanged", "VolumeChanged")]
+    [InlineData("Playback,Volume", "VolumeChanged", "PlaybackSnapshotChanged")]
+    [InlineData("Playback", "PlaybackSnapshotChanged", "PlaybackSnapshotChanged")]
+    public async Task VolumeUpdatesRespectTheRequestedWireFormat(string topics, string change, string baseline)
+    {
+        var polls = 0;
+        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "playback_state_updates", "VolumeChanged", null);
+        await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
+            "/internal/v1/playback/events" => Interlocked.Increment(ref polls) switch
+            {
+                1 => Reply(new PlaybackEventPage(123, 7, [])),
+                2 => Reply(new PlaybackEventPage(123, 8, [item])),
+                _ => Reply(new PlaybackEventPage(123, 8, []))
+            },
+            "/internal/v1/playback/views/read/state/123" =>
+                Reply(new { guildId = 123, data = new { guildId = 123, volumePercent = 75 } }),
+            "/internal/v1/playback/views/read/presence" when topics != "Volume" =>
+                Reply(new Dictionary<string, object>()),
+            "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123"
+                when topics != "Volume" => Reply(new { guildId = 123, data = Array.Empty<object>() }),
+            _ => throw new InvalidOperationException("Unexpected owner request.")
+        });
+
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, topics);
+        Assert.Equal(change, messages[0].Target);
+        Assert.Equal("VolumeChanged", messages[0].Payload.GetProperty("eventName").GetString());
+        Assert.Equal(baseline, messages[1].Target);
+        Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
+        Assert.All(messages, message =>
+        {
+            Assert.Equal(8L, message.Payload.GetProperty("version").GetInt64());
+            var value = message.Target == "VolumeChanged"
+                ? message.Payload
+                : message.Payload.GetProperty("snapshot");
+            Assert.Equal(75, value.GetProperty("volumePercent").GetInt32());
+        });
     }
 
     [Fact]

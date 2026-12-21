@@ -37,9 +37,7 @@ internal class SignalRTopicUpdates {
     fun complete(message: JsonObject): Boolean {
         val (id, acknowledgement) = pending.value ?: return false
 
-        if (message["type"]?.jsonPrimitive?.intOrNull != SignalRJsonProtocol.COMPLETION
-            || message["invocationId"]?.jsonPrimitive?.contentOrNull != id
-        ) {
+        if (message["type"]?.jsonPrimitive?.intOrNull != SignalRJsonProtocol.COMPLETION || message["invocationId"]?.jsonPrimitive?.contentOrNull != id) {
             return false
         }
 

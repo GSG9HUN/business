@@ -7,11 +7,13 @@ import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.VolumeRealtimeEvent
 import kotlin.time.Instant
 
 /** Keeps the latest complete payload for each independent guild stream. */
 internal data class PlaybackSnapshots(
     private val playback: PlaybackRealtimeEvent? = null,
+    private val volume: VolumeRealtimeEvent? = null,
     private val queue: QueueRealtimeEvent? = null,
     private val status: GuildBotStatusRealtimeEvent? = null
 ) {
@@ -27,7 +29,18 @@ internal data class PlaybackSnapshots(
                     return this
                 }
 
-                copy(playback = event)
+                val newerVolume = volume?.takeIf { update -> !event.reset && update.version > event.version }
+                copy(playback = event, volume = newerVolume)
+            }
+
+            is VolumeRealtimeEvent -> {
+                val lastVersion = maxOf(playback?.version ?: 0L, volume?.version ?: 0L)
+
+                if (!event.reset && event.version <= lastVersion) {
+                    return this
+                }
+
+                copy(volume = event)
             }
 
             is QueueRealtimeEvent -> {
@@ -69,7 +82,10 @@ internal data class PlaybackSnapshots(
             guild = null
         ) ?: base
 
+        val useVolume = volume != null && (volume !== since.volume || newPlayback != null)
+
         return updated.copy(
+            volumePercent = if (useVolume) volume?.volumePercent else updated.volumePercent,
             guildName = base.guildName,
             guildIconUrl = base.guildIconUrl,
             guildBotStatus = newStatus ?: base.guildBotStatus,

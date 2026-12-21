@@ -128,7 +128,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
             await dbContext.SaveChangesAsync(cancellationToken);
             await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
-                dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+                dbContext, guildId, MobileRealtimeEventNames.VolumeChanged, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)

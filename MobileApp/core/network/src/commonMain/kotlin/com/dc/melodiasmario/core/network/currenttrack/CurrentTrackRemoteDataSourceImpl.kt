@@ -11,6 +11,10 @@ import org.koin.core.annotation.Single
 class CurrentTrackRemoteDataSourceImpl(
     private val currentTrackApiService: CurrentTrackApiService
 ) : CurrentTrackRemoteDataSource {
+    override suspend fun getVolume(accessToken: String, guildId: String): Int? {
+        return currentTrackApiService.getVolume(accessToken = accessToken, guildId = guildId).volumePercent
+    }
+
     override suspend fun setVolume(accessToken: String, guildId: String, volumePercent: Int): BotControlCommand {
         return currentTrackApiService.setVolume(accessToken = accessToken, guildId = guildId, volumePercent = volumePercent)
             .toDomain()

@@ -43,6 +43,9 @@ public static class MobileRealtimeEventNames
     /// </summary>
     public const string PlaybackSnapshotChanged = "PlaybackSnapshotChanged";
 
+    /// <summary>The absolute server volume has been committed.</summary>
+    public const string VolumeChanged = "VolumeChanged";
+
     /// <summary>
     /// The realtime protocol event name for current track changed notifications.
     /// </summary>

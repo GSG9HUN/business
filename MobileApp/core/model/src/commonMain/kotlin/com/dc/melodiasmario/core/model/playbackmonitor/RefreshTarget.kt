@@ -5,6 +5,7 @@ import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 /** Independently readable resources owned by the shared playback monitor. */
 enum class RefreshTarget {
     Playback,
+    Volume,
     Queue,
     Guild;
 
@@ -15,14 +16,20 @@ enum class RefreshTarget {
                 BotControlCommandTypes.MoveToIndex,
                 BotControlCommandTypes.Shuffle -> setOf(Queue)
 
-                BotControlCommandTypes.SetVolume,
+                BotControlCommandTypes.SetVolume -> setOf(Volume)
+
+                BotControlCommandTypes.Remove,
+                BotControlCommandTypes.Clear,
+                BotControlCommandTypes.Skip,
+                BotControlCommandTypes.Previous -> setOf(Playback, Queue)
+
                 BotControlCommandTypes.Pause,
                 BotControlCommandTypes.Resume,
                 BotControlCommandTypes.Repeat,
                 BotControlCommandTypes.RepeatList,
                 BotControlCommandTypes.Seek -> setOf(Playback)
 
-                else -> entries.toSet()
+                else -> setOf(Playback, Queue, Guild)
             }
         }
     }

@@ -8,6 +8,9 @@ import com.dc.melodiasmario.core.model.currenttrack.RepeatMode
  * Defines current track data operations independently of their concrete data sources.
  */
 interface CurrentTrackRepository {
+    /** Reads the last confirmed output or null for an uninitialized player. */
+    suspend fun getVolume(guildId: String): Int?
+
     /** Accepts an absolute server volume in the inclusive range 0-200 percent. */
     suspend fun setVolume(guildId: String, volumePercent: Int): BotControlCommand
 

@@ -26,8 +26,10 @@ class MusicStatusRefreshQueue {
         while (pending.isNotEmpty()) {
             yield()
             val parts = pending.toSet()
-            pending.clear()
             val previous = confirmed
+
+            pending.clear()
+
             confirmed = null
             read(parts, previous)
         }

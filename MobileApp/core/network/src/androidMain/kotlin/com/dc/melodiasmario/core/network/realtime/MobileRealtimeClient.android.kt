@@ -13,6 +13,7 @@ import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.VolumeRealtimeEventDto
 import com.microsoft.signalr.HubConnection
 import com.microsoft.signalr.HubConnectionBuilder
 import java.net.URLEncoder
@@ -142,6 +143,12 @@ actual class MobileRealtimeClient {
             MobileRealtimeEventNames.PlaybackSnapshotChanged,
             { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
             PlaybackRealtimeEventDto::class.java
+        )
+
+        hubConnection.on(
+            MobileRealtimeEventNames.VolumeChanged,
+            { payload: VolumeRealtimeEventDto -> onEvent(payload.toDomain()) },
+            VolumeRealtimeEventDto::class.java
         )
 
         hubConnection.on(

@@ -1,8 +1,10 @@
 package com.dc.melodiasmario.core.data.realtime
 
+import com.dc.melodiasmario.core.data.audioeffect.ConfirmedAudioEffectsReads
 import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import com.dc.melodiasmario.core.data.auth.AuthorizedSessionProvider
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
+import com.dc.melodiasmario.core.model.realtime.AudioEffectsRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import org.koin.core.annotation.Single
 
@@ -32,6 +35,7 @@ import org.koin.core.annotation.Single
 class RealtimeRepositoryImpl(
     private val authorizedSessionProvider: AuthorizedSessionProvider,
     private val mobileRealtimeClient: MobileRealtimeClient,
+    private val confirmedReads: ConfirmedAudioEffectsReads,
     private val sessions: AuthSessionMemoryCache
 ) : RealtimeRepository {
     override val connectionState = mobileRealtimeClient.connectionState
@@ -95,7 +99,14 @@ class RealtimeRepositoryImpl(
             val revisions = RealtimeRevisions()
             val events = mobileRealtimeClient.observeGuild(accessToken = token, guildId = target.guildId, topics = topics)
 
-            emitAll(flow = events.filter { event -> revisions.accept(event = event) })
+            val accepted = events.filter { event -> revisions.accept(event = event) }
+                .onEach { event ->
+                    if (event is AudioEffectsRealtimeEvent && event.guildId == target.guildId) {
+                        confirmedReads.invalidate(guildId = event.guildId)
+                    }
+                }
+
+            emitAll(flow = accepted)
         }
     }
 

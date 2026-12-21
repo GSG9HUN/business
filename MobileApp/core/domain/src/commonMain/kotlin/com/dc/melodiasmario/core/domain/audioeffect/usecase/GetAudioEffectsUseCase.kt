@@ -13,11 +13,16 @@ import org.koin.core.annotation.Factory
 class GetAudioEffectsUseCase(private val audioEffectRepository: AudioEffectRepository) {
 
     /** Emits loading, the server result, or a recoverable error; command acceptance is not audio completion. */
-    operator fun invoke(guildId: String, page: Int = 1): Flow<Resource<AudioEffectsSnapshot>> = flow {
+    operator fun invoke(guildId: String, page: Int = 1, forceRefresh: Boolean = false): Flow<Resource<AudioEffectsSnapshot>> = flow {
         emit(value = Resource.Loading)
 
         try {
-            emit(value = Resource.Success(data = audioEffectRepository.getAudioEffects(guildId = guildId, page = page)))
+            val snapshot = audioEffectRepository.getAudioEffects(
+                guildId = guildId,
+                page = page,
+                forceRefresh = forceRefresh
+            )
+            emit(value = Resource.Success(data = snapshot))
         } catch (cancellationException: CancellationException) {
             throw cancellationException
         } catch (exception: Exception) {

@@ -10,6 +10,7 @@ import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.VolumeRealtimeEventDto
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -28,6 +29,9 @@ internal class MobileRealtimeEventDecoder {
         return when (eventName) {
             MobileRealtimeEventNames.PlaybackSnapshotChanged ->
                 json.decodeFromJsonElement<PlaybackRealtimeEventDto>(element = payload).toDomain()
+
+            MobileRealtimeEventNames.VolumeChanged ->
+                json.decodeFromJsonElement<VolumeRealtimeEventDto>(element = payload).toDomain()
 
             MobileRealtimeEventNames.QueueSnapshotChanged ->
                 json.decodeFromJsonElement<QueueRealtimeEventDto>(element = payload).toDomain()

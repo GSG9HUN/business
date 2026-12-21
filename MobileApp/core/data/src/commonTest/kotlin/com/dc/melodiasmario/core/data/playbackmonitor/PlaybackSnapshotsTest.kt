@@ -29,4 +29,19 @@ class PlaybackSnapshotsTest {
     fun differentStreamsWithSameTimestampAreBothApplied() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun lateRestVolumeCannotOverwriteNewerVolumeEvent() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun olderPlaybackCannotRegressTheVolume() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun playbackResetReplacesThePreviousVolumeEpoch() {
+        throw NotImplementedError()
+    }
 }

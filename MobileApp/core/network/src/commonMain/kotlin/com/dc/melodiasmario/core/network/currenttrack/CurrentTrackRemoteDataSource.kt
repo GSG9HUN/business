@@ -7,6 +7,9 @@ import com.dc.melodiasmario.core.model.currenttrack.PlaybackStatus
  * Defines remote current track data operations.
  */
 interface CurrentTrackRemoteDataSource {
+    /** Reads the last confirmed output or null for an uninitialized player. */
+    suspend fun getVolume(accessToken: String, guildId: String): Int?
+
     /** Accepts an absolute server volume in the inclusive range 0-200 percent. */
     suspend fun setVolume(accessToken: String, guildId: String, volumePercent: Int): BotControlCommand
 
