@@ -78,7 +78,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.Equal(5, _cursor.Version);
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", 6, default), Times.Exactly(2));
         _feed.Verify(x => x.PollAsync(123, 5, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 

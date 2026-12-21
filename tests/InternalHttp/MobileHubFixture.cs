@@ -10,13 +10,15 @@ namespace MelodiasMario.InternalHttp.IntegrationTests;
 internal static class MobileHubFixture
 {
     internal static async Task<IReadOnlyList<(string Target, JsonElement Payload)>> ReceiveGuildEventsAsync(
-        WebApplication gateway, int count)
+        WebApplication gateway, int count, string? topics = null)
     {
         const char recordSeparator = '\u001e';
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var ct = timeout.Token;
         var client = gateway.GetTestServer().CreateWebSocketClient();
-        using var socket = await client.ConnectAsync(new Uri("ws://localhost/hubs/mobile?access_token=" + MobileGatewayFixture.Token()), ct);
+        var query = topics is null ? "" : "&topics=" + Uri.EscapeDataString(topics);
+        using var socket = await client.ConnectAsync(
+            new Uri("ws://localhost/hubs/mobile?access_token=" + MobileGatewayFixture.Token() + query), ct);
         await SendAsync("""{"protocol":"json","version":1}""");
         var buffer = new byte[16384];
         var handshake = await socket.ReceiveAsync(buffer.AsMemory(), ct);

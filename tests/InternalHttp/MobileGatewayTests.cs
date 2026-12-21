@@ -236,6 +236,36 @@ public sealed class MobileGatewayTests
     }
 
     [Fact]
+    public async Task QueueSubscriptionPreservesTheOperationAndReceivesOneCallbackBeforeRecovery()
+    {
+        var polls = 0;
+        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "queue_updates", "QueueShuffled", null);
+        await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
+            "/internal/v1/playback/events" => Interlocked.Increment(ref polls) switch
+            {
+                1 => Reply(new PlaybackEventPage(123, 7, [])),
+                2 => Reply(new PlaybackEventPage(123, 8, [item])),
+                _ => Reply(new PlaybackEventPage(123, 8, []))
+            },
+            "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123" =>
+                Reply(new { guildId = 123, data = Array.Empty<object>() }),
+            _ => throw new InvalidOperationException("Unexpected non-queue read.")
+        });
+
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, topics: "Queue");
+        Assert.All(messages, message =>
+        {
+            Assert.Equal("QueueSnapshotChanged", message.Target);
+            Assert.Equal(8L, message.Payload.GetProperty("version").GetInt64());
+        });
+        Assert.Equal("QueueShuffled", messages[0].Payload.GetProperty("eventName").GetString());
+        Assert.False(messages[0].Payload.GetProperty("reset").GetBoolean());
+        Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
+    }
+
+    [Fact]
     public async Task ReconnectAfterGatewayRestartResyncsAllThreeSnapshotsAcrossAVersionGap()
     {
         for (var restart = 0; restart < 2; restart++)
@@ -269,6 +299,8 @@ public sealed class MobileGatewayTests
             foreach (var (name, payload) in messages)
             {
                 Assert.Equal(name, payload.GetProperty("eventName").GetString());
+                Assert.Equal(12L, payload.GetProperty("version").GetInt64());
+                Assert.True(payload.GetProperty("reset").GetBoolean());
                 Assert.Equal(JsonValueKind.Object, payload.GetProperty("snapshot").ValueKind);
                 seen.Add(name);
             }
