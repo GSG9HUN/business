@@ -19,6 +19,7 @@ import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.serversettings.presentation.command.ServerSettingsCommandHandler
 import com.dc.melodiasmario.feature.serversettings.presentation.state.ServerSettingsUiState
@@ -100,7 +101,8 @@ class ServerSettingsViewModel(
 
     private val realtimeRefreshObserver = RealtimeRefreshObserver(
         connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
+        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS,
+        refreshOnReconnect = false
     )
 
     init {
@@ -255,13 +257,10 @@ class ServerSettingsViewModel(
     private fun observeSettingsChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
             observeGuildRealtimeUseCase(guildId = guildId)
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .filterIsInstance<ServerSettingsRealtimeEvent>()
                 .conflate()
                 .collect {
-                    if (!isScreenVisible.value) {
-                        return@collect
-                    }
-
                     _uiState.first {
                         settingsState -> !settingsState.isCommandInFlight && !settingsState.isLoading
                     }

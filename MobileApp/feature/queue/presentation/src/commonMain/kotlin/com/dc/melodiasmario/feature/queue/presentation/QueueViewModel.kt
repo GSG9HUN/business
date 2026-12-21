@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -66,6 +67,9 @@ class QueueViewModel(
     val uiState: StateFlow<QueueUiState> = _uiState.onStart {
         playbackMonitorObserver.start()
     }
+        .onCompletion {
+            playbackMonitorObserver.stop()
+        }
         .stateIn(
             scope = viewModelScope,
             started = WhileSubscribed(stopTimeoutMillis = 5_000),

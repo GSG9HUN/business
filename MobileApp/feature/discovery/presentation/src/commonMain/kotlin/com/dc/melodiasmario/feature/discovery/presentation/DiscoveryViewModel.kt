@@ -27,6 +27,8 @@ import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.musicStatusChanges
+import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.discovery.presentation.command.DiscoveryCommandHandler
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -153,6 +155,7 @@ class DiscoveryViewModel(
         playbackMonitorObserver.start()
 
         observeFavorites()
+        observeMusicStatus(guildId = guildId)
         observeConnection(guildId = guildId)
 
         presentationJobHandler.launchLatest(key = JobKey.CurrentUser) {
@@ -424,13 +427,31 @@ class DiscoveryViewModel(
         }
     }
 
+    private fun observeMusicStatus(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .whileScreenVisible(isVisible = isScreenVisible)
+                .musicStatusChanges()
+                .collect {
+                    _uiState.first { state -> !state.isMusicStatusLoading }
+
+                    presentationJobHandler.ensureCurrent()
+
+                    if (currentGuildId == guildId && isScreenVisible.value && _uiState.value.showMusicStatus) {
+                        loadMusicStatus()
+                    }
+                }
+        }
+    }
+
     private enum class JobKey {
         MusicStatus,
         Page,
         Command,
         CurrentUser,
         Favorites,
-        Connection
+        Connection,
+        MusicStatusEvents
     }
 
     private companion object {

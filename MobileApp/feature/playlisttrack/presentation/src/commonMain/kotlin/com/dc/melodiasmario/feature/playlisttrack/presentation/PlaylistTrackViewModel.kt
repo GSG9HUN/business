@@ -20,6 +20,8 @@ import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.playlistChanges
+import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -90,7 +92,8 @@ class PlaylistTrackViewModel(
 
     private val realtimeRefreshObserver = RealtimeRefreshObserver(
         connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
+        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS,
+        refreshOnReconnect = false
     )
 
     init {
@@ -448,11 +451,8 @@ class PlaylistTrackViewModel(
     ) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
             observeGuildRealtimeUseCase(guildId = guildId)
-                .filterIsInstance<PlaylistRealtimeEvent>()
-                .filter { playlistEvent ->
-                    playlistEvent.playlistId == playlistId ||
-                        (playlistEvent.eventName == MobileRealtimeEventNames.PlaylistUpdated && playlistEvent.playlistId == ALL_PLAYLISTS)
-                }
+                .playlistChanges(playlistId = playlistId)
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .collect { playlistEvent ->
                     if (!isScreenVisible.value) {
                         return@collect
@@ -464,9 +464,7 @@ class PlaylistTrackViewModel(
                         MobileRealtimeEventNames.PlaylistDeleted -> {
                             presentationJobHandler.cancel(key = JobKey.Page)
 
-                            _effect.emit(
-                                value = PlaylistTrackEffect.Navigation.Back
-                            )
+                            _effect.emit(value = PlaylistTrackEffect.Navigation.Back)
                         }
 
                         MobileRealtimeEventNames.PlaylistUpdated,

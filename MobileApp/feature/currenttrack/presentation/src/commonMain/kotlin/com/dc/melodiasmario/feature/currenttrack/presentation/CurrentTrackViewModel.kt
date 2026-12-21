@@ -40,6 +40,8 @@ import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.musicStatusChanges
+import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackCommandHandler
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackFavoriteHandler
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -103,6 +106,9 @@ class CurrentTrackViewModel(
     val uiState: StateFlow<CurrentTrackUiState> = _uiState.onStart {
         playbackMonitorObserver.start()
     }
+        .onCompletion {
+            playbackMonitorObserver.stop()
+        }
         .stateIn(
             scope = viewModelScope,
             started = WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -317,6 +323,7 @@ class CurrentTrackViewModel(
                 updatePlayback(playbackState = observeCurrentPlaybackMonitorUseCase().value)
 
                 observeFavorites()
+                observeMusicStatus(guildId = event.guildId)
                 observeFavoritesConnection(guildId = event.guildId)
 
                 loadCurrentUser()
@@ -571,6 +578,23 @@ class CurrentTrackViewModel(
         }
     }
 
+    private fun observeMusicStatus(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .whileScreenVisible(isVisible = isScreenVisible)
+                .musicStatusChanges()
+                .collect {
+                    _uiState.first { state -> !state.isMusicStatusLoading }
+
+                    presentationJobHandler.ensureCurrent()
+
+                    if (currentGuildId == guildId && isScreenVisible.value) {
+                        loadMusicStatus()
+                    }
+                }
+        }
+    }
+
     private companion object {
         const val FALLBACK_INTERVAL_MILLIS = 30_000L
     }
@@ -580,6 +604,7 @@ class CurrentTrackViewModel(
         CurrentUser,
         Command,
         Favorites,
-        FavoritesConnection
+        FavoritesConnection,
+        MusicStatusEvents
     }
 }

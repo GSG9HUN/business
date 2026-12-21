@@ -2,10 +2,10 @@ package com.dc.melodiasmario.feature.currenttrack.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.currenttrack.presentation.CurrentTrackEffect
 import com.dc.melodiasmario.feature.currenttrack.presentation.CurrentTrackEvent
@@ -27,7 +27,7 @@ fun CurrentTrackRoute(
     onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState
 ) {
-    val uiState by currentTrackViewModel.uiState.collectAsState()
+    val uiState by currentTrackViewModel.uiState.collectAsStateWithLifecycle()
     val effectMessages = currentTrackEffectMessages()
 
     LaunchedEffect(key1 = guildId) {

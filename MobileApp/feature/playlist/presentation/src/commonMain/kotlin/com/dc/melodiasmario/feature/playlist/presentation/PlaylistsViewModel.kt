@@ -14,6 +14,8 @@ import com.dc.melodiasmario.core.model.playlist.Playlist
 import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.playlistChanges
+import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +65,8 @@ class PlaylistsViewModel(
     private val isScreenVisible = MutableStateFlow(value = false)
     private val realtimeRefreshObserver = RealtimeRefreshObserver(
         connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
+        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS,
+        refreshOnReconnect = false
     )
 
     init {
@@ -434,7 +437,8 @@ class PlaylistsViewModel(
     private fun observePlaylistChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
             observeGuildRealtimeUseCase(guildId = guildId)
-                .filterIsInstance<PlaylistRealtimeEvent>()
+                .playlistChanges()
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .conflate()
                 .collect {
                     presentationJobHandler.ensureCurrent()

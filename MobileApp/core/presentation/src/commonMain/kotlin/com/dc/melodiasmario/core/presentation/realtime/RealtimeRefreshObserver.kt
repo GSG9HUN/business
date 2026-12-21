@@ -12,7 +12,8 @@ import kotlinx.coroutines.isActive
 /** Refreshes stale screen data while realtime delivery is unavailable. */
 class RealtimeRefreshObserver(
     private val connectionState: StateFlow<RealtimeConnectionState>,
-    private val refreshIntervalMillis: Long
+    private val refreshIntervalMillis: Long,
+    private val refreshOnReconnect: Boolean = true
 ) {
 
     init {
@@ -30,8 +31,11 @@ class RealtimeRefreshObserver(
         }.distinctUntilChanged().collectLatest { isConnected ->
             when {
                 isConnected && wasDisconnected -> {
-                    refresh()
                     wasDisconnected = false
+
+                    if (refreshOnReconnect) {
+                        refresh()
+                    }
                 }
 
                 !isConnected -> {
