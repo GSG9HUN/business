@@ -11,12 +11,16 @@ import kotlinx.serialization.Serializable
 data class AudioEffectsRealtimeEventDto(
     val guildId: String,
     val eventName: String,
-    val updatedAtUtc: String
+    val updatedAtUtc: String,
+    val version: Long = 0L,
+    val reset: Boolean = false
 ) {
     fun toDomain(): AudioEffectsRealtimeEvent =
         AudioEffectsRealtimeEvent(
             guildId = guildId,
             eventName = eventName,
+            version = version,
+            reset = reset,
             updatedAtUtc = updatedAtUtc
         )
 }

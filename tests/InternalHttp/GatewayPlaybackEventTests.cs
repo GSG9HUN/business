@@ -21,7 +21,7 @@ public sealed class GatewayPlaybackEventTests
 
     public GatewayPlaybackEventTests()
     {
-        _guilds.Setup(x => x.CaptureAsync(123, It.IsAny<CancellationToken>())).ReturnsAsync((CancellationToken _) =>
+        _guilds.Setup(x => x.CaptureAsync(123, It.IsAny<long>(), It.IsAny<CancellationToken>())).ReturnsAsync((CancellationToken _) =>
         {
             _snapshots++;
             return Task.CompletedTask;
@@ -32,14 +32,18 @@ public sealed class GatewayPlaybackEventTests
     public async Task GapDiscardsARacingSnapshotAndReconnectPublishesEvenAtTheSameHead()
     {
         var next = QueueEvent(9);
+
         _feed.SetupSequence(x => x.PollAsync(123, 5, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PlaybackEventPage(123, 9, [next]))
             .ReturnsAsync(new PlaybackEventPage(123, 10, [next]));
+
         Page(null, 10);
         Page(10, 10);
+
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
         await using var scope = gateway.Services.CreateAsyncScope();
+
         var consumer = scope.ServiceProvider.GetRequiredService<PlaybackEventConsumer>();
 
         Assert.True(await consumer.DrainAsync(_cursor, default));
@@ -63,7 +67,7 @@ public sealed class GatewayPlaybackEventTests
             Version = 7
         });
         Page(null, 7);
-        _guilds.SetupSequence(x => x.PublishQueueAsync(123, "QueueCleared", default))
+        _guilds.SetupSequence(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default))
             .ThrowsAsync(new IOException()).Returns(Task.CompletedTask);
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
@@ -74,7 +78,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.Equal(5, _cursor.Version);
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default), Times.Exactly(2));
         _feed.Verify(x => x.PollAsync(123, 5, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
@@ -84,7 +88,7 @@ public sealed class GatewayPlaybackEventTests
         Page(5, 7, QueueEvent(6));
         Page(6, 7, QueueEvent(7));
         Page(null, 7);
-        _guilds.Setup(x => x.PublishQueueAsync(123, "QueueCleared", default)).Returns(Task.CompletedTask);
+        _guilds.Setup(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default)).Returns(Task.CompletedTask);
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
         await using var scope = gateway.Services.CreateAsyncScope();
@@ -96,7 +100,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
         Assert.Equal(1, _snapshots);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default), Times.Exactly(2));
     }
 
     [Theory]
@@ -143,7 +147,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.False(await consumer.DrainAsync(_cursor, default));
 
         Assert.Equal(7, _cursor.Version);
-        Assert.Equal(new[] { "BotControlCommandSucceeded", "BotControlCommandUpdated" },
+        Assert.Equal(new[] { "BotControlCommandSucceeded" },
             proxy.Invocations.Select(x => (string)x.Arguments[0]));
         foreach (var invocation in proxy.Invocations)
         {
@@ -155,7 +159,7 @@ public sealed class GatewayPlaybackEventTests
     }
 
     [Fact]
-    public async Task MobileSocketReceivesOnlyItsOwnCommandAndOneGenericUpdatePerEvent()
+    public async Task MobileSocketReceivesItsOwnCommandsOncePerEvent()
     {
         var access = new Mock<IGuildAccessRepository>(MockBehavior.Strict);
         access.Setup(x => x.HasGuildAccessAsync(42, 123, It.IsAny<CancellationToken>())).ReturnsAsync(true);
@@ -176,19 +180,17 @@ public sealed class GatewayPlaybackEventTests
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback, identity);
 
-        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(gateway, 5);
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(gateway, 3);
 
         string[] targets =
         [
-            "BotControlCommandSucceeded", "BotControlCommandUpdated", "BotControlCommandUpdated",
-            "BotControlCommandSucceeded", "BotControlCommandUpdated"
+            "BotControlCommandSucceeded", "BotControlCommandUpdated", "BotControlCommandSucceeded"
         ];
         Assert.Equal(targets, messages.Select(message => message.Target));
-        Assert.Equal(new[] { "id", "id", "next", "last", "last" },
+        Assert.Equal(new[] { "id", "next", "last" },
             messages.Select(message => message.Payload.GetProperty("commandId").GetString()));
-        const string expected = """{"commandId":"id","guildId":"123","userId":"42","type":"pause","state":"Done","errorMessage":null,"resultJson":"{}","createdAtUtc":"1970-01-01T00:00:00+00:00","claimedAtUtc":null,"completedAtUtc":null}""";
+        const string expected = """{"commandId":"id","guildId":"123","userId":"42","type":"pause","state":"Done","errorMessage":null,"resultJson":"{}","createdAtUtc":"1970-01-01T00:00:00+00:00","claimedAtUtc":null,"completedAtUtc":null,"eventName":"BotControlCommandSucceeded"}""";
         Assert.Equal(expected, messages[0].Payload.GetRawText());
-        Assert.Equal(expected, messages[1].Payload.GetRawText());
         access.Verify(x => x.HasGuildAccessAsync(43, 123, It.IsAny<CancellationToken>()), Times.Once);
     }
 

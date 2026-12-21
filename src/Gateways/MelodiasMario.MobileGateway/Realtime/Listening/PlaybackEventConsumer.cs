@@ -49,7 +49,7 @@ public sealed class PlaybackEventConsumer(
         if (gap || cursor.Version != page.Head || cursor.PublishedGeneration != generation)
         {
             // Buffer all three snapshots. A concurrent mutation invalidates this read before any send.
-            var publish = await guilds.CaptureAsync(cursor.GuildId, cancellationToken);
+            var publish = await guilds.CaptureAsync(cursor.GuildId, page.Head, cancellationToken);
             var fence = await bridge.PollAsync(cursor.GuildId, null, cancellationToken);
             if (fence.GuildId != cursor.GuildId || fence.Head != page.Head)
             {
@@ -70,15 +70,15 @@ public sealed class PlaybackEventConsumer(
             "bot_control_command_updates" when item.Command is { } command && command.GuildId == guildId =>
                 commands.PublishCommandAsync(command, item.EventName, cancellationToken),
 
-            "playback_state_updates" => guilds.PublishPlaybackAsync(guildId, item.EventName, cancellationToken),
+            "playback_state_updates" => guilds.PublishPlaybackAsync(guildId, item.EventName, item.Version, cancellationToken),
 
-            "queue_updates" => guilds.PublishQueueAsync(guildId, item.EventName, cancellationToken),
+            "queue_updates" => guilds.PublishQueueAsync(guildId, item.EventName, item.Version, cancellationToken),
 
-            "guild_bot_status_updates" => guilds.PublishGuildBotStatusAsync(guildId, item.EventName, cancellationToken),
+            "guild_bot_status_updates" => guilds.PublishGuildBotStatusAsync(guildId, item.EventName, item.Version, cancellationToken),
 
-            "audio_effects_updates" => guilds.PublishAudioEffectsAsync(guildId, item.EventName, cancellationToken),
+            "audio_effects_updates" => guilds.PublishAudioEffectsAsync(guildId, item.EventName, item.Version, cancellationToken),
 
-            "server_settings_updates" => guilds.PublishServerSettingsAsync(guildId, item.EventName, cancellationToken),
+            "server_settings_updates" => guilds.PublishServerSettingsAsync(guildId, item.EventName, item.Version, cancellationToken),
 
             _ => throw new InvalidDataException("Unexpected playback event.")
         };

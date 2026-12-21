@@ -9,52 +9,58 @@ public interface IGuildRealtimePublisher
     /// Captures the current playback and queue state for a guild, returning a delegate that can be invoked to publish the captured state to authorized subscribers.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
+    /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, CancellationToken cancellationToken);
+    Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, CancellationToken cancellationToken);
 
     /// <summary>
     /// Reads and publishes the current playback snapshot to authorized guild subscribers.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
+    /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishPlaybackAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
+    Task PublishPlaybackAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads and publishes the current queue snapshot to authorized guild subscribers.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
+    /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishQueueAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
+    Task PublishQueueAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads and publishes the current bot presence snapshot to authorized guild subscribers.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
+    /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishGuildBotStatusAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
+    Task PublishGuildBotStatusAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Publishes an audio effects change notification to authorized guild subscribers.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
+    /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishAudioEffectsAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default);
+    Task PublishAudioEffectsAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Publishes a server settings change notification to authorized guild subscribers.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="itemEventName">The event name value for this operation.</param>
+    /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishServerSettingsAsync(ulong guildId, string itemEventName, CancellationToken cancellationToken);
+    Task PublishServerSettingsAsync(ulong guildId, string itemEventName, long version, CancellationToken cancellationToken);
 }

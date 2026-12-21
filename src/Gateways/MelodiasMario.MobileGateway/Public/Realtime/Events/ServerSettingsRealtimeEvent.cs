@@ -3,5 +3,6 @@
 public sealed record ServerSettingsRealtimeEvent(
     string GuildId,
     string EventName,
-    DateTimeOffset UpdatedAtUtc
-);
+    DateTimeOffset UpdatedAtUtc,
+    long Version = 0,
+    bool Reset = false);

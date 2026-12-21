@@ -19,16 +19,22 @@ public class BotControlRealtimePublisher(
             return;
         }
 
-        var payload = new BotControlCommandEvent(CommandId: command.CommandId, GuildId: command.GuildId.ToString(), UserId: command.UserId.ToString(), Type: command.Type, State: command.State, ErrorMessage: command.ErrorMessage, ResultJson: command.ResultJson, CreatedAtUtc: command.CreatedAtUtc, ClaimedAtUtc: command.ClaimedAtUtc, CompletedAtUtc: command.CompletedAtUtc);
-        var group = MobileUpdateGroups.UserGuild(command.GuildId, command.UserId);
-        await hubContext.Clients.Group(group)
-            .SendAsync(eventName, payload, cancellationToken);
+        var payload = new BotControlCommandEvent(
+            CommandId: command.CommandId,
+            GuildId: command.GuildId.ToString(),
+            UserId: command.UserId.ToString(),
+            Type: command.Type,
+            State: command.State,
+            ErrorMessage: command.ErrorMessage,
+            ResultJson: command.ResultJson,
+            CreatedAtUtc: command.CreatedAtUtc,
+            ClaimedAtUtc: command.ClaimedAtUtc,
+            CompletedAtUtc: command.CompletedAtUtc,
+            EventName: eventName);
 
-        if (eventName != MobileRealtimeEventNames.BotControlCommandUpdated)
-        {
-            await hubContext.Clients.Group(group)
-                .SendAsync(MobileRealtimeEventNames.BotControlCommandUpdated, payload, cancellationToken);
-        }
+        var group = MobileUpdateGroups.UserGuild(command.GuildId, command.UserId);
+
+        await hubContext.Clients.Group(group).SendAsync(eventName, payload, cancellationToken);
 
         logger.LogInformation("Published bot control realtime event. CommandId: {CommandId}, EventName: {EventName}, GuildId: {GuildId}, UserId: {UserId}", command.CommandId, eventName, command.GuildId, command.UserId);
     }

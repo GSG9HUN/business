@@ -16,6 +16,7 @@ public sealed class GuildRealtimePublisher(
 {
     public async Task<Func<CancellationToken, Task>> CaptureAsync(
         ulong guildId,
+        long version,
         CancellationToken cancellationToken)
     {
         var id = guildId.ToString();
@@ -37,59 +38,61 @@ public sealed class GuildRealtimePublisher(
                 guildId,
                 playbackEvent,
                 playbackEvent,
-                new PlaybackSnapshotEvent(id, playbackEvent, now, playback),
+                new PlaybackSnapshotEvent(id, playbackEvent, now, playback, version, Reset: true),
                 token);
 
             await PublishGuildEventAsync(
                 guildId,
                 queueEvent,
                 queueEvent,
-                new QueueSnapshotEvent(id, queueEvent, now, queue),
+                new QueueSnapshotEvent(id, queueEvent, now, queue, version, Reset: true),
                 token);
 
             await PublishGuildEventAsync(
                 guildId,
                 statusEvent,
                 statusEvent,
-                new GuildBotStatusEvent(id, statusEvent, now, status),
+                new GuildBotStatusEvent(id, statusEvent, now, status, version, Reset: true),
                 token);
 
             await PublishGuildEventAsync(
                 guildId,
                 audioEffectsEvent,
                 audioEffectsEvent,
-                new AudioEffectsRealtimeEvent(id, audioEffectsEvent, now),
+                new AudioEffectsRealtimeEvent(id, audioEffectsEvent, now, version, Reset: true),
                 token);
 
-            await PublishServerSettingsAsync(
+            await PublishGuildEventAsync(
                 guildId,
                 serverSettingsEvent,
+                serverSettingsEvent,
+                new ServerSettingsRealtimeEvent(id, serverSettingsEvent, now, version, Reset: true),
                 token
             );
         };
     }
 
     /// <inheritdoc/>
-    public async Task PublishPlaybackAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
+    public async Task PublishPlaybackAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
     {
         var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
-        var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task PublishQueueAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
+    public async Task PublishQueueAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
     {
         var snapshot = await snapshotProvider.GetQueueSnapshotAsync(guildId, cancellationToken);
-        var payload = new QueueSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        var payload = new QueueSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.QueueSnapshotChanged, payload, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task PublishGuildBotStatusAsync(ulong guildId, string eventName, CancellationToken cancellationToken = default)
+    public async Task PublishGuildBotStatusAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
     {
         var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
-        var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot);
+        var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
     }
 
@@ -97,12 +100,14 @@ public sealed class GuildRealtimePublisher(
     public async Task PublishAudioEffectsAsync(
         ulong guildId,
         string eventName,
+        long version,
         CancellationToken cancellationToken = default)
     {
         var payload = new AudioEffectsRealtimeEvent(
             GuildId: guildId.ToString(),
             EventName: eventName,
-            UpdatedAtUtc: DateTimeOffset.UtcNow
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Version: version
         );
 
         await PublishGuildEventAsync(
@@ -115,12 +120,13 @@ public sealed class GuildRealtimePublisher(
     }
 
     /// <inheritdoc/>
-    public Task PublishServerSettingsAsync(ulong guildId, string eventName, CancellationToken cancellationToken)
+    public Task PublishServerSettingsAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken)
     {
         var payload = new ServerSettingsRealtimeEvent(
             GuildId: guildId.ToString(),
             EventName: eventName,
-            UpdatedAtUtc: DateTimeOffset.UtcNow
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Version: version
         );
 
         return PublishGuildEventAsync(
@@ -151,13 +157,7 @@ public sealed class GuildRealtimePublisher(
 
             var group = MobileUpdateGroups.UserGuild(guildId, userId);
             await hubContext.Clients.Group(group)
-                .SendAsync(eventName, payload, cancellationToken);
-
-            if (eventName != genericEventName)
-            {
-                await hubContext.Clients.Group(group)
-                    .SendAsync(genericEventName, payload, cancellationToken);
-            }
+                .SendAsync(genericEventName, payload, cancellationToken);
         }
 
         logger.LogInformation("Published guild realtime event. GuildId: {GuildId}, EventName: {EventName}, GenericEventName: {GenericEventName}, SubscriberCount: {SubscriberCount}", guildId, eventName, genericEventName, subscribedUserIds.Count);

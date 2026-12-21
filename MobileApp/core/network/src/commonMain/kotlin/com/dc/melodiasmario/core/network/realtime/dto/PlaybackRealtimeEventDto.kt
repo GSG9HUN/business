@@ -17,7 +17,9 @@ data class PlaybackRealtimeEventDto(
     val guildId: String,
     val eventName: String,
     val updatedAtUtc: String,
-    val snapshot: PlaybackStatusDto
+    val snapshot: PlaybackStatusDto,
+    val version: Long = 0L,
+    val reset: Boolean = false
 ) {
     /**
      * Maps this value to domain.
@@ -25,6 +27,8 @@ data class PlaybackRealtimeEventDto(
     fun toDomain(): PlaybackRealtimeEvent = PlaybackRealtimeEvent(
         guildId = guildId,
         eventName = eventName,
+        version = version,
+        reset = reset,
         updatedAtUtc = updatedAtUtc,
         snapshot = snapshot.toDomain()
     )

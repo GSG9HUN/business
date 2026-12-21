@@ -70,7 +70,10 @@ class RealtimeRepositoryImpl(
         val token = authorizedSessionProvider.getValidSession()
 
         if (isCurrentSession(expected)) {
-            emitAll(mobileRealtimeClient.observeGuild(accessToken = token, guildId = guildId))
+            val revisions = RealtimeRevisions()
+            val events = mobileRealtimeClient.observeGuild(accessToken = token, guildId = guildId)
+
+            emitAll(flow = events.filter { event -> revisions.accept(event = event) })
         }
     }
 

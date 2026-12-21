@@ -23,4 +23,5 @@ public sealed record BotControlCommandEvent(
     string? ResultJson,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? ClaimedAtUtc,
-    DateTimeOffset? CompletedAtUtc);
+    DateTimeOffset? CompletedAtUtc,
+    string EventName = "");

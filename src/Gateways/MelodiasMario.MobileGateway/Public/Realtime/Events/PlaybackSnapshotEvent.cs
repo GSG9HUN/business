@@ -13,4 +13,6 @@ public sealed record PlaybackSnapshotEvent(
     string GuildId,
     string EventName,
     DateTimeOffset UpdatedAtUtc,
-    PlaybackStatusResponse Snapshot);
+    PlaybackStatusResponse Snapshot,
+    long Version = 0,
+    bool Reset = false);

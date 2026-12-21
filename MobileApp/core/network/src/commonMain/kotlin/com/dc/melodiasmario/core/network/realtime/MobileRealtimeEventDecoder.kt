@@ -39,6 +39,7 @@ internal class MobileRealtimeEventDecoder {
             MobileRealtimeEventNames.BotControlCommandStarted,
             MobileRealtimeEventNames.BotControlCommandSucceeded,
             MobileRealtimeEventNames.BotControlCommandFailed,
+            MobileRealtimeEventNames.BotControlCommandUpdated,
             MobileRealtimeEventNames.BotControlCommandInterrupted ->
                 json.decodeFromJsonElement<BotControlCommandRealtimeEventDto>(element = payload).toDomain(eventNameOverride = eventName)
 

@@ -9,4 +9,10 @@ namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 /// <param name="EventName">The event name value for this operation.</param>
 /// <param name="UpdatedAtUtc">The updated at utc value for this operation.</param>
 /// <param name="Snapshot">The snapshot value for this operation.</param>
-public sealed record QueueSnapshotEvent(string GuildId, string EventName, DateTimeOffset UpdatedAtUtc, QueueResponse Snapshot);
+public sealed record QueueSnapshotEvent(
+    string GuildId,
+    string EventName,
+    DateTimeOffset UpdatedAtUtc,
+    QueueResponse Snapshot,
+    long Version = 0,
+    bool Reset = false);

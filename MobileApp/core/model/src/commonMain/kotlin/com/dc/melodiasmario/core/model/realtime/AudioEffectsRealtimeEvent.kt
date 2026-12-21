@@ -9,5 +9,7 @@ package com.dc.melodiasmario.core.model.realtime
 data class AudioEffectsRealtimeEvent(
     override val guildId: String,
     override val eventName: String,
-    val updatedAtUtc: String
-) : RealtimeEvent
+    val updatedAtUtc: String,
+    override val version: Long = 0L,
+    override val reset: Boolean = false
+) : VersionedRealtimeEvent

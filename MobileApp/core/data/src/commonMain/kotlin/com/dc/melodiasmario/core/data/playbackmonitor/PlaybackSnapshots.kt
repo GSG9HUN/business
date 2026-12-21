@@ -6,6 +6,7 @@ import com.dc.melodiasmario.core.model.realtime.GuildBotStatusRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
 import kotlin.time.Instant
 
 /** Keeps the latest complete payload for each independent guild stream. */
@@ -20,8 +21,8 @@ internal data class PlaybackSnapshots(
         return when (event) {
             is PlaybackRealtimeEvent -> {
                 if (event.snapshot.guildId != event.guildId
-                    || isOlder(incoming = event.updatedAtUtc, previous = playback?.updatedAtUtc)
-                    || event == playback
+                    || isOlder(event = event, incoming = event.updatedAtUtc, previous = playback?.updatedAtUtc)
+                    || !event.reset && event == playback
                 ) {
                     return this
                 }
@@ -31,9 +32,9 @@ internal data class PlaybackSnapshots(
 
             is QueueRealtimeEvent -> {
                 if (event.snapshot.guildId != event.guildId
-                    || isOlder(incoming = event.updatedAtUtc, previous = queue?.updatedAtUtc)
-                    || event == queue
-                ) {
+                    || isOlder(event = event, incoming = event.updatedAtUtc, previous = queue?.updatedAtUtc)
+                    || !event.reset && event == queue)
+                {
                     return this
                 }
 
@@ -41,9 +42,7 @@ internal data class PlaybackSnapshots(
             }
 
             is GuildBotStatusRealtimeEvent -> {
-                if (isOlder(incoming = event.updatedAtUtc, previous = status?.updatedAtUtc)
-                    || event == status
-                ) {
+                if (isOlder(event = event, incoming = event.updatedAtUtc, previous = status?.updatedAtUtc) || !event.reset && event == status) {
                     return this
                 }
 
@@ -88,7 +87,11 @@ internal data class PlaybackSnapshots(
         }
     }
 
-    private fun isOlder(incoming: String, previous: String?): Boolean {
+    private fun isOlder(event: VersionedRealtimeEvent, incoming: String, previous: String?): Boolean {
+        if (event.reset || event.version > 0L) {
+            return false
+        }
+
         val previousTime = previous?.let { timestamp -> parseTimestamp(timestamp = timestamp) } ?: return false
         val incomingTime = parseTimestamp(timestamp = incoming) ?: return false
         return incomingTime < previousTime

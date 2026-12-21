@@ -13,4 +13,6 @@ public sealed record GuildBotStatusEvent(
     string GuildId,
     string EventName,
     DateTimeOffset UpdatedAtUtc,
-    GuildBotStatusResponse Snapshot);
+    GuildBotStatusResponse Snapshot,
+    long Version = 0,
+    bool Reset = false);

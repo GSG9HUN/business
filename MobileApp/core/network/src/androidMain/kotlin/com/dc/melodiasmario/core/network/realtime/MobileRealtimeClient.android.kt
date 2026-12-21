@@ -182,6 +182,7 @@ actual class MobileRealtimeClient {
             MobileRealtimeEventNames.BotControlCommandStarted,
             MobileRealtimeEventNames.BotControlCommandSucceeded,
             MobileRealtimeEventNames.BotControlCommandFailed,
+            MobileRealtimeEventNames.BotControlCommandUpdated,
             MobileRealtimeEventNames.BotControlCommandInterrupted
         )
 

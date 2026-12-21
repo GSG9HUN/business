@@ -291,7 +291,7 @@ CurrentTrack, Queue, Discovery and the playback service share one monitor for th
 
 ### Realtime observers
 
-Android and iOS receive the generic playback, queue and bot status callbacks. The original event name stays in the payload. Command results use their individual callbacks. Visible destinations subscribe to screen invalidations. Pending commands and the foreground service have independent lifetimes. The gateway issues a synchronization event on guild join for server preferences and playlists. The music status summary and the open Discovery panel react to changes in live effects and server preferences.
+Android and iOS receive the generic playback, queue and bot status callbacks. The original event name stays in the payload. Command results use one callback each. A guild outbox version is compared separately per event type. A fenced recovery snapshot resets the baseline. This is retry deduplication, not an exactly-once transport guarantee. Visible destinations subscribe to screen invalidations. Pending commands and the foreground service have independent lifetimes. The gateway issues a synchronization event on guild join for server preferences and playlists. The music status summary and the open Discovery panel react to changes in live effects and server preferences.
 
 ### MobileRealtimeClient and PlaybackForegroundService
 
