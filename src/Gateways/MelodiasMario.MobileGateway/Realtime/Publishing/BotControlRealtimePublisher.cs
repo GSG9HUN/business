@@ -1,5 +1,6 @@
 using MelodiasMario.MobileGateway.Public.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using Microsoft.AspNetCore.SignalR;
 
 namespace MelodiasMario.MobileGateway.Realtime.Publishing;
@@ -7,6 +8,7 @@ namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 public class BotControlRealtimePublisher(
     IHubContext<MobileUpdatesHub> hubContext,
     IdentityClient identity,
+    PlaybackSubscriptions subscriptions,
     ILogger<BotControlRealtimePublisher> logger)
 {
     public async Task PublishCommandAsync(
@@ -31,6 +33,12 @@ public class BotControlRealtimePublisher(
             ClaimedAtUtc: command.ClaimedAtUtc,
             CompletedAtUtc: command.CompletedAtUtc,
             EventName: eventName);
+
+        if (RealtimeMetrics.Enabled)
+        {
+            RealtimeMetrics.Record(RealtimeTopic.Commands, eventName, payload,
+                subscriptions.ConnectionCount(command.GuildId, RealtimeTopic.Commands, command.UserId));
+        }
 
         var group = MobileUpdateGroups.UserGuild(command.GuildId, command.UserId);
 

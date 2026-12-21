@@ -168,6 +168,11 @@ public static class MobileApi
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();
+        app.Use(async (http, next) =>
+        {
+            RealtimeMetrics.RecordRead(http);
+            await next(http);
+        });
 
         app.MapHub<MobileUpdatesHub>("/hubs/mobile", options => options.CloseOnAuthenticationExpiration = true)
             .RequireAuthorization();

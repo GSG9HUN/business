@@ -88,6 +88,12 @@ public sealed class PlaylistEventConsumer(
     {
         var payload = new { guildId = guildId.ToString(CultureInfo.InvariantCulture), eventName, playlistId, version };
 
+        if (RealtimeMetrics.Enabled)
+        {
+            RealtimeMetrics.Record(RealtimeTopic.Playlists, eventName, payload,
+                subscriptions.ConnectionCount(guildId, RealtimeTopic.Playlists));
+        }
+
         foreach (var userId in subscriptions.Subscribers(guildId, RealtimeTopic.Playlists))
         {
             if (userId == 0 || await identity.CheckGuildAccessAsync(userId, guildId, ct) != GuildAccessStatus.Allowed)

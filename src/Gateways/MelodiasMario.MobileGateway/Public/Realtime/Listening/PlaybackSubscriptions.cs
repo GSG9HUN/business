@@ -54,6 +54,17 @@ public sealed class PlaybackSubscriptions
         }
     }
 
+    internal int ConnectionCount(ulong guildId, RealtimeTopic topic, ulong? userId = null)
+    {
+        lock (_streams)
+        {
+            return _streams.TryGetValue(guildId, out var stream)
+                ? stream.Connections.Values.Count(connection => connection.Topics.Contains(topic)
+                    && (userId is null || connection.UserId == userId))
+                : 0;
+        }
+    }
+
     internal IReadOnlyList<ulong> Subscribers(ulong guildId, RealtimeTopic topic)
     {
         lock (_streams)

@@ -114,17 +114,14 @@ public sealed class UserRealtimeWorker(
     private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken)
     {
         var topic = eventName == MobileRealtimeEventNames.FavoritesChanged ? RealtimeTopic.Favorites : RealtimeTopic.Guilds;
-        return hubContext.Clients
-            .Group(MobileUpdateGroups.User(userId, topic))
-            .SendAsync(
-                eventName,
-                new
-                {
-                    EventName = eventName,
-                    UpdatedAtUtc = DateTimeOffset.UtcNow
-                },
-                cancellationToken
-            );
+        var payload = new { EventName = eventName, UpdatedAtUtc = DateTimeOffset.UtcNow };
+        if (RealtimeMetrics.Enabled)
+        {
+            RealtimeMetrics.Record(topic, eventName, payload, subscriptions.ConnectionCount(userId, topic));
+        }
+
+        return hubContext.Clients.Group(MobileUpdateGroups.User(userId, topic))
+            .SendAsync(eventName, payload, cancellationToken);
     }
 
     private void RemoveInactiveUsers(ulong[] favorites, ulong[] guilds)

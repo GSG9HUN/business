@@ -30,6 +30,9 @@ public sealed class UserRealtimeSubscriptions
         connections.TryRemove(connectionId, out _);
     }
 
+    internal int ConnectionCount(ulong userId, RealtimeTopic topic) =>
+        connections.Values.Count(connection => connection.UserId == userId && connection.Topics.Contains(topic));
+
     /// <summary>
     /// Retrieves an array of unique active user IDs from the collection of user realtime subscriptions.
     /// </summary>

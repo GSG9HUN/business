@@ -184,6 +184,11 @@ public sealed class GuildRealtimePublisher(
             ServerSettingsRealtimeEvent => RealtimeTopic.Settings,
             _ => throw new InvalidOperationException("Unsupported guild payload.")
         };
+        if (RealtimeMetrics.Enabled)
+        {
+            RealtimeMetrics.Record(topic, eventName, payload, subscriptions.ConnectionCount(guildId, topic));
+        }
+
         var subscribedUserIds = subscriptions.Subscribers(guildId, topic);
 
         foreach (var userId in subscribedUserIds)
