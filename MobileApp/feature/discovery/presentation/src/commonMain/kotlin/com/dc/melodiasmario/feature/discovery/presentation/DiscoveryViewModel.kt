@@ -86,7 +86,7 @@ class DiscoveryViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
+        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )

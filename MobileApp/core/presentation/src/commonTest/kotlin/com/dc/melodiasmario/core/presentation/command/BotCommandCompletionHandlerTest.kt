@@ -21,7 +21,10 @@ class BotCommandCompletionHandlerTest {
     @Test
     fun successRefreshesBeforeFeatureCallback(): TestResult = runTest {
         val calls = mutableListOf<String>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { emptyFlow() })
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeGuildRealtime = { _, _ -> emptyFlow() }
+        )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(
             command = BotControlCommand(commandId = "id", type = "test", state = "succeeded"),
@@ -37,7 +40,10 @@ class BotCommandCompletionHandlerTest {
     @Test
     fun httpFailureInvokesOnlyFailureCallbackWithNullableKey(): TestResult = runTest {
         val calls = mutableListOf<String>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { emptyFlow() })
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeGuildRealtime = { _, _ -> emptyFlow() }
+        )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(
             command = BotControlCommand(commandId = "id", type = "test", state = "failed"),
@@ -53,7 +59,10 @@ class BotCommandCompletionHandlerTest {
     fun realtimeFailurePreservesErrorKey(): TestResult = runTest {
         val calls = mutableListOf<String>()
         val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeGuildRealtime = { _, _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         val waiter = async {
             botCommandCoordinator.handleCompletion(
@@ -91,7 +100,7 @@ class BotCommandCompletionHandlerTest {
         val calls = mutableListOf<String>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { emptyFlow() },
+            observeGuildRealtime = { _, _ -> emptyFlow() },
         )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(
@@ -108,7 +117,10 @@ class BotCommandCompletionHandlerTest {
     @Test
     fun cancellationPropagatesWithoutAnyFeatureCallback(): TestResult = runTest {
         val calls = mutableListOf<String>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { emptyFlow() })
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeGuildRealtime = { _, _ -> emptyFlow() }
+        )
         botCommandCoordinator.start(guildId = "guild")
         val waiter = async {
             botCommandCoordinator.handleCompletion(

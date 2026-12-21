@@ -67,7 +67,7 @@ class ServerSettingsViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
+        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
     private val serverSettingsCommandHandler = ServerSettingsCommandHandler(

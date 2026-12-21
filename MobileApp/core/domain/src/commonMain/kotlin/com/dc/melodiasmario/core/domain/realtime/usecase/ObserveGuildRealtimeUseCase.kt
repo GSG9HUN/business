@@ -14,14 +14,9 @@ class ObserveGuildRealtimeUseCase(
     private val realtimeRepository: RealtimeRepository
 ) {
     /**
-     * Executes the observe guild realtime domain operation.
+     * Observes the requested topics for the selected guild.
      */
     operator fun invoke(guildId: String, topics: Set<RealtimeTopic>): Flow<RealtimeEvent> {
         return realtimeRepository.observeGuildRealtime(guildId = guildId, topics = topics)
-    }
-
-    /** Keeps command delivery independent of screen visibility. */
-    fun commands(guildId: String): Flow<RealtimeEvent> {
-        return invoke(guildId = guildId, topics = setOf(RealtimeTopic.Commands))
     }
 }

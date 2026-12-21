@@ -3,6 +3,7 @@ package com.dc.melodiasmario.core.presentation.command
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.BotCommandRealtimeObserver
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
@@ -27,7 +28,7 @@ import kotlinx.coroutines.launch
  */
 class BotCommandCoordinator(
     coroutineScope: CoroutineScope,
-    observeGuildRealtime: (guildId: String) -> Flow<RealtimeEvent>,
+    observeGuildRealtime: (guildId: String, topics: Set<RealtimeTopic>) -> Flow<RealtimeEvent>,
     private val currentUserIdProvider: () -> String? = { null },
     private val observeCommandStatus: (
         guildId: String,

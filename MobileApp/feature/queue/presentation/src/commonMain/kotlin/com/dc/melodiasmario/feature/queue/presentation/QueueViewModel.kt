@@ -98,7 +98,7 @@ class QueueViewModel(
 
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
+        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
