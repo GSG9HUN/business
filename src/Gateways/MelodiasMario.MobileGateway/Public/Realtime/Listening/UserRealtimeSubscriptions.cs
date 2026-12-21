@@ -7,7 +7,7 @@ namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 /// </summary>
 public sealed class UserRealtimeSubscriptions
 {
-    private readonly ConcurrentDictionary<string, ulong>
+    private readonly ConcurrentDictionary<string, (ulong UserId, HashSet<RealtimeTopic> Topics)>
         connections = new();
 
     /// <summary>
@@ -15,9 +15,10 @@ public sealed class UserRealtimeSubscriptions
     /// </summary>
     /// <param name="connectionId">The ID of the connection to add.</param>
     /// <param name="userId">The ID of the user associated with the connection.</param>
-    public void Join(string connectionId, ulong userId)
+    /// <param name="topics">Requested account streams.</param>
+    public void Join(string connectionId, ulong userId, IEnumerable<RealtimeTopic>? topics = null)
     {
-        connections[connectionId] = userId;
+        connections[connectionId] = (userId, (topics ?? Enum.GetValues<RealtimeTopic>()).ToHashSet());
     }
 
     /// <summary>
@@ -32,10 +33,13 @@ public sealed class UserRealtimeSubscriptions
     /// <summary>
     /// Retrieves an array of unique active user IDs from the collection of user realtime subscriptions.
     /// </summary>
+    /// <param name="topic">Optional account stream filter.</param>
     /// <returns>An array of unique active user IDs.</returns>
-    public ulong[] ActiveUsers()
+    public ulong[] ActiveUsers(RealtimeTopic? topic = null)
     {
         return connections.Values
+            .Where(connection => topic is null || connection.Topics.Contains(topic.Value))
+            .Select(connection => connection.UserId)
             .Distinct()
             .ToArray();
     }

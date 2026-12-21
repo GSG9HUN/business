@@ -5,14 +5,28 @@ import com.dc.melodiasmario.core.data.auth.AuthorizedSessionProvider
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.network.realtime.MobileRealtimeClient
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import org.koin.core.annotation.Single
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
+import org.koin.core.annotation.Single
 
+/** Shares one authenticated connection across active guild and user topics. */
 @Single(binds = [RealtimeRepository::class])
 class RealtimeRepositoryImpl(
     private val authorizedSessionProvider: AuthorizedSessionProvider,
@@ -22,27 +36,28 @@ class RealtimeRepositoryImpl(
     override val connectionState = mobileRealtimeClient.connectionState
 
     private val subscriptions = RealtimeSubscriptions(
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        scope = CoroutineScope(context = SupervisorJob() + Dispatchers.Default),
         generation = sessions.generation,
         connect = ::observeWithReconnect,
         stop = mobileRealtimeClient::disconnect
     )
 
-    override fun observeGuildRealtime(guildId: String): Flow<RealtimeEvent> =
-        subscriptions.events(guildId = guildId)
+    override fun observeGuildRealtime(guildId: String, topics: Set<RealtimeTopic>): Flow<RealtimeEvent> =
+        subscriptions.events(guildId = guildId, topics = topics)
             .filterIsInstance<RealtimeEvent>()
-            .filter { it.guildId == guildId }
+            .filter { event -> event.guildId == guildId }
 
-    override fun observeUserRealtime(): Flow<UserRealtimeEvent> =
-        subscriptions.events(guildId = null).filterIsInstance<UserRealtimeEvent>()
+    override fun observeUserRealtime(topic: RealtimeTopic): Flow<UserRealtimeEvent> =
+        subscriptions.events(guildId = null, topics = setOf(topic)).filterIsInstance<UserRealtimeEvent>()
 
     override suspend fun disconnect() = subscriptions.disconnect()
 
-    private fun observeWithReconnect(guildId: String?, expected: Long): Flow<MobileRealtimeEvent> = flow {
+    private fun observeWithReconnect(target: RealtimeTarget): Flow<MobileRealtimeEvent> = flow {
+        val expected = target.generation
         var attempt = 0
 
-        while (currentCoroutineContext().isActive && isCurrentSession(expected)) {
-            observeAuthorizedGuild(guildId = guildId, expected = expected)
+        while (currentCoroutineContext().isActive && isCurrentSession(expected = expected)) {
+            observeAuthorizedGuild(target = target)
                 .catch { error ->
                     if (error is CancellationException || error !is Exception) {
                         throw error
@@ -52,26 +67,26 @@ class RealtimeRepositoryImpl(
                 }.collect { event ->
                     attempt = 0
 
-                    if (isCurrentSession(expected)) {
-                        emit(event)
+                    if (isCurrentSession(expected = expected)) {
+                        emit(value = event)
                     }
                 }
 
-            if (!isCurrentSession(expected)) {
+            if (!isCurrentSession(expected = expected)) {
                 break
             }
 
-            delay(reconnectDelay(attempt))
+            delay(duration = reconnectDelay(attempt = attempt))
             attempt = (attempt + 1).coerceAtMost(MAX_STEP)
         }
     }
 
-    private fun observeAuthorizedGuild(guildId: String?, expected: Long): Flow<MobileRealtimeEvent> = flow {
+    private fun observeAuthorizedGuild(target: RealtimeTarget): Flow<MobileRealtimeEvent> = flow {
         val token = authorizedSessionProvider.getValidSession()
 
-        if (isCurrentSession(expected)) {
+        if (isCurrentSession(expected = target.generation)) {
             val revisions = RealtimeRevisions()
-            val events = mobileRealtimeClient.observeGuild(accessToken = token, guildId = guildId)
+            val events = mobileRealtimeClient.observeGuild(accessToken = token, guildId = target.guildId, topics = target.topics)
 
             emitAll(flow = events.filter { event -> revisions.accept(event = event) })
         }

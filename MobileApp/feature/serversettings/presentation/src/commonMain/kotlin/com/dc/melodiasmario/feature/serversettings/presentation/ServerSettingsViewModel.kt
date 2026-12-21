@@ -12,6 +12,7 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnecti
 import com.dc.melodiasmario.core.domain.serversettings.usecase.GetServerSettingsUseCase
 import com.dc.melodiasmario.core.domain.serversettings.usecase.UpdateServerSettingsUseCase
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.model.serversettings.ServerSettingsChange
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
@@ -66,7 +67,7 @@ class ServerSettingsViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
     private val serverSettingsCommandHandler = ServerSettingsCommandHandler(
@@ -254,7 +255,7 @@ class ServerSettingsViewModel(
 
     private fun observeSettingsChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId)
+            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.Settings))
                 .serverSettingsChanges()
                 .conflate()
                 .onEach {

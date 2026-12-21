@@ -1,6 +1,8 @@
 package com.dc.melodiasmario.core.data.realtime
 
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
+import com.dc.melodiasmario.core.model.realtime.topic
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
@@ -21,7 +23,7 @@ import kotlinx.coroutines.withContext
 internal class RealtimeSubscriptions(
     scope: CoroutineScope,
     private val generation: StateFlow<Long>,
-    connect: (String?, Long) -> Flow<MobileRealtimeEvent>,
+    connect: (target: RealtimeTarget) -> Flow<MobileRealtimeEvent>,
     stop: suspend () -> Unit
 ) {
 
@@ -40,13 +42,14 @@ internal class RealtimeSubscriptions(
         scope.launch { generation.collect { updateSubscriptions() } }
     }
 
-    fun events(guildId: String?): Flow<MobileRealtimeEvent> {
+    fun events(guildId: String?, topics: Set<RealtimeTopic>): Flow<MobileRealtimeEvent> {
         return channelFlow {
-            val target = RealtimeTarget(guildId = guildId, generation = generation.value)
+            require(value = topics.isNotEmpty())
+            val target = RealtimeTarget(guildId = guildId, generation = generation.value, topics = topics.toSet())
 
             val collector = launch(start = CoroutineStart.UNDISPATCHED) {
                 connectionManager.events.collect { (source, event) ->
-                    if (target.accepts(source = source)) {
+                    if (target.accepts(source = source) && event.topic() in target.topics) {
                         send(element = event)
                     }
                 }

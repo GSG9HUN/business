@@ -4,6 +4,7 @@ import com.dc.melodiasmario.core.common.AppConstants
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
@@ -36,12 +37,17 @@ actual class MobileRealtimeClient {
     /**
      * Observes realtime events for the requested guild.
      */
-    actual fun observeGuild(accessToken: String, guildId: String?): Flow<MobileRealtimeEvent> = callbackFlow {
+    actual fun observeGuild(
+        accessToken: String,
+        guildId: String?,
+        topics: Set<RealtimeTopic>
+    ): Flow<MobileRealtimeEvent> = callbackFlow {
         var isExpectedClose = false
 
         connect(
             accessToken = accessToken,
             guildId = guildId,
+            topics = topics,
             onEvent = { event ->
                 val delivery = trySend(element = event)
 
@@ -81,12 +87,13 @@ actual class MobileRealtimeClient {
     private fun connect(
         accessToken: String,
         guildId: String?,
+        topics: Set<RealtimeTopic>,
         onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit,
         onClosed: (error: Throwable?) -> Unit
     ) {
         _connectionState.value = RealtimeConnectionState.Connecting
 
-        val connection = HubConnectionBuilder.create(buildHubUrl(accessToken = accessToken))
+        val connection = HubConnectionBuilder.create(buildHubUrl(accessToken = accessToken, topics = topics))
             .build()
 
         hubConnection = connection
@@ -169,11 +176,11 @@ actual class MobileRealtimeClient {
         )
     }
 
-    private fun buildHubUrl(accessToken: String): String {
+    private fun buildHubUrl(accessToken: String, topics: Set<RealtimeTopic>): String {
         val realtimeBaseUrl = AppConstants.URLs.BASE_URL.removeSuffix(suffix = "/api")
         val encodedToken = URLEncoder.encode(accessToken, "UTF-8")
 
-        return "$realtimeBaseUrl/hubs/mobile?access_token=$encodedToken"
+        return "$realtimeBaseUrl/hubs/mobile?access_token=$encodedToken&topics=${topics.queryValue()}"
     }
 
     private companion object {

@@ -8,6 +8,7 @@ import com.dc.melodiasmario.core.domain.guild.usecase.GetGuildUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseCase
 import com.dc.melodiasmario.core.model.guild.Guild
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
 import com.dc.melodiasmario.core.presentation.realtime.guildChanges
@@ -175,7 +176,7 @@ class GuildSelectorViewModel(
 
     private fun observeGuildChanges() {
         presentationJobHandler.launchIfIdle(key = JobKey.Realtime) {
-            observeUserRealtimeUseCase()
+            observeUserRealtimeUseCase(topic = RealtimeTopic.Guilds)
                 .guildChanges()
                 .conflate()
                 .whileScreenVisible(isVisible = isScreenVisible)

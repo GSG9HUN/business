@@ -3,6 +3,7 @@ package com.dc.melodiasmario.core.network.realtime
 import com.dc.melodiasmario.core.common.AppConstants
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
 import io.ktor.client.plugins.websocket.WebSockets
@@ -42,7 +43,11 @@ actual class MobileRealtimeClient {
 
     actual val connectionState: StateFlow<RealtimeConnectionState> = _connectionState.asStateFlow()
 
-    actual fun observeGuild(accessToken: String, guildId: String?): Flow<MobileRealtimeEvent> = channelFlow {
+    actual fun observeGuild(
+        accessToken: String,
+        guildId: String?,
+        topics: Set<RealtimeTopic>
+    ): Flow<MobileRealtimeEvent> = channelFlow {
         val connectionJob = currentCoroutineContext().job
 
         check(value = activeJob.compareAndSet(expect = null, update = connectionJob)) {
@@ -65,9 +70,7 @@ actual class MobileRealtimeClient {
             val session = withTimeoutOrNull(
                 timeMillis = CONNECTION_TIMEOUT_MILLIS
             ) {
-                httpClient.webSocketSession(
-                    urlString = buildHubUrl()
-                ) {
+                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${topics.queryValue()}") {
                     header(
                         key = HttpHeaders.Authorization,
                         value = "Bearer $accessToken"

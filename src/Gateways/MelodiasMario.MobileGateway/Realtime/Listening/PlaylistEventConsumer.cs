@@ -26,6 +26,11 @@ public sealed class PlaylistEventConsumer(
 
     internal async Task<bool> DrainAsync(PlaybackCursor cursor, CancellationToken ct)
     {
+        if (!subscriptions.HasSubscribers(cursor.GuildId, RealtimeTopic.Playlists))
+        {
+            return false;
+        }
+
         var generation = Volatile.Read(ref cursor.Generation);
         var page = await client.ReadAsync(cursor.GuildId, cursor.PlaylistVersion, ct);
 
@@ -83,14 +88,14 @@ public sealed class PlaylistEventConsumer(
     {
         var payload = new { guildId = guildId.ToString(CultureInfo.InvariantCulture), eventName, playlistId, version };
 
-        foreach (var userId in subscriptions.Subscribers(guildId))
+        foreach (var userId in subscriptions.Subscribers(guildId, RealtimeTopic.Playlists))
         {
             if (userId == 0 || await identity.CheckGuildAccessAsync(userId, guildId, ct) != GuildAccessStatus.Allowed)
             {
                 continue;
             }
 
-            var group = MobileUpdateGroups.UserGuild(guildId, userId);
+            var group = MobileUpdateGroups.UserGuild(guildId, userId, RealtimeTopic.Playlists);
 
             await hub.Clients.Group(group).SendAsync(eventName, payload, ct);
         }

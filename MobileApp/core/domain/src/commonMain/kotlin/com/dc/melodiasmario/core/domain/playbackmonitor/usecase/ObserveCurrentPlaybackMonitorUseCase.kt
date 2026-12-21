@@ -16,4 +16,9 @@ class ObserveCurrentPlaybackMonitorUseCase(
      * Executes the observe current playback monitor domain operation.
      */
     operator fun invoke(): StateFlow<CurrentPlaybackMonitorState> = currentPlaybackMonitorRepository.playbackMonitorState
+
+    /** Registers demand for playback without requesting screen-only resources. */
+    fun forNotification(): StateFlow<CurrentPlaybackMonitorState> {
+        return currentPlaybackMonitorRepository.notificationState
+    }
 }

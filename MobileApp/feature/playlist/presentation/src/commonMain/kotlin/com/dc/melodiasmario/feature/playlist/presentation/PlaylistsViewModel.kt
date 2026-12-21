@@ -11,6 +11,7 @@ import com.dc.melodiasmario.core.domain.playlist.usecase.SetPlaylistArtworkUseCa
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.playlist.Playlist
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
 import com.dc.melodiasmario.core.presentation.realtime.playlistChanges
@@ -434,7 +435,7 @@ class PlaylistsViewModel(
 
     private fun observePlaylistChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId)
+            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.Playlists))
                 .playlistChanges()
                 .conflate()
                 .whileScreenVisible(isVisible = isScreenVisible)

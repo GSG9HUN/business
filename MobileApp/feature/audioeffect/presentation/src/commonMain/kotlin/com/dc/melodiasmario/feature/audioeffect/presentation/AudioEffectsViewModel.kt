@@ -79,7 +79,7 @@ class AudioEffectsViewModel(
     )
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )

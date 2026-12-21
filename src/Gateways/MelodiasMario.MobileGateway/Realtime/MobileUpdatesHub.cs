@@ -62,8 +62,13 @@ public sealed class MobileUpdatesHub(
         {
             throw new HubException("Invalid playback stream.");
         }
-        await Groups.AddToGroupAsync(Context.ConnectionId, MobileUpdateGroups.UserGuild(parsedGuildId, userId), Context.ConnectionAborted);
-        subscriptions.Join(parsedGuildId, Context.ConnectionId, stream.Head, userId);
+        var topics = RequestedTopics(userScope: false);
+        foreach (var topic in topics)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId,
+                MobileUpdateGroups.UserGuild(parsedGuildId, userId, topic), Context.ConnectionAborted);
+        }
+        subscriptions.Join(parsedGuildId, Context.ConnectionId, stream.Head, userId, topics);
     }
 
     /// <summary>
@@ -79,7 +84,12 @@ public sealed class MobileUpdatesHub(
             return;
         }
 
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, MobileUpdateGroups.UserGuild(parsedGuildId, userId), Context.ConnectionAborted);
+        var topics = RequestedTopics(userScope: false);
+        foreach (var topic in topics)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId,
+                MobileUpdateGroups.UserGuild(parsedGuildId, userId, topic), Context.ConnectionAborted);
+        }
         subscriptions.Leave(Context.ConnectionId, parsedGuildId);
     }
 
@@ -89,9 +99,14 @@ public sealed class MobileUpdatesHub(
     public async Task JoinUserUpdatesAsync()
     {
         var userId = GetDiscordUserId();
-        await Groups.AddToGroupAsync(Context.ConnectionId, MobileUpdateGroups.User(userId), Context.ConnectionAborted);
+        var topics = RequestedTopics(userScope: true);
+        foreach (var topic in topics)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId,
+                MobileUpdateGroups.User(userId, topic), Context.ConnectionAborted);
+        }
 
-        userRealtimeSubscriptions.Join(Context.ConnectionId, userId);
+        userRealtimeSubscriptions.Join(Context.ConnectionId, userId, topics);
     }
 
     /// <summary>
@@ -101,7 +116,28 @@ public sealed class MobileUpdatesHub(
     {
         var userId = GetDiscordUserId();
         userRealtimeSubscriptions.Leave(Context.ConnectionId);
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, MobileUpdateGroups.User(userId), Context.ConnectionAborted);
+        var topics = RequestedTopics(userScope: true);
+        foreach (var topic in topics)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId,
+                MobileUpdateGroups.User(userId, topic), Context.ConnectionAborted);
+        }
+    }
+
+    private RealtimeTopic[] RequestedTopics(bool userScope)
+    {
+        var query = Context.GetHttpContext()?.Request.Query;
+        var available = Enum.GetValues<RealtimeTopic>()
+            .Where(topic => (topic is RealtimeTopic.Favorites or RealtimeTopic.Guilds) == userScope);
+
+        // Only a missing parameter means a legacy client. Unknown names grant no subscriptions.
+        if (query is null || !query.TryGetValue("topics", out var value))
+        {
+            return available.ToArray();
+        }
+
+        var requested = value.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        return available.Where(topic => requested.Contains(topic.ToString())).ToArray();
     }
 
     private ulong GetDiscordUserId()

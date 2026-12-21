@@ -14,6 +14,7 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnecti
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -72,7 +73,7 @@ class PlaylistTrackViewModel(
 
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
@@ -444,7 +445,7 @@ class PlaylistTrackViewModel(
 
     private fun observePlaylistChanges(guildId: String, playlistId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId)
+            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.Playlists))
                 .playlistChanges(playlistId = playlistId)
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect { playlistEvent ->

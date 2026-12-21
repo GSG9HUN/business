@@ -21,6 +21,7 @@ import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -85,7 +86,7 @@ class DiscoveryViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeGuildRealtime = observeGuildRealtimeUseCase::commands,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
@@ -410,7 +411,7 @@ class DiscoveryViewModel(
 
     private fun observeFavorites(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Favorites) {
-            observeUserRealtimeUseCase()
+            observeUserRealtimeUseCase(topic = RealtimeTopic.Favorites)
                 .favoriteChanges()
                 .conflate()
                 .onEach { _uiState.first { state -> !state.isCommandInFlight } }
@@ -447,7 +448,7 @@ class DiscoveryViewModel(
 
     private fun observeMusicStatus(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
-            observeGuildRealtimeUseCase(guildId = guildId)
+            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.AudioEffects, RealtimeTopic.Settings))
                 .musicStatusChanges()
                 .onEach { _uiState.first { state -> !state.isMusicStatusLoading } }
                 .whileScreenVisible(isVisible = isScreenVisible)

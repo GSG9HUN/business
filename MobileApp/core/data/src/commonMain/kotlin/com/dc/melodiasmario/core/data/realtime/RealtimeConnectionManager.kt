@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 internal class RealtimeConnectionManager(
     private val scope: CoroutineScope,
     private val generation: StateFlow<Long>,
-    private val connect: (guildId: String?, generation: Long) -> Flow<MobileRealtimeEvent>,
+    private val connect: (target: RealtimeTarget) -> Flow<MobileRealtimeEvent>,
     private val stop: suspend () -> Unit
 ) {
 
@@ -53,7 +53,7 @@ internal class RealtimeConnectionManager(
         activeTarget = target
 
         connectionJob = scope.launch {
-            connect(target.guildId, target.generation).collect { event ->
+            connect(target).collect { event ->
                 publishEvent(target = target, event = event)
             }
         }

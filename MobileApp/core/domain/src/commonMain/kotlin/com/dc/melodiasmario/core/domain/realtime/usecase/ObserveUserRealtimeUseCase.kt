@@ -1,6 +1,7 @@
 package com.dc.melodiasmario.core.domain.realtime.usecase
 
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.Factory
@@ -12,7 +13,7 @@ class ObserveUserRealtimeUseCase(
 ) {
 
     /** Returns events belonging to the authenticated user. */
-    operator fun invoke(): Flow<UserRealtimeEvent> {
-        return realtimeRepository.observeUserRealtime()
+    operator fun invoke(topic: RealtimeTopic): Flow<UserRealtimeEvent> {
+        return realtimeRepository.observeUserRealtime(topic = topic)
     }
 }

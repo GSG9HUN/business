@@ -20,7 +20,7 @@ internal class RealtimeSubscriptionRegistry {
     }
 
     fun removeExpired(generation: Long) {
-        val expiredSubscriptions = subscriptions.filter { it.target.generation != generation }
+        val expiredSubscriptions = subscriptions.filter { subscription -> subscription.target.generation != generation }
 
         subscriptions.removeAll(elements = expiredSubscriptions.toSet())
 
@@ -28,9 +28,19 @@ internal class RealtimeSubscriptionRegistry {
     }
 
     fun resolveTarget(): RealtimeTarget? {
-        val guildSubscription = subscriptions.lastOrNull { it.target.guildId != null }
+        val guildSubscription = subscriptions.lastOrNull { subscription -> subscription.target.guildId != null }
 
-        return guildSubscription?.target ?: subscriptions.lastOrNull()?.target
+        val selected = guildSubscription?.target ?: subscriptions.lastOrNull()?.target ?: return null
+        val topics = subscriptions.asSequence()
+            .map { subscription -> subscription.target }
+            .filter { target ->
+                target.generation == selected.generation
+                    && (target.guildId == null || target.guildId == selected.guildId)
+            }
+            .flatMap { target -> target.topics }
+            .toSet()
+
+        return selected.copy(topics = topics)
     }
 
     fun clear() {

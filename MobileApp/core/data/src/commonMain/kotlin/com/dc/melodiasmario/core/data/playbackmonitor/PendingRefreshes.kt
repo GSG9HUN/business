@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.yield
 
 /** A single reader drains the union of pending resources for one active guild. */
-internal class PendingRefreshes {
-    private val pending = MutableStateFlow(value = RefreshTarget.entries.toSet())
+internal class PendingRefreshes(initial: Set<RefreshTarget> = RefreshTarget.entries.toSet()) {
+    private val pending = MutableStateFlow(value = initial.toSet())
 
     /** Merges demand without dropping requests for other endpoints. */
     fun request(targets: Set<RefreshTarget>) {

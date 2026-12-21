@@ -34,16 +34,18 @@ public sealed class UserRealtimeWorker(
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            var activeUsers = subscriptions.ActiveUsers();
+            var favorites = subscriptions.ActiveUsers(RealtimeTopic.Favorites);
+            var guilds = subscriptions.ActiveUsers(RealtimeTopic.Guilds);
+            RemoveInactiveUsers(favorites, guilds);
 
-            RemoveInactiveUsers(activeUsers);
-
-            foreach (var batch in activeUsers.Chunk(BatchSize))
+            foreach (var batch in favorites.Chunk(BatchSize))
             {
-                await Task.WhenAll(
-                    ObserveFavoritesAsync(batch, stoppingToken),
-                    ObserveGuildsAsync(batch, stoppingToken)
-                );
+                await ObserveFavoritesAsync(batch, stoppingToken);
+            }
+
+            foreach (var batch in guilds.Chunk(BatchSize))
+            {
+                await ObserveGuildsAsync(batch, stoppingToken);
             }
         }
     }
@@ -111,8 +113,9 @@ public sealed class UserRealtimeWorker(
 
     private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken)
     {
+        var topic = eventName == MobileRealtimeEventNames.FavoritesChanged ? RealtimeTopic.Favorites : RealtimeTopic.Guilds;
         return hubContext.Clients
-            .Group(MobileUpdateGroups.User(userId))
+            .Group(MobileUpdateGroups.User(userId, topic))
             .SendAsync(
                 eventName,
                 new
@@ -124,9 +127,9 @@ public sealed class UserRealtimeWorker(
             );
     }
 
-    private void RemoveInactiveUsers(ulong[] activeUsers)
+    private void RemoveInactiveUsers(ulong[] favorites, ulong[] guilds)
     {
-        var activeUserIds = activeUsers.ToHashSet();
+        var activeUserIds = favorites.ToHashSet();
 
         foreach (var userId in _favoriteVersions.Keys.ToArray())
         {
@@ -136,6 +139,7 @@ public sealed class UserRealtimeWorker(
             }
         }
 
+        activeUserIds = guilds.ToHashSet();
         foreach (var userId in _guildVersions.Keys.ToArray())
         {
             if (!activeUserIds.Contains(userId))

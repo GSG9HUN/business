@@ -13,6 +13,9 @@ interface CurrentPlaybackMonitorRepository {
      */
     val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState>
 
+    /** The notification requires only playback, without a queue or guild subscription. */
+    val notificationState: StateFlow<CurrentPlaybackMonitorState>
+
     /**
      * Starts current playback monitor repository for the supplied configuration.
      */

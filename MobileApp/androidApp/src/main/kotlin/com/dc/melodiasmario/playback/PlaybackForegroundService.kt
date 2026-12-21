@@ -81,7 +81,7 @@ class PlaybackForegroundService : Service() {
         }
 
         coroutineScope.launch {
-            observeCurrentPlaybackMonitorUseCase()
+            observeCurrentPlaybackMonitorUseCase.forNotification()
                 .collectLatest { state ->
                     val currentTrack = state.currentTrack ?: return@collectLatest
                     val track = currentTrack.currentTrack ?: return@collectLatest

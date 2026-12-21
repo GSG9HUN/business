@@ -8,7 +8,7 @@ public sealed class PlaybackSubscriptions
     private readonly Dictionary<ulong, PlaybackCursor> _streams = [];
     private readonly Channel<bool> _wake = Channel.CreateBounded<bool>(1);
 
-    public void Join(ulong guildId, string connectionId, long head, ulong userId = 0)
+    public void Join(ulong guildId, string connectionId, long head, ulong userId = 0, IEnumerable<RealtimeTopic>? topics = null)
     {
         lock (_streams)
         {
@@ -18,7 +18,7 @@ public sealed class PlaybackSubscriptions
                 _streams.Add(guildId, stream);
             }
 
-            stream.Connections[connectionId] = userId;
+            stream.Connections[connectionId] = (userId, (topics ?? Enum.GetValues<RealtimeTopic>()).ToHashSet());
             Interlocked.Increment(ref stream.Generation);
         }
 
@@ -44,12 +44,23 @@ public sealed class PlaybackSubscriptions
         }
     }
 
-    internal IReadOnlyList<ulong> Subscribers(ulong guildId)
+    /// <summary>Checks topic demand before reading a snapshot from its owner.</summary>
+    public bool HasSubscribers(ulong guildId, RealtimeTopic topic)
     {
         lock (_streams)
         {
             return _streams.TryGetValue(guildId, out var stream)
-                ? stream.Connections.Values.Distinct().ToArray() : [];
+                && stream.Connections.Values.Any(connection => connection.Topics.Contains(topic));
+        }
+    }
+
+    internal IReadOnlyList<ulong> Subscribers(ulong guildId, RealtimeTopic topic)
+    {
+        lock (_streams)
+        {
+            return _streams.TryGetValue(guildId, out var stream)
+                ? stream.Connections.Values.Where(connection => connection.Topics.Contains(topic))
+                    .Select(connection => connection.UserId).Distinct().ToArray() : [];
         }
     }
 

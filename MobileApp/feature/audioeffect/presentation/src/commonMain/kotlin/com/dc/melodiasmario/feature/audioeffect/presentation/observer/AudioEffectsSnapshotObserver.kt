@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.audioeffect.presentation.observer
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.audioEffectsChanges
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
@@ -73,13 +74,14 @@ internal class AudioEffectsSnapshotObserver(
             .distinctUntilChanged()
             .collectLatest { isConnected ->
 
-                isConnected.takeUnless { it }
-                    ?.let { pollFallback(refreshRequests = refreshRequests) }
+                if (!isConnected) {
+                    pollFallback(refreshRequests = refreshRequests)
+                }
             }
     }
 
     private suspend fun observeRealtime(guildId: String, refreshRequests: Channel<Long>) {
-        observeGuildRealtimeUseCase(guildId = guildId)
+        observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.AudioEffects))
             .audioEffectsChanges()
             .collect {
                 refreshRequests.trySend(element = markChange())

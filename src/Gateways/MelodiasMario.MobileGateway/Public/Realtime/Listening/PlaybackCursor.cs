@@ -2,7 +2,7 @@ namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
 public sealed class PlaybackCursor(ulong guildId, long version)
 {
-    internal readonly Dictionary<string, ulong> Connections = [];
+    internal readonly Dictionary<string, (ulong UserId, HashSet<RealtimeTopic> Topics)> Connections = [];
     internal int Generation;
     internal int PublishedGeneration = -1;
     internal long? PlaylistVersion;
