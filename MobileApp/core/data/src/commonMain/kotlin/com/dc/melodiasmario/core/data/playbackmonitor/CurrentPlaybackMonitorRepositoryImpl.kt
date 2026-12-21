@@ -8,6 +8,7 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUse
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -17,12 +18,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,17 +48,10 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
-    private val refreshRequests = MutableSharedFlow<Unit>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    private var requests: PendingRefreshes? = null
     private var owner: Long? = null
     private var monitorJob: Job? = null
     private var currentGuildId: String? = null
-
-    private fun requestRefresh() {
-        refreshRequests.tryEmit(value = Unit)
-    }
 
     override fun start(guildId: String) {
         val account = authSessionMemoryCache.generation.value
@@ -106,13 +98,16 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
     private suspend fun observeActiveGuild(guildId: String, account: Long) {
         coroutineScope {
+            val pending = PendingRefreshes()
             var snapshots = PlaybackSnapshots()
+            requests = pending
 
             launch(start = CoroutineStart.UNDISPATCHED) {
-                refreshRequests.collect {
+                while (isActive) {
+                    val targets = pending.take()
                     val checkpoint = snapshots
 
-                    getCurrentTrackUseCase(guildId = guildId)
+                    getCurrentTrackUseCase(guildId = guildId, targets = targets, base = _playbackMonitorState.value.currentTrack)
                         .flowOn(context = Dispatchers.Default)
                         .collect { result ->
                             currentCoroutineContext().ensureActive()
@@ -123,8 +118,6 @@ class CurrentPlaybackMonitorRepositoryImpl(
                         }
                 }
             }
-
-            requestRefresh()
 
             launch {
                 observeGuildRealtimeUseCase(guildId = guildId)
@@ -149,8 +142,14 @@ class CurrentPlaybackMonitorRepositoryImpl(
         }
     }
 
-    override fun refresh() {
-        requestRefresh()
+    override fun refresh(targets: Set<RefreshTarget>) {
+        val account = authSessionMemoryCache.generation.value
+
+        coroutineScope.launch {
+            if (owner == account && account == authSessionMemoryCache.generation.value) {
+                requests?.request(targets = targets)
+            }
+        }
     }
 
     private suspend fun observeConnection() {
@@ -169,7 +168,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
             delay(duration = REFRESH_INTERVAL_MILLIS.milliseconds)
 
             if (!_playbackMonitorState.value.isRefreshing) {
-                requestRefresh()
+                refresh()
             }
         }
     }

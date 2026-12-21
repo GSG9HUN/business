@@ -19,6 +19,7 @@ import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitie
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -117,7 +118,7 @@ class QueueViewModel(
                 onSucceeded = { _effect.emit(value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type)) },
                 onFailed = { errorKey ->
                     if (command.type == BotControlCommandTypes.MoveToIndex && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
-                        refreshCurrentPlaybackMonitorUseCase()
+                        refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue))
                     }
 
                     _effect.emit(
@@ -129,7 +130,7 @@ class QueueViewModel(
                 },
                 onTimedOut = {
                     if (observeCurrentPlaybackMonitorUseCase().value.isConnected) {
-                        refreshCurrentPlaybackMonitorUseCase()
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
                     }
 
                     _effect.emit(value = QueueEffect.Message.BotCommandTimedOut)
@@ -138,13 +139,13 @@ class QueueViewModel(
                     val monitor = observeCurrentPlaybackMonitorUseCase().value
 
                     if (monitor.guildId == currentGuildId && !monitor.isConnected) {
-                        refreshCurrentPlaybackMonitorUseCase()
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
                     }
                 }
             )
         },
         onCloseDialog = ::closeDialog,
-        onMoveFailed = { refreshCurrentPlaybackMonitorUseCase() }
+        onMoveFailed = { refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue)) }
     )
 
     private val musicSearchController = MusicSearchController(

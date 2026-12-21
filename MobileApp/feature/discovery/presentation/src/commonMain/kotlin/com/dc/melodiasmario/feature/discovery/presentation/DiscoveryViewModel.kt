@@ -20,6 +20,7 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseC
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -111,7 +112,7 @@ class DiscoveryViewModel(
                 onFailed = { _effect.emit(value = DiscoveryEffect.Message.Failed) },
                 onTimedOut = {
                     if (playbackState.value.isConnected) {
-                        refreshCurrentPlaybackMonitorUseCase()
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
                     }
 
                     _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown)
@@ -120,7 +121,7 @@ class DiscoveryViewModel(
                     val monitor = playbackState.value
 
                     if (monitor.guildId == currentGuildId && !monitor.isConnected) {
-                        refreshCurrentPlaybackMonitorUseCase()
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
                     }
                 }
             )

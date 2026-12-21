@@ -287,7 +287,7 @@ The visible login route checks availability immediately and stops after the firs
 
 ### Shared playback synchronization
 
-CurrentTrack, Queue, Discovery and the playback service share one monitor for the selected guild. Initial subscription, explicit refresh and recovery can read REST. The monitor polls every 15 seconds only while disconnected. Rejoining a guild supplies playback, queue and bot status snapshots. A REST response retains changes received while it was in flight. Discovery content and pagination remain HTTP requests.
+CurrentTrack, Queue, Discovery and the playback service share one monitor for the selected guild. Initial subscription and manual refresh request all three REST resources. Command recovery merges pending playback, queue and guild targets. Volume belongs to playback. The effects editor owns its paginated draft separately. The monitor polls every 15 seconds only while disconnected. Rejoining a guild supplies playback, queue and bot status snapshots. A REST response retains changes received while it was in flight. Discovery content and pagination remain HTTP requests.
 
 ### Realtime observers
 

@@ -5,6 +5,8 @@ import com.dc.melodiasmario.core.domain.currenttrack.CurrentTrackRepository
 import com.dc.melodiasmario.core.domain.guild.GuildRepository
 import com.dc.melodiasmario.core.domain.queue.QueueRepository
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.model.queue.Queue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -22,14 +24,49 @@ class GetCurrentTrackUseCase(
     /**
      * Executes the get current track domain operation.
      */
-    operator fun invoke(guildId: String): Flow<Resource<CurrentTrack>> = flow {
+    operator fun invoke(guildId: String, targets: Set<RefreshTarget> = RefreshTarget.entries.toSet(), base: CurrentTrack? = null): Flow<Resource<CurrentTrack>> = flow {
         emit(value = Resource.Loading)
 
         try {
-            val playbackStatus = currentTrackRepository.getPlaybackStatus(guildId = guildId)
-            val queue = queueRepository.getQueue(guildId = guildId)
-            val guild = guildRepository.getSelectedGuild(guildId = guildId)
-            val data = playbackStatus.toCurrentTrack(queue = queue, guild = guild)
+            val previous = base?.takeIf { track -> track.guildId == guildId }
+            val resources = if (previous == null) RefreshTarget.entries.toSet() else targets
+            val current = previous ?: CurrentTrack(guildId = guildId)
+
+            val playback = if (RefreshTarget.Playback in resources) {
+                currentTrackRepository.getPlaybackStatus(guildId = guildId)
+            } else {
+                null
+            }
+
+            val queue = if (RefreshTarget.Queue in resources) {
+                queueRepository.getQueue(guildId = guildId)
+            } else {
+                Queue(
+                    guildId = guildId,
+                    trackCount = current.queueTrackCount,
+                    tracks = current.queuedTracks,
+                    displayTracks = current.displayTracks
+                )
+            }
+
+            val readGuild = RefreshTarget.Guild in resources
+
+            val guild = if (readGuild) {
+                guildRepository.getSelectedGuild(guildId = guildId)
+            } else {
+                null
+            }
+
+            val updated = playback?.toCurrentTrack(queue = queue, guild = guild) ?: current
+
+            val data = updated.copy(
+                guildName = if (readGuild) guild?.name.orEmpty() else current.guildName,
+                guildIconUrl = if (readGuild) guild?.iconUrl else current.guildIconUrl,
+                guildBotStatus = if (readGuild) guild?.botStatus else current.guildBotStatus,
+                queueTrackCount = queue.trackCount,
+                queuedTracks = queue.tracks,
+                displayTracks = queue.displayTracks
+            )
 
             emit(value = Resource.Success(data = data))
         } catch (cancellationException: CancellationException) {

@@ -1,6 +1,7 @@
 package com.dc.melodiasmario.core.domain.playbackmonitor.usecase
 
 import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRepository
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import org.koin.core.annotation.Factory
 
 /**
@@ -13,5 +14,7 @@ class RefreshCurrentPlaybackMonitorUseCase(
     /**
      * Executes the refresh current playback monitor domain operation.
      */
-    operator fun invoke() = currentPlaybackMonitorRepository.refresh()
+    operator fun invoke(targets: Set<RefreshTarget> = RefreshTarget.entries.toSet()) {
+        currentPlaybackMonitorRepository.refresh(targets = targets)
+    }
 }

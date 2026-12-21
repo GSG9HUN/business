@@ -18,6 +18,7 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnecti
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.curve.createBassEqualizerCurve
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -108,7 +109,7 @@ class AudioEffectsViewModel(
             val monitor = observeCurrentPlaybackMonitorUseCase().value
 
             if (monitor.guildId == guildId && !monitor.isConnected) {
-                refreshCurrentPlaybackMonitorUseCase()
+                refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Playback))
             }
         },
         onTrackPendingCommand = { command, invalidatesSoundOnTimeout, onSucceeded ->

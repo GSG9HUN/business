@@ -1,6 +1,7 @@
 package com.dc.melodiasmario.core.domain.playbackmonitor
 
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -20,5 +21,5 @@ interface CurrentPlaybackMonitorRepository {
     /**
      * Requests a fresh playback-monitor snapshot.
      */
-    fun refresh()
+    fun refresh(targets: Set<RefreshTarget> = RefreshTarget.entries.toSet())
 }
