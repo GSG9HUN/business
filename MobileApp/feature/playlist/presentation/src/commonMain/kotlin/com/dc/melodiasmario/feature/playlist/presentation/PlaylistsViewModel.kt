@@ -11,7 +11,6 @@ import com.dc.melodiasmario.core.domain.playlist.usecase.SetPlaylistArtworkUseCa
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.playlist.Playlist
-import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
 import com.dc.melodiasmario.core.presentation.realtime.playlistChanges
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -436,14 +434,13 @@ class PlaylistsViewModel(
 
     private fun observePlaylistChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId)
-                .playlistChanges()
-                .whileScreenVisible(isVisible = isScreenVisible)
+            observeGuildRealtimeUseCase(guildId = guildId).playlistChanges()
                 .conflate()
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {
                     presentationJobHandler.ensureCurrent()
 
-                    if (currentGuildId == guildId && isScreenVisible.value) {
+                    if (currentGuildId == guildId) {
                         onEvent(event = PlaylistsEvent.RefreshClicked)
                     }
                 }

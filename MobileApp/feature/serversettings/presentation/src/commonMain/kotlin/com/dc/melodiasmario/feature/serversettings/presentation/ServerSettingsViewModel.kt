@@ -12,13 +12,13 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnecti
 import com.dc.melodiasmario.core.domain.serversettings.usecase.GetServerSettingsUseCase
 import com.dc.melodiasmario.core.domain.serversettings.usecase.UpdateServerSettingsUseCase
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
-import com.dc.melodiasmario.core.model.realtime.ServerSettingsRealtimeEvent
 import com.dc.melodiasmario.core.model.serversettings.ServerSettingsChange
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.serverSettingsChanges
 import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.serversettings.presentation.command.ServerSettingsCommandHandler
@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -255,15 +254,13 @@ class ServerSettingsViewModel(
 
     private fun observeSettingsChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId)
-                .whileScreenVisible(isVisible = isScreenVisible)
-                .filterIsInstance<ServerSettingsRealtimeEvent>()
+            observeGuildRealtimeUseCase(guildId = guildId).serverSettingsChanges()
                 .conflate()
+                .onEach {
+                    _uiState.first { state -> !state.isCommandInFlight && !state.isLoading }
+                }
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {
-                    _uiState.first {
-                        settingsState -> !settingsState.isCommandInFlight && !settingsState.isLoading
-                    }
-
                     presentationJobHandler.ensureCurrent()
 
                     if (currentGuildId == guildId) {

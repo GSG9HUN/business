@@ -14,7 +14,6 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnecti
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
-import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
@@ -30,8 +29,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -450,15 +447,14 @@ class PlaylistTrackViewModel(
         playlistId: String
     ) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId)
-                .playlistChanges(playlistId = playlistId)
+            observeGuildRealtimeUseCase(guildId = guildId).playlistChanges(playlistId = playlistId)
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect { playlistEvent ->
-                    if (!isScreenVisible.value) {
+                    presentationJobHandler.ensureCurrent()
+
+                    if (currentGuildId != guildId || currentPlaylistId != playlistId) {
                         return@collect
                     }
-
-                    presentationJobHandler.ensureCurrent()
 
                     when (playlistEvent.eventName) {
                         MobileRealtimeEventNames.PlaylistDeleted -> {
@@ -499,7 +495,6 @@ class PlaylistTrackViewModel(
     }
 
     private companion object {
-        const val ALL_PLAYLISTS = "*"
         const val FALLBACK_INTERVAL_MILLIS = 15_000L
     }
 }

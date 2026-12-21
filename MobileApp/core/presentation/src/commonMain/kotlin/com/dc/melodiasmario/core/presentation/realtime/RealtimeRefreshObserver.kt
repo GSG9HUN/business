@@ -22,7 +22,7 @@ class RealtimeRefreshObserver(
         }
     }
 
-    /** Polls during connection loss and refreshes once after recovery. */
+    /** Polls while offline. Streams with a gateway catch-up event can skip the recovery read. */
     suspend fun observe(refresh: suspend () -> Unit) {
         var wasDisconnected = false
 
@@ -58,7 +58,9 @@ class RealtimeRefreshObserver(
         var hasBeenVisible = false
 
         isVisible.collectLatest { visible ->
-            if (!visible) return@collectLatest
+            if (!visible) {
+                return@collectLatest
+            }
 
             if (hasBeenVisible) {
                 refresh()

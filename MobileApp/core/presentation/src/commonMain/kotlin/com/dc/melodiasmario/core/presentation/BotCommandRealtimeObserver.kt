@@ -3,6 +3,7 @@ package com.dc.melodiasmario.core.presentation
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.presentation.realtime.botCommandChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +33,7 @@ class BotCommandRealtimeObserver(
         currentGuildId = guildId
         job?.cancel()
         job = coroutineScope.launch {
-            observeGuildRealtime(guildId)
+            observeGuildRealtime(guildId).botCommandChanges()
                 .collect { event ->
 
                     if (event.guildId == guildId) {
@@ -51,18 +52,12 @@ class BotCommandRealtimeObserver(
         currentGuildId = null
     }
 
-    private suspend fun handle(event: RealtimeEvent) {
+    private suspend fun handle(event: BotControlCommandRealtimeEvent) {
         when (event.eventName) {
-            MobileRealtimeEventNames.BotControlCommandSucceeded -> {
-                val commandEvent = event as? BotControlCommandRealtimeEvent ?: return
-                onSucceeded(commandEvent)
-            }
+            MobileRealtimeEventNames.BotControlCommandSucceeded -> onSucceeded(event)
 
             MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandInterrupted -> {
-                val commandEvent = event as? BotControlCommandRealtimeEvent ?: return
-                onFailed(commandEvent)
-            }
+            MobileRealtimeEventNames.BotControlCommandInterrupted -> onFailed(event)
         }
     }
 }

@@ -5,19 +5,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
 
-/** Collects the upstream subscription only while its destination is visible. */
+/** Cancels upstream work when hidden. Place waits before this operator and UI actions directly after it. */
 fun <T> Flow<T>.whileScreenVisible(isVisible: StateFlow<Boolean>): Flow<T> {
     val upstream = this
 
-    return channelFlow {
+    return channelFlow<T> {
         isVisible.collectLatest { visible ->
-
-            visible.takeIf { it }
-                ?.let {
-                    upstream.collect { event -> send(element = event) }
-                }
-
+            if (visible) {
+                upstream.collect { event -> send(element = event) }
+            }
         }
     }.buffer(capacity = 0)
+        .filter { isVisible.value }
 }

@@ -2,9 +2,9 @@ package com.dc.melodiasmario.feature.audioeffect.presentation.observer
 
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
+import com.dc.melodiasmario.core.presentation.realtime.audioEffectsChanges
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import kotlinx.coroutines.channels.Channel
@@ -27,6 +27,7 @@ internal class AudioEffectsSnapshotObserver(
     private val refreshSnapshot: suspend () -> Unit
 ) {
 
+    /** Starts background reads and optionally catches up after the editor becomes visible again. */
     fun start(guildId: String, catchUp: Boolean) {
         val refreshRequests = Channel<Unit>(capacity = Channel.CONFLATED)
 
@@ -77,11 +78,9 @@ internal class AudioEffectsSnapshotObserver(
     }
 
     private suspend fun observeRealtime(guildId: String, refreshRequests: Channel<Unit>) {
-        observeGuildRealtimeUseCase(guildId = guildId)
-            .collect { event ->
-                if (event.eventName.shouldRefreshAudioEffects()) {
-                    refreshRequests.trySend(Unit)
-                }
+        observeGuildRealtimeUseCase(guildId = guildId).audioEffectsChanges()
+            .collect {
+                refreshRequests.trySend(element = Unit)
             }
     }
 
@@ -92,17 +91,7 @@ internal class AudioEffectsSnapshotObserver(
         }
     }
 
-    private fun String.shouldRefreshAudioEffects(): Boolean {
-        return this in AUDIO_EFFECTS_EVENT_NAMES
-    }
-
     private companion object {
         const val REFRESH_INTERVAL_MILLIS = 5_000L
-
-        val AUDIO_EFFECTS_EVENT_NAMES = setOf(
-            MobileRealtimeEventNames.AudioEffectsSnapshotChanged,
-            MobileRealtimeEventNames.AudioEffectsChanged,
-            MobileRealtimeEventNames.AudioEffectPresetsChanged
-        )
     }
 }

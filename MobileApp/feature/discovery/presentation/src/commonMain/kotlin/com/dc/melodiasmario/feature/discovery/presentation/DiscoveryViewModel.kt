@@ -20,13 +20,13 @@ import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseC
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.favoriteChanges
 import com.dc.melodiasmario.core.presentation.realtime.musicStatusChanges
 import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -168,7 +167,7 @@ class DiscoveryViewModel(
             playbackMonitorObserver.start()
         }
 
-        observeFavorites()
+        observeFavorites(guildId = guildId)
         observeMusicStatus(guildId = guildId)
         observeConnection(guildId = guildId)
 
@@ -408,21 +407,18 @@ class DiscoveryViewModel(
         }
     }
 
-    private fun observeFavorites() {
+    private fun observeFavorites(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Favorites) {
-            observeUserRealtimeUseCase()
-                .filter { userEvent ->
-                    userEvent.eventName == MobileRealtimeEventNames.FavoritesChanged
-                }
+            observeUserRealtimeUseCase().favoriteChanges()
                 .conflate()
+                .onEach { _uiState.first { state -> !state.isCommandInFlight } }
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {
-                    if (!isScreenVisible.value) {
-                        return@collect
-                    }
+                    presentationJobHandler.ensureCurrent()
 
-                    _uiState.first { discoveryState -> !discoveryState.isCommandInFlight }
-
-                    if (_uiState.value.section == DiscoverySection.Favorites) {
+                    if (currentGuildId == guildId
+                        && _uiState.value.section == DiscoverySection.Favorites
+                    ) {
                         load(append = false)
                     }
                 }
@@ -434,7 +430,16 @@ class DiscoveryViewModel(
             realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
                 _uiState.first { discoveryState -> !discoveryState.isLoading && !discoveryState.isCommandInFlight }
 
-                if (currentGuildId == guildId && _uiState.value.section == DiscoverySection.Favorites) {
+                if (currentGuildId == guildId
+                    && !_uiState.value.isMusicStatusLoading
+                    && _uiState.value.showMusicStatus
+                ) {
+                    loadMusicStatus()
+                }
+
+                if (currentGuildId == guildId
+                    && _uiState.value.section == DiscoverySection.Favorites
+                ) {
                     load(append = false)
                 }
             }
@@ -443,15 +448,13 @@ class DiscoveryViewModel(
 
     private fun observeMusicStatus(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
-            observeGuildRealtimeUseCase(guildId = guildId)
+            observeGuildRealtimeUseCase(guildId = guildId).musicStatusChanges()
+                .onEach { _uiState.first { state -> !state.isMusicStatusLoading } }
                 .whileScreenVisible(isVisible = isScreenVisible)
-                .musicStatusChanges()
                 .collect {
-                    _uiState.first { state -> !state.isMusicStatusLoading }
-
                     presentationJobHandler.ensureCurrent()
 
-                    if (currentGuildId == guildId && isScreenVisible.value && _uiState.value.showMusicStatus) {
+                    if (currentGuildId == guildId && _uiState.value.showMusicStatus) {
                         loadMusicStatus()
                     }
                 }

@@ -8,9 +8,9 @@ import com.dc.melodiasmario.core.domain.guild.usecase.GetGuildUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseCase
 import com.dc.melodiasmario.core.model.guild.Guild
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
+import com.dc.melodiasmario.core.presentation.realtime.guildChanges
 import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -176,16 +175,12 @@ class GuildSelectorViewModel(
 
     private fun observeGuildChanges() {
         presentationJobHandler.launchIfIdle(key = JobKey.Realtime) {
-            observeUserRealtimeUseCase()
-                .whileScreenVisible(isVisible = isScreenVisible)
-                .filter { userEvent -> userEvent.eventName in GUILD_EVENT_NAMES }
+            observeUserRealtimeUseCase().guildChanges()
                 .conflate()
+                .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {
                     presentationJobHandler.ensureCurrent()
-
-                    if (isScreenVisible.value) {
-                        onEvent(event = GuildSelectorEvent.RefreshClicked)
-                    }
+                    onEvent(event = GuildSelectorEvent.RefreshClicked)
                 }
         }
     }
@@ -216,11 +211,6 @@ class GuildSelectorViewModel(
 
     private companion object {
         const val FALLBACK_INTERVAL_MILLIS = 60_000L
-
-        val GUILD_EVENT_NAMES = setOf(
-            MobileRealtimeEventNames.GuildListChanged,
-            MobileRealtimeEventNames.GuildAccessChanged
-        )
     }
 
     private enum class JobKey {
