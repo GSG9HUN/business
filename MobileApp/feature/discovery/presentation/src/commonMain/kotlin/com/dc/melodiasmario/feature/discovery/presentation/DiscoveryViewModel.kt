@@ -110,7 +110,13 @@ class DiscoveryViewModel(
                 command = command,
                 onSucceeded = { _effect.emit(value = successEffect) },
                 onFailed = { _effect.emit(value = DiscoveryEffect.Message.Failed) },
-                onTimedOut = { _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown) },
+                onTimedOut = {
+                    if (playbackState.value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+
+                    _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown)
+                },
                 onCompleted = {
                     val monitor = playbackState.value
 
@@ -137,6 +143,12 @@ class DiscoveryViewModel(
     /** Updates whether screen-specific synchronization is allowed. */
     fun setScreenVisible(visible: Boolean) {
         isScreenVisible.value = visible
+
+        when {
+            visible && currentGuildId != null -> playbackMonitorObserver.start()
+
+            else -> playbackMonitorObserver.stop()
+        }
     }
 
     private fun loadDiscovery(guildId: String) {
@@ -152,7 +164,9 @@ class DiscoveryViewModel(
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
 
-        playbackMonitorObserver.start()
+        if (isScreenVisible.value) {
+            playbackMonitorObserver.start()
+        }
 
         observeFavorites()
         observeMusicStatus(guildId = guildId)

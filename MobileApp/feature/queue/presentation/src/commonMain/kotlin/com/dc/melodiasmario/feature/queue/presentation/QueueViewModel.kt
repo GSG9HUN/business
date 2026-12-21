@@ -17,6 +17,7 @@ import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
+import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
@@ -72,7 +73,7 @@ class QueueViewModel(
         }
         .stateIn(
             scope = viewModelScope,
-            started = WhileSubscribed(stopTimeoutMillis = 5_000),
+            started = WhileSubscribed(),
             initialValue = QueueUiState()
         )
     private val events = MutableSharedFlow<QueueEvent>(extraBufferCapacity = 64)
@@ -115,6 +116,10 @@ class QueueViewModel(
                 command = command,
                 onSucceeded = { _effect.emit(value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type)) },
                 onFailed = { errorKey ->
+                    if (command.type == BotControlCommandTypes.MoveToIndex && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+
                     _effect.emit(
                         value = QueueEffect.Message.BotCommandFailed(
                             commandType = command.type,
@@ -122,7 +127,13 @@ class QueueViewModel(
                         )
                     )
                 },
-                onTimedOut = { _effect.emit(value = QueueEffect.Message.BotCommandTimedOut) },
+                onTimedOut = {
+                    if (observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+
+                    _effect.emit(value = QueueEffect.Message.BotCommandTimedOut)
+                },
                 onCompleted = {
                     val monitor = observeCurrentPlaybackMonitorUseCase().value
 

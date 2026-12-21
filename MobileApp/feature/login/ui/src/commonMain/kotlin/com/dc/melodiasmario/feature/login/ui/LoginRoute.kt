@@ -28,7 +28,7 @@ fun LoginRoute(
 ) {
     val uiState by loginViewModel.uiState.collectAsStateWithLifecycle()
 
-    LifecycleStartEffect(key1 = Unit) {
+    LifecycleStartEffect(key1 = loginViewModel) {
         loginViewModel.onEvent(event = LoginEvent.StartStatusPolling)
 
         onStopOrDispose { loginViewModel.onEvent(event = LoginEvent.StopStatusPolling) }

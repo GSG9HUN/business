@@ -91,8 +91,7 @@ class ServerSettingsViewModel(
                     loadSettings()
 
                     _effect.emit(value = ServerSettingsEffect.Message.OutcomeUnknown)
-                },
-                onCompleted = { loadSettings() }
+                }
             )
         }
     )

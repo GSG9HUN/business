@@ -1,10 +1,7 @@
 package com.dc.melodiasmario.core.data.playbackmonitor
 
-import PlaybackSnapshots
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
-import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import com.dc.melodiasmario.core.common.Resource
+import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.GetCurrentTrackUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRepository
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
@@ -19,23 +16,25 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.flowOn
 
 /**
  * Implements current playback monitor data access using the injected data sources.
@@ -59,12 +58,20 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private var currentGuildId: String? = null
 
     private fun requestRefresh() {
-        refreshRequests.tryEmit(Unit)
+        refreshRequests.tryEmit(value = Unit)
     }
 
     override fun start(guildId: String) {
         val account = authSessionMemoryCache.generation.value
 
+        coroutineScope.launch {
+            if (account == authSessionMemoryCache.generation.value) {
+                startMonitor(guildId = guildId, account = account)
+            }
+        }
+    }
+
+    private fun startMonitor(guildId: String, account: Long) {
         if (owner == account && currentGuildId == guildId && monitorJob?.isActive == true) {
             return
         }
@@ -79,7 +86,8 @@ class CurrentPlaybackMonitorRepositoryImpl(
             val monitor = this
 
             launch {
-                authSessionMemoryCache.generation.first { it != account }
+                authSessionMemoryCache.generation.first { generation -> generation != account }
+
                 if (owner == account && currentGuildId == guildId) {
                     _playbackMonitorState.value = CurrentPlaybackMonitorState()
                 }
@@ -146,25 +154,17 @@ class CurrentPlaybackMonitorRepositoryImpl(
     }
 
     private suspend fun observeConnection() {
-        observeRealtimeConnectionStateUseCase()
-            .map { connectionState ->
-                connectionState == RealtimeConnectionState.Connected
-            }
-            .distinctUntilChanged()
-            .collectLatest { isConnected ->
+        observeRealtimeConnectionStateUseCase().map { connectionState -> connectionState == RealtimeConnectionState.Connected }
+            .distinctUntilChanged().collectLatest { isConnected ->
+                _playbackMonitorState.update { state -> state.copy(isConnected = isConnected) }
 
-                _playbackMonitorState.update { state ->
-                    state.copy(isConnected = isConnected)
+                if (!isConnected) {
+                    pollFallback()
                 }
-
-                isConnected.takeIf { it }?.let {
-                    requestRefresh()
-                } ?: pollFallback()
             }
     }
 
     private suspend fun pollFallback() {
-
         while (currentCoroutineContext().isActive) {
             delay(duration = REFRESH_INTERVAL_MILLIS.milliseconds)
 

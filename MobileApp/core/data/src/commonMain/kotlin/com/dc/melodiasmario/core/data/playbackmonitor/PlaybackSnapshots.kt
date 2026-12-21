@@ -1,4 +1,7 @@
+package com.dc.melodiasmario.core.data.playbackmonitor
+
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
+import com.dc.melodiasmario.core.model.queue.Queue
 import com.dc.melodiasmario.core.model.realtime.GuildBotStatusRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
@@ -18,7 +21,8 @@ internal data class PlaybackSnapshots(
             is PlaybackRealtimeEvent -> {
                 if (event.snapshot.guildId != event.guildId
                     || isOlder(incoming = event.updatedAtUtc, previous = playback?.updatedAtUtc)
-                    || event == playback) {
+                    || event == playback
+                ) {
                     return this
                 }
 
@@ -37,7 +41,9 @@ internal data class PlaybackSnapshots(
             }
 
             is GuildBotStatusRealtimeEvent -> {
-                if (isOlder(incoming = event.updatedAtUtc, previous = status?.updatedAtUtc) || event == status) {
+                if (isOlder(incoming = event.updatedAtUtc, previous = status?.updatedAtUtc)
+                    || event == status
+                ) {
                     return this
                 }
 
@@ -51,9 +57,7 @@ internal data class PlaybackSnapshots(
     /** Overlays only streams received since the supplied checkpoint. */
     fun merge(base: CurrentTrack, since: PlaybackSnapshots): CurrentTrack {
         val newQueue = queue?.takeUnless { event -> event === since.queue }?.snapshot
-
         val newStatus = status?.takeUnless { event -> event === since.status }?.snapshot
-
         val newPlayback = playback?.takeUnless { event -> event === since.playback }?.snapshot
 
         val updated = newPlayback?.toCurrentTrack(
@@ -75,6 +79,7 @@ internal data class PlaybackSnapshots(
             queueTrackCount = newQueue?.trackCount ?: base.queueTrackCount
         )
     }
+
     private fun parseTimestamp(timestamp: String): Instant? {
         return try {
             Instant.parse(input = timestamp)
@@ -84,12 +89,8 @@ internal data class PlaybackSnapshots(
     }
 
     private fun isOlder(incoming: String, previous: String?): Boolean {
-        val previousTime = previous?.let { timestamp ->
-            parseTimestamp(timestamp = timestamp)
-        } ?: return false
-
+        val previousTime = previous?.let { timestamp -> parseTimestamp(timestamp = timestamp) } ?: return false
         val incomingTime = parseTimestamp(timestamp = incoming) ?: return false
-
         return incomingTime < previousTime
     }
 }

@@ -111,7 +111,7 @@ class CurrentTrackViewModel(
         }
         .stateIn(
             scope = viewModelScope,
-            started = WhileSubscribed(stopTimeoutMillis = 5_000),
+            started = WhileSubscribed(),
             initialValue = CurrentTrackUiState()
         )
     private val playbackMonitorObserver = PlaybackMonitorObserver(
@@ -174,6 +174,10 @@ class CurrentTrackViewModel(
                     _effect.emit(value = completionEffect)
                 },
                 onFailed = { errorKey ->
+                    if (command.type == BotControlCommandTypes.MoveToIndex && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+
                     _effect.emit(
                         value = when (command.type) {
                             BotControlCommandTypes.Seek -> {
@@ -195,6 +199,10 @@ class CurrentTrackViewModel(
                     )
                 },
                 onTimedOut = {
+                    if (observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase()
+                    }
+
                     when (command.type) {
                         BotControlCommandTypes.Seek -> {
                             _effect.emit(value = CurrentTrackEffect.Message.SeekOutcomeUnknown)

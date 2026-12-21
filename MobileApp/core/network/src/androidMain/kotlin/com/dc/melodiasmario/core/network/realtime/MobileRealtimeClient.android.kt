@@ -42,7 +42,14 @@ actual class MobileRealtimeClient {
         connect(
             accessToken = accessToken,
             guildId = guildId,
-            onEvent = { event -> trySend(element = event) },
+            onEvent = { event ->
+                val delivery = trySend(element = event)
+
+                if (delivery.isFailure && !delivery.isClosed) {
+                    // Rejoin to recover a complete snapshot after callback buffer overflow.
+                    close()
+                }
+            },
             onClosed = { error ->
 
                 if (isExpectedClose) {
@@ -105,29 +112,23 @@ actual class MobileRealtimeClient {
     }
 
     private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit) {
-        PlaybackEventNames.forEach { eventName ->
-            hubConnection.on(
-                eventName,
-                { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
-                PlaybackRealtimeEventDto::class.java
-            )
-        }
+        hubConnection.on(
+            MobileRealtimeEventNames.PlaybackSnapshotChanged,
+            { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
+            PlaybackRealtimeEventDto::class.java
+        )
 
-        QueueEventNames.forEach { eventName ->
-            hubConnection.on(
-                eventName,
-                { payload: QueueRealtimeEventDto -> onEvent(payload.toDomain()) },
-                QueueRealtimeEventDto::class.java
-            )
-        }
+        hubConnection.on(
+            MobileRealtimeEventNames.QueueSnapshotChanged,
+            { payload: QueueRealtimeEventDto -> onEvent(payload.toDomain()) },
+            QueueRealtimeEventDto::class.java
+        )
 
-        GuildBotStatusEventNames.forEach { eventName ->
-            hubConnection.on(
-                eventName,
-                { payload: GuildBotStatusRealtimeEventDto -> onEvent(payload.toDomain()) },
-                GuildBotStatusRealtimeEventDto::class.java
-            )
-        }
+        hubConnection.on(
+            MobileRealtimeEventNames.GuildBotStatusChanged,
+            { payload: GuildBotStatusRealtimeEventDto -> onEvent(payload.toDomain()) },
+            GuildBotStatusRealtimeEventDto::class.java
+        )
 
         BotControlCommandEventNames.forEach { eventName ->
             hubConnection.on(
@@ -176,47 +177,12 @@ actual class MobileRealtimeClient {
     }
 
     private companion object {
-        val PlaybackEventNames = listOf(
-            MobileRealtimeEventNames.PlaybackSnapshotChanged,
-            MobileRealtimeEventNames.CurrentTrackChanged,
-            MobileRealtimeEventNames.PlaybackStarted,
-            MobileRealtimeEventNames.PlaybackPositionChanged,
-            MobileRealtimeEventNames.PlaybackPaused,
-            MobileRealtimeEventNames.PlaybackResumed,
-            MobileRealtimeEventNames.PlaybackStopped,
-            MobileRealtimeEventNames.PlaybackSkipped,
-            MobileRealtimeEventNames.PlaybackPreviousStarted,
-            MobileRealtimeEventNames.RepeatModeChanged,
-            MobileRealtimeEventNames.PlaybackLoadFailed
-        )
-
-        val QueueEventNames = listOf(
-            MobileRealtimeEventNames.QueueSnapshotChanged,
-            MobileRealtimeEventNames.QueueItemAdded,
-            MobileRealtimeEventNames.QueueItemsAdded,
-            MobileRealtimeEventNames.QueueItemRemoved,
-            MobileRealtimeEventNames.QueueCleared,
-            MobileRealtimeEventNames.QueueShuffled,
-            MobileRealtimeEventNames.QueueItemMoved,
-            MobileRealtimeEventNames.QueueItemClaimed,
-            MobileRealtimeEventNames.QueueCompacted,
-            MobileRealtimeEventNames.RepeatListSnapshotChanged
-        )
-
-        val GuildBotStatusEventNames = listOf(
-            MobileRealtimeEventNames.GuildBotStatusChanged,
-            MobileRealtimeEventNames.BotJoinedVoiceChannel,
-            MobileRealtimeEventNames.BotLeftVoiceChannel,
-            MobileRealtimeEventNames.BotVoiceUserCountChanged
-        )
-
         val BotControlCommandEventNames = listOf(
             MobileRealtimeEventNames.BotControlCommandCreated,
             MobileRealtimeEventNames.BotControlCommandStarted,
             MobileRealtimeEventNames.BotControlCommandSucceeded,
             MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandInterrupted,
-            MobileRealtimeEventNames.BotControlCommandUpdated
+            MobileRealtimeEventNames.BotControlCommandInterrupted
         )
 
         val AudioEffectsEventNames = listOf(

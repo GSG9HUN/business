@@ -104,7 +104,13 @@ class AudioEffectsViewModel(
         currentGuildIdProvider = { guildId },
         ensureActive = { presentationJobHandler.ensureCurrent() },
         refreshSnapshot = { replaceDraft -> audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft) },
-        refreshPlayback = { refreshCurrentPlaybackMonitorUseCase() },
+        refreshPlayback = {
+            val monitor = observeCurrentPlaybackMonitorUseCase().value
+
+            if (monitor.guildId == guildId && !monitor.isConnected) {
+                refreshCurrentPlaybackMonitorUseCase()
+            }
+        },
         onTrackPendingCommand = { command, invalidatesSoundOnTimeout, onSucceeded ->
             botCommandCoordinator.handleCompletion(
                 command = command,
