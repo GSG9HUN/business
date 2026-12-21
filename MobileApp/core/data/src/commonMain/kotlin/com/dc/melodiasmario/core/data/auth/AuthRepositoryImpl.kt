@@ -9,9 +9,9 @@ import com.dc.melodiasmario.core.domain.auth.SecureAuthSessionStorage
 import com.dc.melodiasmario.core.model.auth.AuthSession
 import com.dc.melodiasmario.core.model.auth.DiscordLoginUrl
 import com.dc.melodiasmario.core.network.auth.AuthRemoteDataSource
+import com.dc.melodiasmario.core.network.auth.exception.RefreshRejectedException
 import org.koin.core.annotation.Single
 import kotlin.time.Duration.Companion.milliseconds
-import com.dc.melodiasmario.core.network.auth.RefreshRejectedException
 
 /**
  * Implements auth data access using the injected data sources.

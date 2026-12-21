@@ -20,8 +20,9 @@ import org.koin.dsl.module
 import com.dc.melodiasmario.core.datastore.auth.SessionStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import com.dc.melodiasmario.core.datastore.auth.AuthSessionCipher
+import com.dc.melodiasmario.platform.readSession
 
-private const val KEYCHAIN_SUCCESS = 0
 internal fun iosModule(keychain: IosKeychain): Module = module {
     single { MToastHostState() }
     single { FeedbackVibrator() }
@@ -30,9 +31,25 @@ internal fun iosModule(keychain: IosKeychain): Module = module {
     single { AppLocaleController() }
     single { PlaybackNotificationController() }
 
+    single {
+        AuthSessionCipher(
+            encryptValue = keychain::encrypt,
+            decryptValue = keychain::decrypt
+        )
+    }
+
+    single {
+        SessionStorage(
+            cipher = get(),
+            readValue = keychain::readSession,
+            writeValue = keychain::write,
+            deleteValue = keychain::delete
+        )
+    }
+
     single<SecureAuthSessionStorage> {
         SecureAuthSessionStorageImpl(
-            sessionStorage = keychain.createSessionStorage(),
+            sessionStorage = get(),
             ioDispatcher = Dispatchers.IO
         )
     }
@@ -66,31 +83,4 @@ internal fun iosModule(keychain: IosKeychain): Module = module {
             clearLocalSession = { authSessionMemoryCache.clearLocal(storage = secureAuthSessionStorage) }
         )
     }
-}
-
-
-private fun IosKeychain.createSessionStorage(): SessionStorage {
-    return SessionStorage(
-        readValue = {
-            val result = read()
-
-            check(value = result.status == KEYCHAIN_SUCCESS) {
-                "Unable to read Keychain item: ${result.status}"
-            }
-
-            result.value
-        },
-        writeValue = { value ->
-            val status = write(value = value)
-
-            check(value = status == KEYCHAIN_SUCCESS) { "Unable to save Keychain item: $status" }
-        },
-        deleteValue = {
-            val status = delete()
-
-            check(value = status == KEYCHAIN_SUCCESS) {
-                "Unable to delete Keychain item: $status"
-            }
-        }
-    )
 }

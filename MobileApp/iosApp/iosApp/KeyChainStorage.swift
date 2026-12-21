@@ -4,6 +4,8 @@ import Shared
 
 final class KeychainStorage: NSObject, IosKeychain {
 
+    private let cipher = NativeAuthSessionCipher()
+
     private enum Constants {
         static let service = "com.dc.melodiasmario.auth"
         static let account = "authenticated_session"
@@ -94,5 +96,13 @@ final class KeychainStorage: NSObject, IosKeychain {
         }
 
         return status
+    }
+
+    func encrypt(plainText: String) -> String? {
+        return try? cipher.encrypt(plainText: plainText)
+    }
+
+    func decrypt(encryptedPayload: String) -> String? {
+        return try? cipher.decrypt(encryptedPayload: encryptedPayload)
     }
 }

@@ -17,4 +17,26 @@ interface IosKeychain {
 
     /** Removes the serialized authentication session. */
     fun delete(): Int
+
+    /**
+     * Encrypts a serialized authentication session.
+     */
+    fun encrypt(plainText: String): String?
+
+    /**
+     * Decrypts a stored authentication payload.
+     */
+    fun decrypt(encryptedPayload: String): String?
+}
+
+private const val KEYCHAIN_SUCCESS = 0
+
+internal fun IosKeychain.readSession(): String? {
+    val result = read()
+
+    check(value = result.status == KEYCHAIN_SUCCESS) {
+        "Unable to read Keychain item: ${result.status}"
+    }
+
+    return result.value
 }

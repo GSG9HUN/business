@@ -35,7 +35,7 @@ class AuthSessionMemoryCache {
             throw SessionFailure.Changed()
         }
 
-        withContext(NonCancellable) {
+        withContext(context = NonCancellable) {
             storageCall { storage.saveSession(session = session) }
 
             cachedSession = session

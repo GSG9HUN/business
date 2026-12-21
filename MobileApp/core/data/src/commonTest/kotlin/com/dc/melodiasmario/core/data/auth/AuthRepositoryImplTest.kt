@@ -1,6 +1,6 @@
 package com.dc.melodiasmario.core.data.auth
 
-import com.dc.melodiasmario.core.network.auth.RefreshRejectedException
+import com.dc.melodiasmario.core.network.auth.exception.RefreshRejectedException
 import com.dc.melodiasmario.core.domain.auth.SessionFailure
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CompletableDeferred

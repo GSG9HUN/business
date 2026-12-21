@@ -5,6 +5,7 @@ import com.dc.melodiasmario.core.network.auth.dto.AuthSessionDto
 import com.dc.melodiasmario.core.network.auth.dto.DiscordLoginUrlDto
 import com.dc.melodiasmario.core.network.auth.dto.ExchangeAuthTicketRequestDto
 import com.dc.melodiasmario.core.network.auth.dto.RefreshSessionRequestDto
+import com.dc.melodiasmario.core.network.auth.exception.RefreshRejectedException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
@@ -75,5 +76,3 @@ class AuthApiService(
 }
 
 
-/** Only a rejected refresh credential maps to this exception. */
-class RefreshRejectedException : Exception("Refresh rejected")

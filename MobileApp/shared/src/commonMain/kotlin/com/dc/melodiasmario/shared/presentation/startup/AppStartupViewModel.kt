@@ -51,7 +51,7 @@ class AppStartupViewModel(
                         }
 
                         is Resource.Error -> {
-                            _uiState.update { state -> state.copy(phase = AppStartupPhase.AwaitingUnlock) }
+                            _uiState.update { state -> state.copy(phase = AppStartupPhase.SettingsError) }
                         }
                     }
                 }

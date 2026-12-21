@@ -1,18 +1,40 @@
 package com.dc.melodiasmario.core.datastore.auth
 
 /**
- * Delegates authentication payload persistence
- * to the native iOS Keychain.
+ * Stores encrypted authentication payloads in the iOS Keychain.
  */
 actual class SessionStorage(
+    private val cipher: AuthSessionCipher,
     private val readValue: () -> String?,
-    private val writeValue: (value: String) -> Unit,
-    private val deleteValue: () -> Unit
+    private val writeValue: (value: String) -> Int,
+    private val deleteValue: () -> Int
 ) {
 
-    actual suspend fun read(): String? { return readValue() }
+    actual suspend fun read(): String? {
+        val encryptedSession = readValue() ?: return null
 
-    actual suspend fun write(value: String) { writeValue(value) }
+        return cipher.decrypt(encryptedPayload = encryptedSession)
+    }
 
-    actual suspend fun clear() { deleteValue() }
+    actual suspend fun write(value: String) {
+        val encryptedSession = cipher.encrypt(plainText = value)
+
+        val status = writeValue(encryptedSession)
+
+        check(value = status == KEYCHAIN_SUCCESS) {
+            "Unable to save Keychain item: $status"
+        }
+    }
+
+    actual suspend fun clear() {
+        val status = deleteValue()
+
+        check(value = status == KEYCHAIN_SUCCESS) {
+            "Unable to delete Keychain item: $status"
+        }
+    }
+
+    private companion object {
+        const val KEYCHAIN_SUCCESS = 0
+    }
 }
