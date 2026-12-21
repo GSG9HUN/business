@@ -27,40 +27,34 @@ internal class AudioEffectsSnapshotObserver(
     private val refreshSnapshot: suspend () -> Unit
 ) {
 
-    fun start(guildId: String) {
-        val refreshRequests = Channel<Unit>(
-            capacity = Channel.CONFLATED
-        )
+    fun start(guildId: String, catchUp: Boolean) {
+        val refreshRequests = Channel<Unit>(capacity = Channel.CONFLATED)
 
-        presentationJobHandler.launchLatest(
-            key = AudioEffectsJobKey.Refresh
-        ) {
-            observeRefreshRequests(
-                refreshRequests = refreshRequests
-            )
+        if (catchUp) {
+            refreshRequests.trySend(element = Unit)
         }
 
-        presentationJobHandler.launchLatest(
-            key = AudioEffectsJobKey.Realtime
-        ) {
-            observeRealtime(
-                guildId = guildId,
-                refreshRequests = refreshRequests
-            )
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Refresh) {
+            observeRefreshRequests(refreshRequests = refreshRequests)
         }
 
-        presentationJobHandler.launchLatest(
-            key = AudioEffectsJobKey.Connection
-        ) {
-            observeConnection(
-                refreshRequests = refreshRequests
-            )
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Realtime) {
+            observeRealtime(guildId = guildId, refreshRequests = refreshRequests)
+        }
+
+        presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Connection) {
+            observeConnection(refreshRequests = refreshRequests)
         }
     }
 
-    private suspend fun observeRefreshRequests(
-        refreshRequests: Channel<Unit>
-    ) {
+    /** Stops background reads without cancelling an editor command. */
+    fun stop() {
+        presentationJobHandler.cancel(key = AudioEffectsJobKey.Realtime)
+        presentationJobHandler.cancel(key = AudioEffectsJobKey.Connection)
+        presentationJobHandler.cancel(key = AudioEffectsJobKey.Refresh)
+    }
+
+    private suspend fun observeRefreshRequests(refreshRequests: Channel<Unit>) {
         refreshRequests.receiveAsFlow()
             .collect {
                 uiState.first { state -> !state.isLoading && !state.isCommandInFlight }
@@ -69,9 +63,7 @@ internal class AudioEffectsSnapshotObserver(
             }
     }
 
-    private suspend fun observeConnection(
-        refreshRequests: Channel<Unit>
-    ) {
+    private suspend fun observeConnection(refreshRequests: Channel<Unit>) {
         observeRealtimeConnectionStateUseCase()
             .map { connectionState ->
                 connectionState == RealtimeConnectionState.Connected
@@ -80,16 +72,11 @@ internal class AudioEffectsSnapshotObserver(
             .collectLatest { isConnected ->
 
                 isConnected.takeUnless { it }
-                    ?.let {
-                        pollFallback(refreshRequests = refreshRequests)
-                    }
+                    ?.let { pollFallback(refreshRequests = refreshRequests) }
             }
     }
 
-    private suspend fun observeRealtime(
-        guildId: String,
-        refreshRequests: Channel<Unit>
-    ) {
+    private suspend fun observeRealtime(guildId: String, refreshRequests: Channel<Unit>) {
         observeGuildRealtimeUseCase(guildId = guildId)
             .collect { event ->
                 if (event.eventName.shouldRefreshAudioEffects()) {
@@ -98,9 +85,7 @@ internal class AudioEffectsSnapshotObserver(
             }
     }
 
-    private suspend fun pollFallback(
-        refreshRequests: Channel<Unit>
-    ) {
+    private suspend fun pollFallback(refreshRequests: Channel<Unit>) {
         while (currentCoroutineContext().isActive) {
             delay(timeMillis = REFRESH_INTERVAL_MILLIS)
             refreshRequests.trySend(element = Unit)

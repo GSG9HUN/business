@@ -57,6 +57,8 @@ class AudioEffectsViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = AudioEffectsUiState())
 
+    private var visibleGuildId: String? = null
+    private var hasObservedEditor = false
     /** Read-only settings and interaction state. */
     val uiState: StateFlow<AudioEffectsUiState> = _uiState.asStateFlow()
     private val _effect = MutableSharedFlow<AudioEffectsEffect>()
@@ -141,6 +143,29 @@ class AudioEffectsViewModel(
         collectEvents()
     }
 
+    /** Keeps background reads scoped to the visible editor and preserves pending commands. */
+    fun setScreenVisible(guildId: String, visible: Boolean) {
+        if (visible && visibleGuildId != guildId) {
+            visibleGuildId = guildId
+            startVisibleObservers(guildId = guildId)
+        } else if (!visible && visibleGuildId == guildId) {
+            visibleGuildId = null
+            audioEffectsSnapshotObserver.stop()
+            playbackMonitorObserver.stop()
+        }
+    }
+
+    private fun startVisibleObservers(guildId: String) {
+        if (this.guildId != guildId || visibleGuildId != guildId) {
+            return
+        }
+
+        playbackMonitorObserver.start()
+
+        audioEffectsSnapshotObserver.start(guildId = guildId, catchUp = hasObservedEditor)
+
+        hasObservedEditor = true
+    }
     private fun collectEvents() {
         viewModelScope.launch {
             events.collect { event -> handleEvent(event = event) }
@@ -170,11 +195,11 @@ class AudioEffectsViewModel(
                 }
             }
         }
-        playbackMonitorObserver.start()
-        audioEffectsSnapshotObserver.start(guildId = guildId)
+        startVisibleObservers(guildId = guildId)
     }
 
     private fun clearSession() {
+        hasObservedEditor = false
         presentationJobHandler.cancelAll()
         audioEffectsReadHandler.invalidateSnapshot()
         playbackMonitorObserver.stop()
