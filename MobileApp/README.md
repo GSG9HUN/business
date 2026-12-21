@@ -14,7 +14,7 @@ Discovery sections remain typed from UI events through domain and data using the
 
 Injected ViewModel use cases remain `private val` constructor properties, including dependencies passed to handlers or observers during initialization.
 
-AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and lifecycle-owned snapshot polling. AudioEffectsUiState stores independent isLoading and isCommandInFlight flags; foreground reads use their own job without acquiring the command lock. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts built directly as named MMusicStatusDetail rows, including feature-specific additions, and musicSoundProfileLabel is shared with the Now Playing summary.
+AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and SignalR invalidations and a visible-only five-second fallback during disconnection. AudioEffectsUiState stores independent isLoading and isCommandInFlight flags; foreground reads use their own job without acquiring the command lock. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts built directly as named MMusicStatusDetail rows, including feature-specific additions, and musicSoundProfileLabel is shared with the Now Playing summary.
 
 The audio-effect ViewModel prepares `AudioEffectsUiState.selectedProfile` from confirmed settings. Profile controls render this value without recognizing profiles from model settings; local draft edits keep the confirmed selection until readback.
 
@@ -280,6 +280,18 @@ PlaylistTrackViewModel follows the Queue event/handler and naming conventions, c
 PlaylistTrackRoute follows the QueueRoute convention: collect UI state, load data through events, and handle navigation/toast effects. PlaylistTrackEffectMessages owns localized toast mapping. PlaylistTrackScreen owns top-bar and floating-action-button configuration and forwards UI actions through onEvent.
 
 ---
+
+### Login availability
+
+The visible login route checks availability immediately and stops after the first online response. Offline responses and errors retry after 2, 4, 8, 16 and then 30 seconds. Leaving the route cancels the retry.
+
+### Shared playback synchronization
+
+CurrentTrack, Queue, Discovery and the playback service share one monitor for the selected guild. Initial subscription, explicit refresh and recovery can read REST. The monitor polls every 15 seconds only while disconnected. Rejoining a guild supplies playback, queue and bot status snapshots. A REST response retains changes received while it was in flight. Discovery content and pagination remain HTTP requests.
+
+### Realtime observers
+
+Android and iOS receive the generic playback, queue and bot status callbacks. The original event name stays in the payload. Command results use their individual callbacks. Visible destinations subscribe to screen invalidations. Pending commands and the foreground service have independent lifetimes. The gateway issues a synchronization event on guild join for server preferences and playlists. The music status summary and the open Discovery panel react to changes in live effects and server preferences.
 
 ### MobileRealtimeClient and PlaybackForegroundService
 

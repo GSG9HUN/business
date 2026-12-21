@@ -78,7 +78,8 @@ internal class AudioEffectsSnapshotObserver(
     }
 
     private suspend fun observeRealtime(guildId: String, refreshRequests: Channel<Unit>) {
-        observeGuildRealtimeUseCase(guildId = guildId).audioEffectsChanges()
+        observeGuildRealtimeUseCase(guildId = guildId)
+            .audioEffectsChanges()
             .collect {
                 refreshRequests.trySend(element = Unit)
             }

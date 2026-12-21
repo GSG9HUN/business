@@ -434,7 +434,8 @@ class PlaylistsViewModel(
 
     private fun observePlaylistChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId).playlistChanges()
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .playlistChanges()
                 .conflate()
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {

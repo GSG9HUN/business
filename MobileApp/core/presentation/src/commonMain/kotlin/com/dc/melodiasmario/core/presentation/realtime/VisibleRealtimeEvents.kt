@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.filter
 fun <T> Flow<T>.whileScreenVisible(isVisible: StateFlow<Boolean>): Flow<T> {
     val upstream = this
 
-    return channelFlow<T> {
+    return channelFlow {
         isVisible.collectLatest { visible ->
             if (visible) {
                 upstream.collect { event -> send(element = event) }

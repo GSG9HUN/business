@@ -33,7 +33,8 @@ class BotCommandRealtimeObserver(
         currentGuildId = guildId
         job?.cancel()
         job = coroutineScope.launch {
-            observeGuildRealtime(guildId).botCommandChanges()
+            observeGuildRealtime(guildId)
+                .botCommandChanges()
                 .collect { event ->
 
                     if (event.guildId == guildId) {

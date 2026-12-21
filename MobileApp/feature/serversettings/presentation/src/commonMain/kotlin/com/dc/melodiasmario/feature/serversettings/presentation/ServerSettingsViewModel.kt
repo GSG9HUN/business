@@ -254,7 +254,8 @@ class ServerSettingsViewModel(
 
     private fun observeSettingsChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId).serverSettingsChanges()
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .serverSettingsChanges()
                 .conflate()
                 .onEach {
                     _uiState.first { state -> !state.isCommandInFlight && !state.isLoading }

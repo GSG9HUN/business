@@ -554,16 +554,15 @@ class CurrentTrackViewModel(
 
     private fun observeFavorites(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Favorites) {
-            observeUserRealtimeUseCase().favoriteChanges()
+            observeUserRealtimeUseCase()
+                .favoriteChanges()
                 .conflate()
                 .onEach { _uiState.first { state -> !state.favorite.isLoading } }
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {
                     presentationJobHandler.ensureCurrent()
 
-                    if (currentGuildId == guildId
-                        && _uiState.value.favorite.trackUri != null
-                    ) {
+                    if (currentGuildId == guildId && _uiState.value.favorite.trackUri != null) {
                         currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
                     }
                 }
@@ -575,15 +574,11 @@ class CurrentTrackViewModel(
             realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
                 _uiState.first { currentTrackState -> !currentTrackState.favorite.isLoading }
 
-                if (currentGuildId == guildId
-                    && !_uiState.value.isMusicStatusLoading
-                ) {
+                if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading) {
                     loadMusicStatus()
                 }
 
-                if (currentGuildId == guildId
-                    && _uiState.value.favorite.trackUri != null
-                ) {
+                if (currentGuildId == guildId && _uiState.value.favorite.trackUri != null) {
                     currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
                 }
             }
@@ -592,7 +587,8 @@ class CurrentTrackViewModel(
 
     private fun observeMusicStatus(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
-            observeGuildRealtimeUseCase(guildId = guildId).musicStatusChanges()
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .musicStatusChanges()
                 .onEach { _uiState.first { state -> !state.isMusicStatusLoading } }
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {

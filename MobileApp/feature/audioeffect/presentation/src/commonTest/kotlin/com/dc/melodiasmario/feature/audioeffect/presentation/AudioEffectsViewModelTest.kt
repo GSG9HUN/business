@@ -103,4 +103,14 @@ class AudioEffectsViewModelTest {
     fun refreshIsIgnoredWhileCommandAwaitsCompletion() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun hiddenEditorStopsSnapshotReadsWithoutCancellingPendingCommands() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun returningToEditorRefreshesMetadataAndPreservesDirtyDraft() {
+        throw NotImplementedError()
+    }
 }

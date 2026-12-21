@@ -175,7 +175,8 @@ class GuildSelectorViewModel(
 
     private fun observeGuildChanges() {
         presentationJobHandler.launchIfIdle(key = JobKey.Realtime) {
-            observeUserRealtimeUseCase().guildChanges()
+            observeUserRealtimeUseCase()
+                .guildChanges()
                 .conflate()
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect {

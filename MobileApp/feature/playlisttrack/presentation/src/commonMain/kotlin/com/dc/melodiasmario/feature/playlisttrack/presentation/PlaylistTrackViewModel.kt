@@ -442,12 +442,10 @@ class PlaylistTrackViewModel(
         super.onCleared()
     }
 
-    private fun observePlaylistChanges(
-        guildId: String,
-        playlistId: String
-    ) {
+    private fun observePlaylistChanges(guildId: String, playlistId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId).playlistChanges(playlistId = playlistId)
+            observeGuildRealtimeUseCase(guildId = guildId)
+                .playlistChanges(playlistId = playlistId)
                 .whileScreenVisible(isVisible = isScreenVisible)
                 .collect { playlistEvent ->
                     presentationJobHandler.ensureCurrent()
@@ -472,10 +470,7 @@ class PlaylistTrackViewModel(
         }
     }
 
-    private fun observeConnection(
-        guildId: String,
-        playlistId: String
-    ) {
+    private fun observeConnection(guildId: String, playlistId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Connection) {
             realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
                 _uiState.first { playlistState -> !playlistState.isLoading && !playlistState.isRefreshing && !playlistState.isCommandInFlight }

@@ -1,10 +1,10 @@
 # observer
 
-Lifecycle-bound periodic reads of stored audio settings.
+Visible editor synchronization for stored audio settings.
 
 ## Overview
 
-Polling uses the ViewModel's PresentationJobHandler, waits five seconds between reads and only reads when the editor can accept changes. The owner cancels it with all session jobs.
+The observer conflates SignalR invalidations and reads the current page when loading and commands finish. Only disconnected editors poll every five seconds. The route stops background jobs when hidden and requests one read on return. Unapplied drafts survive these reads.
 
 ## Subfolders
 
@@ -16,7 +16,7 @@ This package has no subfolders.
 
 **Files:** `AudioEffectsSnapshotObserver.kt`
 
-**Purpose:** Polling uses the ViewModel's PresentationJobHandler, waits five seconds between reads and only reads when the editor can accept changes. The owner cancels it with all session jobs.
+**Purpose:** The observer conflates SignalR invalidations and reads the current page when loading and commands finish. Only disconnected editors poll every five seconds. The route stops background jobs when hidden and requests one read on return. Unapplied drafts survive these reads.
 
 ## Related Components
 
