@@ -118,9 +118,16 @@ class LoginViewModel(
 
     private fun startStatusPolling() {
         presentationJobHandler.launchIfIdle(key = JobKey.StatusPolling) {
+            var retryDelayMillis = POLLING_INTERVAL_MS
+
             while (isActive) {
-                checkApiStatus()
-                delay(duration = POLLING_INTERVAL_MS.milliseconds)
+                if (checkApiStatus()) {
+                    return@launchIfIdle
+                }
+
+                delay(timeMillis = retryDelayMillis)
+
+                retryDelayMillis = (retryDelayMillis * BACKOFF_FACTOR).coerceAtMost(maximumValue = MAX_RETRY_DELAY_MILLIS)
             }
         }
     }
@@ -129,22 +136,25 @@ class LoginViewModel(
         presentationJobHandler.cancel(key = JobKey.StatusPolling)
     }
 
-    private suspend fun checkApiStatus() {
+    private suspend fun checkApiStatus(): Boolean {
+        var online = false
+
         checkApiStatusUseCase()
             .collect { status ->
                 presentationJobHandler.ensureCurrent()
 
                 when (status) {
                     is Resource.Loading -> {
-                        _uiState.update { currentState ->
-                            currentState.copy(isLoading = true)
-                        }
+                        _uiState.update { currentState -> currentState.copy(isLoading = true) }
                     }
 
                     is Resource.Success -> {
+                        online = status.data == ApiConnectionStatus.Online
+
                         _uiState.update { currentState ->
                             currentState.copy(
                                 isLoading = false,
+                                errorMessage = null,
                                 apiConnectionStatus = status.data
                             )
                         }
@@ -161,6 +171,8 @@ class LoginViewModel(
                     }
                 }
             }
+
+        return online
     }
 
     private suspend fun onAuthTicketReceived(ticket: String) {
@@ -209,5 +221,10 @@ class LoginViewModel(
     private enum class JobKey {
         StatusPolling,
         AuthTickets
+    }
+
+    private companion object {
+        const val BACKOFF_FACTOR = 2L
+        const val MAX_RETRY_DELAY_MILLIS = 30_000L
     }
 }

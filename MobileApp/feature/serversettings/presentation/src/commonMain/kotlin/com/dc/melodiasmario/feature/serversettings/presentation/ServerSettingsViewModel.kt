@@ -78,9 +78,19 @@ class ServerSettingsViewModel(
         onTrackPendingCommand = { command ->
             botCommandCoordinator.handleCompletion(
                 command = command,
-                onSucceeded = { _effect.emit(value = ServerSettingsEffect.Message.Saved) },
+                onSucceeded = {
+                    if (!playbackState.value.isConnected) {
+                        loadSettings()
+                    }
+
+                    _effect.emit(value = ServerSettingsEffect.Message.Saved)
+                },
                 onFailed = { _effect.emit(value = ServerSettingsEffect.Message.Failed) },
-                onTimedOut = { _effect.emit(value = ServerSettingsEffect.Message.OutcomeUnknown) },
+                onTimedOut = {
+                    loadSettings()
+
+                    _effect.emit(value = ServerSettingsEffect.Message.OutcomeUnknown)
+                },
                 onCompleted = { loadSettings() }
             )
         }
