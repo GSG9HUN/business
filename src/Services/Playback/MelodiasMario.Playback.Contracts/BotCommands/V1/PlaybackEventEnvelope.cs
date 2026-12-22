@@ -6,6 +6,6 @@ public sealed record PlaybackEventEnvelope(
     string Channel,
     string EventName,
     BotCommandContract? Command,
-    string? PayloadJson = null,
-    long? StreamVersion = null
+    string? PayloadJson,
+    long? StreamVersion
 );

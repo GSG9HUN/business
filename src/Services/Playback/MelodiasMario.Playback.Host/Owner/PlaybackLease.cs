@@ -6,12 +6,33 @@ namespace MelodiasMario.Playback.Host.Owner;
 public sealed class PlaybackLease : IAsyncDisposable
 {
     private const string ReadyQuery = """
-        SELECT current_database() = 'playback_db'
-            AND current_user = 'playback_runtime'
-            AND (SELECT array_agg(version ORDER BY version) FROM public.playback_schema_migrations) = ARRAY[1]
-            AND NOT has_table_privilege('public.playback_schema_migrations', 'INSERT,UPDATE,DELETE,TRUNCATE')
-            AND has_table_privilege('public.bot_control_commands', 'UPDATE')
-        """;
+                                      SELECT current_database() = 'playback_db'
+                                          AND current_user = 'playback_runtime'
+                                          AND (
+                                              SELECT array_agg(version ORDER BY version)
+                                              FROM public.playback_schema_migrations
+                                          ) = ARRAY[1, 2]
+                                          AND NOT has_table_privilege(
+                                              'public.playback_schema_migrations',
+                                              'INSERT,UPDATE,DELETE,TRUNCATE'
+                                          )
+                                          AND has_table_privilege(
+                                              'public.bot_control_commands',
+                                              'UPDATE'
+                                          )
+                                          AND has_table_privilege(
+                                              'public.playback_stream_versions',
+                                              'SELECT'
+                                          )
+                                          AND has_table_privilege(
+                                              'public.playback_stream_versions',
+                                              'INSERT'
+                                          )
+                                          AND has_table_privilege(
+                                              'public.playback_stream_versions',
+                                              'UPDATE'
+                                          )
+                                      """;
 
     private readonly NpgsqlConnection _session;
 
