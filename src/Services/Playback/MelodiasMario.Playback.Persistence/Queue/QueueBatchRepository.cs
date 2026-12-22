@@ -1,5 +1,6 @@
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -106,18 +107,42 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
     /// <param name = "explicitLeave">Whether batch closure is requested by an explicit leave rather than idle completion.</param>
     /// <param name = "ct">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal Task<bool> CloseAsync(ulong guildId, bool explicitLeave, CancellationToken ct) => PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
+    internal Task<bool> CloseAsync(ulong guildId, bool explicitLeave, CancellationToken ct)
     {
-        var closed = await QueueBatchStore.CloseAsync(db, guildId, explicitLeave, token);
+        return PostgreSqlConcurrencyHelper
+            .ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
+                {
+                    var closed = await QueueBatchStore.CloseAsync(db, guildId, explicitLeave, token);
 
-        if (closed && explicitLeave)
-        {
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, token);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, QueueEventNames.RepeatModeChanged, token);
-        }
+                    if (!closed || !explicitLeave)
+                    {
+                        return closed;
+                    }
 
-        return closed;
-    }, ct);
+                    await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, token);
+
+                    var payload = await db.GuildPlaybackStates
+                        .AsNoTracking()
+                        .Where(state => state.GuildId == guildId)
+                        .Select(state => new RepeatModeChangedPayload(
+                            state.IsRepeating,
+                            state.IsRepeatingList
+                        ))
+                        .SingleOrDefaultAsync(token);
+
+                    await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
+                        dbContext: db,
+                        guildId: guildId,
+                        eventName: QueueEventNames.RepeatModeChanged,
+                        cancellationToken: token,
+                        payload: payload
+                    );
+
+                    return closed;
+                },
+                ct
+            );
+    }
 
     /// <summary>
     /// Reads recent playback batches with a bounded history limit and canonical track counts.

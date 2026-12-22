@@ -252,19 +252,18 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     }
 
     /// <inheritdoc/>
-    public async Task SetPlaybackPositionAsync(
-        ulong guildId,
-        TimeSpan position,
-        bool isPaused,
-        string? realtimeEventName = null,
-        CancellationToken cancellationToken = default)
+    public async Task SetPlaybackPositionAsync(ulong guildId, TimeSpan position, bool isPaused, string? realtimeEventName = null, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         try
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
+
+            var state = await dbContext.GuildPlaybackStates
+                .FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {
@@ -272,21 +271,28 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
                 {
                     GuildId = guildId,
                     IsRepeating = false,
-                    IsRepeatingList = false,
-                    IsPaused = isPaused,
-                    PositionSeconds = ToPositionSeconds(position),
-                    PositionUpdatedAtUtc = DateTimeOffset.UtcNow,
-                    UpdatedAtUtc = DateTimeOffset.UtcNow
+                    IsRepeatingList = false
                 };
+
                 dbContext.GuildPlaybackStates.Add(state);
             }
-            else
-            {
-                ApplyPlaybackPosition(state, position, isPaused);
-            }
+
+            ApplyPlaybackPosition(state, position, isPaused);
 
             await dbContext.SaveChangesAsync(cancellationToken);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(dbContext, guildId, realtimeEventName ?? GetPlaybackPositionEventName(isPaused), cancellationToken);
+
+            var eventName = realtimeEventName ?? GetPlaybackPositionEventName(isPaused);
+
+            var payload = await CreatePlaybackStatePayloadAsync(dbContext, state, cancellationToken);
+
+            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
+                dbContext: dbContext,
+                guildId: guildId,
+                eventName: eventName,
+                cancellationToken: cancellationToken,
+                payload: payload
+            );
+
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)
@@ -377,5 +383,36 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         }
 
         return position.TotalSeconds >= int.MaxValue ? int.MaxValue : (int)position.TotalSeconds;
+    }
+
+    private static async Task<PlaybackStateChangedPayload?> CreatePlaybackStatePayloadAsync(
+            PlaybackDbContext dbContext,
+            GuildPlaybackStateEntity state,
+            CancellationToken cancellationToken)
+    {
+        if (state.QueueItemId is not { } queueItemId
+            || state.PositionUpdatedAtUtc is not { } updatedAtUtc
+            || state.CurrentTrackIdentifier is null)
+        {
+            return null;
+        }
+
+        var operationId = await dbContext.GuildQueueItems
+            .AsNoTracking()
+            .Where(item => item.GuildId == state.GuildId && item.Id == queueItemId)
+            .Select(item => item.PlaybackOperationId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (operationId is null || operationId == Guid.Empty)
+        {
+            return null;
+        }
+
+        return new PlaybackStateChangedPayload(
+            PlaybackOperationId: operationId.Value,
+            IsPaused: state.IsPaused,
+            PositionSeconds: state.PositionSeconds,
+            PositionUpdatedAtUtc: updatedAtUtc
+        );
     }
 }

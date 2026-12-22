@@ -2,6 +2,7 @@ using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
@@ -59,8 +60,22 @@ public sealed class RepeatListRepository(IDbContextFactory<PlaybackDbContext> fa
             state.IsRepeating = target == RepeatMode.One;
             state.IsRepeatingList = target == RepeatMode.All;
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
             await db.SaveChangesAsync(token);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, QueueEventNames.RepeatModeChanged, token);
+
+            var payload = new RepeatModeChangedPayload(
+                IsRepeating: state.IsRepeating,
+                IsRepeatingList: state.IsRepeatingList
+            );
+
+            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
+                dbContext: db,
+                guildId: guildId,
+                eventName: QueueEventNames.RepeatModeChanged,
+                cancellationToken: token,
+                payload: payload
+            );
+
             return target switch
             {
                 RepeatMode.One => RepeatChangeResult.TrackEnabled,
