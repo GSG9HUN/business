@@ -260,7 +260,15 @@ public sealed class MobileGatewayTests
     public async Task VolumeUpdatesRespectTheRequestedWireFormat(string topics, string change, string baseline)
     {
         var polls = 0;
-        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "playback_state_updates", "VolumeChanged", null);
+        var item = new PlaybackEventEnvelope(
+            EventId: Guid.NewGuid(),
+            Version: 8,
+            Channel: "playback_state_updates",
+            EventName: "VolumeChanged",
+            Command: null,
+            PayloadJson: """{"volumePercent":75}""",
+            StreamVersion: 1
+        );
         await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
         {
             "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
@@ -316,7 +324,15 @@ public sealed class MobileGatewayTests
     public async Task QueueSubscriptionPreservesTheOperationAndReceivesOneCallbackBeforeRecovery()
     {
         var polls = 0;
-        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "queue_updates", "QueueShuffled", null);
+        var item = new PlaybackEventEnvelope(
+            EventId: Guid.NewGuid(),
+            Version: 8,
+            Channel: "queue_updates",
+            EventName: "QueueShuffled",
+            Command: null,
+            PayloadJson: null,
+            StreamVersion: 1
+        );
         await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
         {
             "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),

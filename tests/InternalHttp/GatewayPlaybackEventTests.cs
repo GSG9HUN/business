@@ -207,11 +207,29 @@ public sealed class GatewayPlaybackEventTests
     {
         var command = new BotCommandContract(id, guildId, userId, "pause", "Done", null,
             DateTimeOffset.UnixEpoch, null, null, "{}");
-        return new PlaybackEventEnvelope(Guid.NewGuid(), version, "bot_control_command_updates", "BotControlCommandSucceeded", command);
+
+        return new PlaybackEventEnvelope(
+            EventId: Guid.NewGuid(),
+            Version: version,
+            Channel: "bot_control_command_updates",
+            EventName: "BotControlCommandSucceeded",
+            Command: command,
+            PayloadJson: null,
+            StreamVersion: null
+        );
     }
 
-    private static PlaybackEventEnvelope QueueEvent(long version) =>
-        new(Guid.NewGuid(), version, "queue_updates", "QueueCleared", null);
+    private static PlaybackEventEnvelope QueueEvent(long version) {
+        return new PlaybackEventEnvelope(
+            EventId: Guid.NewGuid(),
+            Version: version,
+            Channel: "queue_updates",
+            EventName: "QueueCleared",
+            Command: null,
+            PayloadJson: null,
+            StreamVersion: version
+        );
+    }
 
     private void Page(long? after, long head, params PlaybackEventEnvelope[] events) =>
         _feed.Setup(x => x.PollAsync(123, after, It.IsAny<CancellationToken>()))
