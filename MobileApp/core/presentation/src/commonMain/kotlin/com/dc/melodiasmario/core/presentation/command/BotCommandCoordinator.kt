@@ -2,8 +2,6 @@ package com.dc.melodiasmario.core.presentation.command
 
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.BotCommandRealtimeObserver
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
@@ -27,8 +25,8 @@ import kotlinx.coroutines.launch
  * Call its methods on the supplied scope's serialized dispatcher (the UI dispatcher in ViewModels).
  */
 class BotCommandCoordinator(
-    coroutineScope: CoroutineScope,
-    observeGuildRealtime: (guildId: String, topics: Set<RealtimeTopic>) -> Flow<RealtimeEvent>,
+    private val coroutineScope: CoroutineScope,
+    private val observeCommands: (guildId: String) -> Flow<BotControlCommandRealtimeEvent>,
     private val currentUserIdProvider: () -> String? = { null },
     private val observeCommandStatus: (
         guildId: String,
@@ -42,7 +40,7 @@ class BotCommandCoordinator(
     private val pending = mutableMapOf<String, CompletableDeferred<BotCommandResult>>()
     private val botCommandRealtimeObserver = BotCommandRealtimeObserver(
         coroutineScope = coroutineScope,
-        observeGuildRealtime = observeGuildRealtime,
+        observeCommands = observeCommands,
         onSucceeded = { commandEvent -> onTerminal(event = commandEvent, result = BotCommandResult.Succeeded) },
         onFailed = { commandEvent ->
             onTerminal(

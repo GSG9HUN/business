@@ -3,7 +3,6 @@ package com.dc.melodiasmario.core.presentation.command
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -23,7 +22,7 @@ class BotCommandCompletionHandlerTest {
         val calls = mutableListOf<String>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { _, _ -> emptyFlow() }
+            observeCommands = { _ -> emptyFlow() }
         )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(
@@ -42,7 +41,7 @@ class BotCommandCompletionHandlerTest {
         val calls = mutableListOf<String>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { _, _ -> emptyFlow() }
+            observeCommands = { _ -> emptyFlow() }
         )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(
@@ -58,10 +57,10 @@ class BotCommandCompletionHandlerTest {
     @Test
     fun realtimeFailurePreservesErrorKey(): TestResult = runTest {
         val calls = mutableListOf<String>()
-        val events = MutableSharedFlow<RealtimeEvent>()
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { _, _ -> events }
+            observeCommands = { _ -> events }
         )
         botCommandCoordinator.start(guildId = "guild")
         val waiter = async {
@@ -100,7 +99,7 @@ class BotCommandCompletionHandlerTest {
         val calls = mutableListOf<String>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { _, _ -> emptyFlow() },
+            observeCommands = { _ -> emptyFlow() },
         )
         botCommandCoordinator.start(guildId = "guild")
         botCommandCoordinator.handleCompletion(
@@ -119,7 +118,7 @@ class BotCommandCompletionHandlerTest {
         val calls = mutableListOf<String>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { _, _ -> emptyFlow() }
+            observeCommands = { _ -> emptyFlow() }
         )
         botCommandCoordinator.start(guildId = "guild")
         val waiter = async {

@@ -25,28 +25,22 @@ import com.dc.melodiasmario.core.domain.queue.usecase.ClearQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.MoveTrackToIndexUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.RemoveFromQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
-import com.dc.melodiasmario.core.presentation.realtime.MusicStatusRefreshQueue
-import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.favoriteChanges
-import com.dc.melodiasmario.core.presentation.realtime.musicStatusChanges
-import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
+import com.dc.melodiasmario.core.realtime.events.MusicStatusRefreshQueue
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
+import com.dc.melodiasmario.core.realtime.screen.PlayerRealtime
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackCommandHandler
 import com.dc.melodiasmario.feature.currenttrack.presentation.command.CurrentTrackFavoriteHandler
 import com.dc.melodiasmario.feature.currenttrack.presentation.dialog.CurrentTrackDialog
@@ -58,7 +52,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
@@ -92,14 +85,13 @@ class CurrentTrackViewModel(
     private val shuffleQueueUseCase: ShuffleQueueUseCase,
     private val getMusicSearchCapabilitiesUseCase: GetMusicSearchCapabilitiesUseCase,
     private val searchMusicUseCase: SearchMusicUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val commandRealtime: CommandRealtime,
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val playbackNotificationController: PlaybackNotificationController,
     private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
-    private val observeUserRealtimeUseCase: ObserveUserRealtimeUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
+    private val realtime: PlayerRealtime
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = CurrentTrackUiState())
 
@@ -137,7 +129,7 @@ class CurrentTrackViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommands = commandRealtime::events,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
@@ -240,11 +232,6 @@ class CurrentTrackViewModel(
     )
 
     private val isScreenVisible = MutableStateFlow(value = false)
-
-    private val realtimeRefreshObserver = RealtimeRefreshObserver(
-        connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
-    )
 
     init {
         collectEvents()
@@ -558,18 +545,15 @@ class CurrentTrackViewModel(
 
     private fun observeFavorites(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Favorites) {
-            observeUserRealtimeUseCase(topic = RealtimeTopic.Favorites)
-                .favoriteChanges()
-                .conflate()
-                .onEach { _uiState.first { state -> !state.favorite.isLoading } }
-                .whileScreenVisible(isVisible = isScreenVisible)
-                .collect {
-                    presentationJobHandler.ensureCurrent()
+            realtime.favorites(isVisible = isScreenVisible) {
+                _uiState.first { state -> !state.favorite.isLoading }
+            }.collect {
+                presentationJobHandler.ensureCurrent()
 
-                    if (currentGuildId == guildId && _uiState.value.favorite.trackUri != null) {
-                        currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
-                    }
+                if (currentGuildId == guildId && _uiState.value.favorite.trackUri != null) {
+                    currentTrackFavoriteHandler.loadFavoriteStatus(force = true)
                 }
+            }
         }
     }
 
@@ -583,7 +567,7 @@ class CurrentTrackViewModel(
                 }
             }
 
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
+            realtime.fallback.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
                 if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading) {
                     loadMusicStatus()
                 }
@@ -595,9 +579,7 @@ class CurrentTrackViewModel(
 
     private fun observeMusicStatus(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
-            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.AudioEffects, RealtimeTopic.Settings))
-                .musicStatusChanges()
-                .whileScreenVisible(isVisible = isScreenVisible)
+            realtime.musicStatus(guildId = guildId, isVisible = isScreenVisible)
                 .collect { parts ->
                     presentationJobHandler.ensureCurrent()
 
@@ -606,10 +588,6 @@ class CurrentTrackViewModel(
                     }
                 }
         }
-    }
-
-    private companion object {
-        const val FALLBACK_INTERVAL_MILLIS = 30_000L
     }
 
     private enum class JobKey {

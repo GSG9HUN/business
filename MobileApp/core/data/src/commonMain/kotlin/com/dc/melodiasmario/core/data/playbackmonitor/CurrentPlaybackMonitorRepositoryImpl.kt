@@ -4,17 +4,14 @@ import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.GetCurrentTrackUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRepository
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
+import com.dc.melodiasmario.core.realtime.playback.PlaybackAudience
+import com.dc.melodiasmario.core.realtime.playback.PlaybackRealtime
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -23,17 +20,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -46,8 +39,7 @@ import org.koin.core.annotation.Single
 class CurrentPlaybackMonitorRepositoryImpl(
     private val authSessionMemoryCache: AuthSessionMemoryCache,
     private val getCurrentTrackUseCase: GetCurrentTrackUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
+    private val realtime: PlaybackRealtime
 ) : CurrentPlaybackMonitorRepository {
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
@@ -101,31 +93,20 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 monitor.cancel()
             }
 
-            _playbackMonitorState.subscriptionCount
-                .combine(flow = notifications.subscriptionCount) { screens, services ->
-                    when {
-                        screens > 0 -> setOf(
-                            RealtimeTopic.Playback,
-                            RealtimeTopic.Volume,
-                            RealtimeTopic.Queue,
-                            RealtimeTopic.BotStatus
-                        )
-                        services > 0 -> setOf(RealtimeTopic.Playback)
-                        else -> emptySet()
-                    }
+            realtime.audience(
+                screens = _playbackMonitorState.subscriptionCount,
+                notifications = notifications.subscriptionCount
+            ).collectLatest { audience ->
+                if (audience != null) {
+                    observeActiveGuild(guildId = guildId, account = account, audience = audience)
                 }
-                .distinctUntilChanged()
-                .collectLatest { topics ->
-                    if (topics.isNotEmpty()) {
-                        observeActiveGuild(guildId = guildId, account = account, topics = topics)
-                    }
-                }
+            }
         }
     }
 
-    private suspend fun observeActiveGuild(guildId: String, account: Long, topics: Set<RealtimeTopic>) {
+    private suspend fun observeActiveGuild(guildId: String, account: Long, audience: PlaybackAudience) {
         coroutineScope {
-            val playbackOnly = RealtimeTopic.Queue !in topics
+            val playbackOnly = audience == PlaybackAudience.Notification
             val resources = if (playbackOnly) {
                 setOf(RefreshTarget.Playback)
             } else {
@@ -165,9 +146,8 @@ class CurrentPlaybackMonitorRepositoryImpl(
             }
 
             launch {
-                observeGuildRealtimeUseCase(guildId = guildId, topics = topics)
-                    .collect { event ->
-                        currentCoroutineContext().ensureActive()
+                realtime.events(guildId = guildId, audience = audience)
+                    .collect { event -> currentCoroutineContext().ensureActive()
 
                         if (event.guildId != guildId || !isCurrent(guildId = guildId, account = account)) {
                             return@collect
@@ -238,20 +218,9 @@ class CurrentPlaybackMonitorRepositoryImpl(
     }
 
     private suspend fun observeConnection() {
-        observeRealtimeConnectionStateUseCase().map { connectionState -> connectionState == RealtimeConnectionState.Connected }
-            .distinctUntilChanged().collectLatest { isConnected ->
-                currentState = currentState.copy(isConnected = isConnected)
-
-                if (!isConnected) {
-                    pollFallback()
-                }
-            }
-    }
-
-    private suspend fun pollFallback() {
-        while (currentCoroutineContext().isActive) {
-            delay(duration = REFRESH_INTERVAL_MILLIS.milliseconds)
-
+        realtime.fallback.observe(onConnectionChanged = { connected ->
+            currentState = currentState.copy(isConnected = connected) })
+        {
             if (!currentState.isRefreshing) {
                 refresh()
             }
@@ -306,6 +275,5 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
     private companion object {
         const val INITIAL_SNAPSHOT_WAIT_MILLIS = 1_500L
-        const val REFRESH_INTERVAL_MILLIS = 15_000L
     }
 }

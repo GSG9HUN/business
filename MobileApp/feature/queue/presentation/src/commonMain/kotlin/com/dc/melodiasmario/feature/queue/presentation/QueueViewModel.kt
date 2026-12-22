@@ -14,7 +14,6 @@ import com.dc.melodiasmario.core.domain.queue.usecase.ClearQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.MoveTrackToIndexUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.RemoveFromQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
@@ -25,6 +24,7 @@ import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
 import com.dc.melodiasmario.feature.queue.presentation.command.QueueCommandHandler
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistController
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSaveManager
@@ -50,7 +50,7 @@ class QueueViewModel(
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val commandRealtime: CommandRealtime,
     private val addToQueueUseCase: AddToQueueUseCase,
     private val removeFromQueueUseCase: RemoveFromQueueUseCase,
     private val clearQueueUseCase: ClearQueueUseCase,
@@ -98,7 +98,7 @@ class QueueViewModel(
 
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommands = commandRealtime::events,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )

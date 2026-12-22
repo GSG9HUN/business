@@ -194,6 +194,12 @@ Queue localization resources keep a single entry per key; duplicated button labe
 
 ---
 
+### core:realtime
+
+The [realtime module](core/realtime/README.md) coordinates connection ownership, retries, event routing, visible subscriptions and disconnected fallback. Feature ViewModels use typed event sources. The shared playback monitor owns snapshot reduction. The network module owns the Android and iOS SignalR transports.
+
+---
+
 ### core:presentation
 
 **Purpose:** The core:presentation module contains shared command coordination, effects, action runners, queue reducers, search controllers, presentation models, and mappings. It depends on core:common and core:model, with no dependency on common-ui or domain. Compose components and localized labels remain in core:common-ui, which consumes the shared presentation contracts.
@@ -336,4 +342,5 @@ Playlist cover updates and playlist-track deletion validate HTTP response status
 - [core/common-ui](core/common-ui/README.md) - Shared Compose components and theme conventions.
 - [core/presentation](core/presentation/README.md) - Shared command, playback, and search coordination.
 - [iosApp](iosApp) - Native iOS entry point and platform setup.
+- [core/realtime](core/realtime/README.md) - Subscription lifecycle and the screen event matrix.
 - [core/network](core/network/README.md) - HTTP services, DTOs, and realtime transport contracts.

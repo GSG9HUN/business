@@ -9,21 +9,17 @@ import com.dc.melodiasmario.core.domain.playlisttrack.usecase.AddPlaylistTrackUs
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.GetPlaylistDetailUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.LoadPlaylistUseCase
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.RemovePlaylistTrackUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
-import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.playlistChanges
-import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
+import com.dc.melodiasmario.core.realtime.screen.PlaylistDetailChange
+import com.dc.melodiasmario.core.realtime.screen.PlaylistTrackRealtime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -47,9 +43,9 @@ class PlaylistTrackViewModel(
     private val loadPlaylistUseCase: LoadPlaylistUseCase,
     private val getMusicSearchCapabilitiesUseCase: GetMusicSearchCapabilitiesUseCase,
     private val searchMusicUseCase: SearchMusicUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val commandRealtime: CommandRealtime,
     private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
+    private val realtime: PlaylistTrackRealtime
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = PlaylistTrackUiState())
 
@@ -73,7 +69,7 @@ class PlaylistTrackViewModel(
 
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommands = commandRealtime::events,
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
@@ -87,12 +83,6 @@ class PlaylistTrackViewModel(
         currentGuildIdProvider = { currentGuildId }
     )
     private val isScreenVisible = MutableStateFlow(value = false)
-
-    private val realtimeRefreshObserver = RealtimeRefreshObserver(
-        connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS,
-        refreshOnReconnect = false
-    )
 
     init {
         collectEvents()
@@ -445,25 +435,22 @@ class PlaylistTrackViewModel(
 
     private fun observePlaylistChanges(guildId: String, playlistId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.Playlists))
-                .playlistChanges(playlistId = playlistId)
-                .whileScreenVisible(isVisible = isScreenVisible)
-                .collect { playlistEvent ->
+            realtime.changes(guildId = guildId, playlistId = playlistId, isVisible = isScreenVisible)
+                .collect { change ->
                     presentationJobHandler.ensureCurrent()
 
                     if (currentGuildId != guildId || currentPlaylistId != playlistId) {
                         return@collect
                     }
 
-                    when (playlistEvent.eventName) {
-                        MobileRealtimeEventNames.PlaylistDeleted -> {
+                    when (change) {
+                        PlaylistDetailChange.Deleted -> {
                             presentationJobHandler.cancel(key = JobKey.Page)
 
                             _effect.emit(value = PlaylistTrackEffect.Navigation.Back)
                         }
 
-                        MobileRealtimeEventNames.PlaylistUpdated,
-                        MobileRealtimeEventNames.PlaylistTracksChanged -> {
+                        PlaylistDetailChange.Refresh -> {
                             refreshPlaylist()
                         }
                     }
@@ -473,7 +460,7 @@ class PlaylistTrackViewModel(
 
     private fun observeConnection(guildId: String, playlistId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Connection) {
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
+            realtime.fallback.observeWhileVisible(isVisible = isScreenVisible) {
                 _uiState.first { playlistState -> !playlistState.isLoading && !playlistState.isRefreshing && !playlistState.isCommandInFlight }
 
                 if (currentGuildId == guildId && currentPlaylistId == playlistId) {
@@ -488,9 +475,5 @@ class PlaylistTrackViewModel(
         Page,
         Realtime,
         Connection
-    }
-
-    private companion object {
-        const val FALLBACK_INTERVAL_MILLIS = 15_000L
     }
 }

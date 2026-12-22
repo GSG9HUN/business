@@ -13,8 +13,6 @@ import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCas
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.curve.createBassEqualizerCurve
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
@@ -23,6 +21,8 @@ import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.realtime.screen.AudioEffectsRealtime
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
 import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsCommandHandler
 import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsReadHandler
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
@@ -47,13 +47,13 @@ class AudioEffectsViewModel(
     private val applyAudioEffectsUseCase: ApplyAudioEffectsUseCase,
     private val saveAudioEffectPresetUseCase: SaveAudioEffectPresetUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase,
+    private val realtime: AudioEffectsRealtime,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val playUseCase: PlayUseCase,
     private val pauseUseCase: PauseUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val commandRealtime: CommandRealtime,
     private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = AudioEffectsUiState())
@@ -79,7 +79,7 @@ class AudioEffectsViewModel(
     )
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommands = commandRealtime::events,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
@@ -138,9 +138,7 @@ class AudioEffectsViewModel(
         AudioEffectsSnapshotObserver(
             presentationJobHandler = presentationJobHandler,
             uiState = uiState,
-            observeGuildRealtimeUseCase = observeGuildRealtimeUseCase,
-            observeRealtimeConnectionStateUseCase =
-                observeRealtimeConnectionStateUseCase,
+            realtime = realtime,
             markChange = audioEffectsReadHandler::markChange,
             refreshIfNeeded = audioEffectsReadHandler::refreshIfNeeded
         )

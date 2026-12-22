@@ -14,26 +14,20 @@ import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPl
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.AddToQueueUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseCase
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
-import com.dc.melodiasmario.core.presentation.realtime.MusicStatusRefreshQueue
-import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.favoriteChanges
-import com.dc.melodiasmario.core.presentation.realtime.musicStatusChanges
-import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
+import com.dc.melodiasmario.core.realtime.events.MusicStatusRefreshQueue
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
+import com.dc.melodiasmario.core.realtime.screen.PlayerRealtime
 import com.dc.melodiasmario.feature.discovery.presentation.command.DiscoveryCommandHandler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +35,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -62,10 +55,9 @@ class DiscoveryViewModel(
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val commandRealtime: CommandRealtime,
     private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
-    private val observeUserRealtimeUseCase: ObserveUserRealtimeUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
+    private val realtime: PlayerRealtime
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DiscoveryUiState())
 
@@ -89,7 +81,7 @@ class DiscoveryViewModel(
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
+        observeCommands = commandRealtime::events,
         currentUserIdProvider = { currentUserId },
         observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
@@ -134,11 +126,6 @@ class DiscoveryViewModel(
     )
 
     private val isScreenVisible = MutableStateFlow(value = false)
-
-    private val realtimeRefreshObserver = RealtimeRefreshObserver(
-        connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
-    )
 
     init {
         collectEvents()
@@ -413,18 +400,15 @@ class DiscoveryViewModel(
 
     private fun observeFavorites(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Favorites) {
-            observeUserRealtimeUseCase(topic = RealtimeTopic.Favorites)
-                .favoriteChanges()
-                .conflate()
-                .onEach { _uiState.first { state -> !state.isCommandInFlight } }
-                .whileScreenVisible(isVisible = isScreenVisible)
-                .collect {
-                    presentationJobHandler.ensureCurrent()
+            realtime.favorites(isVisible = isScreenVisible) {
+                _uiState.first { state -> !state.isCommandInFlight }
+            }.collect {
+                presentationJobHandler.ensureCurrent()
 
-                    if (currentGuildId == guildId && _uiState.value.section == DiscoverySection.Favorites) {
-                        load(append = false)
-                    }
+                if (currentGuildId == guildId && _uiState.value.section == DiscoverySection.Favorites) {
+                    load(append = false)
                 }
+            }
         }
     }
 
@@ -438,7 +422,7 @@ class DiscoveryViewModel(
                 }
             }
 
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
+            realtime.fallback.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
                 if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading && _uiState.value.showMusicStatus) {
                     loadMusicStatus()
                 }
@@ -450,9 +434,7 @@ class DiscoveryViewModel(
 
     private fun observeMusicStatus(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
-            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.AudioEffects, RealtimeTopic.Settings))
-                .musicStatusChanges()
-                .whileScreenVisible(isVisible = isScreenVisible)
+            realtime.musicStatus(guildId = guildId, isVisible = isScreenVisible)
                 .collect { parts ->
                     presentationJobHandler.ensureCurrent()
 
@@ -471,9 +453,5 @@ class DiscoveryViewModel(
         Favorites,
         Connection,
         MusicStatusEvents
-    }
-
-    private companion object {
-        const val FALLBACK_INTERVAL_MILLIS = 30_000L
     }
 }

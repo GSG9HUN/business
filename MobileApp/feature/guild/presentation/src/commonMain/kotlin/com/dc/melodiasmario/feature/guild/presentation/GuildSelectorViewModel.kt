@@ -5,21 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
 import com.dc.melodiasmario.core.domain.guild.usecase.GetGuildUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveUserRealtimeUseCase
 import com.dc.melodiasmario.core.model.guild.Guild
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
-import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.guildChanges
-import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
+import com.dc.melodiasmario.core.realtime.screen.GuildSelectorRealtime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,8 +26,7 @@ import org.koin.core.annotation.KoinViewModel
 class GuildSelectorViewModel(
     private val getGuildUseCase: GetGuildUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
-    private val observeUserRealtimeUseCase: ObserveUserRealtimeUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
+    private val realtime: GuildSelectorRealtime
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = GuildSelectorUiState())
 
@@ -53,11 +46,6 @@ class GuildSelectorViewModel(
     val effect: SharedFlow<GuildSelectorEffect> = _effect.asSharedFlow()
 
     private val isScreenVisible = MutableStateFlow(value = false)
-
-    private val realtimeRefreshObserver = RealtimeRefreshObserver(
-        connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS
-    )
 
     init {
         collectEvents()
@@ -176,10 +164,7 @@ class GuildSelectorViewModel(
 
     private fun observeGuildChanges() {
         presentationJobHandler.launchIfIdle(key = JobKey.Realtime) {
-            observeUserRealtimeUseCase(topic = RealtimeTopic.Guilds)
-                .guildChanges()
-                .conflate()
-                .whileScreenVisible(isVisible = isScreenVisible)
+            realtime.changes(isVisible = isScreenVisible)
                 .collect {
                     presentationJobHandler.ensureCurrent()
                     onEvent(event = GuildSelectorEvent.RefreshClicked)
@@ -189,7 +174,7 @@ class GuildSelectorViewModel(
 
     private fun observeConnection() {
         presentationJobHandler.launchIfIdle(key = JobKey.Connection) {
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
+            realtime.fallback.observeWhileVisible(isVisible = isScreenVisible) {
                 _uiState.first { guildSelectorState -> !guildSelectorState.isLoading }
 
                 onEvent(event = GuildSelectorEvent.RefreshClicked)
@@ -209,10 +194,6 @@ class GuildSelectorViewModel(
     override fun onCleared() {
         presentationJobHandler.cancelAll()
         super.onCleared()
-    }
-
-    private companion object {
-        const val FALLBACK_INTERVAL_MILLIS = 60_000L
     }
 
     private enum class JobKey {

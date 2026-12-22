@@ -25,6 +25,8 @@ import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.model.search.MusicSearchCapability
 import com.dc.melodiasmario.core.model.search.MusicSearchPage
 import com.dc.melodiasmario.core.model.search.MusicSearchResultKind
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
+import com.dc.melodiasmario.core.realtime.screen.PlaylistTrackRealtime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -86,12 +88,17 @@ class PlaylistTrackViewModelTest {
             loadPlaylistUseCase = LoadPlaylistUseCase(playlistTrackRepository = fakePlaylistRepository),
             getMusicSearchCapabilitiesUseCase = GetMusicSearchCapabilitiesUseCase(musicSearchRepository = searchRepository),
             searchMusicUseCase = SearchMusicUseCase(musicSearchRepository = searchRepository),
-            observeGuildRealtimeUseCase = ObserveGuildRealtimeUseCase(realtimeRepository = realtimeRepository),
+            commandRealtime = CommandRealtime(
+                guild = ObserveGuildRealtimeUseCase(realtimeRepository = realtimeRepository)
+            ),
             observeBotCommandStatusUseCase = ObserveBotCommandStatusUseCase(
                 botControlRepository = botControlRepository,
                 realtimeRepository = realtimeRepository
             ),
-            observeRealtimeConnectionStateUseCase = ObserveRealtimeConnectionStateUseCase(realtimeRepository = realtimeRepository)
+            realtime = PlaylistTrackRealtime(
+                guild = ObserveGuildRealtimeUseCase(realtimeRepository = realtimeRepository),
+                connection = ObserveRealtimeConnectionStateUseCase(realtimeRepository = realtimeRepository)
+            )
         )
     }
 

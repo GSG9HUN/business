@@ -8,22 +8,16 @@ import com.dc.melodiasmario.core.domain.playlist.usecase.DeletePlaylistUseCase
 import com.dc.melodiasmario.core.domain.playlist.usecase.GetPlaylistsUseCase
 import com.dc.melodiasmario.core.domain.playlist.usecase.RenamePlaylistUseCase
 import com.dc.melodiasmario.core.domain.playlist.usecase.SetPlaylistArtworkUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
 import com.dc.melodiasmario.core.model.playlist.Playlist
-import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
-import com.dc.melodiasmario.core.presentation.realtime.RealtimeRefreshObserver
-import com.dc.melodiasmario.core.presentation.realtime.playlistChanges
-import com.dc.melodiasmario.core.presentation.realtime.whileScreenVisible
 import com.dc.melodiasmario.core.presentation.runAction
+import com.dc.melodiasmario.core.realtime.screen.PlaylistsRealtime
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,8 +33,7 @@ class PlaylistsViewModel(
     private val renamePlaylistUseCase: RenamePlaylistUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
     private val setPlaylistArtworkUseCase: SetPlaylistArtworkUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
-    private val observeRealtimeConnectionStateUseCase: ObserveRealtimeConnectionStateUseCase
+    private val realtime: PlaylistsRealtime
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = PlaylistsUiState())
 
@@ -62,12 +55,6 @@ class PlaylistsViewModel(
     )
 
     private val isScreenVisible = MutableStateFlow(value = false)
-    private val realtimeRefreshObserver = RealtimeRefreshObserver(
-        connectionState = observeRealtimeConnectionStateUseCase(),
-        refreshIntervalMillis = FALLBACK_INTERVAL_MILLIS,
-        refreshOnReconnect = false
-    )
-
     init {
         collectEvents()
     }
@@ -435,10 +422,7 @@ class PlaylistsViewModel(
 
     private fun observePlaylistChanges(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Realtime) {
-            observeGuildRealtimeUseCase(guildId = guildId, topics = setOf(RealtimeTopic.Playlists))
-                .playlistChanges()
-                .conflate()
-                .whileScreenVisible(isVisible = isScreenVisible)
+            realtime.changes(guildId = guildId, isVisible = isScreenVisible)
                 .collect {
                     presentationJobHandler.ensureCurrent()
 
@@ -451,7 +435,7 @@ class PlaylistsViewModel(
 
     private fun observeConnection(guildId: String) {
         presentationJobHandler.launchLatest(key = JobKey.Connection) {
-            realtimeRefreshObserver.observeWhileVisible(isVisible = isScreenVisible) {
+            realtime.fallback.observeWhileVisible(isVisible = isScreenVisible) {
                 _uiState.first { playlistsState -> !playlistsState.isLoading }
 
                 if (currentGuildId == guildId) {
@@ -469,9 +453,5 @@ class PlaylistsViewModel(
     private enum class JobKey {
         Realtime,
         Connection
-    }
-
-    private companion object {
-        const val FALLBACK_INTERVAL_MILLIS = 30_000L
     }
 }

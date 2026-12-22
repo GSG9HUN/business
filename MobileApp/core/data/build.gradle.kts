@@ -26,6 +26,7 @@ kotlin {
                 implementation(dependencyNotation = project(":core:common"))
                 implementation(dependencyNotation = project(":core:model"))
                 implementation(dependencyNotation = project(":core:domain"))
+                implementation(dependencyNotation = project(":core:realtime"))
                 implementation(dependencyNotation = project(":core:network"))
                 implementation(dependencyNotation = project(":core:datastore"))
                 implementation(dependencyNotation = libs.kotlin.stdlib)
