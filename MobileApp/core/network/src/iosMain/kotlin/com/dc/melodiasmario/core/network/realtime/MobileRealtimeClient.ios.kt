@@ -65,7 +65,7 @@ actual class MobileRealtimeClient {
 
         try {
             val session = withTimeoutOrNull(timeMillis = CONNECTION_TIMEOUT_MILLIS) {
-                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${initial.queryValue()}" + "&deltaV1=true") {
+                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${initial.queryValue()}") {
                     header(
                         key = HttpHeaders.Authorization,
                         value = "Bearer $accessToken"

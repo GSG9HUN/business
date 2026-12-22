@@ -121,23 +121,6 @@ public sealed class PlaybackSubscriptions
         }
     }
 
-    internal Dictionary<ulong, string[]> LegacyPlaybackRecipients(ulong guildId)
-    {
-        lock (_streams)
-        {
-            if (!_streams.TryGetValue(guildId, out var stream))
-            {
-                return [];
-            }
-
-            return stream.Connections
-                .Where(entry => entry.Value.Topics.Contains(RealtimeTopic.Playback)
-                    && !entry.Value.Topics.Contains(RealtimeTopic.Volume))
-                .GroupBy(entry => entry.Value.UserId)
-                .ToDictionary(group => group.Key, group => group.Select(entry => entry.Key).ToArray());
-        }
-    }
-
     internal bool IsSubscribed(ulong guildId, string id, ulong userId, RealtimeTopic topic)
     {
         lock (_streams)
@@ -221,5 +204,62 @@ public sealed class PlaybackSubscriptions
         {
             // Poll the durable stream even without a local wake-up.
         }
+    }
+
+    /// <summary>
+    /// Returns subscribed connections that already have a playback baseline.
+    /// </summary>
+    internal string[] ReadyPlaybackConnections(ulong guildId, ulong userId)
+    {
+        lock (_streams)
+        {
+            if (!_streams.TryGetValue(guildId, out var stream))
+            {
+                return [];
+            }
+
+            return stream.Connections
+                .Where(connection =>
+                    connection.Value.UserId == userId
+                    && connection.Value.Topics.Contains(RealtimeTopic.Playback)
+                    && stream.Pending
+                        .GetValueOrDefault(connection.Key)?
+                        .Contains(RealtimeTopic.Playback) != true)
+                .Select(connection => connection.Key)
+                .ToArray();
+        }
+    }
+
+    /// <summary>
+    /// Schedules an authoritative snapshot for an affected topic.
+    /// </summary>
+    internal void RequestSnapshot(ulong guildId, RealtimeTopic topic)
+    {
+        lock (_streams)
+        {
+            if (!_streams.TryGetValue(guildId, out var stream))
+            {
+                return;
+            }
+
+            foreach (var (connectionId, connection) in stream.Connections)
+            {
+                if (!connection.Topics.Contains(topic))
+                {
+                    continue;
+                }
+
+                var pending = stream.Pending.GetValueOrDefault(connectionId);
+
+                stream.Pending[connectionId] = new HashSet<RealtimeTopic>(pending ?? [])
+                {
+                    topic
+                };
+            }
+
+            Interlocked.Increment(ref stream.Generation);
+        }
+
+        Wake();
     }
 }

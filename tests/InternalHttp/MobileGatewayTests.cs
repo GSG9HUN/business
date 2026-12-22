@@ -256,7 +256,6 @@ public sealed class MobileGatewayTests
     [Theory]
     [InlineData("Volume", "VolumeChanged", "VolumeChanged")]
     [InlineData("Playback,Volume", "VolumeChanged", "PlaybackSnapshotChanged")]
-    [InlineData("Playback", "PlaybackSnapshotChanged", "PlaybackSnapshotChanged")]
     public async Task VolumeUpdatesRespectTheRequestedWireFormat(string topics, string change, string baseline)
     {
         var polls = 0;
@@ -387,8 +386,9 @@ public sealed class MobileGatewayTests
                     }),
                 _ => throw new InvalidOperationException("Unexpected owner request.")
             });
-            var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 3);
+            var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 3, "Playback,Queue,BotStatus");
             var seen = new HashSet<string>();
+
             foreach (var (name, payload) in messages)
             {
                 Assert.Equal(name, payload.GetProperty("eventName").GetString());

@@ -12,7 +12,8 @@ public sealed class GuildRealtimePublisher(
     IRealtimeSnapshotProvider snapshotProvider,
     PlaybackSubscriptions subscriptions,
     ILogger<GuildRealtimePublisher> logger,
-    IdentityClient identity) : IGuildRealtimePublisher
+    IdentityClient identity,
+    IPlaybackCommandBridge bridge) : IGuildRealtimePublisher
 {
     /// <inheritdoc/>
     public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, bool recoverAll, CancellationToken cancellationToken, long playbackVersion = 0, long queueVersion = 0)
@@ -119,10 +120,27 @@ public sealed class GuildRealtimePublisher(
     {
         if (eventName == MobileRealtimeEventNames.VolumeChanged)
         {
-            var volumePercent = RealtimePayloadReader.ReadVolume(payloadJson);
+            if (!subscriptions.HasSubscribers(guildId, RealtimeTopic.Volume))
+            {
+                return;
+            }
 
-            await PublishVolumeAsync(guildId, version, volumePercent, cancellationToken);
+            var volume = RealtimePayloadReader.ReadVolume(payloadJson);
 
+            if (volume is null)
+            {
+                subscriptions.RequestSnapshot(guildId, RealtimeTopic.Volume);
+                return;
+            }
+
+            var update = new VolumeChangedEvent(
+                GuildId: guildId.ToString(),
+                EventName: eventName,
+                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                VolumePercent: volume,
+                Version: version);
+
+            await PublishGuildEventAsync(guildId, eventName, eventName, update, cancellationToken);
             return;
         }
 
@@ -131,103 +149,59 @@ public sealed class GuildRealtimePublisher(
             return;
         }
 
-        var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
+        switch (eventName)
+        {
+            case MobileRealtimeEventNames.PlaybackPaused:
+            case MobileRealtimeEventNames.PlaybackResumed:
+            case MobileRealtimeEventNames.PlaybackPositionChanged:
+            {
+                var state = RealtimePayloadReader.ReadPlaybackState(guildId, eventName, version, streamVersion, payloadJson);
 
-        var payload = new PlaybackSnapshotEvent(
+                if (state is null)
+                {
+                    subscriptions.RequestSnapshot(guildId, RealtimeTopic.Playback);
+                    return;
+                }
+
+                await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackStateDelta, state, cancellationToken);
+                return;
+            }
+
+            case MobileRealtimeEventNames.RepeatModeChanged:
+            {
+                var repeat = RealtimePayloadReader.ReadRepeatMode(guildId, version, streamVersion, payloadJson);
+
+                if (repeat is null)
+                {
+                    subscriptions.RequestSnapshot(guildId, RealtimeTopic.Playback);
+                    return;
+                }
+
+                await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.RepeatModeDelta, repeat, cancellationToken);
+                return;
+            }
+        }
+
+        var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
+        var fence = await bridge.PollAsync(guildId, null, cancellationToken);
+
+        if (fence.GuildId != guildId || fence.Head != version || streamVersion is null || fence.PlaybackVersion != streamVersion)
+        {
+            subscriptions.RequestSnapshot(guildId, RealtimeTopic.Playback);
+            return;
+        }
+
+        var updateSnapshot = new PlaybackSnapshotEvent(
             GuildId: guildId.ToString(),
             EventName: eventName,
             UpdatedAtUtc: DateTimeOffset.UtcNow,
             Snapshot: snapshot,
-            Version: version
+            Version: version,
+            StreamVersion: streamVersion
         );
 
-        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
+        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, updateSnapshot, cancellationToken);
     }
-
-    private async Task PublishVolumeAsync(ulong guildId, long version, int? confirmedVolume, CancellationToken cancellationToken)
-    {
-        const string operation = MobileRealtimeEventNames.VolumeChanged;
-
-        var legacy = subscriptions.LegacyPlaybackRecipients(guildId);
-
-        var hasVolumeSubscribers = subscriptions.HasSubscribers(guildId, RealtimeTopic.Volume);
-
-        if (!hasVolumeSubscribers && legacy.Count == 0)
-        {
-            return;
-        }
-
-        var snapshot = legacy.Count > 0
-            ? await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken)
-            : null;
-
-        if (hasVolumeSubscribers)
-        {
-            var volumePercent = confirmedVolume;
-
-            if (volumePercent is null)
-            {
-                volumePercent = snapshot is not null
-                    ? snapshot.VolumePercent
-                    : await snapshotProvider.GetVolumePercentAsync(guildId, cancellationToken);
-            }
-
-            var update = new VolumeChangedEvent(
-                GuildId: guildId.ToString(),
-                EventName: operation,
-                UpdatedAtUtc: DateTimeOffset.UtcNow,
-                VolumePercent: volumePercent,
-                Version: version
-            );
-
-            await PublishGuildEventAsync(
-                guildId,
-                operation,
-                operation,
-                update,
-                cancellationToken
-            );
-        }
-
-        if (snapshot is null)
-        {
-            return;
-        }
-
-        var payload = new PlaybackSnapshotEvent(
-            GuildId: guildId.ToString(),
-            EventName: operation,
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
-            Snapshot: snapshot,
-            Version: version
-        );
-
-        foreach (var (userId, ids) in legacy)
-        {
-            var access = await identity.CheckGuildAccessAsync(userId, guildId, cancellationToken);
-
-            if (access != GuildAccessStatus.Allowed)
-            {
-                continue;
-            }
-
-            var active = ids.Where(id =>
-                    subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Playback)
-                    && !subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Volume))
-                .ToArray();
-
-            if (active.Length == 0)
-            {
-                continue;
-            }
-
-            RealtimeMetrics.Record(RealtimeTopic.Playback, operation, payload, active.Length);
-
-            await hubContext.Clients.Clients(active)
-                .SendAsync(MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
-        }
-    }
-
     /// <inheritdoc/>
     public async Task PublishQueueAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
     {
@@ -296,23 +270,25 @@ public sealed class GuildRealtimePublisher(
         );
     }
 
-    private async Task PublishGuildEventAsync<TPayload>(
-        ulong guildId,
-        string eventName,
-        string genericEventName,
-        TPayload payload,
-        CancellationToken cancellationToken)
+    private async Task PublishGuildEventAsync<TPayload>(ulong guildId, string eventName, string genericEventName, TPayload payload, CancellationToken cancellationToken)
     {
         var topic = payload switch
         {
-            PlaybackSnapshotEvent => RealtimeTopic.Playback,
+            PlaybackSnapshotEvent or PlaybackStateDeltaEvent or RepeatModeDeltaEvent => RealtimeTopic.Playback,
+
             VolumeChangedEvent => RealtimeTopic.Volume,
+
             QueueSnapshotEvent => RealtimeTopic.Queue,
+
             GuildBotStatusEvent => RealtimeTopic.BotStatus,
+
             AudioEffectsRealtimeEvent => RealtimeTopic.AudioEffects,
+
             ServerSettingsRealtimeEvent => RealtimeTopic.Settings,
+
             _ => throw new InvalidOperationException("Unsupported guild payload.")
         };
+
         if (RealtimeMetrics.Enabled)
         {
             RealtimeMetrics.Record(topic, eventName, payload, subscriptions.ConnectionCount(guildId, topic));
@@ -323,14 +299,27 @@ public sealed class GuildRealtimePublisher(
         foreach (var userId in subscribedUserIds)
         {
             var access = await identity.CheckGuildAccessAsync(userId, guildId, cancellationToken);
+
             if (access != GuildAccessStatus.Allowed)
             {
                 continue;
             }
 
+            if (payload is PlaybackStateDeltaEvent or RepeatModeDeltaEvent)
+            {
+                var connectionIds = subscriptions.ReadyPlaybackConnections(guildId, userId);
+
+                if (connectionIds.Length > 0)
+                {
+                    await hubContext.Clients.Clients(connectionIds).SendAsync(genericEventName, payload, cancellationToken);
+                }
+
+                continue;
+            }
+
             var group = MobileUpdateGroups.UserGuild(guildId, userId, topic);
-            await hubContext.Clients.Group(group)
-                .SendAsync(genericEventName, payload, cancellationToken);
+
+            await hubContext.Clients.Group(group).SendAsync(genericEventName, payload, cancellationToken);
         }
 
         logger.LogInformation("Published guild realtime event. GuildId: {GuildId}, EventName: {EventName}, GenericEventName: {GenericEventName}, SubscriberCount: {SubscriberCount}", guildId, eventName, genericEventName, subscribedUserIds.Count);

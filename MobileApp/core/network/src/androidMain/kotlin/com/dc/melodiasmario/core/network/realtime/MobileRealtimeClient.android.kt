@@ -225,8 +225,7 @@ actual class MobileRealtimeClient {
 
         return "$realtimeBaseUrl/hubs/mobile" +
             "?access_token=$encodedToken" +
-            "&topics=${topics.queryValue()}"+
-            "&deltaV1=true"
+            "&topics=${topics.queryValue()}"
     }
 
     private companion object {
