@@ -5,12 +5,7 @@ import com.dc.melodiasmario.core.network.queue.dto.QueueDto
 import kotlinx.serialization.Serializable
 
 /**
- * Represents queue realtime event dto in the API transport contract.
- *
- * @property guildId Identifier of the guild owning this value.
- * @property eventName Event name.
- * @property updatedAtUtc Updated at utc.
- * @property snapshot Snapshot.
+ * Represents an authoritative queue snapshot received through SignalR.
  */
 @Serializable
 data class QueueRealtimeEventDto(
@@ -19,17 +14,20 @@ data class QueueRealtimeEventDto(
     val updatedAtUtc: String,
     val snapshot: QueueDto,
     val version: Long = 0L,
-    val reset: Boolean = false
+    val reset: Boolean = false,
+    val streamVersion: Long? = null
 ) {
-    /**
-     * Maps this value to domain.
-     */
-    fun toDomain(): QueueRealtimeEvent = QueueRealtimeEvent(
-        guildId = guildId,
-        eventName = eventName,
-        version = version,
-        reset = reset,
-        updatedAtUtc = updatedAtUtc,
-        snapshot = snapshot.toDomain()
-    )
+
+    /** Maps the transport payload to the shared queue model. */
+    fun toDomain(): QueueRealtimeEvent {
+        return QueueRealtimeEvent(
+            guildId = guildId,
+            eventName = eventName,
+            updatedAtUtc = updatedAtUtc,
+            snapshot = snapshot.toDomain(),
+            version = version,
+            reset = reset,
+            streamVersion = streamVersion
+        )
+    }
 }
