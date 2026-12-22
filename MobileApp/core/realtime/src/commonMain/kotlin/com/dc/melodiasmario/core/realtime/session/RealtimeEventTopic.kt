@@ -29,7 +29,7 @@ internal fun MobileRealtimeEvent.topic(): RealtimeTopic {
         is PlaybackStateDelta,
         is RepeatModeDelta -> RealtimeTopic.Playback
         is UserRealtimeEvent -> when (eventName) {
-            MobileRealtimeEventNames.FavoritesChanged -> RealtimeTopic.Favorites
+            MobileRealtimeEventNames.FAVORITES_CHANGED -> RealtimeTopic.Favorites
             else -> RealtimeTopic.Guilds
         }
     }

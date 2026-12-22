@@ -15,7 +15,7 @@ internal fun Flow<RealtimeEvent>.musicStatusChanges(): Flow<Set<MusicStatusPart>
             event is ServerSettingsRealtimeEvent && event.reset -> MusicStatusPart.entries.toSet()
             event is ServerSettingsRealtimeEvent -> setOf(MusicStatusPart.ServerSettings)
             event is AudioEffectsRealtimeEvent
-                && event.eventName == MobileRealtimeEventNames.AudioEffectsChanged -> setOf(MusicStatusPart.AudioEffects)
+                && event.eventName == MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED -> setOf(MusicStatusPart.AudioEffects)
             else -> null
         }
     }

@@ -29,51 +29,51 @@ internal class MobileRealtimeEventDecoder {
     /** Returns null for unsupported or deliberately ignored event names. */
     fun decode(eventName: String, payload: JsonElement): MobileRealtimeEvent? {
         return when (eventName) {
-            MobileRealtimeEventNames.PlaybackSnapshotChanged ->
+            MobileRealtimeEventNames.PLAYBACK_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<PlaybackRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.VolumeChanged ->
+            MobileRealtimeEventNames.VOLUME_CHANGED ->
                 json.decodeFromJsonElement<VolumeRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.QueueSnapshotChanged ->
+            MobileRealtimeEventNames.QUEUE_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<QueueRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.GuildBotStatusChanged ->
+            MobileRealtimeEventNames.GUILD_BOT_STATUS_CHANGED ->
                 json.decodeFromJsonElement<GuildBotStatusRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.BotControlCommandCreated,
-            MobileRealtimeEventNames.BotControlCommandStarted,
-            MobileRealtimeEventNames.BotControlCommandSucceeded,
-            MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandUpdated,
-            MobileRealtimeEventNames.BotControlCommandInterrupted ->
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_CREATED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_STARTED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_UPDATED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED ->
                 json.decodeFromJsonElement<BotControlCommandRealtimeEventDto>(json = payload).toDomain(eventNameOverride = eventName)
 
-            MobileRealtimeEventNames.AudioEffectsChanged,
-            MobileRealtimeEventNames.AudioEffectPresetsChanged,
-            MobileRealtimeEventNames.AudioEffectsSnapshotChanged ->
+            MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED,
+            MobileRealtimeEventNames.AUDIO_EFFECT_PRESETS_CHANGED,
+            MobileRealtimeEventNames.AUDIO_EFFECTS_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<AudioEffectsRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.ServerSettingsChanged ->
+            MobileRealtimeEventNames.SERVER_SETTINGS_CHANGED ->
                 json.decodeFromJsonElement<ServerSettingsRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.PlaylistCreated,
-            MobileRealtimeEventNames.PlaylistUpdated,
-            MobileRealtimeEventNames.PlaylistDeleted,
-            MobileRealtimeEventNames.PlaylistTracksChanged ->
+            MobileRealtimeEventNames.PLAYLIST_CREATED,
+            MobileRealtimeEventNames.PLAYLIST_UPDATED,
+            MobileRealtimeEventNames.PLAYLIST_DELETED,
+            MobileRealtimeEventNames.PLAYLIST_TRACKS_CHANGED ->
                 json.decodeFromJsonElement<PlaylistRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.FavoritesChanged,
-            MobileRealtimeEventNames.GuildListChanged,
-            MobileRealtimeEventNames.GuildAccessChanged ->
+            MobileRealtimeEventNames.FAVORITES_CHANGED,
+            MobileRealtimeEventNames.GUILD_LIST_CHANGED,
+            MobileRealtimeEventNames.GUILD_ACCESS_CHANGED ->
                 json.decodeFromJsonElement<UserRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.PlaybackStateDelta ->
+            MobileRealtimeEventNames.PLAYBACK_STATE_DELTA ->
                 json.decodeFromJsonElement<PlaybackStateDeltaDto>(
                     json = payload
                 ).toDomain()
 
-            MobileRealtimeEventNames.RepeatModeDelta ->
+            MobileRealtimeEventNames.REPEAT_MODE_DELTA ->
                 json.decodeFromJsonElement<RepeatModeDeltaDto>(
                     json = payload
                 ).toDomain()

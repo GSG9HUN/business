@@ -41,7 +41,7 @@ class PlaybackRealtime(private val guild: ObserveGuildRealtimeUseCase, connectio
                 RealtimeTopic.Queue,
                 RealtimeTopic.BotStatus
             )
-            
+
             PlaybackAudience.Notification -> setOf(
                 RealtimeTopic.Playback,
                 RealtimeTopic.Volume

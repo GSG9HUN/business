@@ -142,25 +142,25 @@ actual class MobileRealtimeClient {
 
     private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit) {
         hubConnection.on(
-            MobileRealtimeEventNames.PlaybackSnapshotChanged,
+            MobileRealtimeEventNames.PLAYBACK_SNAPSHOT_CHANGED,
             { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
             PlaybackRealtimeEventDto::class.java
         )
 
         hubConnection.on(
-            MobileRealtimeEventNames.VolumeChanged,
+            MobileRealtimeEventNames.VOLUME_CHANGED,
             { payload: VolumeRealtimeEventDto -> onEvent(payload.toDomain()) },
             VolumeRealtimeEventDto::class.java
         )
 
         hubConnection.on(
-            MobileRealtimeEventNames.QueueSnapshotChanged,
+            MobileRealtimeEventNames.QUEUE_SNAPSHOT_CHANGED,
             { payload: QueueRealtimeEventDto -> onEvent(payload.toDomain()) },
             QueueRealtimeEventDto::class.java
         )
 
         hubConnection.on(
-            MobileRealtimeEventNames.GuildBotStatusChanged,
+            MobileRealtimeEventNames.GUILD_BOT_STATUS_CHANGED,
             { payload: GuildBotStatusRealtimeEventDto -> onEvent(payload.toDomain()) },
             GuildBotStatusRealtimeEventDto::class.java
         )
@@ -198,19 +198,19 @@ actual class MobileRealtimeClient {
         }
 
         hubConnection.on(
-            MobileRealtimeEventNames.ServerSettingsChanged,
+            MobileRealtimeEventNames.SERVER_SETTINGS_CHANGED,
             { payload: ServerSettingsRealtimeEventDto -> onEvent(payload.toDomain()) },
             ServerSettingsRealtimeEventDto::class.java
         )
 
         hubConnection.on(
-            MobileRealtimeEventNames.PlaybackStateDelta,
+            MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
             { payload: PlaybackStateDeltaDto -> onEvent(payload.toDomain()) },
             PlaybackStateDeltaDto::class.java
         )
 
         hubConnection.on(
-            MobileRealtimeEventNames.RepeatModeDelta,
+            MobileRealtimeEventNames.REPEAT_MODE_DELTA,
             { payload: RepeatModeDeltaDto -> onEvent(payload.toDomain()) },
             RepeatModeDeltaDto::class.java
         )
@@ -232,31 +232,31 @@ actual class MobileRealtimeClient {
         const val TOPIC_TIMEOUT_SECONDS = 30L
 
         val BotControlCommandEventNames = listOf(
-            MobileRealtimeEventNames.BotControlCommandCreated,
-            MobileRealtimeEventNames.BotControlCommandStarted,
-            MobileRealtimeEventNames.BotControlCommandSucceeded,
-            MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandUpdated,
-            MobileRealtimeEventNames.BotControlCommandInterrupted
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_CREATED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_STARTED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_UPDATED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED
         )
 
         val AudioEffectsEventNames = listOf(
-            MobileRealtimeEventNames.AudioEffectsSnapshotChanged,
-            MobileRealtimeEventNames.AudioEffectsChanged,
-            MobileRealtimeEventNames.AudioEffectPresetsChanged
+            MobileRealtimeEventNames.AUDIO_EFFECTS_SNAPSHOT_CHANGED,
+            MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED,
+            MobileRealtimeEventNames.AUDIO_EFFECT_PRESETS_CHANGED
         )
 
         val PlaylistEventNames = listOf(
-            MobileRealtimeEventNames.PlaylistCreated,
-            MobileRealtimeEventNames.PlaylistUpdated,
-            MobileRealtimeEventNames.PlaylistDeleted,
-            MobileRealtimeEventNames.PlaylistTracksChanged
+            MobileRealtimeEventNames.PLAYLIST_CREATED,
+            MobileRealtimeEventNames.PLAYLIST_UPDATED,
+            MobileRealtimeEventNames.PLAYLIST_DELETED,
+            MobileRealtimeEventNames.PLAYLIST_TRACKS_CHANGED
         )
 
         val UserEventNames = listOf(
-            MobileRealtimeEventNames.FavoritesChanged,
-            MobileRealtimeEventNames.GuildListChanged,
-            MobileRealtimeEventNames.GuildAccessChanged
+            MobileRealtimeEventNames.FAVORITES_CHANGED,
+            MobileRealtimeEventNames.GUILD_LIST_CHANGED,
+            MobileRealtimeEventNames.GUILD_ACCESS_CHANGED
         )
     }
 }

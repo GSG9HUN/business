@@ -28,9 +28,9 @@ class PlaylistTrackRealtime(private val guild: ObserveGuildRealtimeUseCase, conn
             .playlistChanges(playlistId = playlistId)
             .mapNotNull { event ->
                 when (event.eventName) {
-                    MobileRealtimeEventNames.PlaylistDeleted -> PlaylistDetailChange.Deleted
-                    MobileRealtimeEventNames.PlaylistUpdated,
-                    MobileRealtimeEventNames.PlaylistTracksChanged -> PlaylistDetailChange.Refresh
+                    MobileRealtimeEventNames.PLAYLIST_DELETED -> PlaylistDetailChange.Deleted
+                    MobileRealtimeEventNames.PLAYLIST_UPDATED,
+                    MobileRealtimeEventNames.PLAYLIST_TRACKS_CHANGED -> PlaylistDetailChange.Refresh
                     else -> null
                 }
             }

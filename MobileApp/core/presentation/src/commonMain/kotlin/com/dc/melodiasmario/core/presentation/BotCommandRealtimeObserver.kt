@@ -52,10 +52,10 @@ class BotCommandRealtimeObserver(
 
     private suspend fun handle(event: BotControlCommandRealtimeEvent) {
         when (event.eventName) {
-            MobileRealtimeEventNames.BotControlCommandSucceeded -> onSucceeded(event)
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED -> onSucceeded(event)
 
-            MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandInterrupted -> onFailed(event)
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED -> onFailed(event)
         }
     }
 }

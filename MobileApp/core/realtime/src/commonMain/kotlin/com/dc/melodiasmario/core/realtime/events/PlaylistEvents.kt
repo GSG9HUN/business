@@ -18,7 +18,7 @@ internal fun Flow<RealtimeEvent>.playlistChanges(playlistId: String? = null): Fl
 
         upstream.collect { event ->
             val previous = lastVersion
-            val reset = event.playlistId == ALL_PLAYLISTS && event.eventName == MobileRealtimeEventNames.PlaylistUpdated
+            val reset = event.playlistId == ALL_PLAYLISTS && event.eventName == MobileRealtimeEventNames.PLAYLIST_UPDATED
 
             if (!reset && previous != null && event.version <= previous) {
                 return@collect
