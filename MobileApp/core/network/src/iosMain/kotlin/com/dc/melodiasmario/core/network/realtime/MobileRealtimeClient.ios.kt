@@ -43,11 +43,7 @@ actual class MobileRealtimeClient {
 
     actual val connectionState: StateFlow<RealtimeConnectionState> = _connectionState.asStateFlow()
 
-    actual fun observeGuild(
-        accessToken: String,
-        guildId: String?,
-        topics: StateFlow<Set<RealtimeTopic>>
-    ): Flow<MobileRealtimeEvent> = channelFlow {
+    actual fun observeGuild(accessToken: String, guildId: String?, topics: StateFlow<Set<RealtimeTopic>>): Flow<MobileRealtimeEvent> = channelFlow {
         val initial = topics.value
         val connectionJob = currentCoroutineContext().job
 
@@ -68,10 +64,8 @@ actual class MobileRealtimeClient {
         var activeSession: WebSocketSession? = null
 
         try {
-            val session = withTimeoutOrNull(
-                timeMillis = CONNECTION_TIMEOUT_MILLIS
-            ) {
-                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${initial.queryValue()}") {
+            val session = withTimeoutOrNull(timeMillis = CONNECTION_TIMEOUT_MILLIS) {
+                httpClient.webSocketSession(urlString = buildHubUrl() + "?topics=${initial.queryValue()}" + "&deltaV1=true") {
                     header(
                         key = HttpHeaders.Authorization,
                         value = "Bearer $accessToken"
@@ -84,18 +78,13 @@ actual class MobileRealtimeClient {
             val messageReader = SignalRMessageReader(webSocketSession = session)
 
             val connected = withTimeoutOrNull(timeMillis = HANDSHAKE_TIMEOUT_MILLIS) {
-                performHandshake(
-                    session = session,
-                    messageReader = messageReader
-                )
+                performHandshake(session = session, messageReader = messageReader)
 
                 joinGroups(
                     session = session,
                     messageReader = messageReader,
                     guildId = guildId,
-                    onEvent = { event ->
-                        send(element = event)
-                    }
+                    onEvent = { event -> send(element = event) }
                 )
 
                 true
@@ -107,9 +96,7 @@ actual class MobileRealtimeClient {
 
             val acknowledgements = SignalRTopicUpdates()
             val updates = launch {
-                topics.applyChanges(initial = initial) { requested ->
-                    acknowledgements.update(session = session, topics = requested)
-                }
+                topics.applyChanges(initial = initial) { requested -> acknowledgements.update(session = session, topics = requested) }
             }
 
             val keepAliveJob = launch {
@@ -123,9 +110,7 @@ actual class MobileRealtimeClient {
             try {
                 while (currentCoroutineContext().isActive) {
                     val message = withTimeoutOrNull(timeMillis = SERVER_TIMEOUT_MILLIS
-                    ) {
-                        messageReader.read()
-                    } ?: error("SignalR server timeout")
+                    ) { messageReader.read() } ?: error("SignalR server timeout")
 
                     if (acknowledgements.complete(message = message)) {
                         continue
@@ -133,9 +118,7 @@ actual class MobileRealtimeClient {
 
                     processMessage(
                         message = message,
-                        onEvent = { event ->
-                            send(element = event)
-                        }
+                        onEvent = { event -> send(element = event) }
                     )
                 }
             } finally {

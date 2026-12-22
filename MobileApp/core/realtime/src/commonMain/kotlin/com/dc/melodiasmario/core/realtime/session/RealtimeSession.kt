@@ -3,6 +3,7 @@ package com.dc.melodiasmario.core.realtime.session
 import com.dc.melodiasmario.core.model.realtime.AudioEffectsRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
+import com.dc.melodiasmario.core.realtime.playback.PlaybackDeltaReducer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 
@@ -83,8 +85,14 @@ class RealtimeSession(
 
     private fun observeAuthorizedEvents(target: RealtimeTarget, topics: StateFlow<Set<RealtimeTopic>>): Flow<MobileRealtimeEvent> = flow {
         val revisions = RealtimeRevisions()
+        val playbackDeltaReducer = PlaybackDeltaReducer()
+
         val events = open(target.guildId, topics, target.generation)
-        val accepted = events.filter { event -> revisions.accept(event = event) }
+
+        val accepted = events.filter { event ->
+            revisions.accept(event = event)
+        }
+            .mapNotNull { event -> playbackDeltaReducer.reduce(event = event) }
             .onEach { event ->
                 if (event is AudioEffectsRealtimeEvent && event.guildId == target.guildId) {
                     invalidateAudioEffects(event.guildId)

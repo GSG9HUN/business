@@ -6,8 +6,10 @@ import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventD
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaybackRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.PlaybackStateDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.RepeatModeDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.VolumeRealtimeEventDto
@@ -65,6 +67,16 @@ internal class MobileRealtimeEventDecoder {
             MobileRealtimeEventNames.GuildListChanged,
             MobileRealtimeEventNames.GuildAccessChanged ->
                 json.decodeFromJsonElement<UserRealtimeEventDto>(json = payload).toDomain()
+
+            MobileRealtimeEventNames.PlaybackStateDelta ->
+                json.decodeFromJsonElement<PlaybackStateDeltaDto>(
+                    json = payload
+                ).toDomain()
+
+            MobileRealtimeEventNames.RepeatModeDelta ->
+                json.decodeFromJsonElement<RepeatModeDeltaDto>(
+                    json = payload
+                ).toDomain()
 
             else -> null
         }

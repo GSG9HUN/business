@@ -216,4 +216,19 @@ object MobileRealtimeEventNames {
      * Guild access changed exposed by mobile realtime event names.
      */
     const val GuildAccessChanged: String = "GuildAccessChanged"
+
+    /**
+     * Playback state changed exposed by mobile realtime event names.
+     */
+    const val PlaybackStateDelta = "PlaybackStateDelta"
+
+    /**
+     * Repeat mode changed exposed by mobile realtime event names.
+     */
+    const val RepeatModeDelta = "RepeatModeDelta"
+
+    /**
+     * Queue changed exposed by mobile realtime event names.
+     */
+    const val QueueDelta = "QueueDelta"
 }

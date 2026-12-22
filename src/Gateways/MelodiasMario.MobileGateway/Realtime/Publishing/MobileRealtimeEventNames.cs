@@ -12,4 +12,13 @@ internal static class MobileRealtimeEventNames
     internal const string FavoritesChanged = "FavoritesChanged";
     internal const string GuildListChanged = "GuildListChanged";
     internal const string GuildAccessChanged = "GuildAccessChanged";
+
+    internal const string PlaybackPaused = "PlaybackPaused";
+    internal const string PlaybackResumed = "PlaybackResumed";
+    internal const string PlaybackPositionChanged = "PlaybackPositionChanged";
+    internal const string RepeatModeChanged = "RepeatModeChanged";
+
+    internal const string PlaybackStateDelta = "PlaybackStateDelta";
+    internal const string RepeatModeDelta = "RepeatModeDelta";
+    internal const string QueueDelta = "QueueDelta";
 }

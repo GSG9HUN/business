@@ -10,6 +10,8 @@ import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeE
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaybackRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.PlaybackStateDeltaDto
+import com.dc.melodiasmario.core.network.realtime.dto.RepeatModeDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
@@ -200,13 +202,31 @@ actual class MobileRealtimeClient {
             { payload: ServerSettingsRealtimeEventDto -> onEvent(payload.toDomain()) },
             ServerSettingsRealtimeEventDto::class.java
         )
+
+        hubConnection.on(
+            MobileRealtimeEventNames.PlaybackStateDelta,
+            { payload: PlaybackStateDeltaDto -> onEvent(payload.toDomain()) },
+            PlaybackStateDeltaDto::class.java
+        )
+
+        hubConnection.on(
+            MobileRealtimeEventNames.RepeatModeDelta,
+            { payload: RepeatModeDeltaDto -> onEvent(payload.toDomain()) },
+            RepeatModeDeltaDto::class.java
+        )
     }
 
     private fun buildHubUrl(accessToken: String, topics: Set<RealtimeTopic>): String {
-        val realtimeBaseUrl = AppConstants.URLs.BASE_URL.removeSuffix(suffix = "/api")
+        val realtimeBaseUrl = AppConstants.URLs.BASE_URL
+            .removeSuffix(suffix = "/")
+            .removeSuffix(suffix = "/api")
+
         val encodedToken = URLEncoder.encode(accessToken, "UTF-8")
 
-        return "$realtimeBaseUrl/hubs/mobile?access_token=$encodedToken&topics=${topics.queryValue()}"
+        return "$realtimeBaseUrl/hubs/mobile" +
+            "?access_token=$encodedToken" +
+            "&topics=${topics.queryValue()}"+
+            "&deltaV1=true"
     }
 
     private companion object {
