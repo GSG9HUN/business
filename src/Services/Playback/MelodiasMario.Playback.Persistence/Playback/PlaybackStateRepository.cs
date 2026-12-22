@@ -1,5 +1,6 @@
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue;
@@ -109,26 +110,42 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(volumePercent, 0);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(volumePercent, 200);
+
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         try
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
-                playbackState => playbackState.GuildId == guildId, cancellationToken);
+
+            var state = await dbContext.GuildPlaybackStates
+                .FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {
-                state = new GuildPlaybackStateEntity { GuildId = guildId };
+                state = new GuildPlaybackStateEntity
+                {
+                    GuildId = guildId
+                };
+
                 dbContext.GuildPlaybackStates.Add(state);
             }
 
             state.VolumePercent = volumePercent;
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
             await dbContext.SaveChangesAsync(cancellationToken);
+
+            var payload = new VolumeChangedPayload(VolumePercent: volumePercent);
+
             await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
-                dbContext, guildId, MobileRealtimeEventNames.VolumeChanged, cancellationToken);
+                dbContext: dbContext,
+                guildId: guildId,
+                eventName: MobileRealtimeEventNames.VolumeChanged,
+                cancellationToken: cancellationToken,
+                payload: payload
+            );
+
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)

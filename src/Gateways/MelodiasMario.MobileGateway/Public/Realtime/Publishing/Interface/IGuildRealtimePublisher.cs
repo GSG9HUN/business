@@ -21,9 +21,11 @@ public interface IGuildRealtimePublisher
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
     /// <param name="version">Guild outbox position for the published state.</param>
+    /// <param name="payloadJson">The JSON payload for the playback event.</param>
+    /// <param name="streamVersion">The version of the stream for the playback event.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishPlaybackAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
+    Task PublishPlaybackAsync(ulong guildId, string eventName, long version, string? payloadJson, long? streamVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads and publishes the current queue snapshot to authorized guild subscribers.

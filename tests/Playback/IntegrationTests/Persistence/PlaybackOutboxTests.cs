@@ -1,6 +1,8 @@
+using System.Text.Json;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
+using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Messaging;
@@ -71,5 +73,40 @@ public sealed class PlaybackOutboxTests(PlaybackDatabaseFixture database) : ICla
         var page = await OutboxRepository.ReadAsync(db, 818, 0, default);
         Assert.Equal(1, page.Head);
         Assert.Equal("queue_updates", Assert.Single(page.Events).Channel);
+    }
+
+    [Fact]
+    public async Task VolumeChangesPreserveTheirCommittedValuesAndStreamVersions()
+    {
+        const ulong guildId = 819;
+
+        var repository = database.Get<IPlaybackStateRepository>();
+
+        await repository.SetVolumePercentAsync(guildId, 40);
+        await repository.SetVolumePercentAsync(guildId, 60);
+        await repository.SetVolumePercentAsync(guildId, 80);
+
+        await using var db = await database.OpenAsync();
+
+        var page = await OutboxRepository.ReadAsync(db, guildId, 0, default);
+
+        var volumeEvents = page.Events
+            .Where(entry => entry.EventName == MobileRealtimeEventNames.VolumeChanged)
+            .ToArray();
+
+        Assert.Equal(3, volumeEvents.Length);
+
+        Assert.Equal(new long?[] { 1, 2, 3 }, volumeEvents.Select(entry => entry.StreamVersion));
+
+        var values = volumeEvents.Select(entry =>
+        {
+            Assert.NotNull(entry.PayloadJson);
+
+            using var document = JsonDocument.Parse(entry.PayloadJson!);
+
+            return document.RootElement.GetProperty("volumePercent").GetInt32();
+        }).ToArray();
+
+        Assert.Equal(new[] { 40, 60, 80 }, values);
     }
 }

@@ -65,13 +65,13 @@ public sealed class PlaybackEventConsumer(
         return false;
     }
 
-    private Task PublishAsync(ulong guildId, PlaybackEventEnvelope item, CancellationToken cancellationToken) =>
-        item.Channel switch
+    private Task PublishAsync(ulong guildId, PlaybackEventEnvelope item, CancellationToken cancellationToken) {
+        return item.Channel switch
         {
             "bot_control_command_updates" when item.Command is { } command && command.GuildId == guildId =>
                 commands.PublishCommandAsync(command, item.EventName, cancellationToken),
 
-            "playback_state_updates" => guilds.PublishPlaybackAsync(guildId, item.EventName, item.Version, cancellationToken),
+            "playback_state_updates" => guilds.PublishPlaybackAsync(guildId: guildId, eventName: item.EventName, version: item.Version, cancellationToken: cancellationToken, payloadJson: item.PayloadJson, streamVersion: item.StreamVersion),
 
             "queue_updates" => guilds.PublishQueueAsync(guildId, item.EventName, item.Version, cancellationToken),
 
@@ -83,4 +83,5 @@ public sealed class PlaybackEventConsumer(
 
             _ => throw new InvalidDataException("Unexpected playback event.")
         };
+    }
 }

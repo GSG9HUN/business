@@ -15,11 +15,7 @@ public sealed class GuildRealtimePublisher(
     IdentityClient identity) : IGuildRealtimePublisher
 {
     /// <inheritdoc/>
-    public async Task<Func<CancellationToken, Task>> CaptureAsync(
-        ulong guildId,
-        long version,
-        bool recoverAll,
-        CancellationToken cancellationToken)
+    public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, bool recoverAll, CancellationToken cancellationToken)
     {
         var (audience, complete) = subscriptions.BeginCapture(guildId, recoverAll);
         var playback = audience.ContainsKey(RealtimeTopic.Playback)
@@ -101,11 +97,14 @@ public sealed class GuildRealtimePublisher(
     }
 
     /// <inheritdoc/>
-    public async Task PublishPlaybackAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
+    public async Task PublishPlaybackAsync(ulong guildId, string eventName, long version, string? payloadJson, long? streamVersion, CancellationToken cancellationToken = default)
     {
         if (eventName == MobileRealtimeEventNames.VolumeChanged)
         {
-            await PublishVolumeAsync(guildId, version, cancellationToken);
+            var volumePercent = RealtimePayloadReader.ReadVolume(payloadJson);
+
+            await PublishVolumeAsync(guildId, version, volumePercent, cancellationToken);
+
             return;
         }
 
@@ -115,20 +114,61 @@ public sealed class GuildRealtimePublisher(
         }
 
         var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
-        var payload = new PlaybackSnapshotEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
+
+        var payload = new PlaybackSnapshotEvent(
+            GuildId: guildId.ToString(),
+            EventName: eventName,
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Snapshot: snapshot,
+            Version: version
+        );
+
         await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
     }
 
-    private async Task PublishVolumeAsync(ulong guildId, long version, CancellationToken ct)
+    private async Task PublishVolumeAsync(ulong guildId, long version, int? confirmedVolume, CancellationToken cancellationToken)
     {
         const string operation = MobileRealtimeEventNames.VolumeChanged;
+
         var legacy = subscriptions.LegacyPlaybackRecipients(guildId);
-        var snapshot = legacy.Count > 0 ? await snapshotProvider.GetPlaybackSnapshotAsync(guildId, ct) : null;
-        if (subscriptions.HasSubscribers(guildId, RealtimeTopic.Volume))
+
+        var hasVolumeSubscribers = subscriptions.HasSubscribers(guildId, RealtimeTopic.Volume);
+
+        if (!hasVolumeSubscribers && legacy.Count == 0)
         {
-            var volume = snapshot is null ? await snapshotProvider.GetVolumePercentAsync(guildId, ct) : snapshot.VolumePercent;
-            var update = new VolumeChangedEvent(guildId.ToString(), operation, DateTimeOffset.UtcNow, volume, version);
-            await PublishGuildEventAsync(guildId, operation, operation, update, ct);
+            return;
+        }
+
+        var snapshot = legacy.Count > 0
+            ? await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken)
+            : null;
+
+        if (hasVolumeSubscribers)
+        {
+            var volumePercent = confirmedVolume;
+
+            if (volumePercent is null)
+            {
+                volumePercent = snapshot is not null
+                    ? snapshot.VolumePercent
+                    : await snapshotProvider.GetVolumePercentAsync(guildId, cancellationToken);
+            }
+
+            var update = new VolumeChangedEvent(
+                GuildId: guildId.ToString(),
+                EventName: operation,
+                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                VolumePercent: volumePercent,
+                Version: version
+            );
+
+            await PublishGuildEventAsync(
+                guildId,
+                operation,
+                operation,
+                update,
+                cancellationToken
+            );
         }
 
         if (snapshot is null)
@@ -136,21 +176,37 @@ public sealed class GuildRealtimePublisher(
             return;
         }
 
-        var payload = new PlaybackSnapshotEvent(guildId.ToString(), operation, DateTimeOffset.UtcNow, snapshot, version);
+        var payload = new PlaybackSnapshotEvent(
+            GuildId: guildId.ToString(),
+            EventName: operation,
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Snapshot: snapshot,
+            Version: version
+        );
+
         foreach (var (userId, ids) in legacy)
         {
-            if (await identity.CheckGuildAccessAsync(userId, guildId, ct) != GuildAccessStatus.Allowed)
+            var access = await identity.CheckGuildAccessAsync(userId, guildId, cancellationToken);
+
+            if (access != GuildAccessStatus.Allowed)
             {
                 continue;
             }
 
-            var active = ids.Where(id => subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Playback)
-                && !subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Volume)).ToArray();
-            if (active.Length > 0)
+            var active = ids.Where(id =>
+                    subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Playback)
+                    && !subscriptions.IsSubscribed(guildId, id, userId, RealtimeTopic.Volume))
+                .ToArray();
+
+            if (active.Length == 0)
             {
-                RealtimeMetrics.Record(RealtimeTopic.Playback, operation, payload, active.Length);
-                await hubContext.Clients.Clients(active).SendAsync(MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, ct);
+                continue;
             }
+
+            RealtimeMetrics.Record(RealtimeTopic.Playback, operation, payload, active.Length);
+
+            await hubContext.Clients.Clients(active)
+                .SendAsync(MobileRealtimeEventNames.PlaybackSnapshotChanged, payload, cancellationToken);
         }
     }
 

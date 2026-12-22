@@ -385,4 +385,71 @@ public sealed class MobileGatewayTests
             Assert.True(polls >= 3 && checks >= 4);
         }
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(75)]
+    [InlineData(200)]
+    public async Task VolumePayloadIsForwardedWithoutReadingCurrentPlaybackState(int volumePercent)
+    {
+        var polls = 0;
+        var stateReads = 0;
+
+        var item = new PlaybackEventEnvelope(
+            EventId: Guid.NewGuid(),
+            Version: 8,
+            Channel: "playback_state_updates",
+            EventName: "VolumeChanged",
+            Command: null,
+            PayloadJson: JsonSerializer.Serialize(new
+            {
+                volumePercent
+            }),
+            StreamVersion: 1
+        );
+
+        await using var app = await StartAsync(request =>
+        {
+            switch (request.RequestUri!.AbsolutePath)
+            {
+                case "/internal/v1/identity/guilds/access": return Reply(new { value = 0 });
+
+                case "/internal/v1/playback/events":
+                    return Interlocked.Increment(ref polls) switch
+                    {
+                        1 => Reply(new PlaybackEventPage(123, 7, [])),
+                        2 => Reply(new PlaybackEventPage(123, 8, [item])),
+                        _ => Reply(new PlaybackEventPage(123, 8, []))
+                    };
+
+                case "/internal/v1/playback/views/read/state/123":
+                    Interlocked.Increment(ref stateReads);
+
+                    return Reply(new
+                    {
+                        guildId = 123,
+                        data = new
+                        {
+                            guildId = 123,
+                            volumePercent
+                        }
+                    });
+
+                default:
+                    throw new InvalidOperationException(
+                        "Unexpected owner request."
+                    );
+            }
+        });
+
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, "Volume");
+
+        Assert.Equal("VolumeChanged", messages[0].Target);
+
+        Assert.Equal(volumePercent, messages[0].Payload.GetProperty("volumePercent").GetInt32());
+
+        Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
+
+        Assert.Equal(1, stateReads);
+    }
 }
