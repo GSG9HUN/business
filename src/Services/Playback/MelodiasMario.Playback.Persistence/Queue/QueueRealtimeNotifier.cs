@@ -18,13 +18,21 @@ internal static class QueueRealtimeNotifier
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
     /// <param name = "eventName">The shared realtime event name, or the documented default when omitted.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
+    /// <param name="payload">The optional payload for the queue update.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    public static Task NotifyQueueUpdatedAsync(
-        DbContext dbContext,
-        ulong guildId,
-        string eventName,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Appends a queue mutation and its optional payload to the current transaction.
+    /// </summary>
+    public static Task NotifyQueueUpdatedAsync(DbContext dbContext, ulong guildId, string eventName, CancellationToken cancellationToken, object? payload = null)
     {
-        return OutboxRepository.AppendAsync(dbContext, guildId, QueueUpdatesChannel, eventName, null, cancellationToken);
+        return OutboxRepository.AppendAsync(
+            db: dbContext,
+            guildId: guildId,
+            channel: QueueUpdatesChannel,
+            eventName: eventName,
+            command: null,
+            cancellationToken: cancellationToken,
+            payload: payload
+        );
     }
 }

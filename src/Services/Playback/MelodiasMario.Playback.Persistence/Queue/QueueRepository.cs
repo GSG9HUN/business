@@ -1,5 +1,6 @@
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -281,24 +282,46 @@ public sealed class QueueRepository : IQueueRepository
         CancellationToken cancellationToken = default) => _queueClaimService.CompleteAttemptAsync(guildId, queueItemId, operationId, played, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<bool> TryMarkQueuedAsSkippedAsync(ulong guildId, long queueItemId, CancellationToken cancellationToken = default)
+    public Task<bool> TryMarkQueuedAsSkippedAsync(
+        ulong guildId,
+        long queueItemId,
+        CancellationToken cancellationToken = default)
     {
-        return await PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, async (dbContext, ct) =>
-        {
-            var now = DateTimeOffset.UtcNow;
-            var affected = await dbContext.GuildQueueItems
-                .Where(item => item.GuildId == guildId && item.Id == queueItemId && item.State == QueueItemState.Queued)
-                .ExecuteUpdateAsync(update => update.SetProperty(item => item.State, QueueItemState.Skipped)
-                    .SetProperty(item => item.SkippedAtUtc, now), ct);
+        return PostgreSqlConcurrencyHelper
+            .ExecuteInSerializableTransactionWithRetryAsync(
+                _dbContextFactory, async (dbContext, ct) => {
+                    var now = DateTimeOffset.UtcNow;
 
-            if (affected == 0)
-            {
-                return false;
-            }
+                    var affected = await dbContext.GuildQueueItems
+                        .Where(item =>
+                            item.GuildId == guildId
+                            && item.Id == queueItemId
+                            && item.State == QueueItemState.Queued)
+                        .ExecuteUpdateAsync(
+                            update => update
+                                .SetProperty(item => item.State, QueueItemState.Skipped)
+                                .SetProperty(item => item.SkippedAtUtc, now), ct);
 
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext, guildId, QueueEventNames.QueueItemRemoved, ct);
-            return true;
-        }, cancellationToken);
+                    if (affected == 0)
+                    {
+                        return false;
+                    }
+
+                    var payload = new QueueItemRemovedPayload(
+                        QueueItemId: queueItemId,
+                        SkippedAtUtc: now
+                    );
+
+                    await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(
+                        dbContext: dbContext,
+                        guildId: guildId,
+                        eventName: QueueEventNames.QueueItemRemoved,
+                        cancellationToken: ct,
+                        payload: payload
+                    );
+
+                    return true;
+                }, cancellationToken);
     }
 
     /// <summary>
@@ -578,8 +601,11 @@ public sealed class QueueRepository : IQueueRepository
             survivors[index].Position = temporaryPositionBase + index;
         }
 
+        var skippedAtUtc = DateTimeOffset.UtcNow;
+
         removedEntity.State = QueueItemState.Skipped;
-        removedEntity.SkippedAtUtc = DateTimeOffset.UtcNow;
+        removedEntity.SkippedAtUtc = skippedAtUtc;
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
         for (var index = 0; index < survivors.Count; index++)
@@ -589,7 +615,17 @@ public sealed class QueueRepository : IQueueRepository
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await QueueRepeatListRepository.SynchronizeAsync(dbContext, guildId, queuedEntities, survivors, cancellationToken);
-        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext, guildId, QueueEventNames.QueueItemRemoved, cancellationToken);
+
+        var payload = new QueueItemRemovedPayload(QueueItemId: removedEntity.Id, SkippedAtUtc: skippedAtUtc);
+
+        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(
+            dbContext: dbContext,
+            guildId: guildId,
+            eventName: QueueEventNames.QueueItemRemoved,
+            cancellationToken: cancellationToken,
+            payload: payload
+        );
+
         return new QueueItemRemovalRecord(true, survivors.Count, removedRecord);
     }
 
@@ -681,37 +717,54 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc />
-    public Task<bool> MoveQueuedItemAsync(
-        ulong guildId,
-        IReadOnlyList<long> expectedIds,
-        int fromIndex,
-        int toIndex,
-        CancellationToken cancellationToken = default)
+     public Task<bool> MoveQueuedItemAsync(ulong guildId, IReadOnlyList<long> expectedIds, int fromIndex, int toIndex, CancellationToken cancellationToken = default)
     {
-        return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(
-            _dbContextFactory, async (db, ct) =>
-            {
-                await EnsureNoPendingStartAsync(db, guildId, ct);
-                var items = await LoadWaitingAsync(db, guildId, ct);
-
-                if (!items.Select(item => item.Id)
-                    .SequenceEqual(expectedIds)
-                    || fromIndex < 0
-                    || toIndex < 0
-                    || fromIndex >= items.Count
-                    || toIndex >= items.Count)
+        return PostgreSqlConcurrencyHelper
+            .ExecuteInSerializableTransactionWithRetryAsync(
+                _dbContextFactory, async (db, ct) =>
                 {
-                    return false;
-                }
+                    await EnsureNoPendingStartAsync(db, guildId, ct);
 
-                await EnsureCapacityAsync(db, guildId, items.Count, 0, ct);
-                var ordered = items.ToList();
-                var selected = ordered[fromIndex];
-                ordered.RemoveAt(fromIndex);
-                ordered.Insert(toIndex, selected);
-                await SaveOccurrenceOrderAsync(db, guildId, items, ordered, QueueEventNames.QueueItemMoved, ct);
-                return true;
-            }, cancellationToken);
+                    var items = await LoadWaitingAsync(db, guildId, ct);
+
+                    if (!items.Select(item => item.Id).SequenceEqual(expectedIds)
+                        || fromIndex < 0 || toIndex < 0 || fromIndex >= items.Count || toIndex >= items.Count)
+                    {
+                        return false;
+                    }
+
+                    if (fromIndex == toIndex)
+                    {
+                        return true;
+                    }
+
+                    await EnsureCapacityAsync(db, guildId, items.Count, 0, ct);
+
+                    var ordered = items.ToList();
+                    var selected = ordered[fromIndex];
+
+                    ordered.RemoveAt(fromIndex);
+                    ordered.Insert(toIndex, selected);
+
+                    var payload = new QueueItemMovedPayload(
+                        QueueItemId: selected.Id,
+                        TargetPosition: toIndex + 1
+                    );
+
+                    await SaveOccurrenceOrderAsync(
+                        db: db,
+                        guildId: guildId,
+                        before: items,
+                        ordered: ordered,
+                        reorderEvent: QueueEventNames.QueueItemMoved,
+                        token: ct,
+                        payload: payload
+                    );
+
+                    return true;
+                },
+                cancellationToken
+            );
     }
 
     /// <summary>Persists a permutation by occurrence identity using collision-free temporary positions.</summary>
@@ -722,7 +775,8 @@ public sealed class QueueRepository : IQueueRepository
         IReadOnlyList<GuildQueueItemEntity> ordered,
         string reorderEvent,
         CancellationToken token,
-        bool synchronizeRepeat = true)
+        bool synchronizeRepeat = true,
+        QueueItemMovedPayload? payload = null)
     {
         var positions = before.Select(item => item.Position)
             .OrderBy(position => position)
@@ -750,7 +804,7 @@ public sealed class QueueRepository : IQueueRepository
             await QueueRepeatListRepository.SynchronizeAsync(db, guildId, before, ordered, token);
         }
 
-        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, reorderEvent, token);
+        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext: db, guildId: guildId, eventName: reorderEvent, cancellationToken: token, payload: payload);
     }
 
     /// <inheritdoc />
