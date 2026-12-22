@@ -13,6 +13,7 @@ public sealed class PlaybackEventConsumer(
     {
         var generation = Volatile.Read(ref cursor.Generation);
         var page = await bridge.PollAsync(cursor.GuildId, cursor.Version, cancellationToken);
+
         if (page.GuildId != cursor.GuildId || page.Head < 0)
         {
             throw new InvalidDataException("Invalid playback stream.");
@@ -20,6 +21,7 @@ public sealed class PlaybackEventConsumer(
 
         var initial = cursor.Version;
         var gap = page.Head < initial;
+
         foreach (var item in page.Events)
         {
             if (item.Version <= cursor.Version)
@@ -50,7 +52,14 @@ public sealed class PlaybackEventConsumer(
         {
             // Only a durable gap requires recovery for all active devices.
             var recoverAll = gap || cursor.Version != page.Head;
-            var publish = await guilds.CaptureAsync(cursor.GuildId, page.Head, recoverAll, cancellationToken);
+            var publish = await guilds.CaptureAsync(
+                guildId: cursor.GuildId,
+                version: page.Head,
+                recoverAll: recoverAll,
+                cancellationToken: cancellationToken,
+                playbackVersion: page.PlaybackVersion,
+                queueVersion: page.QueueVersion
+            );
             var fence = await bridge.PollAsync(cursor.GuildId, null, cancellationToken);
             if (fence.GuildId != cursor.GuildId || fence.Head != page.Head)
             {

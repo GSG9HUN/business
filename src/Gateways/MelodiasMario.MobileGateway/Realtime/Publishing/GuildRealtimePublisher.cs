@@ -15,7 +15,7 @@ public sealed class GuildRealtimePublisher(
     IdentityClient identity) : IGuildRealtimePublisher
 {
     /// <inheritdoc/>
-    public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, bool recoverAll, CancellationToken cancellationToken)
+    public async Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, bool recoverAll, CancellationToken cancellationToken, long playbackVersion = 0, long queueVersion = 0)
     {
         var (audience, complete) = subscriptions.BeginCapture(guildId, recoverAll);
         var playback = audience.ContainsKey(RealtimeTopic.Playback)
@@ -69,7 +69,16 @@ public sealed class GuildRealtimePublisher(
             if (playback is not null)
             {
                 await SendAsync(RealtimeTopic.Playback, playbackEvent,
-                    new PlaybackSnapshotEvent(id, playbackEvent, now, playback, version, Reset: true));
+                    new PlaybackSnapshotEvent(
+                        GuildId: id,
+                        EventName: playbackEvent,
+                        UpdatedAtUtc: now,
+                        Snapshot: playback,
+                        Version: version,
+                        Reset: true,
+                        StreamVersion: playbackVersion
+                    )
+                );
             }
 
             const string volumeEvent = MobileRealtimeEventNames.VolumeChanged;
@@ -79,7 +88,16 @@ public sealed class GuildRealtimePublisher(
             if (queue is not null)
             {
                 await SendAsync(RealtimeTopic.Queue, queueEvent,
-                    new QueueSnapshotEvent(id, queueEvent, now, queue, version, Reset: true));
+                    new QueueSnapshotEvent(
+                        GuildId: id,
+                        EventName: queueEvent,
+                        UpdatedAtUtc: now,
+                        Snapshot: queue,
+                        Version: version,
+                        Reset: true,
+                        StreamVersion: queueVersion
+                    )
+                );
             }
 
             if (status is not null)

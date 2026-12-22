@@ -12,8 +12,10 @@ public interface IGuildRealtimePublisher
     /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="recoverAll">Recover every active subscription after a durable gap.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
+    /// <param name="playbackVersion">The version of the playback state.</param>
+    /// <param name="queueVersion">The version of the queue state.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, bool recoverAll, CancellationToken cancellationToken);
+    Task<Func<CancellationToken, Task>> CaptureAsync(ulong guildId, long version, bool recoverAll, CancellationToken cancellationToken, long playbackVersion = 0, long queueVersion = 0);
 
     /// <summary>
     /// Reads and publishes the current playback snapshot to authorized guild subscribers.
