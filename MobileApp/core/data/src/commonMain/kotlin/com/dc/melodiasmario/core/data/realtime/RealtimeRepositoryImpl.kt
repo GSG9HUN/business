@@ -50,14 +50,11 @@ class RealtimeRepositoryImpl(
 
     override suspend fun disconnect() = subscriptions.disconnect()
 
-    private fun open(
-        guildId: String?,
-        topics: StateFlow<Set<RealtimeTopic>>,
-        expectedGeneration: Long
-    ): Flow<MobileRealtimeEvent> = flow {
+    private fun open(guildId: String?, topics: StateFlow<Set<RealtimeTopic>>, recovery: StateFlow<Map<RealtimeTopic, Long>>, expectedGeneration: Long): Flow<MobileRealtimeEvent> = flow {
         val token = authorizedSessionProvider.getValidSession()
+
         if (sessions.generation.value == expectedGeneration) {
-            emitAll(flow = mobileRealtimeClient.observeGuild(accessToken = token, guildId = guildId, topics = topics))
+            emitAll(flow = mobileRealtimeClient.observeGuild(accessToken = token, guildId = guildId, topics = topics, recovery = recovery))
         }
     }
 }

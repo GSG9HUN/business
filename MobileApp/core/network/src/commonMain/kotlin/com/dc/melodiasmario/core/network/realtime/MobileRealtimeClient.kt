@@ -5,6 +5,10 @@ import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.collections.iterator
 
 /**
  * Provides mobile realtime client for the realtime layer.
@@ -18,11 +22,7 @@ expect class MobileRealtimeClient() {
     /**
      * Observes realtime events for the requested guild.
      */
-    fun observeGuild(
-        accessToken: String,
-        guildId: String?,
-        topics: StateFlow<Set<RealtimeTopic>>
-    ): Flow<MobileRealtimeEvent>
+    fun observeGuild(accessToken: String, guildId: String?, topics: StateFlow<Set<RealtimeTopic>>, recovery: StateFlow<Map<RealtimeTopic, Long>>): Flow<MobileRealtimeEvent>
 
     /**
      * Disconnects the realtime transport and releases its active subscription.
@@ -38,17 +38,52 @@ internal fun Set<RealtimeTopic>.queryValue(): String {
 /** SignalR target shared by the native Android and Darwin clients. */
 internal const val UPDATE_SUBSCRIPTIONS = "UpdateSubscriptionsAsync"
 
-/** Serializes changes and compares the first emission with the URL used for the handshake. */
+internal const val REQUEST_SNAPSHOT = "RequestSnapshotAsync"
+private const val RETRY_SNAPSHOT_MILLIS = 30_000L
+
+/** One writer serializes topic changes and snapshot requests on both platforms. */
 internal suspend fun StateFlow<Set<RealtimeTopic>>.applyChanges(
     initial: Set<RealtimeTopic>,
-    update: suspend (topics: String) -> Unit
+    recovery: StateFlow<Map<RealtimeTopic, Long>>,
+    guildId: String?,
+    invoke: suspend (target: String, arguments: List<String>) -> Unit
 ) {
     var acknowledged = initial
+    val changes = combine(recovery) { topics, requests -> topics to requests }
+    var sent = emptyMap<RealtimeTopic, Long>()
 
-    collect { requested ->
+    while (true) {
+        val requested = value
+        val pending = recovery.value
+
         if (requested != acknowledged) {
-            update(requested.queryValue())
+            invoke(UPDATE_SUBSCRIPTIONS, listOf(requested.queryValue()))
             acknowledged = requested
+        }
+
+        val active = pending.filterKeys { topic -> topic in acknowledged }
+
+
+        guildId?.let { id ->
+            active.filter { (topic, revision) ->
+                sent[topic] != revision &&
+                    recovery.value[topic] == revision &&
+                    topic in value
+            }
+            .keys
+            .forEach { topic ->
+                invoke(REQUEST_SNAPSHOT, listOf(id, topic.name))
+            }
+        }
+
+        sent = active
+        val observed = requested to pending
+
+        when{
+            active.isEmpty() -> changes.first { state -> state != observed }
+            withTimeoutOrNull(timeMillis = RETRY_SNAPSHOT_MILLIS) {
+                changes.first { state -> state != observed }
+            } == null -> sent = emptyMap()
         }
     }
 }

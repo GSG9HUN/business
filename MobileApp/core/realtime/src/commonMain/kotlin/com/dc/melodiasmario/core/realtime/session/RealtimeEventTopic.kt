@@ -3,11 +3,13 @@ package com.dc.melodiasmario.core.realtime.session
 import com.dc.melodiasmario.core.model.realtime.AudioEffectsRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.GuildBotStatusRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.InvalidDelta
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.PlaybackStateDelta
 import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.QueueDelta
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.model.realtime.RepeatModeDelta
@@ -15,12 +17,13 @@ import com.dc.melodiasmario.core.model.realtime.ServerSettingsRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.UserRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.VolumeRealtimeEvent
 
-/** Resolves local delivery even when a legacy server sends every topic. */
+/** Routes an event to collectors of its logical stream. */
 internal fun MobileRealtimeEvent.topic(): RealtimeTopic {
     return when (this) {
+        is InvalidDelta -> stream
         is PlaybackRealtimeEvent -> RealtimeTopic.Playback
         is VolumeRealtimeEvent -> RealtimeTopic.Volume
-        is QueueRealtimeEvent -> RealtimeTopic.Queue
+        is QueueDelta, is QueueRealtimeEvent -> RealtimeTopic.Queue
         is GuildBotStatusRealtimeEvent -> RealtimeTopic.BotStatus
         is AudioEffectsRealtimeEvent -> RealtimeTopic.AudioEffects
         is ServerSettingsRealtimeEvent -> RealtimeTopic.Settings

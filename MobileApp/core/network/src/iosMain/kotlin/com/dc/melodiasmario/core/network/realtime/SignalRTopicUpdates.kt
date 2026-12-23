@@ -16,18 +16,18 @@ internal class SignalRTopicUpdates {
     private var sequence = 0L
 
     /** A rejection or timeout ends this connection. The next handshake uses the newest topic set. */
-    suspend fun update(session: WebSocketSession, topics: String) {
+    suspend fun invoke(session: WebSocketSession, target: String, arguments: List<String>) {
         val id = "topics-${++sequence}"
         val acknowledgement = CompletableDeferred<Boolean>()
         pending.value = id to acknowledgement
 
         try {
             val accepted = withTimeoutOrNull(timeMillis = TIMEOUT_MILLIS) {
-                session.send(Frame.Text(SignalRJsonProtocol.updateTopics(invocationId = id, topics = topics)))
+                session.send(Frame.Text(SignalRJsonProtocol.invocation(invocationId = id, target = target, arguments = arguments)))
                 acknowledgement.await()
             }
 
-            check(value = accepted == true) { "SignalR topic update failed" }
+            check(value = accepted == true) { "SignalR invocation failed" }
         } finally {
             pending.value = null
         }
@@ -37,11 +37,8 @@ internal class SignalRTopicUpdates {
     fun complete(message: JsonObject): Boolean {
         val (id, acknowledgement) = pending.value ?: return false
 
-        if (message["type"]?.jsonPrimitive?.intOrNull != SignalRJsonProtocol.COMPLETION || message["invocationId"]?.jsonPrimitive?.contentOrNull != id) {
-            return false
-        }
-
-        return acknowledgement.complete(value = message["error"] == null)
+        return !(message["type"]?.jsonPrimitive?.intOrNull != SignalRJsonProtocol.COMPLETION || message["invocationId"]?.jsonPrimitive?.contentOrNull != id)
+            && acknowledgement.complete(value = message["error"] == null)
     }
 
     private companion object {

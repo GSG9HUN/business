@@ -49,6 +49,7 @@ kotlin {
             dependencies {
                 implementation(dependencyNotation = libs.ktor.client.okhttp)
                 implementation(dependencyNotation = libs.microsoft.signalr)
+                implementation(dependencyNotation = libs.gson)
                 implementation(dependencyNotation = libs.rxjava3)
             }
         }

@@ -43,7 +43,7 @@ actual class MobileRealtimeClient {
 
     actual val connectionState: StateFlow<RealtimeConnectionState> = _connectionState.asStateFlow()
 
-    actual fun observeGuild(accessToken: String, guildId: String?, topics: StateFlow<Set<RealtimeTopic>>): Flow<MobileRealtimeEvent> = channelFlow {
+    actual fun observeGuild(accessToken: String, guildId: String?, topics: StateFlow<Set<RealtimeTopic>>, recovery: StateFlow<Map<RealtimeTopic, Long>>): Flow<MobileRealtimeEvent> = channelFlow {
         val initial = topics.value
         val connectionJob = currentCoroutineContext().job
 
@@ -96,7 +96,9 @@ actual class MobileRealtimeClient {
 
             val acknowledgements = SignalRTopicUpdates()
             val updates = launch {
-                topics.applyChanges(initial = initial) { requested -> acknowledgements.update(session = session, topics = requested) }
+                topics.applyChanges(initial = initial, recovery = recovery, guildId = guildId) { target, arguments ->
+                    acknowledgements.invoke(session = session, target = target, arguments = arguments)
+                }
             }
 
             val keepAliveJob = launch {

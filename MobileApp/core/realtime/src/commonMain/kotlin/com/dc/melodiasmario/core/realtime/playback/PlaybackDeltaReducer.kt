@@ -16,6 +16,8 @@ import com.dc.melodiasmario.core.realtime.session.RealtimeResynchronizationExcep
 internal class PlaybackDeltaReducer {
 
     private var playback: PlaybackRealtimeEvent? = null
+    private var volume: VolumeRealtimeEvent? = null
+    private var volumeVersion = -1L
 
     /**
      * Returns a complete event, ignores duplicates or requests recovery.
@@ -39,20 +41,29 @@ internal class PlaybackDeltaReducer {
 
         val current = playback
 
-        if (!event.reset && event.version > 0L && current != null && event.version <= current.version) {
+        if (current != null && (event.version < current.version || !event.reset && event.version == current.version)) {
             return null
         }
+        if ((event.streamVersion ?: -1L) < 0L) {
+            throw RealtimeResynchronizationException(message = "Missing playback revision")
+        }
 
-        playback = event
+        val newer = volume?.takeIf { update -> update.version > event.version }
+        val accepted = if (newer == null) event else event.copy(snapshot = event.snapshot.copy(volumePercent = newer.volumePercent))
 
-        return event
+        volume = newer
+        volumeVersion = maxOf(volumeVersion, event.version)
+        playback = accepted
+        return accepted
     }
 
     private fun applyPlaybackState(event: PlaybackStateDelta): PlaybackRealtimeEvent? {
-        val current = requireBaseline(
-            guildId = event.guildId,
-            streamVersion = event.streamVersion
-        ) ?: return null
+        val current = requireBaseline(guildId = event.guildId, streamVersion = event.streamVersion)
+            ?: return null
+
+        if (event.version <= current.version) {
+            throw RealtimeResynchronizationException(message = "Inconsistent playback version")
+        }
 
         val track = current.snapshot.currentTrack
 
@@ -80,10 +91,12 @@ internal class PlaybackDeltaReducer {
     }
 
     private fun applyRepeatMode(event: RepeatModeDelta): PlaybackRealtimeEvent? {
-        val current = requireBaseline(
-            guildId = event.guildId,
-            streamVersion = event.streamVersion
-        ) ?: return null
+        val current = requireBaseline(guildId = event.guildId, streamVersion = event.streamVersion)
+            ?: return null
+
+        if (event.version <= current.version) {
+            throw RealtimeResynchronizationException(message = "Inconsistent playback version")
+        }
 
         if (event.isRepeating && event.isRepeatingList) {
             throw RealtimeResynchronizationException(message = "Invalid repeat mode")
@@ -105,17 +118,13 @@ internal class PlaybackDeltaReducer {
         return updated
     }
 
-    private fun applyVolume(event: VolumeRealtimeEvent): VolumeRealtimeEvent {
-        val current = playback ?: return event
-
-        if (current.guildId == event.guildId && (event.reset || event.version > current.version)) {
-            playback = current.copy(
-                snapshot = current.snapshot.copy(
-                    volumePercent = event.volumePercent
-                )
-            )
+    private fun applyVolume(event: VolumeRealtimeEvent): VolumeRealtimeEvent? {
+        if (event.version < volumeVersion || !event.reset && event.version == volumeVersion) {
+            return null
         }
-
+        volume = event
+        volumeVersion = event.version
+        playback = playback?.let { current -> current.copy(snapshot = current.snapshot.copy(volumePercent = event.volumePercent)) }
         return event
     }
 

@@ -10,8 +10,6 @@ import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeE
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaybackRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
-import com.dc.melodiasmario.core.network.realtime.dto.PlaybackStateDeltaDto
-import com.dc.melodiasmario.core.network.realtime.dto.RepeatModeDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
@@ -28,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Provides a mobile realtime client for the realtime layer.
@@ -44,11 +44,7 @@ actual class MobileRealtimeClient {
     /**
      * Observes realtime events for the requested guild.
      */
-    actual fun observeGuild(
-        accessToken: String,
-        guildId: String?,
-        topics: StateFlow<Set<RealtimeTopic>>
-    ): Flow<MobileRealtimeEvent> = callbackFlow {
+    actual fun observeGuild(accessToken: String, guildId: String?, topics: StateFlow<Set<RealtimeTopic>>, recovery: StateFlow<Map<RealtimeTopic, Long>>): Flow<MobileRealtimeEvent> = callbackFlow {
         val initial = topics.value
         var isExpectedClose = false
 
@@ -75,15 +71,17 @@ actual class MobileRealtimeClient {
 
         val connection = hubConnection
         val updates = launch {
-            if (connection != null) {
-                topics.applyChanges(initial = initial) { requested ->
-                    val accepted = runInterruptible(context = Dispatchers.IO) {
-                        connection.invoke(UPDATE_SUBSCRIPTIONS, requested)
-                            .blockingAwait(TOPIC_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            if (connection == null){
+                return@launch
+            }
+
+            topics.applyChanges(initial = initial, recovery = recovery, guildId = guildId) { target, arguments ->
+                val accepted = runInterruptible(context = Dispatchers.IO) {
+                    connection.invoke(target, *arguments.toTypedArray())
+                        .blockingAwait(TOPIC_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     }
 
-                    check(value = accepted) { "SignalR topic update timed out" }
-                }
+                check(value = accepted) { "SignalR invocation timed out" }
             }
         }
 
@@ -105,13 +103,7 @@ actual class MobileRealtimeClient {
         _connectionState.value = RealtimeConnectionState.Disconnected
     }
 
-    private fun connect(
-        accessToken: String,
-        guildId: String?,
-        topics: Set<RealtimeTopic>,
-        onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit,
-        onClosed: (error: Throwable?) -> Unit
-    ) {
+    private fun connect(accessToken: String, guildId: String?, topics: Set<RealtimeTopic>, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit, onClosed: (error: Throwable?) -> Unit) {
         _connectionState.value = RealtimeConnectionState.Connecting
 
         val connection = HubConnectionBuilder.create(buildHubUrl(accessToken = accessToken, topics = topics))
@@ -141,6 +133,19 @@ actual class MobileRealtimeClient {
     }
 
     private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit) {
+        val decoder = MobileRealtimeEventDecoder()
+        listOf(
+            MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
+            MobileRealtimeEventNames.REPEAT_MODE_DELTA,
+            MobileRealtimeEventNames.QUEUE_DELTA
+        ).forEach { callback ->
+            hubConnection.on(
+                callback,
+                { payload: JsonElement -> decoder.decode(eventName = callback, payload = Json.parseToJsonElement(string = payload.toString()))?.let(onEvent) },
+                JsonElement::class.java
+            )
+        }
+
         hubConnection.on(
             MobileRealtimeEventNames.PLAYBACK_SNAPSHOT_CHANGED,
             { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
@@ -203,17 +208,6 @@ actual class MobileRealtimeClient {
             ServerSettingsRealtimeEventDto::class.java
         )
 
-        hubConnection.on(
-            MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
-            { payload: PlaybackStateDeltaDto -> onEvent(payload.toDomain()) },
-            PlaybackStateDeltaDto::class.java
-        )
-
-        hubConnection.on(
-            MobileRealtimeEventNames.REPEAT_MODE_DELTA,
-            { payload: RepeatModeDeltaDto -> onEvent(payload.toDomain()) },
-            RepeatModeDeltaDto::class.java
-        )
     }
 
     private fun buildHubUrl(accessToken: String, topics: Set<RealtimeTopic>): String {

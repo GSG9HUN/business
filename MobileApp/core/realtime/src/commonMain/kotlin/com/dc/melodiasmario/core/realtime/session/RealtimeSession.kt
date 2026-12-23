@@ -1,9 +1,14 @@
 package com.dc.melodiasmario.core.realtime.session
 
 import com.dc.melodiasmario.core.model.realtime.AudioEffectsRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.InvalidDelta
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.realtime.playback.PlaybackDeltaReducer
+import com.dc.melodiasmario.core.realtime.playback.QueueDeltaReducer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
@@ -12,13 +17,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 
 /**
@@ -32,6 +34,7 @@ class RealtimeSession(
     private val open: (
         guildId: String?,
         topics: StateFlow<Set<RealtimeTopic>>,
+        recovery: StateFlow<Map<RealtimeTopic, Long>>,
         expectedGeneration: Long
     ) -> Flow<MobileRealtimeEvent>,
     private val invalidateAudioEffects: suspend (guildId: String) -> Unit,
@@ -85,21 +88,52 @@ class RealtimeSession(
 
     private fun observeAuthorizedEvents(target: RealtimeTarget, topics: StateFlow<Set<RealtimeTopic>>): Flow<MobileRealtimeEvent> = flow {
         val revisions = RealtimeRevisions()
-        val playbackDeltaReducer = PlaybackDeltaReducer()
+        val playback = PlaybackDeltaReducer()
+        val queue = QueueDeltaReducer()
+        val recovery = MutableStateFlow(value = emptyMap<RealtimeTopic, Long>())
+        var sequence = 0L
 
-        val events = open(target.guildId, topics, target.generation)
+        open(target.guildId, topics, recovery, target.generation).collect { event ->
+            val topic = event.topic()
 
-        val accepted = events.filter { event ->
-            revisions.accept(event = event)
-        }
-            .mapNotNull { event -> playbackDeltaReducer.reduce(event = event) }
-            .onEach { event ->
-                if (event is AudioEffectsRealtimeEvent && event.guildId == target.guildId) {
-                    invalidateAudioEffects(event.guildId)
-                }
+            if (topic !in topics.value || (event is RealtimeEvent && event.guildId != target.guildId)) {
+                return@collect
             }
 
-        emitAll(flow = accepted)
+            val baseline = (event is PlaybackRealtimeEvent && event.reset) || (event is QueueRealtimeEvent && event.reset)
+
+            if (topic in recovery.value && !baseline) {
+                return@collect
+            }
+
+            val accepted = try {
+                if (event is InvalidDelta) {
+                    throw RealtimeResynchronizationException(message = "Malformed delta")
+                }
+
+                if (!revisions.accept(event = event)) {
+                    return@collect
+                }
+
+                val result = playback.reduce(event = event) ?: return@collect
+
+                queue.reduce(event = result) ?: return@collect
+            } catch (_: RealtimeResynchronizationException) {
+                if (topic !in recovery.value) {
+                    recovery.value += (topic to ++sequence)
+                }
+                return@collect
+            }
+
+            if (baseline) {
+                recovery.value -= topic
+            }
+
+            if (accepted is AudioEffectsRealtimeEvent) {
+                invalidateAudioEffects(accepted.guildId)
+            }
+            emit(value = accepted)
+        }
     }
 
     /**
