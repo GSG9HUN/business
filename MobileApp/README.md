@@ -241,9 +241,9 @@ Presentation tests include implemented behavior checks and explicit `NotImplemen
 
 * [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
   It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code thatĂ˘â‚¬â„˘s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    Platform adapters live in the relevant source sets of their owning modules. For example, [core/common-ui/src/iosMain/kotlin](core/common-ui/src/iosMain/kotlin) contains native iOS UI adapters, and [core/common-ui/src/androidMain/kotlin](core/common-ui/src/androidMain/kotlin) contains Android UI adapters. This project does not configure a desktop JVM target.
+    - [commonMain](./shared/src/commonMain/kotlin) is for code thatĂ˘â‚¬â„˘s common for all targets.
+    - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
+      Platform adapters live in the relevant source sets of their owning modules. For example, [core/common-ui/src/iosMain/kotlin](core/common-ui/src/iosMain/kotlin) contains native iOS UI adapters, and [core/common-ui/src/androidMain/kotlin](core/common-ui/src/androidMain/kotlin) contains Android UI adapters. This project does not configure a desktop JVM target.
 
 **Usage:**
 
@@ -297,7 +297,9 @@ CurrentTrack, Queue, Discovery and the playback service share one monitor for th
 
 ### Realtime observers
 
-Android and iOS receive the generic playback, queue and bot status callbacks. The original event name stays in the payload. Command results use one callback each. A guild outbox version is compared separately per event type. A fenced recovery snapshot resets the baseline. This is retry deduplication, not an exactly-once transport guarantee. Visible destinations subscribe to screen invalidations. The shared connection requests the union of topics for the active account and selected guild. Within the same guild and session, UpdateSubscriptionsAsync applies topic changes on the existing connection. Android and iOS serialize updates and wait for acknowledgement. An update failure reconnects with the latest set. Deploy the gateway before mobile clients. A notification alone requests Playback. Monitor screens also require Volume, Queue and BotStatus. Volume subscribers receive absolute VolumeChanged events. Playback-only clients receive full playback snapshots for compatibility. Music summaries add AudioEffects and Settings. Playlists, Commands, Favorites and Guilds have dedicated consumers. Clients without a topics query keep the legacy subscription set. Pending commands and the foreground service have independent lifetimes. The gateway issues a synchronization event on guild join for server preferences and playlists. CurrentTrack and Discovery reuse the confirmed part of the music summary on ordinary effects or preferences changes. A first read, a reset or a missing baseline loads both parts. Editor drafts remain local. The gateway targets recovery snapshots at newly subscribed devices and restores all subscribed streams after an outbox gap.
+Android and iOS route SignalR messages by callback and use the payload's `eventName` for the business operation. For example, `QueueItemMoved` can arrive through either `QueueDelta` or `QueueSnapshotChanged`. Both projections preserve occurrence IDs. Playback and queue each advance their own `streamVersion`. A gap or a rejected change requests just that topic on the current socket. Network failures still reconnect. A durable gateway outbox gap restores the subscribed streams. Deploy the gateway and both clients together.
+
+The active account and guild share a connection. `UpdateSubscriptionsAsync` changes the topic set in place. A foreground player requests Playback and Volume. Screens additionally request Queue and BotStatus. Music summaries add AudioEffects and Settings. Playlists, Commands, Favorites and Guilds have dedicated consumers. Current Track, Queue, Discovery and Remove Song show localized messages for selected confirmed operations while the monitor is active. Initial and recovery snapshots are silent. No extra subscription is needed for these messages.
 
 ### MobileRealtimeClient and PlaybackForegroundService
 

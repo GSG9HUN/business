@@ -9,6 +9,38 @@ public sealed class ProjectDependencyTests
     private static readonly string[] ServiceOwners = { "Playback", "Playlists", "Discovery", "Identity" };
 
     [Fact]
+    public void MobileRealtimeNamesMatchThePublishedContract()
+    {
+        var mobile = File.ReadAllText(Path.Combine(RepositoryRoot,
+            "MobileApp/core/model/src/commonMain/kotlin/com/dc/melodiasmario/core/model/realtime/MobileRealtimeEventNames.kt"));
+        var declarations = System.Text.RegularExpressions.Regex.Matches(mobile,
+            "const val (\\w+)(?:: String)? = \"([^\"]+)\"").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        foreach (var file in new[]
+        {
+            "src/Gateways/MelodiasMario.MobileGateway/Realtime/Publishing/MobileRealtimeEventNames.cs",
+            "src/Services/Playback/MelodiasMario.Playback.Core/Queue/QueueEventNames.cs",
+            "src/Services/Playback/MelodiasMario.Playback.Core/BotCommands/MobileRealtimeEventNames.cs"
+        })
+        {
+            var source = File.ReadAllText(Path.Combine(RepositoryRoot, file));
+            var names = System.Text.RegularExpressions.Regex.Matches(source,
+                """const string (\w+) = "([^"]+)";""");
+            Assert.NotEmpty(names);
+            foreach (System.Text.RegularExpressions.Match name in names)
+            {
+                var key = name.Groups[1].Value;
+                if (key is "SessionRefreshRequired" or "SessionRevoked" or "ProfileUpdated")
+                {
+                    continue;
+                }
+
+                Assert.True(declarations.TryGetValue(key, out var value), $"Missing mobile event {key}");
+                Assert.Equal(name.Groups[2].Value, value);
+            }
+        }
+    }
+
+    [Fact]
     public void OnlyTheServiceSolutionAndItsProjectRootsRemain()
     {
         var solution = Assert.Single(Directory.EnumerateFiles(RepositoryRoot, "*.sln"));

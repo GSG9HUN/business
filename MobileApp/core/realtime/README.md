@@ -20,7 +20,7 @@ A single `RealtimeSession` belongs to the singleton `RealtimeRepositoryImpl`. Us
 | Server settings | `ServerSettingsRealtime` | Server preferences after the local operation finishes | 30 s |
 | Audio effects | `AudioEffectsRealtime` | Live sound, presets and synchronization events | 5 s |
 | Queue | `PlaybackRealtime` through the monitor | Playback, volume, queue and bot status | 15 s shared |
-| Foreground notification alone | `PlaybackRealtime` through the monitor | Playback only | 15 s shared |
+| Foreground notification alone | `PlaybackRealtime` through the monitor | Playback and volume | 15 s shared |
 
 Current Track, Discovery, Audio Effects and Server Settings also consume the shared playback monitor. Current Track, Discovery, Queue, Audio Effects, Playlist Tracks and Server Settings supply `CommandRealtime.events` to the command coordinator. Command results must survive a pending screen refresh. They are collected separately without conflation.
 
@@ -60,9 +60,13 @@ Current Track, Discovery, Audio Effects and Server Settings also consume the sha
 
 ### playback/
 
-**Files:** `PlaybackRealtime.kt`, `PlaybackAudience.kt`
+**Files:** `PlaybackRealtime.kt`, `PlaybackAudience.kt`, `PlaybackDeltaReducer.kt`, `QueueDeltaReducer.kt`, `RealtimeDeltaValidator.kt`, `DeltaDecision.kt`
 
 **Purpose:** Share one playback subscription. Screen demand takes priority over notification demand. No observers means no playback subscription.
+
+**Validation Checks:** Each authenticated connection owns separate playback and queue baselines. Only the next stream revision may modify a baseline. Each queue projection carries the desired ID order and changed records. Both projections must validate before publication. Duplicate IDs, unknown occurrences and version gaps request a fenced reset for that topic. Other streams continue while it is pending. Repeated invalid changes share one request. A missing reset is retried after 30 seconds.
+
+**Usage:** Collect the existing monitor state. Pending REST targets are scoped to one account and guild and survive a change of audience. A REST read merges newer confirmed events before publishing its result.
 
 ---
 
