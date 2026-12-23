@@ -17,9 +17,9 @@ internal class PendingRefreshes(initial: Set<RefreshTarget> = RefreshTarget.entr
     }
 
     /** Batches requests made in the same dispatcher turn before the atomic exchange. */
-    suspend fun take(): Set<RefreshTarget> {
-        pending.first { targets -> targets.isNotEmpty() }
+    suspend fun take(allowed: Set<RefreshTarget> = RefreshTarget.entries.toSet()): Set<RefreshTarget> {
+        pending.first { targets -> targets.any { target -> target in allowed } }
         yield()
-        return pending.getAndUpdate { emptySet() }
+        return pending.getAndUpdate { targets -> targets - allowed }.intersect(other = allowed)
     }
 }

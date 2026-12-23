@@ -23,6 +23,7 @@ internal data class PlaybackSnapshots(
         return when (event) {
             is PlaybackRealtimeEvent -> {
                 if (event.snapshot.guildId != event.guildId
+                    || (!event.reset && event.version > 0L && event.version <= (playback?.version ?: -1L))
                     || isOlder(event = event, incoming = event.updatedAtUtc, previous = playback?.updatedAtUtc)
                     || !event.reset && event == playback
                 ) {
@@ -34,7 +35,7 @@ internal data class PlaybackSnapshots(
             }
 
             is VolumeRealtimeEvent -> {
-                val lastVersion = maxOf(playback?.version ?: 0L, volume?.version ?: 0L)
+                val lastVersion = volume?.version ?: -1L
 
                 if (!event.reset && event.version <= lastVersion) {
                     return this
@@ -45,6 +46,7 @@ internal data class PlaybackSnapshots(
 
             is QueueRealtimeEvent -> {
                 if (event.snapshot.guildId != event.guildId
+                    || (!event.reset && event.version > 0L && event.version <= (queue?.version ?: -1L))
                     || isOlder(event = event, incoming = event.updatedAtUtc, previous = queue?.updatedAtUtc)
                     || !event.reset && event == queue)
                 {
@@ -85,7 +87,7 @@ internal data class PlaybackSnapshots(
         val useVolume = volume != null && (volume !== since.volume || newPlayback != null)
 
         return updated.copy(
-            volumePercent = if (useVolume) volume?.volumePercent else updated.volumePercent,
+            volumePercent = if (useVolume) volume.volumePercent else updated.volumePercent,
             guildName = base.guildName,
             guildIconUrl = base.guildIconUrl,
             guildBotStatus = newStatus ?: base.guildBotStatus,

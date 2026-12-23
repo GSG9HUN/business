@@ -9,20 +9,27 @@ import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorSta
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
 import com.dc.melodiasmario.core.realtime.playback.PlaybackAudience
 import com.dc.melodiasmario.core.realtime.playback.PlaybackRealtime
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -42,6 +49,11 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val realtime: PlaybackRealtime
 ) : CurrentPlaybackMonitorRepository {
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
+    private val acceptedChanges = MutableSharedFlow<RealtimeEvent>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    override val changes: SharedFlow<RealtimeEvent> = acceptedChanges.asSharedFlow()
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
     private val notifications = MutableStateFlow(value = CurrentPlaybackMonitorState())
@@ -81,6 +93,8 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
         currentState = CurrentPlaybackMonitorState(guildId = guildId, isRefreshing = true)
 
+        val pending = PendingRefreshes(initial = emptySet())
+        requests = pending
         monitorJob = coroutineScope.launch {
             val monitor = this
 
@@ -88,6 +102,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 authSessionMemoryCache.generation.first { generation -> generation != account }
 
                 if (owner == account && currentGuildId == guildId) {
+                    requests = null
                     currentState = CurrentPlaybackMonitorState()
                 }
                 monitor.cancel()
@@ -98,13 +113,13 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 notifications = notifications.subscriptionCount
             ).collectLatest { audience ->
                 if (audience != null) {
-                    observeActiveGuild(guildId = guildId, account = account, audience = audience)
+                    observeActiveGuild(guildId = guildId, account = account, audience = audience, pending = pending)
                 }
             }
         }
     }
 
-    private suspend fun observeActiveGuild(guildId: String, account: Long, audience: PlaybackAudience) {
+    private suspend fun observeActiveGuild(guildId: String, account: Long, audience: PlaybackAudience, pending: PendingRefreshes) {
         coroutineScope {
             val playbackOnly = audience == PlaybackAudience.Notification
             val resources = if (playbackOnly) {
@@ -113,35 +128,34 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 RefreshTarget.entries.toSet()
             }
 
-            val pending = PendingRefreshes(initial = emptySet())
             val received = MutableStateFlow(value = emptySet<RefreshTarget>())
             var reading = false
             var snapshots = PlaybackSnapshots()
-            requests = pending
 
             launch(start = CoroutineStart.UNDISPATCHED) {
                 while (isActive) {
-                    val targets = pending.take().intersect(other = resources)
-
-                    if (targets.isEmpty()) {
-                        continue
-                    }
-
+                    val targets = pending.take(allowed = resources)
                     reading = true
                     val checkpoint = snapshots
 
                     val base = currentState.currentTrack ?: CurrentTrack(guildId = guildId)
 
-                    getCurrentTrackUseCase(guildId = guildId, targets = targets, base = base)
-                        .flowOn(context = Dispatchers.Default)
-                        .collect { result ->
-                            currentCoroutineContext().ensureActive()
-
-                            if (isCurrent(guildId = guildId, account = account)) {
-                                applyRead(result = result, snapshots = snapshots, checkpoint = checkpoint)
+                    try {
+                        getCurrentTrackUseCase(guildId = guildId, targets = targets, base = base)
+                            .flowOn(context = Dispatchers.Default)
+                            .collect { result ->
+                                currentCoroutineContext().ensureActive()
+                                if (isCurrent(guildId = guildId, account = account)) {
+                                    applyRead(result = result, snapshots = snapshots, checkpoint = checkpoint)
+                                }
                             }
-                        }
-                    reading = false
+                    } catch (cancelled: CancellationException) {
+                        // A screen/notification transition cancels the reader, but keeps this guild's demand.
+                        pending.request(targets = targets)
+                        throw cancelled
+                    } finally {
+                        reading = false
+                    }
                 }
             }
 
@@ -159,6 +173,10 @@ class CurrentPlaybackMonitorRepositoryImpl(
 
                         if (snapshots !== previous) {
                             applySnapshots(guildId = guildId, snapshots = snapshots, previous = previous)
+                            if (!playbackOnly && event is VersionedRealtimeEvent && !event.reset) {
+                                acceptedChanges.tryEmit(value = event)
+                            }
+
                             received.value = when (event) {
                                 is PlaybackRealtimeEvent -> received.value + RefreshTarget.Playback
                                 is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
@@ -178,13 +196,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
                 }
             }
 
-            try {
-                observeConnection()
-            } finally {
-                if (requests === pending) {
-                    requests = null
-                }
-            }
+            observeConnection(resources = resources)
         }
     }
 
@@ -217,12 +229,12 @@ class CurrentPlaybackMonitorRepositoryImpl(
         }
     }
 
-    private suspend fun observeConnection() {
+    private suspend fun observeConnection(resources: Set<RefreshTarget>) {
         realtime.fallback.observe(onConnectionChanged = { connected ->
             currentState = currentState.copy(isConnected = connected) })
         {
             if (!currentState.isRefreshing) {
-                refresh()
+                refresh(targets = resources)
             }
         }
     }

@@ -1,0 +1,9 @@
+<resources>
+    <string name="realtime_queue_shuffled">A várólista sorrendje megváltozott.</string>
+    <string name="realtime_queue_items_added">Zene került a várólistára.</string>
+    <string name="realtime_queue_item_removed">Egy szám kikerült a várólistából.</string>
+    <string name="realtime_queue_item_moved">Egy szám helye megváltozott a várólistán.</string>
+    <string name="realtime_queue_cleared">A várólista kiürült.</string>
+    <string name="realtime_playback_paused">A lejátszás szünetel.</string>
+    <string name="realtime_playback_resumed">A lejátszás folytatódik.</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="realtime_queue_shuffled">Queue shuffled.</string>
+    <string name="realtime_queue_items_added">Music added to the queue.</string>
+    <string name="realtime_queue_item_removed">Track removed from the queue.</string>
+    <string name="realtime_queue_item_moved">Track moved in the queue.</string>
+    <string name="realtime_queue_cleared">Queue cleared.</string>
+    <string name="realtime_playback_paused">Playback paused.</string>
+    <string name="realtime_playback_resumed">Playback resumed.</string>
+</resources>

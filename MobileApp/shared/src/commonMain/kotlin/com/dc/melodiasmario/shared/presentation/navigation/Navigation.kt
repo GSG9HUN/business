@@ -38,6 +38,7 @@ fun Navigation(
     feedbackVibrator: FeedbackVibrator
 ) {
     val currentRoute = backStack.last()
+    PlaybackNotices(route = currentRoute, toastHostState = toastHostState, isAppForeground = isAppForeground)
     val topBarController = rememberTopBarController()
     val floatingActionButtonController = rememberFloatingActionButtonController()
 
@@ -50,7 +51,7 @@ fun Navigation(
                 containerColor = MaterialTheme.colorScheme.surface,
                 topBar = {
                     topBarController.config?.let { config ->
-                       NavigationTopBar(config = config)
+                        NavigationTopBar(config = config)
                     }
                 },
                 bottomBar = {
