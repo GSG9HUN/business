@@ -259,15 +259,7 @@ public sealed class MobileGatewayTests
     public async Task VolumeUpdatesRespectTheRequestedWireFormat(string topics, string change, string baseline)
     {
         var polls = 0;
-        var item = new PlaybackEventEnvelope(
-            EventId: Guid.NewGuid(),
-            Version: 8,
-            Channel: "playback_state_updates",
-            EventName: "VolumeChanged",
-            Command: null,
-            PayloadJson: """{"volumePercent":75}""",
-            StreamVersion: 1
-        );
+        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "playback_state_updates", "VolumeChanged", null, PayloadJson: """{"volumePercent":75}""", StreamVersion: 1);
         await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
         {
             "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
@@ -323,23 +315,15 @@ public sealed class MobileGatewayTests
     public async Task QueueSubscriptionPreservesTheOperationAndReceivesOneCallbackBeforeRecovery()
     {
         var polls = 0;
-        var item = new PlaybackEventEnvelope(
-            EventId: Guid.NewGuid(),
-            Version: 8,
-            Channel: "queue_updates",
-            EventName: "QueueShuffled",
-            Command: null,
-            PayloadJson: null,
-            StreamVersion: 1
-        );
+        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "queue_updates", "QueueShuffled", null, PayloadJson: null, StreamVersion: 1);
         await using var app = await StartAsync(request => request.RequestUri!.AbsolutePath switch
         {
             "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
             "/internal/v1/playback/events" => Interlocked.Increment(ref polls) switch
             {
                 1 => Reply(new PlaybackEventPage(123, 7, [])),
-                2 => Reply(new PlaybackEventPage(123, 8, [item])),
-                _ => Reply(new PlaybackEventPage(123, 8, []))
+                2 => Reply(new PlaybackEventPage(123, 8, [item], QueueVersion: 1)),
+                _ => Reply(new PlaybackEventPage(123, 8, [], QueueVersion: 1))
             },
             "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123" =>
                 Reply(new { guildId = 123, data = Array.Empty<object>() }),
@@ -388,7 +372,6 @@ public sealed class MobileGatewayTests
             });
             var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 3, "Playback,Queue,BotStatus");
             var seen = new HashSet<string>();
-
             foreach (var (name, payload) in messages)
             {
                 Assert.Equal(name, payload.GetProperty("eventName").GetString());
@@ -468,4 +451,55 @@ public sealed class MobileGatewayTests
 
         Assert.Equal(1, stateReads);
     }
+    [Theory]
+    [InlineData("PlaybackPaused", "PlaybackStateDelta", false)]
+    [InlineData("PlaybackResumed", "PlaybackStateDelta", false)]
+    [InlineData("PlaybackPositionChanged", "PlaybackStateDelta", false)]
+    [InlineData("RepeatModeChanged", "RepeatModeDelta", false)]
+    [InlineData("PlaybackPaused", "PlaybackSnapshotChanged", true)]
+    [InlineData("CurrentTrackChanged", "PlaybackSnapshotChanged", false)]
+    public async Task VerifiedPlaybackDelivery(string operation, string callback, bool invalid)
+    {
+        var polls = 0;
+        var stateReads = 0;
+        var json = invalid ? "{}" : operation == "RepeatModeChanged" ?
+            """{"isRepeating":true,"isRepeatingList":false}""" : JsonSerializer.Serialize(new
+            {
+                playbackOperationId = Guid.NewGuid(), isPaused = operation == "PlaybackPaused",
+                positionSeconds = 13, positionUpdatedAtUtc = DateTimeOffset.UtcNow
+            });
+        var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "playback_state_updates",
+            operation, null, operation == "CurrentTrackChanged" ? null : json, 3);
+        await using var app = await StartAsync(request =>
+        {
+            switch(request.RequestUri!.AbsolutePath)
+            {
+                case "/internal/v1/identity/guilds/access": return Reply(new { value = 0 });
+                case "/internal/v1/playback/events":
+                    return Interlocked.Increment(ref polls) switch
+                    {
+                        <= 3 => Reply(new PlaybackEventPage(123, 7, [], 2)),
+                        4 => Reply(new PlaybackEventPage(123, 8, [item], 3)),
+                        _ => Reply(new PlaybackEventPage(123, 8, [], 3))
+                    };
+                case "/internal/v1/playback/views/read/state/123":
+                    Interlocked.Increment(ref stateReads);
+                    return Reply(new { guildId = 123, data = new { guildId = 123, volumePercent = 75 } });
+                case "/internal/v1/playback/views/read/presence":
+                    return Reply(new Dictionary<string, object>());
+                case "/internal/v1/playback/views/read/queue/123":
+                case "/internal/v1/playback/views/read/display/123":
+                    return Reply(new { guildId = 123, data = Array.Empty<object>() });
+                default: throw new InvalidOperationException("Unexpected request.");
+            }
+        });
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, "Playback,Volume");
+        Assert.True(messages[0].Payload.GetProperty("reset").GetBoolean());
+        Assert.Equal(callback, messages[1].Target);
+        Assert.Equal(3, messages[1].Payload.GetProperty("streamVersion").GetInt64());
+        Assert.Equal(callback == "PlaybackSnapshotChanged" ? 2 : 1, stateReads);
+        if (invalid) Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
+        else Assert.Equal(operation, messages[1].Payload.GetProperty("eventName").GetString());
+    }
+
 }

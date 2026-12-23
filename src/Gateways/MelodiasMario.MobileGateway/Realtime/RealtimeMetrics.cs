@@ -1,4 +1,7 @@
 using System.Diagnostics.Metrics;
+using MelodiasMario.MobileGateway.Public.Realtime.Events;
+using MelodiasMario.MobileGateway.Realtime.Publishing;
+using Microsoft.AspNetCore.SignalR.Protocol;
 using System.Text.Json;
 using MelodiasMario.MobileGateway.Public.Realtime;
 
@@ -12,6 +15,24 @@ internal static class RealtimeMetrics
     private static readonly Histogram<int> Connections = Meter.CreateHistogram<int>("mobile.subscribers");
     private static readonly Counter<long> Reads = Meter.CreateCounter<long>("mobile.rest.reads");
 
+    private static readonly JsonHubProtocol Protocol = new();
+    private static readonly Histogram<long> Candidates = Meter.CreateHistogram<long>("mobile.queue.candidate.bytes", "By");
+    private static readonly Counter<long> OwnerReads = Meter.CreateCounter<long>("gateway.playback.reads");
+
+    internal static bool IsSmaller(QueueSnapshotEvent snapshot, QueueDeltaEvent delta)
+    {
+        var full = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueSnapshotChanged, [snapshot])).Length;
+        var change = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueDelta, [delta])).Length;
+
+        Candidates.Record(full, new KeyValuePair<string, object?>("format", "snapshot"));
+        Candidates.Record(change, new KeyValuePair<string, object?>("format", "delta"));
+
+        return change < full;
+    }
+
+    internal static void RecordOwnerRead(string operation) =>
+        OwnerReads.Add(1L, new KeyValuePair<string, object?>("operation", operation));
+
     internal static bool Enabled => Payload.Enabled || Connections.Enabled;
 
     // One sample per logical publication, before the per-user authorization checks.
@@ -24,12 +45,16 @@ internal static class RealtimeMetrics
 
         var stream = new KeyValuePair<string, object?>("topic", topic.ToString());
         var name = new KeyValuePair<string, object?>("operation", operation);
+
         Connections.Record(subscribers, stream, name);
-        if (Payload.Enabled)
+
+        if (!Payload.Enabled)
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(payload, JsonSerializerOptions.Web).Length;
-            Payload.Record(bytes, stream, name);
+            return;
         }
+
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(payload, JsonSerializerOptions.Web).Length;
+        Payload.Record(bytes, stream, name);
     }
 
     internal static void RecordRead(HttpContext context)
@@ -40,6 +65,7 @@ internal static class RealtimeMetrics
         }
 
         var template = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
+
         if (template?.StartsWith("/api/", StringComparison.Ordinal) == true)
         {
             Reads.Add(1L, new KeyValuePair<string, object?>("route", template));

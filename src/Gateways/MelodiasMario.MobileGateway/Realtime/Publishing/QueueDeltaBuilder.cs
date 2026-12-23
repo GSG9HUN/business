@@ -8,7 +8,21 @@ namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 /// </summary>
 internal static class QueueDeltaBuilder
 {
-    internal static QueueDeltaEvent? Create(QueueResponse previous, QueueResponse current, string eventName, long version, long streamVersion)
+    internal static QueueDeltaEvent? Select(QueueSnapshotEvent previous, QueueSnapshotEvent current)
+    {
+        if (current.Reset || previous.StreamVersion is not { } last || current.StreamVersion is not { } next
+            || next <= 0 || last != next - 1 || previous.Version >= current.Version
+            || current.EventName is not (MobileRealtimeEventNames.QueueItemsAdded
+                or MobileRealtimeEventNames.QueueItemRemoved or MobileRealtimeEventNames.QueueItemMoved))
+        {
+            return null;
+        }
+
+        var delta = Create(previous.Snapshot, current.Snapshot, current.EventName, current.Version, next, current.UpdatedAtUtc);
+        return delta is not null && RealtimeMetrics.IsSmaller(current, delta) ? delta : null;
+    }
+
+    private static QueueDeltaEvent? Create(QueueResponse previous, QueueResponse current, string eventName, long version, long streamVersion, DateTimeOffset updatedAtUtc)
     {
         if (previous.GuildId != current.GuildId || current.TrackCount != current.Tracks.Count)
         {
@@ -27,7 +41,7 @@ internal static class QueueDeltaBuilder
         return new QueueDeltaEvent(
             GuildId: current.GuildId,
             EventName: eventName,
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: updatedAtUtc,
             Version: version,
             StreamVersion: streamVersion,
             Tracks: tracks,
@@ -62,7 +76,8 @@ internal static class QueueDeltaBuilder
 
             order.Add(id);
 
-            if (!previousById.TryGetValue(id, out var oldTrack) || oldTrack != track)
+            // The order vector supplies positions. URI-less tracks also use position as a fallback display ID.
+            if (!previousById.TryGetValue(id, out var oldTrack) || (oldTrack != track && (string.IsNullOrWhiteSpace(track.TrackUri) || oldTrack with { Position = track.Position } != track)))
             {
                 upserts.Add(track);
             }

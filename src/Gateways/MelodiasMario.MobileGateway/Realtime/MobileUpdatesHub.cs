@@ -14,11 +14,7 @@ namespace MelodiasMario.MobileGateway.Realtime;
 /// <param name="bridge">The playback command bridge.</param>
 /// <param name="identity">The identity client.</param>
 [Authorize]
-public sealed class MobileUpdatesHub(
-    PlaybackSubscriptions subscriptions,
-    UserRealtimeSubscriptions userRealtimeSubscriptions,
-    IPlaybackCommandBridge bridge,
-    IdentityClient identity) : Hub
+public sealed class MobileUpdatesHub(PlaybackSubscriptions subscriptions, UserRealtimeSubscriptions userRealtimeSubscriptions, IPlaybackCommandBridge bridge, IdentityClient identity) : Hub
 {
     private const string TopicKey = "mobile.topics";
     private const string GuildKey = "mobile.guilds";
@@ -36,6 +32,7 @@ public sealed class MobileUpdatesHub(
 
             var guilds = new HashSet<ulong>();
             Context.Items[GuildKey] = guilds;
+
             return guilds;
         }
     }
@@ -67,6 +64,7 @@ public sealed class MobileUpdatesHub(
 
         var decision = await identity.CheckGuildAccessAsync(userId, parsedGuildId, Context.ConnectionAborted);
         var hasAccess = decision is GuildAccessStatus.Allowed or GuildAccessStatus.PremiumRequired;
+
         if (!hasAccess)
         {
             throw new HubException("Guild access denied.");
@@ -78,11 +76,14 @@ public sealed class MobileUpdatesHub(
         }
 
         var stream = await bridge.PollAsync(parsedGuildId, null, Context.ConnectionAborted);
+
         if (stream.GuildId != parsedGuildId || stream.Head < 0)
         {
             throw new HubException("Invalid playback stream.");
         }
+
         var topics = RequestedTopics(userScope: false);
+
         foreach (var topic in topics)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId,
@@ -106,6 +107,7 @@ public sealed class MobileUpdatesHub(
         }
 
         var topics = RequestedTopics(userScope: false);
+
         foreach (var topic in topics)
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId,
@@ -122,6 +124,7 @@ public sealed class MobileUpdatesHub(
     {
         var userId = GetDiscordUserId();
         var topics = RequestedTopics(userScope: true);
+
         foreach (var topic in topics)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId,
@@ -138,13 +141,15 @@ public sealed class MobileUpdatesHub(
     public async Task LeaveUserUpdatesAsync()
     {
         var userId = GetDiscordUserId();
+
         userRealtimeSubscriptions.Leave(Context.ConnectionId);
         Context.Items.Remove(AccountKey);
+
         var topics = RequestedTopics(userScope: true);
+
         foreach (var topic in topics)
         {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId,
-                MobileUpdateGroups.User(userId, topic), Context.ConnectionAborted);
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, MobileUpdateGroups.User(userId, topic), Context.ConnectionAborted);
         }
     }
 
@@ -197,6 +202,27 @@ public sealed class MobileUpdatesHub(
         }
     }
 
+    /// <summary>Requests a fresh baseline for one subscribed stream on this socket.</summary>
+    public async Task RequestSnapshotAsync(string guildId, string topic)
+    {
+        var stream = topic switch
+        {
+            nameof(RealtimeTopic.Queue) => RealtimeTopic.Queue,
+            nameof(RealtimeTopic.Playback) => RealtimeTopic.Playback,
+            _ => throw new HubException("Unsupported snapshot topic.")
+        };
+        var userId = GetDiscordUserId();
+
+        if (!ulong.TryParse(guildId, out var id) || !JoinedGuilds.Contains(id)
+            || !subscriptions.IsSubscribed(id, Context.ConnectionId, userId, stream)
+            || await identity.CheckGuildAccessAsync(userId, id, Context.ConnectionAborted) != GuildAccessStatus.Allowed)
+        {
+            throw new HubException("Snapshot access denied.");
+        }
+
+        subscriptions.RequestSnapshot(id, stream, Context.ConnectionId);
+    }
+
     private async Task ChangeGroupsAsync(RealtimeTopic[] previous, RealtimeTopic[] next, Func<RealtimeTopic, string> group)
     {
         foreach (var removed in previous.Except(next))
@@ -219,21 +245,16 @@ public sealed class MobileUpdatesHub(
 
         var query = Context.GetHttpContext()?.Request.Query;
         var initial = query is not null && query.TryGetValue("topics", out var value) ? value.ToString() : null;
+
         return ParseTopics(initial, userScope);
     }
 
     private static RealtimeTopic[] ParseTopics(string? value, bool userScope)
     {
         var available = Enum.GetValues<RealtimeTopic>()
-            .Where(topic => topic is RealtimeTopic.Favorites or RealtimeTopic.Guilds == userScope);
-
-        var requested = value?
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .ToHashSet(StringComparer.Ordinal);
-
-        return available
-            .Where(topic => requested is null || requested.Contains(topic.ToString()))
-            .ToArray();
+            .Where(topic => (topic is RealtimeTopic.Favorites or RealtimeTopic.Guilds) == userScope);
+        var requested = value?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        return available.Where(topic => requested is null || requested.Contains(topic.ToString())).ToArray();
     }
 
     private ulong GetDiscordUserId()

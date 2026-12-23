@@ -20,5 +20,8 @@ internal static class MobileRealtimeEventNames
 
     internal const string PlaybackStateDelta = "PlaybackStateDelta";
     internal const string RepeatModeDelta = "RepeatModeDelta";
+    internal const string QueueItemsAdded = "QueueItemsAdded";
+    internal const string QueueItemRemoved = "QueueItemRemoved";
+    internal const string QueueItemMoved = "QueueItemMoved";
     internal const string QueueDelta = "QueueDelta";
 }

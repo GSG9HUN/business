@@ -76,7 +76,7 @@ public sealed class GatewayPlaybackEventTests
             Version = 7
         });
         Page(null, 7);
-        _guilds.SetupSequence(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default))
+        _guilds.SetupSequence(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), default))
             .ThrowsAsync(new IOException()).Returns(Task.CompletedTask);
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
@@ -87,7 +87,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.Equal(5, _cursor.Version);
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", 6, default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", 6, It.IsAny<long?>(), default), Times.Exactly(2));
         _feed.Verify(x => x.PollAsync(123, 5, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
@@ -97,7 +97,7 @@ public sealed class GatewayPlaybackEventTests
         Page(5, 7, QueueEvent(6));
         Page(6, 7, QueueEvent(7));
         Page(null, 7);
-        _guilds.Setup(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default)).Returns(Task.CompletedTask);
+        _guilds.Setup(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), default)).Returns(Task.CompletedTask);
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
         await using var scope = gateway.Services.CreateAsyncScope();
@@ -109,7 +109,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
         Assert.Equal(1, _snapshots);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), default), Times.Exactly(2));
     }
 
     [Theory]
@@ -207,29 +207,11 @@ public sealed class GatewayPlaybackEventTests
     {
         var command = new BotCommandContract(id, guildId, userId, "pause", "Done", null,
             DateTimeOffset.UnixEpoch, null, null, "{}");
-
-        return new PlaybackEventEnvelope(
-            EventId: Guid.NewGuid(),
-            Version: version,
-            Channel: "bot_control_command_updates",
-            EventName: "BotControlCommandSucceeded",
-            Command: command,
-            PayloadJson: null,
-            StreamVersion: null
-        );
+        return new PlaybackEventEnvelope(Guid.NewGuid(), version, "bot_control_command_updates", "BotControlCommandSucceeded", command, PayloadJson: null, StreamVersion: null);
     }
 
-    private static PlaybackEventEnvelope QueueEvent(long version) {
-        return new PlaybackEventEnvelope(
-            EventId: Guid.NewGuid(),
-            Version: version,
-            Channel: "queue_updates",
-            EventName: "QueueCleared",
-            Command: null,
-            PayloadJson: null,
-            StreamVersion: version
-        );
-    }
+    private static PlaybackEventEnvelope QueueEvent(long version) =>
+        new(Guid.NewGuid(), version, "queue_updates", "QueueCleared", null, PayloadJson: null, StreamVersion: version);
 
     private void Page(long? after, long head, params PlaybackEventEnvelope[] events) =>
         _feed.Setup(x => x.PollAsync(123, after, It.IsAny<CancellationToken>()))

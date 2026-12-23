@@ -30,14 +30,15 @@ public interface IGuildRealtimePublisher
     Task PublishPlaybackAsync(ulong guildId, string eventName, long version, string? payloadJson, long? streamVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads and publishes the current queue snapshot to authorized guild subscribers.
+    /// Publishes an authoritative queue snapshot or a smaller, contiguous change.
     /// </summary>
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
     /// <param name="version">Guild outbox position for the published state.</param>
+    /// <param name="streamVersion">The revision of the queue projection.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishQueueAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
+    Task PublishQueueAsync(ulong guildId, string eventName, long version, long? streamVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads and publishes the current bot presence snapshot to authorized guild subscribers.
