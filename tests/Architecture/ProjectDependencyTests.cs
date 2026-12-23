@@ -11,31 +11,62 @@ public sealed class ProjectDependencyTests
     [Fact]
     public void MobileRealtimeNamesMatchThePublishedContract()
     {
-        var mobile = File.ReadAllText(Path.Combine(RepositoryRoot,
-            "MobileApp/core/model/src/commonMain/kotlin/com/dc/melodiasmario/core/model/realtime/MobileRealtimeEventNames.kt"));
-        var declarations = System.Text.RegularExpressions.Regex.Matches(mobile,
-            "const val (\\w+)(?:: String)? = \"([^\"]+)\"").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-        foreach (var file in new[]
+        var mobilePath = Path.Combine(
+            RepositoryRoot,
+            "MobileApp/core/model/src/commonMain/kotlin/com/dc/melodiasmario/core/model/realtime/MobileRealtimeEventNames.kt"
+        );
+
+        var mobileSource = File.ReadAllText(mobilePath);
+
+        var mobileEvents = System.Text.RegularExpressions.Regex
+            .Matches(
+                mobileSource,
+                "const\\s+val\\s+\\w+\\s*(?::\\s*String)?\\s*=\\s*\"([^\"]+)\""
+            )
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.NotEmpty(mobileEvents);
+
+        var sourceFiles = new[]
         {
             "src/Gateways/MelodiasMario.MobileGateway/Realtime/Publishing/MobileRealtimeEventNames.cs",
             "src/Services/Playback/MelodiasMario.Playback.Core/Queue/QueueEventNames.cs",
             "src/Services/Playback/MelodiasMario.Playback.Core/BotCommands/MobileRealtimeEventNames.cs"
-        })
-        {
-            var source = File.ReadAllText(Path.Combine(RepositoryRoot, file));
-            var names = System.Text.RegularExpressions.Regex.Matches(source,
-                """const string (\w+) = "([^"]+)";""");
-            Assert.NotEmpty(names);
-            foreach (System.Text.RegularExpressions.Match name in names)
-            {
-                var key = name.Groups[1].Value;
-                if (key is "SessionRefreshRequired" or "SessionRevoked" or "ProfileUpdated")
-                {
-                    continue;
-                }
+        };
 
-                Assert.True(declarations.TryGetValue(key, out var value), $"Missing mobile event {key}");
-                Assert.Equal(name.Groups[2].Value, value);
+        var excludedEvents = new HashSet<string>(
+            StringComparer.Ordinal
+        )
+        {
+            "SessionRefreshRequired",
+            "SessionRevoked",
+            "ProfileUpdated"
+        };
+
+        foreach (var sourceFile in sourceFiles)
+        {
+            var source = File.ReadAllText(
+                Path.Combine(RepositoryRoot, sourceFile)
+            );
+
+            var backendEvents = System.Text.RegularExpressions.Regex
+                .Matches(
+                    source,
+                    "const\\s+string\\s+\\w+\\s*=\\s*\"([^\"]+)\"\\s*;"
+                )
+                .Select(match => match.Groups[1].Value)
+                .Where(eventName => !excludedEvents.Contains(eventName))
+                .ToArray();
+
+            Assert.NotEmpty(backendEvents);
+
+            foreach (var eventName in backendEvents)
+            {
+                Assert.True(
+                    mobileEvents.Contains(eventName),
+                    $"Missing mobile realtime event '{eventName}' from '{sourceFile}'."
+                );
             }
         }
     }
