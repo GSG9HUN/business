@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.InternalHttp.Security;
 

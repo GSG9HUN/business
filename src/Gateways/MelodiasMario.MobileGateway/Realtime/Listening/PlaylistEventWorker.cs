@@ -1,4 +1,4 @@
-﻿using MelodiasMario.MobileGateway.Public.Realtime.Listening;
+using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
 namespace MelodiasMario.MobileGateway.Realtime.Listening;
 

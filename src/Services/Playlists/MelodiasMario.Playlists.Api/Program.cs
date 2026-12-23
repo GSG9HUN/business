@@ -1,6 +1,6 @@
 using MelodiasMario.Playlists.Api;
-using MelodiasMario.Playlists.Api.Security;
 using MelodiasMario.Playlists.Api.Features.Realtime;
+using MelodiasMario.Playlists.Api.Security;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);

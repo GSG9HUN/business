@@ -1,4 +1,4 @@
-﻿using MelodiasMario.Playlists.Persistence.Database;
+using MelodiasMario.Playlists.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playlists.Persistence.Messaging;

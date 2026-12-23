@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Represents a realtime event that is published when audio effects are changed in a guild.

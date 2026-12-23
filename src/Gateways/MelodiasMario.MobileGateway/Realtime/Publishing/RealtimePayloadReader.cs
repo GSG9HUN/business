@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 namespace MelodiasMario.MobileGateway.Realtime.Publishing;
@@ -42,7 +42,8 @@ internal static class RealtimePayloadReader
         }
     }
 
-    internal static PlaybackStateDeltaEvent? ReadPlaybackState(ulong guildId, string eventName, long version, long? streamVersion, string? payloadJson) {
+    internal static PlaybackStateDeltaEvent? ReadPlaybackState(ulong guildId, string eventName, long version, long? streamVersion, string? payloadJson)
+    {
         if (streamVersion is null or <= 0
             || string.IsNullOrWhiteSpace(payloadJson))
         {

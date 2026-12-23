@@ -88,7 +88,8 @@ public sealed class PlaybackEventConsumer(IPlaybackCommandBridge bridge, IGuildR
         return false;
     }
 
-    private Task PublishAsync(ulong guildId, PlaybackEventEnvelope item, CancellationToken cancellationToken) {
+    private Task PublishAsync(ulong guildId, PlaybackEventEnvelope item, CancellationToken cancellationToken)
+    {
         return item.Channel switch
         {
             "bot_control_command_updates" when item.Command is { } command && command.GuildId == guildId =>

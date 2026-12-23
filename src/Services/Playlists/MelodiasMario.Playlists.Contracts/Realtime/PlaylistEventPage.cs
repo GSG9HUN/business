@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playlists.Contracts.Realtime;
+namespace MelodiasMario.Playlists.Contracts.Realtime;
 
 /// <summary>
 /// Represents a page of playlist events for a specific guild, including the guild ID, head version, and an array of playlist event envelopes.

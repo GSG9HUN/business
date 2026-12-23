@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Identity.Contracts.Realtime;
+namespace MelodiasMario.Identity.Contracts.Realtime;
 
 /// <summary>
 /// Represents a revision of the guild realtime state, including the version and active premium guilds.

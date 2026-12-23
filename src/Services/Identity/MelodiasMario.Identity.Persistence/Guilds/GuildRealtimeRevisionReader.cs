@@ -1,4 +1,4 @@
-﻿using MelodiasMario.Identity.Persistence.Database;
+using MelodiasMario.Identity.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 

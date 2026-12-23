@@ -1,4 +1,4 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playlists.Contracts.Realtime;
 

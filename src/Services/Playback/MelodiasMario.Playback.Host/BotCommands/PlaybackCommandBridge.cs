@@ -21,7 +21,8 @@ internal sealed class PlaybackCommandBridge<TContext>(
         return result is null ? null : Map(result);
     }
 
-    public async Task<PlaybackEventPage> PollAsync(ulong guildId, long? after, CancellationToken cancellationToken) {
+    public async Task<PlaybackEventPage> PollAsync(ulong guildId, long? after, CancellationToken cancellationToken)
+    {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
 
         var page = await OutboxRepository.ReadAsync(

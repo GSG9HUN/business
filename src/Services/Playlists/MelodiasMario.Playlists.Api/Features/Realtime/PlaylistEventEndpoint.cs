@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playlists.Contracts.Realtime;
 using MelodiasMario.Playlists.Persistence.Messaging;

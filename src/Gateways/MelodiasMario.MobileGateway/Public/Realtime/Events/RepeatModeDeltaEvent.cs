@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Describes the complete repeat configuration of the current player.

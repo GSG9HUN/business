@@ -1,4 +1,4 @@
-﻿using MelodiasMario.Identity.Contracts.Realtime;
+using MelodiasMario.Identity.Contracts.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using MelodiasMario.MobileGateway.Realtime.Publishing;
@@ -114,7 +114,11 @@ public sealed class UserRealtimeWorker(
     private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken)
     {
         var topic = eventName == MobileRealtimeEventNames.FavoritesChanged ? RealtimeTopic.Favorites : RealtimeTopic.Guilds;
-        var payload = new { EventName = eventName, UpdatedAtUtc = DateTimeOffset.UtcNow };
+        var payload = new
+        {
+            EventName = eventName,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
         if (RealtimeMetrics.Enabled)
         {
             RealtimeMetrics.Record(topic, eventName, payload, subscriptions.ConnectionCount(userId, topic));

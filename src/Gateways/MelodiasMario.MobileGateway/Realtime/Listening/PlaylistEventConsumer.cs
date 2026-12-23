@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using MelodiasMario.MobileGateway.Public.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using Microsoft.AspNetCore.SignalR;
@@ -86,7 +86,13 @@ public sealed class PlaylistEventConsumer(
 
     private async Task SendAsync(ulong guildId, string eventName, string playlistId, long version, CancellationToken ct)
     {
-        var payload = new { guildId = guildId.ToString(CultureInfo.InvariantCulture), eventName, playlistId, version };
+        var payload = new
+        {
+            guildId = guildId.ToString(CultureInfo.InvariantCulture),
+            eventName,
+            playlistId,
+            version
+        };
 
         if (RealtimeMetrics.Enabled)
         {

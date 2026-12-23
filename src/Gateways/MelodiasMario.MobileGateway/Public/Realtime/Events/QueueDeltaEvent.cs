@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Describes an incremental update to the waiting queue and display history.

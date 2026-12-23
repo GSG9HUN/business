@@ -1,4 +1,4 @@
-﻿using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Realtime;
 
 namespace MelodiasMario.Playback.Persistence.Messaging;

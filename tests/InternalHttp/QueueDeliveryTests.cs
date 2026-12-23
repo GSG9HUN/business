@@ -1,4 +1,4 @@
-﻿using MelodiasMario.MobileGateway.Public.Realtime;
+using MelodiasMario.MobileGateway.Public.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using MelodiasMario.MobileGateway.Realtime.Publishing;
@@ -61,9 +61,18 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
         var previous = Frame([Row(1), Row(2)], 5);
         var current = Frame([Row(2), Row(1)], 6);
 
-        Assert.Null(QueueDeltaBuilder.Select(previous with { StreamVersion = null }, current));
-        Assert.Null(QueueDeltaBuilder.Select(previous, current with { StreamVersion = 7 }));
-        Assert.Null(QueueDeltaBuilder.Select(previous, current with { EventName = "QueueShuffled" }));
+        Assert.Null(QueueDeltaBuilder.Select(previous with
+        {
+            StreamVersion = null
+        }, current));
+        Assert.Null(QueueDeltaBuilder.Select(previous, current with
+        {
+            StreamVersion = 7
+        }));
+        Assert.Null(QueueDeltaBuilder.Select(previous, current with
+        {
+            EventName = "QueueShuffled"
+        }));
         Assert.Null(QueueDeltaBuilder.Select(previous, Frame([Row(2), Row(2)], 6)));
         Assert.Null(QueueDeltaBuilder.Select(previous, Frame([Row(1) with { QueueItemId = null }], 6)));
 
@@ -136,14 +145,22 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
                 position = i,
                 trackIdentifier = "same"
             });
-            return Reply(new { guildId = 123, data });
+            return Reply(new
+            {
+                guildId = 123,
+                data
+            });
         }
 
         HttpResponseMessage Metadata()
         {
             Interlocked.Increment(ref reads);
             var data = new[] { new { title = "Song", author = "Singer", uri = "https://music.invalid/track" } };
-            return Reply(new { guildId = 123, data });
+            return Reply(new
+            {
+                guildId = 123,
+                data
+            });
         }
 
         var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, "Queue", "Queue,Commands");
@@ -185,7 +202,11 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
         HttpResponseMessage Rows()
         {
             Interlocked.Increment(ref reads);
-            return Reply(new { guildId = 123, data = Array.Empty<object>() });
+            return Reply(new
+            {
+                guildId = 123,
+                data = Array.Empty<object>()
+            });
         }
 
         var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 3, "Queue,Settings", recoverAfterFirst: "Queue");

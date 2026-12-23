@@ -55,11 +55,11 @@ public static class MobileApi
 
         services.AddHttpClient("user-realtime", client => { client.Timeout = TimeSpan.FromSeconds(5); })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-                {
-                    AllowAutoRedirect = false,
-                    UseCookies = false,
-                    ConnectTimeout = TimeSpan.FromSeconds(3)
-                }
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                ConnectTimeout = TimeSpan.FromSeconds(3)
+            }
             ).RemoveAllLoggers();
 
         services.AddSingleton<UserRealtimeSubscriptions>();

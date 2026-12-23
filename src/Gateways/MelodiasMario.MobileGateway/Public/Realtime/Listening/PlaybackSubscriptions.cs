@@ -98,7 +98,8 @@ public sealed class PlaybackSubscriptions
 
             if (!_streams.TryGetValue(guildId, out var stream))
             {
-                return (audience, () => { });
+                return (audience, () => { }
+                );
             }
 
             var requests = stream.Pending.ToArray();
@@ -142,7 +143,8 @@ public sealed class PlaybackSubscriptions
                         }
                     }
                 }
-            });
+            }
+            );
         }
     }
 

@@ -32,7 +32,10 @@ public static class OutboxRepository
             BotControlCommandState.Failed => MobileRealtimeEventNames.BotControlCommandFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
-        return InsertAsync(db, command.GuildId, "bot_control_command_updates", name, command with { PayloadJson = null }, null, ct);
+        return InsertAsync(db, command.GuildId, "bot_control_command_updates", name, command with
+        {
+            PayloadJson = null
+        }, null, ct);
     }
 
     internal static Task AppendVolumeAsync(DbContext db, ulong guildId, VolumeChangedPayload volume, CancellationToken ct) =>

@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playback.Core.Realtime;
+namespace MelodiasMario.Playback.Core.Realtime;
 
 /// <summary>
 /// Defines independent realtime state streams within a guild.

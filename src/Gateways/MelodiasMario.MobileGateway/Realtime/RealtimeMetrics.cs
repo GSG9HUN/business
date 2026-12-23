@@ -1,9 +1,9 @@
 using System.Diagnostics.Metrics;
+using System.Text.Json;
+using MelodiasMario.MobileGateway.Public.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using MelodiasMario.MobileGateway.Realtime.Publishing;
 using Microsoft.AspNetCore.SignalR.Protocol;
-using System.Text.Json;
-using MelodiasMario.MobileGateway.Public.Realtime;
 
 namespace MelodiasMario.MobileGateway.Realtime;
 

@@ -1,4 +1,4 @@
-﻿using MelodiasMario.MobileGateway.Public.Realtime.Events;
+using MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
@@ -9,5 +9,8 @@ namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 internal sealed class QueueDelivery(ulong userId)
 {
     internal ulong UserId { get; } = userId;
-    internal QueueSnapshotEvent? Published { get; set; }
+    internal QueueSnapshotEvent? Published
+    {
+        get; set;
+    }
 }

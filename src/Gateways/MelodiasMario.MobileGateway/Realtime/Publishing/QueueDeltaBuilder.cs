@@ -1,4 +1,4 @@
-﻿using MelodiasMario.MobileGateway.Public.Realtime.Events;
+using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 namespace MelodiasMario.MobileGateway.Realtime.Publishing;
@@ -77,7 +77,10 @@ internal static class QueueDeltaBuilder
             order.Add(id);
 
             // The order vector supplies positions. URI-less tracks also use position as a fallback display ID.
-            if (!previousById.TryGetValue(id, out var oldTrack) || (oldTrack != track && (string.IsNullOrWhiteSpace(track.TrackUri) || oldTrack with { Position = track.Position } != track)))
+            if (!previousById.TryGetValue(id, out var oldTrack) || (oldTrack != track && (string.IsNullOrWhiteSpace(track.TrackUri) || oldTrack with
+            {
+                Position = track.Position
+            } != track)))
             {
                 upserts.Add(track);
             }

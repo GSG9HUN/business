@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playlists.Persistence.Messaging;
+namespace MelodiasMario.Playlists.Persistence.Messaging;
 
 /// <summary>
 /// Represents an entry in the playlist outbox, containing the version, playlist ID, and event name.

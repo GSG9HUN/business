@@ -247,7 +247,8 @@ public sealed class QueueRepository : IQueueRepository
     {
         return PostgreSqlConcurrencyHelper
             .ExecuteInSerializableTransactionWithRetryAsync(
-                _dbContextFactory, async (dbContext, ct) => {
+                _dbContextFactory, async (dbContext, ct) =>
+                {
                     var now = DateTimeOffset.UtcNow;
 
                     var affected = await dbContext.GuildQueueItems
@@ -629,7 +630,7 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc />
-     public Task<bool> MoveQueuedItemAsync(ulong guildId, IReadOnlyList<long> expectedIds, int fromIndex, int toIndex, CancellationToken cancellationToken = default)
+    public Task<bool> MoveQueuedItemAsync(ulong guildId, IReadOnlyList<long> expectedIds, int fromIndex, int toIndex, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper
             .ExecuteInSerializableTransactionWithRetryAsync(

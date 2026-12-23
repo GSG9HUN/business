@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playlists.Contracts.Realtime;
+namespace MelodiasMario.Playlists.Contracts.Realtime;
 
 /// <summary>
 /// Represents an envelope for a playlist event, containing the version, playlist ID, and event name.

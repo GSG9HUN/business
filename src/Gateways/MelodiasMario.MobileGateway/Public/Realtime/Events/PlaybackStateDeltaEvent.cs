@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Describes a confirmed position or pause-state change for one playback attempt.

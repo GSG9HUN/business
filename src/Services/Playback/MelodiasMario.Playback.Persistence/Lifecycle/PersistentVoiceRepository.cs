@@ -71,7 +71,7 @@ public sealed class PersistentVoiceRepository(
         if (dbContext.ChangeTracker.HasChanges())
         {
             guild.UpdatedAtUtc = DateTimeOffset.UtcNow;
-            
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
             await PlaybackRealtimeNotifier.NotifyServerSettingsUpdatedAsync(

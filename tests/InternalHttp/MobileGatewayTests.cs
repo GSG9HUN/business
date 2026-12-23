@@ -243,7 +243,15 @@ public sealed class MobileGatewayTests
         {
             "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
             "/internal/v1/playback/views/read/state/123" =>
-                Reply(new { guildId = 123, data = new { guildId = 123, volumePercent = 0 } }),
+                Reply(new
+                {
+                    guildId = 123,
+                    data = new
+                    {
+                        guildId = 123,
+                        volumePercent = 0
+                    }
+                }),
             _ => throw new InvalidOperationException("Volume recovery must not load the queue or presence.")
         });
 
@@ -270,11 +278,23 @@ public sealed class MobileGatewayTests
                 _ => Reply(new PlaybackEventPage(123, 8, []))
             },
             "/internal/v1/playback/views/read/state/123" =>
-                Reply(new { guildId = 123, data = new { guildId = 123, volumePercent = 75 } }),
+                Reply(new
+                {
+                    guildId = 123,
+                    data = new
+                    {
+                        guildId = 123,
+                        volumePercent = 75
+                    }
+                }),
             "/internal/v1/playback/views/read/presence" when topics != "Volume" =>
                 Reply(new Dictionary<string, object>()),
             "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123"
-                when topics != "Volume" => Reply(new { guildId = 123, data = Array.Empty<object>() }),
+                when topics != "Volume" => Reply(new
+                {
+                    guildId = 123,
+                    data = Array.Empty<object>()
+                }),
             _ => throw new InvalidOperationException("Unexpected owner request.")
         });
 
@@ -301,7 +321,11 @@ public sealed class MobileGatewayTests
             "/internal/v1/identity/guilds/access" => Reply(new { value = 0 }),
             "/internal/v1/playback/events" => Reply(new PlaybackEventPage(123, 7, [])),
             "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123" =>
-                Reply(new { guildId = 123, data = Array.Empty<object>() }),
+                Reply(new
+                {
+                    guildId = 123,
+                    data = Array.Empty<object>()
+                }),
             _ => throw new InvalidOperationException("Unexpected owner request.")
         });
 
@@ -326,7 +350,11 @@ public sealed class MobileGatewayTests
                 _ => Reply(new PlaybackEventPage(123, 8, [], QueueVersion: 1))
             },
             "/internal/v1/playback/views/read/queue/123" or "/internal/v1/playback/views/read/display/123" =>
-                Reply(new { guildId = 123, data = Array.Empty<object>() }),
+                Reply(new
+                {
+                    guildId = 123,
+                    data = Array.Empty<object>()
+                }),
             _ => throw new InvalidOperationException("Unexpected non-queue read.")
         });
 
@@ -411,7 +439,11 @@ public sealed class MobileGatewayTests
         {
             switch (request.RequestUri!.AbsolutePath)
             {
-                case "/internal/v1/identity/guilds/access": return Reply(new { value = 0 });
+                case "/internal/v1/identity/guilds/access":
+                    return Reply(new
+                    {
+                        value = 0
+                    });
 
                 case "/internal/v1/playback/events":
                     return Interlocked.Increment(ref polls) switch
@@ -465,16 +497,22 @@ public sealed class MobileGatewayTests
         var json = invalid ? "{}" : operation == "RepeatModeChanged" ?
             """{"isRepeating":true,"isRepeatingList":false}""" : JsonSerializer.Serialize(new
             {
-                playbackOperationId = Guid.NewGuid(), isPaused = operation == "PlaybackPaused",
-                positionSeconds = 13, positionUpdatedAtUtc = DateTimeOffset.UtcNow
+                playbackOperationId = Guid.NewGuid(),
+                isPaused = operation == "PlaybackPaused",
+                positionSeconds = 13,
+                positionUpdatedAtUtc = DateTimeOffset.UtcNow
             });
         var item = new PlaybackEventEnvelope(Guid.NewGuid(), 8, "playback_state_updates",
             operation, null, operation == "CurrentTrackChanged" ? null : json, 3);
         await using var app = await StartAsync(request =>
         {
-            switch(request.RequestUri!.AbsolutePath)
+            switch (request.RequestUri!.AbsolutePath)
             {
-                case "/internal/v1/identity/guilds/access": return Reply(new { value = 0 });
+                case "/internal/v1/identity/guilds/access":
+                    return Reply(new
+                    {
+                        value = 0
+                    });
                 case "/internal/v1/playback/events":
                     return Interlocked.Increment(ref polls) switch
                     {
@@ -484,13 +522,26 @@ public sealed class MobileGatewayTests
                     };
                 case "/internal/v1/playback/views/read/state/123":
                     Interlocked.Increment(ref stateReads);
-                    return Reply(new { guildId = 123, data = new { guildId = 123, volumePercent = 75 } });
+                    return Reply(new
+                    {
+                        guildId = 123,
+                        data = new
+                        {
+                            guildId = 123,
+                            volumePercent = 75
+                        }
+                    });
                 case "/internal/v1/playback/views/read/presence":
                     return Reply(new Dictionary<string, object>());
                 case "/internal/v1/playback/views/read/queue/123":
                 case "/internal/v1/playback/views/read/display/123":
-                    return Reply(new { guildId = 123, data = Array.Empty<object>() });
-                default: throw new InvalidOperationException("Unexpected request.");
+                    return Reply(new
+                    {
+                        guildId = 123,
+                        data = Array.Empty<object>()
+                    });
+                default:
+                    throw new InvalidOperationException("Unexpected request.");
             }
         });
         var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, "Playback,Volume");
@@ -498,8 +549,14 @@ public sealed class MobileGatewayTests
         Assert.Equal(callback, messages[1].Target);
         Assert.Equal(3, messages[1].Payload.GetProperty("streamVersion").GetInt64());
         Assert.Equal(callback == "PlaybackSnapshotChanged" ? 2 : 1, stateReads);
-        if (invalid) Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
-        else Assert.Equal(operation, messages[1].Payload.GetProperty("eventName").GetString());
+        if (invalid)
+        {
+            Assert.True(messages[1].Payload.GetProperty("reset").GetBoolean());
+        }
+        else
+        {
+            Assert.Equal(operation, messages[1].Payload.GetProperty("eventName").GetString());
+        }
     }
 
 }

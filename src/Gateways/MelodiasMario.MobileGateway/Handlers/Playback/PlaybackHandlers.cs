@@ -24,7 +24,10 @@ public static class PlaybackHandlers
         }
 
         var state = await playback.StateAsync(guildId, ct);
-        return HttpResults.Ok(new { state.VolumePercent });
+        return HttpResults.Ok(new
+        {
+            state.VolumePercent
+        });
     }
 
     public static async Task<IResult> SetVolumeAsync(

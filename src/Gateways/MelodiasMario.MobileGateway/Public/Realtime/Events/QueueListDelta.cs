@@ -1,4 +1,4 @@
-﻿using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
+using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
 
 namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 

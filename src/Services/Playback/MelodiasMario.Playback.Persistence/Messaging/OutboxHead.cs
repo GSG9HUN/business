@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playback.Persistence.Messaging;
+namespace MelodiasMario.Playback.Persistence.Messaging;
 
 /// <summary>
 /// Represents the guild revision and independently versioned snapshot streams.
