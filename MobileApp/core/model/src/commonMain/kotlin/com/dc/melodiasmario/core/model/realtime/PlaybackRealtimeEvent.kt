@@ -14,5 +14,8 @@ data class PlaybackRealtimeEvent(
     override val guildId: String,
     override val eventName: String,
     val updatedAtUtc: String,
-    val snapshot: PlaybackStatus
-) : RealtimeEvent
+    val snapshot: PlaybackStatus,
+    override val version: Long = 0L,
+    override val reset: Boolean = false,
+    val streamVersion: Long? = null
+) : VersionedRealtimeEvent

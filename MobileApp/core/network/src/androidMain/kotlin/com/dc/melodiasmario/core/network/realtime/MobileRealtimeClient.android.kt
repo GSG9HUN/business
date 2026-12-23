@@ -1,24 +1,36 @@
 package com.dc.melodiasmario.core.network.realtime
 
 import com.dc.melodiasmario.core.common.AppConstants
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
+import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.GuildBotStatusRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaybackRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.VolumeRealtimeEventDto
 import com.microsoft.signalr.HubConnection
 import com.microsoft.signalr.HubConnectionBuilder
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /**
- * Provides mobile realtime client for the realtime layer.
+ * Provides a mobile realtime client for the realtime layer.
  */
 actual class MobileRealtimeClient {
     private var hubConnection: HubConnection? = null
@@ -32,61 +44,54 @@ actual class MobileRealtimeClient {
     /**
      * Observes realtime events for the requested guild.
      */
-    actual fun observeGuild(
-        accessToken: String,
-        guildId: String
-    ): Flow<RealtimeEvent> = callbackFlow {
+    actual fun observeGuild(accessToken: String, guildId: String?, topics: StateFlow<Set<RealtimeTopic>>, recovery: StateFlow<Map<RealtimeTopic, Long>>): Flow<MobileRealtimeEvent> = callbackFlow {
+        val initial = topics.value
         var isExpectedClose = false
 
         connect(
             accessToken = accessToken,
             guildId = guildId,
-            onEvent = { event -> trySend(element = event) },
+            topics = initial,
+            onEvent = { event ->
+                val delivery = trySend(element = event)
+
+                if (delivery.isFailure && !delivery.isClosed) {
+                    // Rejoin to recover a complete snapshot after callback buffer overflow.
+                    close()
+                }
+            },
             onClosed = { error ->
 
-                if (isExpectedClose) {
-                    _connectionState.value = RealtimeConnectionState.Disconnected
-                } else {
+                if (!isExpectedClose) {
                     _connectionState.value = RealtimeConnectionState.Reconnecting
                     close(cause = error)
                 }
             }
         )
 
+        val connection = hubConnection
+        val updates = launch {
+            val activeConnection = connection ?: return@launch
+
+            synchronizeSubscriptions(initial = initial, topics = topics, recovery = recovery, guildId = guildId) { target, arguments ->
+                val accepted = runInterruptible(context = Dispatchers.IO) {
+                    activeConnection
+                        .invoke(target, *arguments.toTypedArray())
+                        .blockingAwait(TOPIC_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                }
+
+                check(value = accepted) {
+                    "SignalR invocation timed out"
+                }
+            }
+        }
+
         awaitClose {
+            updates.cancel()
             isExpectedClose = true
             hubConnection?.stop()
             hubConnection = null
             _connectionState.value = RealtimeConnectionState.Disconnected
-        }
-    }
-
-    private fun connect(
-        accessToken: String,
-        guildId: String,
-        onEvent: (realtimeEvent: RealtimeEvent) -> Unit,
-        onClosed: (error: Throwable?) -> Unit
-    ) {
-        _connectionState.value = RealtimeConnectionState.Connecting
-
-        val connection = HubConnectionBuilder.create(buildHubUrl(accessToken = accessToken))
-            .build()
-
-        hubConnection = connection
-        registerHandlers(hubConnection = connection, onEvent = onEvent)
-
-        connection.onClosed { error -> onClosed(error) }
-
-        try {
-            connection.start()
-                .blockingAwait()
-            _connectionState.value = RealtimeConnectionState.Connected
-            connection.invoke("JoinGuildAsync", guildId)
-                .blockingAwait()
-        } catch (error: Throwable) {
-            hubConnection = null
-            _connectionState.value = RealtimeConnectionState.Reconnecting
-            onClosed(error)
         }
     }
 
@@ -99,33 +104,72 @@ actual class MobileRealtimeClient {
         _connectionState.value = RealtimeConnectionState.Disconnected
     }
 
-    private fun registerHandlers(
-        hubConnection: HubConnection,
-        onEvent: (realtimeEvent: RealtimeEvent) -> Unit
-    ) {
-        PlaybackEventNames.forEach { eventName ->
+    private fun connect(accessToken: String, guildId: String?, topics: Set<RealtimeTopic>, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit, onClosed: (error: Throwable?) -> Unit) {
+        _connectionState.value = RealtimeConnectionState.Connecting
+
+        val connection = HubConnectionBuilder.create(buildHubUrl(accessToken = accessToken, topics = topics))
+            .build()
+
+        hubConnection = connection
+        registerHandlers(hubConnection = connection, onEvent = onEvent)
+
+        connection.onClosed { error -> onClosed(error) }
+
+        try {
+            connection.start().blockingAwait()
+
+            connection.invoke("JoinUserUpdatesAsync").blockingAwait()
+
+            guildId?.let {
+                connection.invoke("JoinGuildAsync", guildId).blockingAwait()
+            }
+
+            _connectionState.value = RealtimeConnectionState.Connected
+        } catch (error: Throwable) {
+            connection.stop()
+            hubConnection = null
+            _connectionState.value = RealtimeConnectionState.Reconnecting
+            onClosed(error)
+        }
+    }
+
+    private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit) {
+        val decoder = MobileRealtimeEventDecoder()
+        listOf(
+            MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
+            MobileRealtimeEventNames.REPEAT_MODE_DELTA,
+            MobileRealtimeEventNames.QUEUE_DELTA
+        ).forEach { callback ->
             hubConnection.on(
-                eventName,
-                { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
-                PlaybackRealtimeEventDto::class.java
+                callback,
+                { payload: JsonElement -> decoder.decode(eventName = callback, payload = Json.parseToJsonElement(string = payload.toString()))?.let(onEvent) },
+                JsonElement::class.java
             )
         }
 
-        QueueEventNames.forEach { eventName ->
-            hubConnection.on(
-                eventName,
-                { payload: QueueRealtimeEventDto -> onEvent(payload.toDomain()) },
-                QueueRealtimeEventDto::class.java
-            )
-        }
+        hubConnection.on(
+            MobileRealtimeEventNames.PLAYBACK_SNAPSHOT_CHANGED,
+            { payload: PlaybackRealtimeEventDto -> onEvent(payload.toDomain()) },
+            PlaybackRealtimeEventDto::class.java
+        )
 
-        GuildBotStatusEventNames.forEach { eventName ->
-            hubConnection.on(
-                eventName,
-                { payload: GuildBotStatusRealtimeEventDto -> onEvent(payload.toDomain()) },
-                GuildBotStatusRealtimeEventDto::class.java
-            )
-        }
+        hubConnection.on(
+            MobileRealtimeEventNames.VOLUME_CHANGED,
+            { payload: VolumeRealtimeEventDto -> onEvent(payload.toDomain()) },
+            VolumeRealtimeEventDto::class.java
+        )
+
+        hubConnection.on(
+            MobileRealtimeEventNames.QUEUE_SNAPSHOT_CHANGED,
+            { payload: QueueRealtimeEventDto -> onEvent(payload.toDomain()) },
+            QueueRealtimeEventDto::class.java
+        )
+
+        hubConnection.on(
+            MobileRealtimeEventNames.GUILD_BOT_STATUS_CHANGED,
+            { payload: GuildBotStatusRealtimeEventDto -> onEvent(payload.toDomain()) },
+            GuildBotStatusRealtimeEventDto::class.java
+        )
 
         BotControlCommandEventNames.forEach { eventName ->
             hubConnection.on(
@@ -134,57 +178,80 @@ actual class MobileRealtimeClient {
                 BotControlCommandRealtimeEventDto::class.java
             )
         }
+
+        AudioEffectsEventNames.forEach { eventName ->
+            hubConnection.on(
+                eventName,
+                { payload: AudioEffectsRealtimeEventDto -> onEvent(payload.toDomain()) },
+                AudioEffectsRealtimeEventDto::class.java
+            )
+        }
+
+        PlaylistEventNames.forEach { eventName ->
+            hubConnection.on(
+                eventName,
+                { payload: PlaylistRealtimeEventDto -> onEvent(payload.toDomain()) },
+                PlaylistRealtimeEventDto::class.java
+            )
+        }
+
+        UserEventNames.forEach { eventName ->
+            hubConnection.on(
+                eventName,
+                { payload: UserRealtimeEventDto -> onEvent(payload.toDomain()) },
+                UserRealtimeEventDto::class.java
+            )
+        }
+
+        hubConnection.on(
+            MobileRealtimeEventNames.SERVER_SETTINGS_CHANGED,
+            { payload: ServerSettingsRealtimeEventDto -> onEvent(payload.toDomain()) },
+            ServerSettingsRealtimeEventDto::class.java
+        )
+
     }
 
-    private fun buildHubUrl(accessToken: String): String {
-        val realtimeBaseUrl = AppConstants.URLs.BASE_URL.removeSuffix(suffix = "/api")
+    private fun buildHubUrl(accessToken: String, topics: Set<RealtimeTopic>): String {
+        val realtimeBaseUrl = AppConstants.URLs.BASE_URL
+            .removeSuffix(suffix = "/")
+            .removeSuffix(suffix = "/api")
+
         val encodedToken = URLEncoder.encode(accessToken, "UTF-8")
 
-        return "$realtimeBaseUrl/hubs/mobile?access_token=$encodedToken"
+        return "$realtimeBaseUrl/hubs/mobile" +
+            "?access_token=$encodedToken" +
+            "&topics=${topics.queryValue()}"
     }
 
     private companion object {
-        val PlaybackEventNames = listOf(
-            MobileRealtimeEventNames.PlaybackSnapshotChanged,
-            MobileRealtimeEventNames.CurrentTrackChanged,
-            MobileRealtimeEventNames.PlaybackStarted,
-            MobileRealtimeEventNames.PlaybackPositionChanged,
-            MobileRealtimeEventNames.PlaybackPaused,
-            MobileRealtimeEventNames.PlaybackResumed,
-            MobileRealtimeEventNames.PlaybackStopped,
-            MobileRealtimeEventNames.PlaybackSkipped,
-            MobileRealtimeEventNames.PlaybackPreviousStarted,
-            MobileRealtimeEventNames.RepeatModeChanged,
-            MobileRealtimeEventNames.PlaybackLoadFailed
-        )
-
-        val QueueEventNames = listOf(
-            MobileRealtimeEventNames.QueueSnapshotChanged,
-            MobileRealtimeEventNames.QueueItemAdded,
-            MobileRealtimeEventNames.QueueItemsAdded,
-            MobileRealtimeEventNames.QueueItemRemoved,
-            MobileRealtimeEventNames.QueueCleared,
-            MobileRealtimeEventNames.QueueShuffled,
-            MobileRealtimeEventNames.QueueItemMoved,
-            MobileRealtimeEventNames.QueueItemClaimed,
-            MobileRealtimeEventNames.QueueCompacted,
-            MobileRealtimeEventNames.RepeatListSnapshotChanged
-        )
-
-        val GuildBotStatusEventNames = listOf(
-            MobileRealtimeEventNames.GuildBotStatusChanged,
-            MobileRealtimeEventNames.BotJoinedVoiceChannel,
-            MobileRealtimeEventNames.BotLeftVoiceChannel,
-            MobileRealtimeEventNames.BotVoiceUserCountChanged
-        )
+        const val TOPIC_TIMEOUT_SECONDS = 30L
 
         val BotControlCommandEventNames = listOf(
-            MobileRealtimeEventNames.BotControlCommandCreated,
-            MobileRealtimeEventNames.BotControlCommandStarted,
-            MobileRealtimeEventNames.BotControlCommandSucceeded,
-            MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandInterrupted,
-            MobileRealtimeEventNames.BotControlCommandUpdated
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_CREATED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_STARTED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_UPDATED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED
+        )
+
+        val AudioEffectsEventNames = listOf(
+            MobileRealtimeEventNames.AUDIO_EFFECTS_SNAPSHOT_CHANGED,
+            MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED,
+            MobileRealtimeEventNames.AUDIO_EFFECT_PRESETS_CHANGED
+        )
+
+        val PlaylistEventNames = listOf(
+            MobileRealtimeEventNames.PLAYLIST_CREATED,
+            MobileRealtimeEventNames.PLAYLIST_UPDATED,
+            MobileRealtimeEventNames.PLAYLIST_DELETED,
+            MobileRealtimeEventNames.PLAYLIST_TRACKS_CHANGED
+        )
+
+        val UserEventNames = listOf(
+            MobileRealtimeEventNames.FAVORITES_CHANGED,
+            MobileRealtimeEventNames.GUILD_LIST_CHANGED,
+            MobileRealtimeEventNames.GUILD_ACCESS_CHANGED
         )
     }
 }

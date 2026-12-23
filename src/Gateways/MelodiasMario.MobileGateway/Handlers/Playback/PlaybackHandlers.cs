@@ -9,6 +9,27 @@ namespace MelodiasMario.MobileGateway.Handlers.Playback;
 
 public static class PlaybackHandlers
 {
+    /// <summary>Reads only confirmed volume during command recovery or a manual volume refresh.</summary>
+    public static async Task<IResult> GetVolumeAsync(
+        HttpContext httpContext,
+        PlaybackOwnerClient playback,
+        IdentityClient identity,
+        CancellationToken ct)
+    {
+        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, ct);
+        if (accessError is not null)
+        {
+            return accessError;
+        }
+
+        var state = await playback.StateAsync(guildId, ct);
+        return HttpResults.Ok(new
+        {
+            state.VolumePercent
+        });
+    }
+
     public static async Task<IResult> SetVolumeAsync(
         HttpContext httpContext,
         SetVolumeRequest request,

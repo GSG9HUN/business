@@ -34,4 +34,19 @@ class LoginViewModelTest {
     fun authTicketReceivedEmitsShowErrorEffectOnExchangeFailure() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun onlineStopsStatusRequestsUntilNextVisibleSession() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun offlineResponsesAndFailuresDoubleDelayUpToThirtySeconds() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun stoppingLoginCancelsPendingRetry() {
+        throw NotImplementedError()
+    }
 }

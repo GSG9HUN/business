@@ -1,10 +1,22 @@
 namespace MelodiasMario.MobileGateway.Public.Realtime.Listening;
 
+/// <summary>
+/// Represents a cursor for tracking the playback event stream position and associated state for a specific guild.
+/// </summary>
+/// <param name="guildId">The ID of the guild for which to track playback events.</param>
+/// <param name="version">The version of the playback cursor.</param>
 public sealed class PlaybackCursor(ulong guildId, long version)
 {
-    internal readonly Dictionary<string, ulong> Connections = [];
+    internal readonly Dictionary<string, (ulong UserId, HashSet<RealtimeTopic> Topics)> Connections = [];
+    internal readonly Dictionary<string, HashSet<RealtimeTopic>> Pending = [];
+    internal readonly Dictionary<string, QueueDelivery> Queues = [];
+
+    internal int PlaylistDemand;
     internal int Generation;
     internal int PublishedGeneration = -1;
+    internal long? PlaylistVersion;
+    internal int PlaylistGeneration = -1;
+
     private readonly HashSet<Guid> _seen = [];
     private readonly Queue<Guid> _recent = [];
 

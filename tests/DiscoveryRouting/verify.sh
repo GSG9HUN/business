@@ -46,5 +46,9 @@ db psql -X -v ON_ERROR_STOP=1 -d discovery_db -c 'GRANT DELETE ON favorite_track
 probe restart
 "${compose[@]}" stop provider
 probe outage
-db psql -X -v ON_ERROR_STOP=1 -d discovery_db -c 'INSERT INTO discovery_schema_migrations(version) VALUES (4)'
+db psql -X -v ON_ERROR_STOP=1 -d discovery_db -c '
+    INSERT INTO discovery_schema_migrations(version)
+    SELECT MAX(version) + 1
+    FROM discovery_schema_migrations
+'
 probe unready

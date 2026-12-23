@@ -23,6 +23,7 @@ public static class PlaybackEndpoints
         playback.MapPost("/{commandName}", PlaybackHandlers.ExecuteAsync)
             .AddEndpointFilter<CommandNameValidationFilter>();
         playback.MapPost("/seek", PlaybackHandlers.SeekAsync);
+        playback.MapGet("/volume", PlaybackHandlers.GetVolumeAsync);
         playback.MapPost("/volume", PlaybackHandlers.SetVolumeAsync);
         playback.MapGet("/audio-effects", AudioEffectsHandlers.GetAsync);
         playback.MapPost("/audio-effects", AudioEffectsHandlers.ApplyAsync);

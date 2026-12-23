@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<ILoginUserRepository>(provider => provider.GetRequiredService<UserRepository>());
         services.AddScoped<IProfileSettingsRepository, ProfileSettingsRepository>();
         services.AddScoped<IAuthSessionRepository, AuthSessionRepository>();
+        services.AddScoped<GuildRealtimeRevisionReader>();
 
         return services;
     }

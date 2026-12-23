@@ -16,7 +16,7 @@ Preset saving uses `SaveAudioEffectPresetUseCase` and `AudioEffectRepository.sav
 
 AudioEffectsCommandHandler handles SavePreset through the dedicated save-only use case, awaits the owner's durable completion callback and refreshes metadata without discarding the draft. It also owns Apply, Reset, preset application/deletion and play/pause. AudioEffectsReadHandler uses runAction for user, snapshot and music-status reads; only the newest foreground/polling snapshot can commit. AudioEffectsCommandMapper builds backend operations, and AudioEffectsSnapshotObserver polls through the same lifecycle-owned PresentationJobHandler.
 
-AudioEffectsSnapshotMapper uses shared profile recognition when committing a confirmed snapshot and exposes the result as `AudioEffectsUiState.selectedProfile`. Dirty-draft polling retains both the previous confirmed settings and their profile; custom or unavailable settings use distinct Custom and Unknown profile identities. Display formatting and localized resource mapping remain in the UI module.
+AudioEffectsSnapshotMapper uses shared profile recognition when committing a confirmed snapshot and exposes the result as `AudioEffectsUiState.selectedProfile`. Background reads with a dirty draft retains both the previous confirmed settings and their profile; custom or unavailable settings use distinct Custom and Unknown profile identities. Display formatting and localized resource mapping remain in the UI module.
 
 The module uses `commonMain` for shared Android/iOS functionality and depends on `core:domain`, `core:model`, `core:presentation` and `core:common`; the module is independent of CurrentTrack and Compose rendering. Android host compilation does not validate iOS; iOS framework builds require macOS/Xcode.
 

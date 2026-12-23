@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.commonui.music.validation.canSubmitMusicInput
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
@@ -13,15 +14,17 @@ import com.dc.melodiasmario.core.domain.queue.usecase.ClearQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.MoveTrackToIndexUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.RemoveFromQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
+import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
 import com.dc.melodiasmario.feature.queue.presentation.command.QueueCommandHandler
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistController
 import com.dc.melodiasmario.feature.queue.presentation.playlist.QueuePlaylistSaveManager
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -46,7 +50,7 @@ class QueueViewModel(
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase,
+    private val commandRealtime: CommandRealtime,
     private val addToQueueUseCase: AddToQueueUseCase,
     private val removeFromQueueUseCase: RemoveFromQueueUseCase,
     private val clearQueueUseCase: ClearQueueUseCase,
@@ -54,7 +58,8 @@ class QueueViewModel(
     private val moveTrackToIndexUseCase: MoveTrackToIndexUseCase,
     private val queuePlaylistSaveManager: QueuePlaylistSaveManager,
     private val getMusicSearchCapabilitiesUseCase: GetMusicSearchCapabilitiesUseCase,
-    private val searchMusicUseCase: SearchMusicUseCase
+    private val searchMusicUseCase: SearchMusicUseCase,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = QueueUiState())
 
@@ -64,9 +69,12 @@ class QueueViewModel(
     val uiState: StateFlow<QueueUiState> = _uiState.onStart {
         playbackMonitorObserver.start()
     }
+        .onCompletion {
+            playbackMonitorObserver.stop()
+        }
         .stateIn(
             scope = viewModelScope,
-            started = WhileSubscribed(stopTimeoutMillis = 5_000),
+            started = WhileSubscribed(),
             initialValue = QueueUiState()
         )
     private val events = MutableSharedFlow<QueueEvent>(extraBufferCapacity = 64)
@@ -90,8 +98,9 @@ class QueueViewModel(
 
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
-        currentUserIdProvider = { currentUserId }
+        observeCommands = commandRealtime::events,
+        currentUserIdProvider = { currentUserId },
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
     private val queueCommandHandler = QueueCommandHandler(
@@ -108,6 +117,10 @@ class QueueViewModel(
                 command = command,
                 onSucceeded = { _effect.emit(value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type)) },
                 onFailed = { errorKey ->
+                    if (command.type == BotControlCommandTypes.MoveToIndex && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue))
+                    }
+
                     _effect.emit(
                         value = QueueEffect.Message.BotCommandFailed(
                             commandType = command.type,
@@ -115,12 +128,24 @@ class QueueViewModel(
                         )
                     )
                 },
-                onTimedOut = { _effect.emit(value = QueueEffect.Message.BotCommandTimedOut) },
-                onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
+                onTimedOut = {
+                    if (observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
+                    }
+
+                    _effect.emit(value = QueueEffect.Message.BotCommandTimedOut)
+                },
+                onCompleted = {
+                    val monitor = observeCurrentPlaybackMonitorUseCase().value
+
+                    if (monitor.guildId == currentGuildId && !monitor.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
+                    }
+                }
             )
         },
         onCloseDialog = ::closeDialog,
-        onMoveFailed = { refreshCurrentPlaybackMonitorUseCase() }
+        onMoveFailed = { refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue)) }
     )
 
     private val musicSearchController = MusicSearchController(

@@ -24,11 +24,46 @@ internal sealed class PlaybackCommandBridge<TContext>(
     public async Task<PlaybackEventPage> PollAsync(ulong guildId, long? after, CancellationToken cancellationToken)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var (head, events) = await OutboxRepository.ReadAsync(db, guildId, after, cancellationToken);
-        return new PlaybackEventPage(guildId, head, events.Select(item => new PlaybackEventEnvelope(
-            item.EventId, item.Version, item.Channel, item.EventName,
-            item.CommandJson is null ? null : Map(JsonSerializer.Deserialize<BotControlCommandRecord>(item.CommandJson)
-                ?? throw new InvalidDataException("Missing command state.")))).ToArray());
+
+        var page = await OutboxRepository.ReadAsync(
+            db,
+            guildId,
+            after,
+            cancellationToken
+        );
+
+        return new PlaybackEventPage(
+            GuildId: guildId,
+            Head: page.Head,
+            Events: page.Events.Select(MapEvent).ToArray(),
+            PlaybackVersion: page.PlaybackVersion,
+            QueueVersion: page.QueueVersion
+        );
+    }
+
+    private static PlaybackEventEnvelope MapEvent(OutboxEntry entry)
+    {
+        BotCommandContract? command = null;
+
+        if (entry.CommandJson is not null)
+        {
+            var commandRecord =
+                JsonSerializer.Deserialize<BotControlCommandRecord>(
+                    entry.CommandJson
+                ) ?? throw new InvalidDataException("Missing command state.");
+
+            command = Map(commandRecord);
+        }
+
+        return new PlaybackEventEnvelope(
+            EventId: entry.EventId,
+            Version: entry.Version,
+            Channel: entry.Channel,
+            EventName: entry.EventName,
+            Command: command,
+            PayloadJson: entry.PayloadJson,
+            StreamVersion: entry.StreamVersion
+        );
     }
 
     private static BotCommandContract Map(BotControlCommandRecord item) =>

@@ -28,11 +28,30 @@ public sealed class PlaybackDatabaseFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        static string Script(string name) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "PlaybackSql", name + ".sql"));
-        await ExecuteAdminAsync("CREATE ROLE playback_runtime LOGIN PASSWORD 'only-for-this-container'");
+
+        static string Script(string name)
+        {
+            return File.ReadAllText(
+                Path.Combine(
+                    AppContext.BaseDirectory,
+                    "PlaybackSql",
+                    name + ".sql"
+                )
+            );
+        }
+
+        await ExecuteAdminAsync(
+            "CREATE ROLE playback_runtime LOGIN PASSWORD 'only-for-this-container'"
+        );
+
         await ExecuteAdminAsync(Script("001_initial_schema"));
         await ExecuteAdminAsync(Script("grant_runtime"));
-        _services = new ServiceCollection().AddLogging().AddPlaybackStorage(ConnectionString).BuildServiceProvider();
+        await ExecuteAdminAsync(Script("002_realtime_payload"));
+
+        _services = new ServiceCollection()
+            .AddLogging()
+            .AddPlaybackStorage(ConnectionString)
+            .BuildServiceProvider();
     }
 
     public async Task ExecuteAdminAsync(string sql)

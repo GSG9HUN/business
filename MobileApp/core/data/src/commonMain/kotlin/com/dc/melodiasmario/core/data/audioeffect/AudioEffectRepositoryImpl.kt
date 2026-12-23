@@ -10,12 +10,15 @@ import org.koin.core.annotation.Single
 /** Provides audio-effect access using a valid authorized session. */
 @Single(binds = [AudioEffectRepository::class])
 class AudioEffectRepositoryImpl(
+    private val reads: ConfirmedAudioEffectsReads,
     private val audioEffectRemoteDataSource: AudioEffectRemoteDataSource,
     private val authorizedSessionProvider: AuthorizedSessionProvider
 ) : AudioEffectRepository {
-    override suspend fun getAudioEffects(guildId: String, page: Int): AudioEffectsSnapshot {
-        val accessToken = authorizedSessionProvider.getValidSession()
-        return audioEffectRemoteDataSource.getAudioEffects(accessToken = accessToken, guildId = guildId, page = page)
+    override suspend fun getAudioEffects(guildId: String, page: Int, forceRefresh: Boolean): AudioEffectsSnapshot {
+        return reads.read(guildId = guildId, page = page, forceRefresh = forceRefresh) {
+            val accessToken = authorizedSessionProvider.getValidSession()
+            audioEffectRemoteDataSource.getAudioEffects(accessToken = accessToken, guildId = guildId, page = page)
+        }
     }
 
     override suspend fun applyAudioEffects(guildId: String, commands: List<String>): BotControlCommand {

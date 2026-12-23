@@ -1,6 +1,7 @@
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.AudioEffects;
@@ -10,7 +11,6 @@ namespace MelodiasMario.Playback.Persistence.AudioEffects;
 public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> factory)
     : IAudioEffectPresetRepository
 {
-
     /// <inheritdoc />
     public async Task<int> CountAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
@@ -19,18 +19,12 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
     }
 
     /// <inheritdoc />
-    public Task<bool> SaveAsync(
-        ulong guildId,
-        string name,
-        int schemaVersion,
-        string definitionJson,
-        ulong updatedBy,
-        bool overwrite,
-        CancellationToken cancellationToken = default)
+    public Task<bool> SaveAsync(ulong guildId, string name, int schemaVersion, string definitionJson, ulong updatedBy, bool overwrite, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
         {
-            var item = await db.FilterPresets.SingleOrDefaultAsync(value => value.GuildId == guildId && value.Name == name, token);
+            var item = await db.FilterPresets.SingleOrDefaultAsync(
+                value => value.GuildId == guildId && value.Name == name, token);
 
             if (item is not null && !overwrite)
             {
@@ -48,6 +42,9 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
             item.UpdatedBy = updatedBy;
             item.UpdatedAtUtc = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(token);
+
+            await PlaybackRealtimeNotifier.NotifyAudioEffectPresetsUpdatedAsync(db, guildId, token);
+
             return true;
         }, cancellationToken);
     }
@@ -62,10 +59,7 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<FilterPresetRecord>> ListAsync(
-        ulong guildId,
-        int page,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<FilterPresetRecord>> ListAsync(ulong guildId, int page, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
@@ -75,25 +69,31 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
             .Skip(checked((page - 1) * 10))
             .Take(10)
             .ToListAsync(cancellationToken);
+
         return items.Select(Map)
             .ToArray();
     }
 
     /// <inheritdoc />
-    public async Task<bool> DeleteAsync(ulong guildId, string name, CancellationToken cancellationToken = default)
+    public Task<bool> DeleteAsync(ulong guildId, string name, CancellationToken cancellationToken = default)
     {
-        await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var item = await db.FilterPresets.SingleOrDefaultAsync(
-            value => value.GuildId == guildId && value.Name == name, cancellationToken);
-
-        if (item is null)
+        return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
         {
-            return false;
-        }
+            var item = await db.FilterPresets.SingleOrDefaultAsync(
+                value => value.GuildId == guildId && value.Name == name, token);
 
-        db.FilterPresets.Remove(item);
-        await db.SaveChangesAsync(cancellationToken);
-        return true;
+            if (item is null)
+            {
+                return false;
+            }
+
+            db.FilterPresets.Remove(item);
+            await db.SaveChangesAsync(token);
+
+            await PlaybackRealtimeNotifier.NotifyAudioEffectPresetsUpdatedAsync(db, guildId, token);
+
+            return true;
+        }, cancellationToken);
     }
 
     /// <summary>Maps tracked values to the SDK-independent contract.</summary>

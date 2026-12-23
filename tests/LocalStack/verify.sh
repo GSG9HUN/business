@@ -100,6 +100,8 @@ check create
 "${stack[@]}" down
 "${stack[@]}" up -d --wait --wait-timeout 240
 check restart
+"${stack[@]}" exec -T playlist-db psql -X -v ON_ERROR_STOP=1 -U postgres -d playlist_db < tests/LocalStack/playlist-realtime.sql
+ 
 
 "${stack[@]}" stop mobile-gateway playback discovery playlists identity
 playback_id=$("${stack[@]}" ps -aq playback)

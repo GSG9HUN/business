@@ -1,5 +1,5 @@
-using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -49,8 +49,7 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
     {
         var batch = await QueueBatchStore.GetActiveAsync(db, guildId, create: false, token);
 
-        if (batch is null
-            || await QueueBatchStore.HasActiveItemsAsync(db, batch.Id, token))
+        if (batch is null || await QueueBatchStore.HasActiveItemsAsync(db, batch.Id, token))
         {
             return false;
         }
@@ -78,6 +77,7 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
         var groups = items.Select(item => item.EnqueueGroupId)
             .Distinct()
             .ToDictionary(id => id, _ => Guid.NewGuid());
+
         db.GuildQueueItems.AddRange(items.Select((x, index) => new GuildQueueItemEntity
         {
             GuildId = guildId,
@@ -94,8 +94,10 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
             BatchPosition = x.Position,
             AddedAtUtc = now
         }));
+
         await db.SaveChangesAsync(token);
-        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueItemsAdded, token);
+        await QueueRealtimeNotifier.NotifyQueueItemsAddedAsync(db, guildId, token);
+
         return true;
     }, ct);
 
@@ -106,18 +108,37 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
     /// <param name = "explicitLeave">Whether batch closure is requested by an explicit leave rather than idle completion.</param>
     /// <param name = "ct">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    internal Task<bool> CloseAsync(ulong guildId, bool explicitLeave, CancellationToken ct) => PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
+    internal Task<bool> CloseAsync(ulong guildId, bool explicitLeave, CancellationToken ct)
     {
-        var closed = await QueueBatchStore.CloseAsync(db, guildId, explicitLeave, token);
+        return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
+                {
+                    var closed = await QueueBatchStore.CloseAsync(db, guildId, explicitLeave, token);
 
-        if (closed && explicitLeave)
-        {
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, token);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, QueueEventNames.RepeatModeChanged, token);
-        }
+                    if (!closed || !explicitLeave)
+                    {
+                        return closed;
+                    }
 
-        return closed;
-    }, ct);
+                    await QueueRealtimeNotifier.NotifyQueueSnapshotChangedAsync(db, guildId, token);
+
+                    var payload = await db.GuildPlaybackStates
+                        .AsNoTracking()
+                        .Where(state => state.GuildId == guildId)
+                        .Select(state => new RepeatModeChangedPayload(
+                            state.IsRepeating,
+                            state.IsRepeatingList
+                        )).SingleOrDefaultAsync(token);
+
+                    if (payload is not null)
+                    {
+                        await PlaybackRealtimeNotifier.NotifyRepeatModeChangedAsync(db, guildId, payload, token);
+                    }
+
+                    return closed;
+                },
+                ct
+            );
+    }
 
     /// <summary>
     /// Reads recent playback batches with a bounded history limit and canonical track counts.
@@ -129,7 +150,7 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
     internal async Task<IReadOnlyList<PlaybackBatchRecord>> GetRecentAsync(ulong guildId, int limit, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        return await QueueBatchQueries.GetRecentAsync(
-            db.PlaybackBatches, db.PlaybackBatchItems.Select(item => item.BatchId), guildId, limit, ct);
+
+        return await QueueBatchQueries.GetRecentAsync(db.PlaybackBatches, db.PlaybackBatchItems.Select(item => item.BatchId), guildId, limit, ct);
     }
 }

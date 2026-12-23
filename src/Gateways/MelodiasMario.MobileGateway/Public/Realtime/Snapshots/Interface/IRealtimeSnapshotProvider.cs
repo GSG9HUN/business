@@ -18,6 +18,9 @@ public interface IRealtimeSnapshotProvider
     /// <returns>The computed get playback snapshot result.</returns>
     Task<PlaybackStatusResponse> GetPlaybackSnapshotAsync(ulong guildId, CancellationToken cancellationToken = default);
 
+    /// <summary>Reads the confirmed output without resolving presence, queue, artwork or track metadata.</summary>
+    Task<int?> GetVolumePercentAsync(ulong guildId, CancellationToken cancellationToken);
+
     /// <summary>
     /// Reads persisted queued items and maps them to a guild queue snapshot.
     /// </summary>

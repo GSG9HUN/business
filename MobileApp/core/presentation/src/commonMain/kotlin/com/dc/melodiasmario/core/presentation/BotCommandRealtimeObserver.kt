@@ -2,18 +2,17 @@ package com.dc.melodiasmario.core.presentation
 
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /**
- * Provides bot command realtime observer for the presentation layer.
+ * Subscribes to command events and forwards terminal outcomes for the selected guild.
  */
 class BotCommandRealtimeObserver(
     private val coroutineScope: CoroutineScope,
-    private val observeGuildRealtime: (guildId: String) -> Flow<RealtimeEvent>,
+    private val observeCommands: (guildId: String) -> Flow<BotControlCommandRealtimeEvent>,
     private val onSucceeded: suspend (botControlCommandRealtimeEvent: BotControlCommandRealtimeEvent) -> Unit,
     private val onFailed: suspend (botControlCommandRealtimeEvent: BotControlCommandRealtimeEvent) -> Unit
 ) {
@@ -32,7 +31,7 @@ class BotCommandRealtimeObserver(
         currentGuildId = guildId
         job?.cancel()
         job = coroutineScope.launch {
-            observeGuildRealtime(guildId)
+            observeCommands(guildId)
                 .collect { event ->
 
                     if (event.guildId == guildId) {
@@ -51,18 +50,12 @@ class BotCommandRealtimeObserver(
         currentGuildId = null
     }
 
-    private suspend fun handle(event: RealtimeEvent) {
+    private suspend fun handle(event: BotControlCommandRealtimeEvent) {
         when (event.eventName) {
-            MobileRealtimeEventNames.BotControlCommandSucceeded -> {
-                val commandEvent = event as? BotControlCommandRealtimeEvent ?: return
-                onSucceeded(commandEvent)
-            }
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED -> onSucceeded(event)
 
-            MobileRealtimeEventNames.BotControlCommandFailed,
-            MobileRealtimeEventNames.BotControlCommandInterrupted -> {
-                val commandEvent = event as? BotControlCommandRealtimeEvent ?: return
-                onFailed(commandEvent)
-            }
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
+            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED -> onFailed(event)
         }
     }
 }

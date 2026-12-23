@@ -61,6 +61,8 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(dependencyNotation = project(":core:common"))
+            implementation(dependencyNotation = project(":core:domain"))
+            implementation(dependencyNotation = project(":core:model"))
             implementation(dependencyNotation = project(":core:presentation"))
             implementation(dependencyNotation = project(":core:common-ui"))
             implementation(dependencyNotation = project(":core:di"))
@@ -111,6 +113,7 @@ kotlin {
 
             implementation(dependencyNotation = libs.jetbrains.navigation3.ui)
             implementation(dependencyNotation = libs.kotlinx.serialization.json)
+            implementation(dependencyNotation = libs.kotlinx.coroutines.core)
         }
 
         nativeMain.dependencies {

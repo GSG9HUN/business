@@ -4,6 +4,7 @@ import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.audioeffect.AudioEffectRepository
 import com.dc.melodiasmario.core.domain.serversettings.ServerSettingsRepository
 import com.dc.melodiasmario.core.model.musicstatus.MusicStatus
+import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -16,16 +17,29 @@ class GetMusicStatusUseCase(
     private val audioEffectRepository: AudioEffectRepository
 ) {
 
-    /** Emits success only when both reads succeed and sound is available; failures never expose partial data. */
-    operator fun invoke(guildId: String): Flow<Resource<MusicStatus>> = flow {
+    /** Reuses unchanged parts from the caller's current guild. A missing baseline requires both reads. */
+    operator fun invoke(
+        guildId: String,
+        parts: Set<MusicStatusPart> = MusicStatusPart.entries.toSet(),
+        previous: MusicStatus? = null
+    ): Flow<Resource<MusicStatus>> = flow {
         emit(value = Resource.Loading)
+
         val musicStatus = try {
-            val serverSettings = serverSettingsRepository.getServerSettings(guildId = guildId)
-            val audioSettings = checkNotNull(
-                value = audioEffectRepository.getAudioEffects(guildId = guildId, page = 1).settings
-            ) {
-                "Confirmed audio settings are unavailable"
+            val serverSettings = if (previous == null || MusicStatusPart.ServerSettings in parts) {
+                serverSettingsRepository.getServerSettings(guildId = guildId)
+            } else {
+                previous.serverSettings
             }
+
+            val audioSettings = if (previous == null || MusicStatusPart.AudioEffects in parts) {
+                checkNotNull(value = audioEffectRepository.getAudioEffects(guildId = guildId, page = 1).settings) {
+                    "Confirmed audio settings are unavailable"
+                }
+            } else {
+                previous.audioSettings
+            }
+
             MusicStatus(serverSettings = serverSettings, audioSettings = audioSettings)
         } catch (cancellationException: CancellationException) {
             throw cancellationException

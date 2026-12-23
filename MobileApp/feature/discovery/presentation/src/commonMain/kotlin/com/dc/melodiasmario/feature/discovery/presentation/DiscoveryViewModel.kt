@@ -2,6 +2,7 @@ package com.dc.melodiasmario.feature.discovery.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
@@ -13,16 +14,20 @@ import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPl
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.AddToQueueUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
+import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.runAction
+import com.dc.melodiasmario.core.realtime.events.MusicStatusRefreshQueue
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
+import com.dc.melodiasmario.core.realtime.screen.PlayerRealtime
 import com.dc.melodiasmario.feature.discovery.presentation.command.DiscoveryCommandHandler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +35,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -49,7 +55,9 @@ class DiscoveryViewModel(
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
+    private val commandRealtime: CommandRealtime,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
+    private val realtime: PlayerRealtime
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DiscoveryUiState())
 
@@ -63,16 +71,19 @@ class DiscoveryViewModel(
 
     /** One-time feedback observed by the Route. */
     val effect: SharedFlow<DiscoveryEffect> = _effect.asSharedFlow()
+    private var musicStatusRequests = MusicStatusRefreshQueue()
     private var currentGuildId: String? = null
     private var currentUserId: String? = null
     private var currentSourceUri: String? = null
     private var page: Int = 1
+    private var hasPlaybackSource = false
     private val presentationJobHandler = PresentationJobHandler<JobKey>(coroutineScope = viewModelScope)
     private val commandLock = CommandLock(uiState = _uiState)
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
-        currentUserIdProvider = { currentUserId }
+        observeCommands = commandRealtime::events,
+        currentUserIdProvider = { currentUserId },
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
     private val playbackMonitorObserver = PlaybackMonitorObserver(
         coroutineScope = viewModelScope,
@@ -95,15 +106,40 @@ class DiscoveryViewModel(
                 command = command,
                 onSucceeded = { _effect.emit(value = successEffect) },
                 onFailed = { _effect.emit(value = DiscoveryEffect.Message.Failed) },
-                onTimedOut = { _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown) },
-                onCompleted = { refreshCurrentPlaybackMonitorUseCase() }
+                onTimedOut = {
+                    if (playbackState.value.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
+                    }
+
+                    _effect.emit(value = DiscoveryEffect.Message.OutcomeUnknown)
+                },
+                onCompleted = {
+                    val monitor = playbackState.value
+
+                    if (monitor.guildId == currentGuildId && !monitor.isConnected) {
+                        refreshCurrentPlaybackMonitorUseCase(targets = RefreshTarget.forCommand(type = command.type))
+                    }
+                }
             )
         },
         onFavoritesChanged = { load(append = false) }
     )
 
+    private val isScreenVisible = MutableStateFlow(value = false)
+
     init {
         collectEvents()
+    }
+
+    /** Updates whether screen-specific synchronization is allowed. */
+    fun setScreenVisible(visible: Boolean) {
+        isScreenVisible.value = visible
+
+        when {
+            visible && currentGuildId != null -> playbackMonitorObserver.start()
+
+            else -> playbackMonitorObserver.stop()
+        }
     }
 
     private fun loadDiscovery(guildId: String) {
@@ -112,16 +148,23 @@ class DiscoveryViewModel(
         }
 
         clearSession()
+
         currentGuildId = guildId
         _uiState.value = DiscoveryUiState()
+
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
-        playbackMonitorObserver.start()
-        load(append = false)
+
+        if (isScreenVisible.value) {
+            playbackMonitorObserver.start()
+        }
+
+        observeFavorites(guildId = guildId)
+        observeMusicStatus(guildId = guildId)
+        observeConnection(guildId = guildId)
+
         presentationJobHandler.launchLatest(key = JobKey.CurrentUser) {
-            getCurrentUserUseCase().onEach {
-                presentationJobHandler.ensureCurrent()
-            }
+            getCurrentUserUseCase().onEach { presentationJobHandler.ensureCurrent() }
                 .runAction(
                     uiState = _uiState,
                     effects = _effect,
@@ -132,9 +175,11 @@ class DiscoveryViewModel(
 
     private fun clearSession() {
         presentationJobHandler.cancelAll()
+        musicStatusRequests = MusicStatusRefreshQueue()
         playbackMonitorObserver.stop()
         botCommandCoordinator.clear()
         commandLock.finish()
+        hasPlaybackSource = false
         currentGuildId = null
         currentUserId = null
         currentSourceUri = null
@@ -201,6 +246,7 @@ class DiscoveryViewModel(
                 refreshCurrentPlaybackMonitorUseCase()
                 load(append = false)
             }
+
             DiscoveryEvent.NextPage -> {
                 if (_uiState.value.content.hasMore && !_uiState.value.isLoading) {
                     load(append = true)
@@ -216,14 +262,21 @@ class DiscoveryViewModel(
             return
         }
 
+        if (playbackState.isRefreshing && playbackState.currentTrack?.currentTrack == null) {
+            return
+        }
+
         val sourceUri = playbackState.currentTrack?.currentTrack?.id
 
-        if (sourceUri != currentSourceUri) {
-            currentSourceUri = sourceUri
+        if (hasPlaybackSource && sourceUri == currentSourceUri) {
+            return
+        }
 
-            if (_uiState.value.section != DiscoverySection.Favorites) {
-                load(append = false)
-            }
+        hasPlaybackSource = true
+        currentSourceUri = sourceUri
+
+        if (_uiState.value.section != DiscoverySection.Favorites) {
+            load(append = false)
         }
     }
 
@@ -262,10 +315,10 @@ class DiscoveryViewModel(
                         when {
                             section == DiscoverySection.Recommendations
                                 && !matchesRecommendationSource(
-                                    content = content,
-                                    recommendationBannerUiState = recommendationBannerUiState,
-                                    guildId = requestedGuildId
-                                ) -> pageFailed(uiState = currentUiState)
+                                content = content,
+                                recommendationBannerUiState = recommendationBannerUiState,
+                                guildId = requestedGuildId
+                            ) -> pageFailed(uiState = currentUiState)
 
                             else -> currentUiState.copy(
                                 content = currentUiState.content.takeIf { append }
@@ -322,28 +375,73 @@ class DiscoveryViewModel(
         super.onCleared()
     }
 
-    private fun loadMusicStatus() {
+    private fun loadMusicStatus(parts: Set<MusicStatusPart> = MusicStatusPart.entries.toSet()) {
         val selectedGuildId = currentGuildId ?: return
-        presentationJobHandler.launchLatest(key = JobKey.MusicStatus) {
-            getMusicStatusUseCase(guildId = selectedGuildId).onEach {
-                presentationJobHandler.ensureCurrent()
+        val requests = musicStatusRequests
+        requests.request(parts = parts)
+
+        presentationJobHandler.launchIfIdle(key = JobKey.MusicStatus) {
+            requests.drain { pending, previous ->
+                getMusicStatusUseCase(guildId = selectedGuildId, parts = pending, previous = previous)
+                    .onEach { presentationJobHandler.ensureCurrent() }
+                    .runAction(
+                        uiState = _uiState,
+                        effects = _effect,
+                        onLoading = { state -> state.copy(isMusicStatusLoading = true) },
+                        onSuccessWithData = { state, status ->
+                            state.copy(musicStatus = status.toMusicStatusUiState(), isMusicStatusLoading = false)
+                        },
+                        afterSuccessWithData = { status -> requests.confirm(status = status) },
+                        onError = { state, _ -> state.copy(musicStatus = null, isMusicStatusLoading = false) }
+                    )
             }
-                .runAction(
-                    uiState = _uiState,
-                    effects = _effect,
-                    onLoading = { currentUiState ->
-                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = true)
-                    },
-                    onSuccessWithData = { currentUiState, musicStatus ->
-                        currentUiState.copy(
-                            musicStatus = musicStatus.toMusicStatusUiState(),
-                            isMusicStatusLoading = false
-                        )
-                    },
-                    onError = { currentUiState, _ ->
-                        currentUiState.copy(musicStatus = null, isMusicStatusLoading = false)
+        }
+    }
+
+    private fun observeFavorites(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.Favorites) {
+            realtime.favorites(isVisible = isScreenVisible) {
+                _uiState.first { state -> !state.isCommandInFlight }
+            }.collect {
+                presentationJobHandler.ensureCurrent()
+
+                if (currentGuildId == guildId && _uiState.value.section == DiscoverySection.Favorites) {
+                    load(append = false)
+                }
+            }
+        }
+    }
+
+    private fun observeConnection(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.Connection) {
+            // The gateway sends ServerSettingsChanged on join. Favorites need their own catch-up.
+            val refreshFavorites: suspend () -> Unit = { _uiState.first { discoveryState -> !discoveryState.isLoading && !discoveryState.isCommandInFlight }
+
+                if (currentGuildId == guildId && _uiState.value.section == DiscoverySection.Favorites) {
+                    load(append = false)
+                }
+            }
+
+            realtime.fallback.observeWhileVisible(isVisible = isScreenVisible, onReconnect = refreshFavorites) {
+                if (currentGuildId == guildId && !_uiState.value.isMusicStatusLoading && _uiState.value.showMusicStatus) {
+                    loadMusicStatus()
+                }
+
+                refreshFavorites()
+            }
+        }
+    }
+
+    private fun observeMusicStatus(guildId: String) {
+        presentationJobHandler.launchLatest(key = JobKey.MusicStatusEvents) {
+            realtime.musicStatus(guildId = guildId, isVisible = isScreenVisible)
+                .collect { parts ->
+                    presentationJobHandler.ensureCurrent()
+
+                    if (currentGuildId == guildId && _uiState.value.showMusicStatus) {
+                        loadMusicStatus(parts = parts)
                     }
-                )
+                }
         }
     }
 
@@ -351,6 +449,9 @@ class DiscoveryViewModel(
         MusicStatus,
         Page,
         Command,
-        CurrentUser
+        CurrentUser,
+        Favorites,
+        Connection,
+        MusicStatusEvents
     }
 }

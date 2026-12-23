@@ -14,5 +14,8 @@ data class QueueRealtimeEvent(
     override val guildId: String,
     override val eventName: String,
     val updatedAtUtc: String,
-    val snapshot: Queue
-) : RealtimeEvent
+    val snapshot: Queue,
+    override val version: Long = 0L,
+    override val reset: Boolean = false,
+    val streamVersion: Long? = null
+) : VersionedRealtimeEvent

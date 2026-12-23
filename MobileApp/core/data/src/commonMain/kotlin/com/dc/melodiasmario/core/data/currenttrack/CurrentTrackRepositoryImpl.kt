@@ -16,6 +16,11 @@ class CurrentTrackRepositoryImpl(
     private val currentTrackRemoteDataSource: CurrentTrackRemoteDataSource,
     private val authorizedSessionProvider: AuthorizedSessionProvider
 ) : CurrentTrackRepository {
+    override suspend fun getVolume(guildId: String): Int? {
+        val token = authorizedSessionProvider.getValidSession()
+        return currentTrackRemoteDataSource.getVolume(accessToken = token, guildId = guildId)
+    }
+
     override suspend fun setVolume(guildId: String, volumePercent: Int): BotControlCommand {
         val accessToken = authorizedSessionProvider.getValidSession()
         return currentTrackRemoteDataSource.setVolume(

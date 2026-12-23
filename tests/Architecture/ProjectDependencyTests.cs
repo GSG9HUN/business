@@ -9,6 +9,69 @@ public sealed class ProjectDependencyTests
     private static readonly string[] ServiceOwners = { "Playback", "Playlists", "Discovery", "Identity" };
 
     [Fact]
+    public void MobileRealtimeNamesMatchThePublishedContract()
+    {
+        var mobilePath = Path.Combine(
+            RepositoryRoot,
+            "MobileApp/core/model/src/commonMain/kotlin/com/dc/melodiasmario/core/model/realtime/MobileRealtimeEventNames.kt"
+        );
+
+        var mobileSource = File.ReadAllText(mobilePath);
+
+        var mobileEvents = System.Text.RegularExpressions.Regex
+            .Matches(
+                mobileSource,
+                "const\\s+val\\s+\\w+\\s*(?::\\s*String)?\\s*=\\s*\"([^\"]+)\""
+            )
+            .Select(match => match.Groups[1].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.NotEmpty(mobileEvents);
+
+        var sourceFiles = new[]
+        {
+            "src/Gateways/MelodiasMario.MobileGateway/Realtime/Publishing/MobileRealtimeEventNames.cs",
+            "src/Services/Playback/MelodiasMario.Playback.Core/Queue/QueueEventNames.cs",
+            "src/Services/Playback/MelodiasMario.Playback.Core/BotCommands/MobileRealtimeEventNames.cs"
+        };
+
+        var excludedEvents = new HashSet<string>(
+            StringComparer.Ordinal
+        )
+        {
+            "SessionRefreshRequired",
+            "SessionRevoked",
+            "ProfileUpdated"
+        };
+
+        foreach (var sourceFile in sourceFiles)
+        {
+            var source = File.ReadAllText(
+                Path.Combine(RepositoryRoot, sourceFile)
+            );
+
+            var backendEvents = System.Text.RegularExpressions.Regex
+                .Matches(
+                    source,
+                    "const\\s+string\\s+\\w+\\s*=\\s*\"([^\"]+)\"\\s*;"
+                )
+                .Select(match => match.Groups[1].Value)
+                .Where(eventName => !excludedEvents.Contains(eventName))
+                .ToArray();
+
+            Assert.NotEmpty(backendEvents);
+
+            foreach (var eventName in backendEvents)
+            {
+                Assert.True(
+                    mobileEvents.Contains(eventName),
+                    $"Missing mobile realtime event '{eventName}' from '{sourceFile}'."
+                );
+            }
+        }
+    }
+
+    [Fact]
     public void OnlyTheServiceSolutionAndItsProjectRootsRemain()
     {
         var solution = Assert.Single(Directory.EnumerateFiles(RepositoryRoot, "*.sln"));

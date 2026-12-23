@@ -55,9 +55,7 @@ actual open class AuthSessionCipher {
         cachedSecretKey?.let { cachedSecretKey -> return cachedSecretKey }
 
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
-            .apply {
-                load(null)
-            }
+            .apply { load(null) }
 
         val existingKey = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
 

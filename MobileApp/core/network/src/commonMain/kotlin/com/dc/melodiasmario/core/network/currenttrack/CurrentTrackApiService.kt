@@ -6,6 +6,7 @@ import com.dc.melodiasmario.core.network.currenttrack.dto.PlaybackStatusDto
 import com.dc.melodiasmario.core.network.currenttrack.dto.SeekPlaybackRequestDto
 import com.dc.melodiasmario.core.network.currenttrack.dto.SetRepeatModeRequestDto
 import com.dc.melodiasmario.core.network.currenttrack.dto.SetVolumeRequestDto
+import com.dc.melodiasmario.core.network.currenttrack.dto.VolumeDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -27,6 +28,13 @@ class CurrentTrackApiService(
     private val baseUrl: String,
     private val httpClient: HttpClient
 ) {
+    /** Reads only the confirmed volume when a command outcome is unknown. */
+    suspend fun getVolume(accessToken: String, guildId: String): VolumeDto {
+        return httpClient.get(urlString = "$baseUrl/guilds/$guildId/playback/volume") {
+            header(key = HttpHeaders.Authorization, value = "Bearer $accessToken")
+        }.body()
+    }
+
     /** Accepts one volume command; terminal audio completion is observed separately. */
     suspend fun setVolume(accessToken: String, guildId: String, volumePercent: Int): BotControlCommandDto {
         return httpClient.post(urlString = "$baseUrl/guilds/$guildId/playback/volume") {

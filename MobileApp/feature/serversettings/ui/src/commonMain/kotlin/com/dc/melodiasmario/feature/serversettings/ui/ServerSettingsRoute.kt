@@ -2,9 +2,10 @@ package com.dc.melodiasmario.feature.serversettings.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.feature.serversettings.presentation.ServerSettingsEffect
@@ -21,12 +22,18 @@ fun ServerSettingsRoute(
     modifier: Modifier = Modifier,
     serverSettingsViewModel: ServerSettingsViewModel = koinViewModel()
 ) {
-    val uiState by serverSettingsViewModel.uiState.collectAsState()
-    val playbackState by serverSettingsViewModel.playbackState.collectAsState()
+    val uiState by serverSettingsViewModel.uiState.collectAsStateWithLifecycle()
+    val playbackState by serverSettingsViewModel.playbackState.collectAsStateWithLifecycle()
     val effectMessages = serverSettingsEffectMessages()
 
     LaunchedEffect(key1 = guildId, key2 = serverSettingsViewModel) {
         serverSettingsViewModel.onEvent(event = ServerSettingsEvent.LoadServerSettings(guildId = guildId))
+    }
+
+    LifecycleStartEffect(key1 = serverSettingsViewModel) {
+        serverSettingsViewModel.setScreenVisible(visible = true)
+
+        onStopOrDispose { serverSettingsViewModel.setScreenVisible(visible = false) }
     }
 
     LaunchedEffect(key1 = serverSettingsViewModel, key2 = effectMessages) {

@@ -67,4 +67,14 @@ class DiscoveryViewModelTest {
     fun legacyRecommendationResponsesUseTheUnchangedCapturedSource() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun queueUpdateDoesNotRestartDiscoveryPagination() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun closedStatusPanelIgnoresAudioChanges() {
+        throw NotImplementedError()
+    }
 }

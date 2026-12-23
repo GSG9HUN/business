@@ -12,6 +12,8 @@ PresentationJobHandler owns keyed jobs in an injected lifecycle scope. Replacing
 
 - Resource runners update UI state and emit effects for ordinary and bot-command requests. runAction accepts optional failure effects for inline read errors and an afterSuccessWithData callback outside retryable state reducers.
 - `BotCommandCoordinator` matches accepted commands to realtime completion, failure, or timeout.
+- [core:realtime](../realtime/README.md) selects the topics, filters events and cancels pending waits when a screen is hidden. Keep `PresentationJobHandler.ensureCurrent()` in the final collector. The coordinator accepts a typed command stream so this module stays independent of domain and realtime implementations.
+- Snapshot callbacks preserve the operation in `eventName`. Command outcomes drive local success and failure messages. Keep terminal command and playlist deletion events lossless.
 - Search controllers and reducers manage capabilities, queries, selection, and pagination.
 - Queue helpers coordinate track additions, removal, movement, clearing, and shuffling.
 - The application-lock controller coordinates authentication and lock-state transitions.

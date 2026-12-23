@@ -6,8 +6,12 @@ internal enum class AudioEffectsJobKey {
     Read,
     /** Mutations and playback operations awaiting durable completion. */
     Command,
-    /** Periodic stored-snapshot reads. */
+    /** Processes queued snapshot refresh requests. */
     Refresh,
+    /** Realtime updates from the server. */
+    Realtime,
+    /** Connection state changes. */
+    Connection,
     /** Read-only header status. */
     MusicStatus
 }

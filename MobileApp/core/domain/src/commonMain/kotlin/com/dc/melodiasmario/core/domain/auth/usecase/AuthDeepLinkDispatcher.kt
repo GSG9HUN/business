@@ -1,8 +1,10 @@
 package com.dc.melodiasmario.core.domain.auth.usecase
 
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import org.koin.core.annotation.Single
 
 /**
@@ -10,20 +12,18 @@ import org.koin.core.annotation.Single
  */
 @Single
 class AuthDeepLinkDispatcher {
-    private val _tickets = MutableSharedFlow<String>(
-        replay = 1,
-        extraBufferCapacity = 1
-    )
-
+    private val pending = Channel<String>(capacity = Channel.CONFLATED)
     /**
      * Tickets exposed by auth deep link dispatcher.
      */
-    val tickets: SharedFlow<String> = _tickets.asSharedFlow()
+    val tickets = pending.receiveAsFlow()
 
     /**
      * Forwards an authentication ticket to active session observers.
      */
     fun dispatchTicket(ticket: String) {
-        _tickets.tryEmit(value = ticket)
+        if (ticket.isNotBlank()) {
+            pending.trySend(ticket)
+        }
     }
 }

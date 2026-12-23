@@ -1,11 +1,11 @@
 package com.dc.melodiasmario.feature.login.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.domain.auth.platform.ExternalUrlOpener
 import com.dc.melodiasmario.feature.login.presentation.LoginEffect
@@ -26,16 +26,12 @@ fun LoginRoute(
     onLoginSuccess: () -> Unit = {},
     externalUrlOpenerImpl: ExternalUrlOpener = koinInject()
 ) {
-    val uiState by loginViewModel.uiState.collectAsState()
+    val uiState by loginViewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(key1 = Unit) {
+    LifecycleStartEffect(key1 = loginViewModel) {
         loginViewModel.onEvent(event = LoginEvent.StartStatusPolling)
-    }
 
-    DisposableEffect(key1 = Unit) {
-        onDispose {
-            loginViewModel.onEvent(event = LoginEvent.StopStatusPolling)
-        }
+        onStopOrDispose { loginViewModel.onEvent(event = LoginEvent.StopStatusPolling) }
     }
 
     LaunchedEffect(key1 = Unit) {

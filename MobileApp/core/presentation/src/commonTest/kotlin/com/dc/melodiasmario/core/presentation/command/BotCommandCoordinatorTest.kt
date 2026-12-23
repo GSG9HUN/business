@@ -3,7 +3,6 @@ package com.dc.melodiasmario.core.presentation.command
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -22,8 +21,11 @@ import kotlinx.coroutines.test.runTest
 class BotCommandCoordinatorTest {
     @Test
     fun completionBeforeHttpResponseIsRetained(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         events.emit(value = event(id = "command"))
@@ -33,8 +35,11 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun onlyMatchingCommandAndGuildCanCompleteWaiter(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         val result = async { botCommandCoordinator.awaitCompletion(command = command()) }
@@ -50,10 +55,10 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun userFilterIsPreserved(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { events },
+            observeCommands = { _ -> events },
             currentUserIdProvider = { "user" }
         )
         botCommandCoordinator.start(guildId = "guild")
@@ -70,10 +75,10 @@ class BotCommandCoordinatorTest {
     @Test
     fun earlyEventIsRecheckedWhenUserBecomesKnown(): TestResult = runTest {
         var userId: String? = null
-        val events = MutableSharedFlow<RealtimeEvent>()
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { events },
+            observeCommands = { _ -> events },
             currentUserIdProvider = { userId }
         )
         botCommandCoordinator.start(guildId = "guild")
@@ -90,8 +95,11 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun concurrentDistinctCommandsCanFinishOutOfOrder(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         val first = async { botCommandCoordinator.awaitCompletion(command = command(id = "first")) }
@@ -107,8 +115,11 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun failurePreservesErrorKey(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         val result = async { botCommandCoordinator.awaitCompletion(command = command()) }
@@ -122,7 +133,7 @@ class BotCommandCoordinatorTest {
     fun httpTerminalStatesReturnWithoutWaiting(): TestResult = runTest {
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { MutableSharedFlow() }
+            observeCommands = { _ -> MutableSharedFlow() }
         )
         botCommandCoordinator.start(guildId = "guild")
 
@@ -147,11 +158,10 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun timeoutDoesNotPoisonNextCommand(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { events },
-            timeoutMillis = 1_000
+            observeCommands = { _ -> events },
         )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
@@ -171,8 +181,11 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun repeatedStartForSameGuildPreservesPendingCommand(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         val result = async { botCommandCoordinator.awaitCompletion(command = command()) }
@@ -186,8 +199,11 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun guildChangeCancelsOldWaitersAndDropsEarlyEvents(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         events.emit(value = event(id = "early"))
@@ -206,8 +222,11 @@ class BotCommandCoordinatorTest {
 
     @Test
     fun callerCancellationDoesNotLeakItsWaiter(): TestResult = runTest {
-        val events = MutableSharedFlow<RealtimeEvent>()
-        val botCommandCoordinator = BotCommandCoordinator(coroutineScope = backgroundScope, observeGuildRealtime = { events })
+        val events = MutableSharedFlow<BotControlCommandRealtimeEvent>()
+        val botCommandCoordinator = BotCommandCoordinator(
+            coroutineScope = backgroundScope,
+            observeCommands = { _ -> events }
+        )
         botCommandCoordinator.start(guildId = "guild")
         runCurrent()
         val cancelled = async { botCommandCoordinator.awaitCompletion(command = command()) }
@@ -224,7 +243,7 @@ class BotCommandCoordinatorTest {
     fun clearCancelsWaitingCaller(): TestResult = runTest {
         val botCommandCoordinator = BotCommandCoordinator(
             coroutineScope = backgroundScope,
-            observeGuildRealtime = { MutableSharedFlow() }
+            observeCommands = { _ -> MutableSharedFlow() }
         )
         botCommandCoordinator.start(guildId = "guild")
         val result = async { botCommandCoordinator.awaitCompletion(command = command()) }

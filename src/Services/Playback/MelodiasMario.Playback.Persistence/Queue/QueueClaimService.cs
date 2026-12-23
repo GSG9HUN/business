@@ -1,4 +1,3 @@
-using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
@@ -22,33 +21,19 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
     /// <param name = "queueItemId">The durable queue-item identifier, when a specific item is required.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>The claimed item and operation, a busy result for a competing attempt, or an empty result when no candidate exists.</returns>
-    public Task<QueueClaimResult> ClaimForStartAsync(
-        ulong guildId,
-        Guid operationId,
-        long? queueItemId = null,
-        CancellationToken cancellationToken = default)
+    public Task<QueueClaimResult> ClaimForStartAsync(ulong guildId, Guid operationId, long? queueItemId = null, CancellationToken cancellationToken = default)
     {
         return ClaimCoreAsync(guildId, operationId, queueItemId, null, cancellationToken);
     }
 
     /// <summary>Claims the selected occurrence only while the captured waiting order is unchanged.</summary>
-    public Task<QueueClaimResult> ClaimForSkipToAsync(
-        ulong guildId,
-        Guid operationId,
-        long targetId,
-        IReadOnlyList<long> expectedIds,
-        CancellationToken cancellationToken)
+    public Task<QueueClaimResult> ClaimForSkipToAsync(ulong guildId, Guid operationId, long targetId, IReadOnlyList<long> expectedIds, CancellationToken cancellationToken)
     {
         return ClaimCoreAsync(guildId, operationId, targetId, expectedIds, cancellationToken);
     }
 
     /// <summary>Claims a normal start or a snapshot-fenced skip-to inside one serializable transaction.</summary>
-    private Task<QueueClaimResult> ClaimCoreAsync(
-        ulong guildId,
-        Guid operationId,
-        long? queueItemId,
-        IReadOnlyList<long>? expectedIds,
-        CancellationToken cancellationToken)
+    private Task<QueueClaimResult> ClaimCoreAsync(ulong guildId, Guid operationId, long? queueItemId, IReadOnlyList<long>? expectedIds, CancellationToken cancellationToken)
     {
         if (operationId == Guid.Empty)
         {
@@ -121,8 +106,10 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
             item.PlaybackNodeAddress = null;
             item.PlaybackNodeSessionId = null;
             item.PlaybackTransportConfirmed = false;
+
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
+            await QueueRealtimeNotifier.NotifyQueueSnapshotChangedAsync(db, guildId, ct);
+
             return new QueueClaimResult(QueueClaimStatus.Claimed, new QueueStartClaim(operationId, QueueItemMapper.ToRecord(item)));
         }, cancellationToken);
     }
@@ -243,9 +230,11 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
                 : 0;
             state.PositionUpdatedAtUtc = now;
             state.UpdatedAtUtc = now;
+
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueItemClaimed, ct);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, realtimeEventName, ct);
+            await QueueRealtimeNotifier.NotifyQueueItemClaimedAsync(db, guildId, ct);
+            await PlaybackRealtimeNotifier.NotifySnapshotAsync(db, guildId, realtimeEventName, ct);
+
             return true;
         }, cancellationToken);
     }
@@ -260,12 +249,7 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
     /// <param name = "skip">Whether the released attempt is skipped instead of restoring its earlier queue state.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    public Task<bool> ReleaseStartAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        bool skip,
-        CancellationToken cancellationToken = default)
+    public Task<bool> ReleaseStartAsync(ulong guildId, long queueItemId, Guid operationId, bool skip, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, ct) =>
         {
@@ -306,7 +290,8 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
             }
 
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
+            await QueueRealtimeNotifier.NotifyQueueSnapshotChangedAsync(db, guildId, ct);
+
             return true;
         }, cancellationToken);
     }
@@ -321,12 +306,7 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
     /// <param name = "played">Whether the completed attempt finished normally rather than being skipped.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    public Task<bool> CompleteAttemptAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        bool played,
-        CancellationToken cancellationToken = default)
+    public Task<bool> CompleteAttemptAsync(ulong guildId, long queueItemId, Guid operationId, bool played, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, ct) =>
         {
@@ -355,7 +335,8 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
             }
 
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
+            await QueueRealtimeNotifier.NotifyQueueSnapshotChangedAsync(db, guildId, ct);
+
             return true;
         }, cancellationToken);
     }

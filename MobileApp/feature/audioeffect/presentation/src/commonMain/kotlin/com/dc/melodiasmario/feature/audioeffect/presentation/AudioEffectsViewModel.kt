@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.ApplyAudioEffectsUseCase
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.GetAudioEffectsUseCase
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.SaveAudioEffectPresetUseCase
+import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
@@ -12,14 +13,16 @@ import com.dc.melodiasmario.core.domain.musicstatus.usecase.GetMusicStatusUseCas
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
-import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
 import com.dc.melodiasmario.core.model.audioeffect.curve.createBassEqualizerCurve
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
+import com.dc.melodiasmario.core.realtime.screen.AudioEffectsRealtime
+import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
 import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsCommandHandler
 import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsReadHandler
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
@@ -44,15 +47,19 @@ class AudioEffectsViewModel(
     private val applyAudioEffectsUseCase: ApplyAudioEffectsUseCase,
     private val saveAudioEffectPresetUseCase: SaveAudioEffectPresetUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val realtime: AudioEffectsRealtime,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val observeCurrentPlaybackMonitorUseCase: ObserveCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
     private val playUseCase: PlayUseCase,
     private val pauseUseCase: PauseUseCase,
-    private val observeGuildRealtimeUseCase: ObserveGuildRealtimeUseCase
+    private val commandRealtime: CommandRealtime,
+    private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = AudioEffectsUiState())
 
+    private var visibleGuildId: String? = null
+    private var hasObservedEditor = false
     /** Read-only settings and interaction state. */
     val uiState: StateFlow<AudioEffectsUiState> = _uiState.asStateFlow()
     private val _effect = MutableSharedFlow<AudioEffectsEffect>()
@@ -72,8 +79,9 @@ class AudioEffectsViewModel(
     )
     private val botCommandCoordinator = BotCommandCoordinator(
         coroutineScope = viewModelScope,
-        observeGuildRealtime = observeGuildRealtimeUseCase::invoke,
-        currentUserIdProvider = { currentUserId }
+        observeCommands = commandRealtime::events,
+        currentUserIdProvider = { currentUserId },
+        observeCommandStatus = observeBotCommandStatusUseCase::invoke
     )
 
 
@@ -96,8 +104,16 @@ class AudioEffectsViewModel(
         effects = _effect,
         currentGuildIdProvider = { guildId },
         ensureActive = { presentationJobHandler.ensureCurrent() },
-        refreshSnapshot = { replaceDraft -> audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft) },
-        refreshPlayback = { refreshCurrentPlaybackMonitorUseCase() },
+        refreshSnapshot = { replaceDraft ->
+            audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft, forceRefresh = true)
+        },
+        refreshPlayback = {
+            val monitor = observeCurrentPlaybackMonitorUseCase().value
+
+            if (monitor.guildId == guildId && !monitor.isConnected) {
+                refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Playback))
+            }
+        },
         onTrackPendingCommand = { command, invalidatesSoundOnTimeout, onSucceeded ->
             botCommandCoordinator.handleCompletion(
                 command = command,
@@ -118,16 +134,42 @@ class AudioEffectsViewModel(
             )
         }
     )
-    private val audioEffectsSnapshotObserver = AudioEffectsSnapshotObserver(
-        presentationJobHandler = presentationJobHandler,
-        uiState = uiState,
-        refreshSnapshot = { audioEffectsReadHandler.refreshSnapshot(replaceDraft = false) }
-    )
+    private val audioEffectsSnapshotObserver =
+        AudioEffectsSnapshotObserver(
+            presentationJobHandler = presentationJobHandler,
+            uiState = uiState,
+            realtime = realtime,
+            markChange = audioEffectsReadHandler::markChange,
+            refreshIfNeeded = audioEffectsReadHandler::refreshIfNeeded
+        )
 
     init {
         collectEvents()
     }
 
+    /** Keeps background reads scoped to the visible editor and preserves pending commands. */
+    fun setScreenVisible(guildId: String, visible: Boolean) {
+        if (visible && visibleGuildId != guildId) {
+            visibleGuildId = guildId
+            startVisibleObservers(guildId = guildId)
+        } else if (!visible && visibleGuildId == guildId) {
+            visibleGuildId = null
+            audioEffectsSnapshotObserver.stop()
+            playbackMonitorObserver.stop()
+        }
+    }
+
+    private fun startVisibleObservers(guildId: String) {
+        if (this.guildId != guildId || visibleGuildId != guildId) {
+            return
+        }
+
+        playbackMonitorObserver.start()
+
+        audioEffectsSnapshotObserver.start(guildId = guildId, catchUp = hasObservedEditor)
+
+        hasObservedEditor = true
+    }
     private fun collectEvents() {
         viewModelScope.launch {
             events.collect { event -> handleEvent(event = event) }
@@ -157,11 +199,11 @@ class AudioEffectsViewModel(
                 }
             }
         }
-        playbackMonitorObserver.start()
-        audioEffectsSnapshotObserver.start()
+        startVisibleObservers(guildId = guildId)
     }
 
     private fun clearSession() {
+        hasObservedEditor = false
         presentationJobHandler.cancelAll()
         audioEffectsReadHandler.invalidateSnapshot()
         playbackMonitorObserver.stop()

@@ -12,6 +12,12 @@ interface UserSettingsRepository {
      */
     val settings: StateFlow<UserSettings>
 
+
+    /**
+     * Restores locally persisted settings during application startup.
+     */
+    suspend fun restoreSettings()
+
     /**
      * Persists the supplied user settings.
      */

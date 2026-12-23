@@ -49,6 +49,7 @@ kotlin {
                 implementation(dependencyNotation = project(":core:presentation"))
                 implementation(dependencyNotation = project(":core:common-ui"))
                 implementation(dependencyNotation = project(":core:domain"))
+                implementation(dependencyNotation = project(":core:realtime"))
                 implementation(dependencyNotation = project(":core:model"))
 
                 implementation(dependencyNotation = libs.kotlin.stdlib)

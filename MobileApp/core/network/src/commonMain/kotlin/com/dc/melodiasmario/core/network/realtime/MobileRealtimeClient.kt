@@ -1,29 +1,30 @@
 package com.dc.melodiasmario.core.network.realtime
 
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Provides mobile realtime client for the realtime layer.
+ * Provides the platform-specific realtime transport.
  */
 expect class MobileRealtimeClient() {
-    /**
-     * Connection state exposed by mobile realtime client.
-     */
+
+    /** Exposes the current transport connection state. */
     val connectionState: StateFlow<RealtimeConnectionState>
 
     /**
-     * Observes realtime events for the requested guild.
+     * Observes realtime events for the authenticated session
+     * and applies subscription and recovery requests.
      */
     fun observeGuild(
         accessToken: String,
-        guildId: String
-    ): Flow<RealtimeEvent>
+        guildId: String?,
+        topics: StateFlow<Set<RealtimeTopic>>,
+        recovery: StateFlow<Map<RealtimeTopic, Long>>
+    ): Flow<MobileRealtimeEvent>
 
-    /**
-     * Disconnects the realtime transport and releases its active subscription.
-     */
+    /** Disconnects the active realtime transport. */
     suspend fun disconnect()
 }

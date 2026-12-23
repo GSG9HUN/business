@@ -62,6 +62,7 @@ public sealed class PlaybackOwnerTests
         var deniedBeforeGrants = await Assert.ThrowsAsync<PostgresException>(() => premature.ExecuteReaderAsync());
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedBeforeGrants.SqlState);
         await RunAsync(Script("grant_runtime"));
+        await RunAsync(Script("002_realtime_payload"));
         await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("grant_runtime")));
         await using var tamper = new NpgsqlCommand("DELETE FROM playback_schema_migrations", restricted);
         var deniedHistoryChange = await Assert.ThrowsAsync<PostgresException>(() => tamper.ExecuteNonQueryAsync());

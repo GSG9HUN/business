@@ -6,8 +6,18 @@ using Npgsql;
 
 namespace MelodiasMario.Playlists.Persistence;
 
+/// <summary>
+/// Registers playlist persistence explicitly. No migration or database connection occurs at registration.
+/// </summary>
 public static class DependencyInjection
 {
+    /// <summary>
+    /// Registers playlist persistence explicitly. No migration or database connection occurs at registration.
+    /// </summary>
+    /// <param name="services">The service collection to add the playlist persistence services to.</param>
+    /// <param name="connectionString">The connection string for the PostgreSQL database.</param>
+    /// <returns>The updated service collection.</returns>
+    /// <exception cref="InvalidOperationException">Thrown if the connection string does not specify the expected database and username.</exception>
     public static IServiceCollection AddPlaylistWriter(this IServiceCollection services, string? connectionString)
     {
         var settings = new NpgsqlConnectionStringBuilder(connectionString);
@@ -21,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<GuildWriteTransaction>();
         services.AddScoped<IPlaylistCommandSettlement, PlaylistCommandSettlement>();
         services.AddScoped<PlaylistStore>();
+        services.AddScoped<Messaging.PlaylistOutboxRepository>();
         services.AddScoped<PlaylistSnapshotReader>();
         services.AddScoped<IPlaylistSnapshotReader>(provider => provider.GetRequiredService<PlaylistSnapshotReader>());
         services.AddScoped<IPlaylistSnapshotRepository, PlaylistSnapshotRepository>();

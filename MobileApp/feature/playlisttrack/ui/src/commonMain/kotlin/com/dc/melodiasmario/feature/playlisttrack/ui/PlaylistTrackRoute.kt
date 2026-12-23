@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.playlisttrack.presentation.PlaylistTrackEffect
@@ -35,6 +36,12 @@ fun PlaylistTrackRoute(
         playlistTrackViewModel.onEvent(
             event = PlaylistTrackEvent.Load(guildId = guildId, playlistId = playlistId)
         )
+    }
+
+    LifecycleStartEffect(key1 = playlistTrackViewModel) {
+        playlistTrackViewModel.setScreenVisible(visible = true)
+
+        onStopOrDispose { playlistTrackViewModel.setScreenVisible(visible = false) }
     }
 
     LaunchedEffect(key1 = playlistTrackViewModel, key2 = toastHostState) {

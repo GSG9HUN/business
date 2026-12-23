@@ -2,9 +2,10 @@ package com.dc.melodiasmario.feature.discovery.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEffect
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEvent
@@ -21,8 +22,8 @@ fun DiscoveryRoute(
     modifier: Modifier = Modifier,
     discoveryViewModel: DiscoveryViewModel = koinViewModel()
 ) {
-    val uiState by discoveryViewModel.uiState.collectAsState()
-    val playbackState by discoveryViewModel.playbackState.collectAsState()
+    val uiState by discoveryViewModel.uiState.collectAsStateWithLifecycle()
+    val playbackState by discoveryViewModel.playbackState.collectAsStateWithLifecycle()
     val effectMessages = discoveryEffectMessages()
 
     LaunchedEffect(key1 = discoveryViewModel, key2 = effectMessages) {
@@ -41,6 +42,12 @@ fun DiscoveryRoute(
                 }
             }
         }
+    }
+
+    LifecycleStartEffect(key1 = discoveryViewModel) {
+        discoveryViewModel.setScreenVisible(visible = true)
+
+        onStopOrDispose { discoveryViewModel.setScreenVisible(visible = false) }
     }
 
     LaunchedEffect(key1 = guildId, key2 = discoveryViewModel) {

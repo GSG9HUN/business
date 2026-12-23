@@ -2,6 +2,7 @@ package com.dc.melodiasmario.core.commonui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +15,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,56 +64,60 @@ fun MTrackRow(
 
 /** Shares the metadata layout with the reorderable queue surface without nesting surfaces. */
 @Composable
-internal fun MTrackRowContent(
-    trackNumber: Int,
+fun MTrackRowContent(
     title: String,
     artist: String,
     durationSeconds: Int,
     thumbnailUrl: String?,
-    trailingContent: @Composable () -> Unit
+    modifier: Modifier = Modifier,
+    trackNumber: Int? = null,
+    showDurationInSubtitle: Boolean = true,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: @Composable () -> Unit = {}
 ) {
-    val durationText = durationSeconds.toDurationLabel()
-    val metaText = artist.takeUnless { trackArtist -> trackArtist.isBlank() }
-        ?.let { trackArtist -> "$trackArtist - $durationText" }
-        ?: durationText
     Row(
-        modifier = Modifier.fillMaxWidth()
-            .padding(all = 10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(all = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(space = 12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        MText(
-            modifier = Modifier.width(width = 28.dp),
-            text = trackNumber.toString(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Box(
+            modifier = Modifier.width(20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            leadingContent?.invoke() ?: trackNumber?.let {
+                MText(
+                    text = it.toString(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
 
         MArtwork(
-            modifier = Modifier.size(size = 48.dp),
-            iconSize = 24.dp,
+            modifier = Modifier.size(44.dp),
+            iconSize = 22.dp,
             imageUrl = thumbnailUrl
         )
 
         Column(
-            modifier = Modifier.weight(weight = 1f)
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             MText(
-                modifier = Modifier.fillMaxWidth(),
                 text = title,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
             MText(
-                modifier = Modifier.fillMaxWidth(),
-                text = metaText,
+                text = artist.takeUnless {
+                    showDurationInSubtitle
+                } ?: "$artist · ${durationSeconds.toDurationLabel()}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

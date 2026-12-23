@@ -45,7 +45,7 @@ dependencies {
 
     implementation(libs.koin.android)
 
-
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.media)
 }
 

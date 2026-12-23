@@ -23,6 +23,7 @@ core = "1.7.0"
 junit = "1.3.0"
 androidx-datastore = "1.3.0"
 robolectric = "4.17"
+gson = "2.13.2"
 microsoft-signalr = "10.0.13"
 rxjava3 = "3.1.12"
 coreVersion = "1.19.1"
@@ -62,6 +63,7 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinSerialization" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -74,6 +76,7 @@ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "j
 
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 microsoft-signalr = { module = "com.microsoft.signalr:signalr", version.ref = "microsoft-signalr" }
 rxjava3 = { module = "io.reactivex.rxjava3:rxjava", version.ref = "rxjava3" }
 core = { group = "androidx.core", name = "core", version.ref = "coreVersion" }

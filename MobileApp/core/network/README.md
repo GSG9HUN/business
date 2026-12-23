@@ -97,6 +97,14 @@ Shared HTTP adapter tests and test scaffolds using existing Kotlin test, corouti
 
 ## Components
 
+### MobileRealtimeClient
+
+**Purpose:** Both platforms pass queue and playback deltas through `MobileRealtimeEventDecoder`. Android registers Gson JSON elements with the Microsoft client. The Darwin client supplies the JSON invocation argument. `QueueDeltaDto` contains one `QueueListDeltaDto` for each of the waiting and display lists.
+
+**Methods:** `observeGuild` accepts the current topics and pending recovery requests. One writer serializes `UpdateSubscriptionsAsync` and `RequestSnapshotAsync` calls. Each recovery request supplies the joined guild ID and exactly one topic. A successful invocation acknowledges scheduling. Only an accepted reset clears the request.
+
+---
+
 ### AudioEffectApiService
 
 **Purpose:** Owns audio-effect HTTP requests with dedicated DTOs and remote data-source contracts in the `audioeffect` package. The current-track transport remains responsible for playback controls.

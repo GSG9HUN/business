@@ -43,6 +43,9 @@ public static class MobileRealtimeEventNames
     /// </summary>
     public const string PlaybackSnapshotChanged = "PlaybackSnapshotChanged";
 
+    /// <summary>The absolute server volume has been committed.</summary>
+    public const string VolumeChanged = "VolumeChanged";
+
     /// <summary>
     /// The realtime protocol event name for current track changed notifications.
     /// </summary>
@@ -99,11 +102,6 @@ public static class MobileRealtimeEventNames
     public const string QueueSnapshotChanged = QueueEventNames.QueueSnapshotChanged;
 
     /// <summary>
-    /// The realtime protocol event name for queue item added notifications.
-    /// </summary>
-    public const string QueueItemAdded = "QueueItemAdded";
-
-    /// <summary>
     /// The realtime protocol event name for queue items added notifications.
     /// </summary>
     public const string QueueItemsAdded = QueueEventNames.QueueItemsAdded;
@@ -132,11 +130,6 @@ public static class MobileRealtimeEventNames
     /// The realtime protocol event name for queue item claimed notifications.
     /// </summary>
     public const string QueueItemClaimed = QueueEventNames.QueueItemClaimed;
-
-    /// <summary>
-    /// The realtime protocol event name for queue compacted notifications.
-    /// </summary>
-    public const string QueueCompacted = "QueueCompacted";
 
     /// <summary>
     /// The realtime protocol event name for repeat list snapshot changed notifications.
@@ -187,4 +180,19 @@ public static class MobileRealtimeEventNames
     /// The realtime protocol event name for session refresh required notifications.
     /// </summary>
     public const string SessionRefreshRequired = "SessionRefreshRequired";
+
+    /// <summary>
+    /// The realtime protocol event name for audio effects changed notifications.
+    /// </summary>
+    public const string AudioEffectsChanged = "AudioEffectsChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for audio effect presets changed notifications.
+    /// </summary>
+    public const string AudioEffectPresetsChanged = "AudioEffectPresetsChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for server settings changed notifications.
+    /// </summary>
+    public const string ServerSettingsChanged = "ServerSettingsChanged";
 }

@@ -1,7 +1,7 @@
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
-using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
@@ -27,15 +27,18 @@ public sealed class RepeatListRepository(IDbContextFactory<PlaybackDbContext> fa
         {
             var state = await db.GuildPlaybackStates.SingleOrDefaultAsync(s => s.GuildId == guildId, token);
             var active = state?.IsRepeating == true ? RepeatMode.One : state?.IsRepeatingList == true ? RepeatMode.All : RepeatMode.None;
+
             if (toggle && active != RepeatMode.None && active != mode)
             {
                 return RepeatChangeResult.Conflict;
             }
 
             var target = toggle && active == mode ? RepeatMode.None : mode;
+
             if (toggle && target == RepeatMode.All)
             {
                 var batch = await QueueBatchStore.GetActiveAsync(db, guildId, create: false, token);
+
                 if (batch is null || !await QueueBatchStore.HasActiveItemsAsync(db, batch.Id, token))
                 {
                     return RepeatChangeResult.Empty;
@@ -59,8 +62,16 @@ public sealed class RepeatListRepository(IDbContextFactory<PlaybackDbContext> fa
             state.IsRepeating = target == RepeatMode.One;
             state.IsRepeatingList = target == RepeatMode.All;
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
             await db.SaveChangesAsync(token);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, QueueEventNames.RepeatModeChanged, token);
+
+            var payload = new RepeatModeChangedPayload(
+                IsRepeating: state.IsRepeating,
+                IsRepeatingList: state.IsRepeatingList
+            );
+
+            await PlaybackRealtimeNotifier.NotifyRepeatModeChangedAsync(db, guildId, payload, token);
+
             return target switch
             {
                 RepeatMode.One => RepeatChangeResult.TrackEnabled,

@@ -21,3 +21,21 @@ expect class UserSettingsStorage {
      */
     suspend fun clear()
 }
+
+/** Defines storage keys shared by all platform implementations. */
+internal object UserSettingsKeys {
+
+    const val THEME = "theme"
+    const val LANGUAGE_CODE = "language_code"
+    const val HAPTIC_FEEDBACK_ENABLED = "haptic_feedback_enabled"
+    const val SOUND_EFFECTS_ENABLED = "sound_effects_enabled"
+    const val TELEMETRY_ENABLED = "telemetry_enabled"
+
+    val SETTINGS_KEYS = listOf(
+        THEME,
+        LANGUAGE_CODE,
+        HAPTIC_FEEDBACK_ENABLED,
+        SOUND_EFFECTS_ENABLED,
+        TELEMETRY_ENABLED
+    )
+}

@@ -14,5 +14,7 @@ data class GuildBotStatusRealtimeEvent(
     override val guildId: String,
     override val eventName: String,
     val updatedAtUtc: String,
-    val snapshot: BotStatus
-) : RealtimeEvent
+    val snapshot: BotStatus,
+    override val version: Long = 0L,
+    override val reset: Boolean = false
+) : VersionedRealtimeEvent

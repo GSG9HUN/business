@@ -31,6 +31,7 @@ kotlin {
                 api(dependencyNotation = project(":core:network"))
                 api(dependencyNotation = project(":core:datastore"))
                 api(dependencyNotation = project(":core:domain"))
+                api(dependencyNotation = project(":core:realtime"))
                 api(dependencyNotation = project(":core:data"))
 
                 implementation(dependencyNotation = libs.kotlin.stdlib)

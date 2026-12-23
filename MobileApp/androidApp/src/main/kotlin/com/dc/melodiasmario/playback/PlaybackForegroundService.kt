@@ -1,5 +1,7 @@
 package com.dc.melodiasmario.playback
 
+import kotlinx.coroutines.flow.first
+import com.dc.melodiasmario.core.data.auth.AuthSessionMemoryCache
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
@@ -31,6 +33,7 @@ class PlaybackForegroundService : Service() {
     private val previousPlaybackUseCase: PreviousPlaybackUseCase by inject()
     private val nextPlaybackUseCase: NextPlaybackUseCase by inject()
     private val playPausePlaybackUseCase: PlayPausePlaybackUseCase by inject()
+    private val authSessionMemoryCache: AuthSessionMemoryCache by inject()
 
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var playbackMediaSessionController: PlaybackMediaSessionController
@@ -40,6 +43,9 @@ class PlaybackForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+
+        val account = authSessionMemoryCache.generation.value
+
         playbackMediaSessionController = PlaybackMediaSessionController(
             context = this,
             callback = object : PlaybackMediaSessionController.Callback {
@@ -70,7 +76,12 @@ class PlaybackForegroundService : Service() {
         )
 
         coroutineScope.launch {
-            observeCurrentPlaybackMonitorUseCase()
+            authSessionMemoryCache.generation.first { it != account }
+            stopPlaybackService()
+        }
+
+        coroutineScope.launch {
+            observeCurrentPlaybackMonitorUseCase.forNotification()
                 .collectLatest { state ->
                     val currentTrack = state.currentTrack ?: return@collectLatest
                     val track = currentTrack.currentTrack ?: return@collectLatest

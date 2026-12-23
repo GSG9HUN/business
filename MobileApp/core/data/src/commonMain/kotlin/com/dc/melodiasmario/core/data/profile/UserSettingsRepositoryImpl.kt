@@ -17,6 +17,13 @@ class UserSettingsRepositoryImpl(
 ) : UserSettingsRepository {
     override val settings: StateFlow<UserSettings> = userSettingsStore.settings
 
+    override suspend fun restoreSettings() {
+        val settings = userSettingsStorage.getSettings()
+            ?: UserSettings.Default
+
+        userSettingsStore.setSettings(userSettings = settings)
+    }
+
     override suspend fun saveSettings(userSettings: UserSettings) {
         userSettingsStorage.saveSettings(settings = userSettings)
         userSettingsStore.setSettings(userSettings = userSettings)

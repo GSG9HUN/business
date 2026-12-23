@@ -1,6 +1,7 @@
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.Models;
 using MelodiasMario.Playback.Persistence.Database;
+using MelodiasMario.Playback.Persistence.Queue;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.MusicSettings;
@@ -50,7 +51,12 @@ public sealed class GuildMusicControlSettingsRepository(IDbContextFactory<Playba
             }
 
             update(item);
-            await db.SaveChangesAsync(token);
+            if (db.ChangeTracker.HasChanges())
+            {
+                await db.SaveChangesAsync(token);
+
+                await PlaybackRealtimeNotifier.NotifyServerSettingsUpdatedAsync(db, guildId, token);
+            }
         }, cancellationToken);
     }
 
@@ -76,7 +82,13 @@ public sealed class GuildMusicControlSettingsRepository(IDbContextFactory<Playba
             }
 
             item.AutoplayEnabled = enabled;
-            await db.SaveChangesAsync(token);
+
+            if (db.ChangeTracker.HasChanges())
+            {
+                await db.SaveChangesAsync(token);
+
+                await PlaybackRealtimeNotifier.NotifyServerSettingsUpdatedAsync(db, guildId, token);
+            }
         }, cancellationToken);
     }
 }

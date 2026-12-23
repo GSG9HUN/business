@@ -49,12 +49,14 @@ kotlin {
             dependencies {
                 implementation(dependencyNotation = libs.ktor.client.okhttp)
                 implementation(dependencyNotation = libs.microsoft.signalr)
+                implementation(dependencyNotation = libs.gson)
                 implementation(dependencyNotation = libs.rxjava3)
             }
         }
         iosMain {
             dependencies {
                 implementation(dependencyNotation = libs.ktor.client.darwin)
+                implementation(dependencyNotation = libs.ktor.client.websockets)
             }
         }
         getByName("androidDeviceTest") {

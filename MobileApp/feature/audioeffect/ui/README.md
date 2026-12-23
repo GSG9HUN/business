@@ -10,7 +10,7 @@ MusicSoundProfile is shared by core:model, recognition, editor selection and sta
 
 AudioEqualizerGraph renders labels, accessibility and Canvas commands. AudioEqualizerGeometry calculates the fifteen band points, bar rectangles and horizontal grid positions from explicit pixel dimensions; it has no ViewModel, theme or resource dependency. The existing graph preview stays beside the component.
 
-AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and lifecycle-owned snapshot polling. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts, and musicSoundProfileLabel is shared with the Now Playing summary.
+AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and SignalR invalidations and a visible-only five-second fallback during disconnection. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts, and musicSoundProfileLabel is shared with the Now Playing summary.
 
 The audio-effect ViewModel prepares `AudioEffectsUiState.selectedProfile` from confirmed settings. Profile controls render this value without recognizing profiles from model settings; local draft edits keep the confirmed selection until readback.
 

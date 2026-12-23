@@ -50,6 +50,8 @@ kotlin {
                 implementation(dependencyNotation = project(":core:common"))
                 implementation(dependencyNotation = project(":core:common-ui"))
                 implementation(dependencyNotation = project(":core:model"))
+
+                implementation(dependencyNotation = libs.androidx.lifecycle.runtimeCompose)
                 implementation(dependencyNotation = libs.kotlin.stdlib)
                 implementation(dependencyNotation = libs.kotlinx.coroutines.core)
                 implementation(dependencyNotation = libs.androidx.lifecycle.viewmodelCompose)

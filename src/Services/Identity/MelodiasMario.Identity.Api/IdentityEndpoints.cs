@@ -1,5 +1,6 @@
 using System.Globalization;
 using MelodiasMario.Identity.Contracts;
+using MelodiasMario.Identity.Contracts.Realtime;
 using MelodiasMario.Identity.Core.Authentication.Models;
 using MelodiasMario.Identity.Core.Authentication.UseCases;
 using MelodiasMario.Identity.Core.Guilds.Models;
@@ -9,6 +10,7 @@ using MelodiasMario.Identity.Core.Profile.UseCases;
 using MelodiasMario.Identity.Core.Users;
 using MelodiasMario.Identity.Core.Users.Models;
 using MelodiasMario.Identity.Core.Users.UseCases;
+using MelodiasMario.Identity.Persistence.Guilds;
 using MelodiasMario.InternalHttp.Security;
 
 namespace MelodiasMario.Identity.Api;
@@ -16,6 +18,12 @@ namespace MelodiasMario.Identity.Api;
 /// <summary>Private operations for the authenticated mobile gateway. Identity derives IDs only from signed claims.</summary>
 public static class IdentityEndpoints
 {
+    private const int MaximumRealtimeBatchSize = 250;
+
+    /// <summary>
+    /// Maps the identity endpoints for the application, including playback guild endpoints, authentication, user profile, and guild access operations.
+    /// </summary>
+    /// <param name="app">The web application to map the endpoints to.</param>
     public static void MapIdentityEndpoints(this WebApplication app)
     {
         app.MapPlaybackGuildEndpoints();
@@ -60,6 +68,33 @@ public static class IdentityEndpoints
             var result = await startDiscordLoginUseCase.ExecuteAsync(cancellationToken);
 
             return new IdentityReply<string>(result);
+        });
+
+        serviceRoutes.MapPost("/realtime/guilds", async (
+            ulong[] userIds,
+            GuildRealtimeRevisionReader guildRealtimeRevisionReader,
+            CancellationToken cancellationToken) =>
+        {
+
+            if (userIds.Length is 0 or > MaximumRealtimeBatchSize || userIds.Contains(0UL))
+            {
+                return Results.BadRequest();
+            }
+
+            var revisions = await guildRealtimeRevisionReader.ReadAsync(
+                userIds.Distinct().ToArray(),
+                cancellationToken
+            );
+
+            var response = revisions.ToDictionary(
+                item => item.Key,
+                item => new GuildRealtimeRevision(
+                    item.Value.Version,
+                    item.Value.PremiumGuilds
+                )
+            );
+
+            return Results.Ok(response);
         });
 
         serviceRoutes.MapPost("/auth/callback", async (

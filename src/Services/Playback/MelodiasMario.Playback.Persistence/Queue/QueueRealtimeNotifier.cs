@@ -1,30 +1,33 @@
+using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Queue;
 
-/// <summary>
-/// Publishes queue realtime notifications within the caller&apos;s database transaction.
-/// </summary>
+/// <summary>Names queue mutations. Public track metadata is projected by the gateway.</summary>
 internal static class QueueRealtimeNotifier
 {
-    private const string QueueUpdatesChannel = "queue_updates";
+    private static Task PublishAsync(DbContext db, ulong guildId, string name, CancellationToken ct) =>
+        OutboxRepository.AppendInvalidationAsync(db, guildId, "queue_updates", name, ct);
 
-    /// <summary>
-    /// Publishes a queue event within the caller&apos;s database transaction when relational notifications are supported.
-    /// </summary>
-    /// <remarks>The notification is part of the current PostgreSQL transaction and becomes observable on commit. This method does not commit the caller&apos;s transaction.</remarks>
-    /// <param name = "dbContext">The caller&apos;s EF context, whose current transaction remains owned by the caller.</param>
-    /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
-    /// <param name = "eventName">The shared realtime event name, or the documented default when omitted.</param>
-    /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
-    /// <returns>A task representing completion of the documented operation.</returns>
-    public static Task NotifyQueueUpdatedAsync(
-        DbContext dbContext,
-        ulong guildId,
-        string eventName,
-        CancellationToken cancellationToken)
-    {
-        return OutboxRepository.AppendAsync(dbContext, guildId, QueueUpdatesChannel, eventName, null, cancellationToken);
-    }
+    internal static Task NotifyQueueItemsAddedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueItemsAdded, ct);
+
+    internal static Task NotifyQueueItemRemovedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueItemRemoved, ct);
+
+    internal static Task NotifyQueueItemMovedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueItemMoved, ct);
+
+    internal static Task NotifyQueueShuffledAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueShuffled, ct);
+
+    internal static Task NotifyQueueItemClaimedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueItemClaimed, ct);
+
+    internal static Task NotifyQueueClearedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueCleared, ct);
+
+    internal static Task NotifyQueueSnapshotChangedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
+        PublishAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
 }

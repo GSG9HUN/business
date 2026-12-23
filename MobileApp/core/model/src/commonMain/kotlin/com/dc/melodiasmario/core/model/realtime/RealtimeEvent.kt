@@ -3,7 +3,7 @@ package com.dc.melodiasmario.core.model.realtime
 /**
  * Defines the interactions handled by realtime presentation logic.
  */
-sealed interface RealtimeEvent {
+sealed interface RealtimeEvent: MobileRealtimeEvent {
     /**
      * Guild id exposed by realtime event.
      */

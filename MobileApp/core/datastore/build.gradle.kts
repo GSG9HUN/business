@@ -31,6 +31,8 @@ kotlin {
                 implementation(dependencyNotation = libs.kotlin.stdlib)
                 implementation(dependencyNotation = libs.koin.core)
                 implementation(dependencyNotation = libs.koin.annotations)
+                implementation(dependencyNotation = libs.kotlinx.serialization.json)
+                implementation(dependencyNotation = libs.kotlinx.coroutines.core)
             }
         }
         commonTest {
@@ -57,7 +59,6 @@ kotlin {
         getByName("androidMain") {
             dependencies {
                 implementation(dependencyNotation = libs.androidx.datastore.preferences)
-                implementation(dependencyNotation = libs.kotlinx.serialization.json)
             }
         }
     }

@@ -30,6 +30,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionSt
 builder.Services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
 builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
 builder.Services.AddSingleton<IFavoriteRepository, FavoriteRepository>();
+builder.Services.AddSingleton<FavoriteRevisionReader>();
 builder.Services.AddFavoriteOperations().AddTrackProviders();
 
 var app = builder.Build();
@@ -37,6 +38,7 @@ InternalRequestAuthentication.Map(app);
 app.MapDiscoverySearch();
 app.MapSearchPicker();
 app.MapDiscoveryContent();
+app.MapFavoriteRealtime();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

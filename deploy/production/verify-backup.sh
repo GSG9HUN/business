@@ -22,8 +22,13 @@ for owner in "${databases[@]}"; do
         versions=$("${db_exec[@]}" psql -XAt -U postgres -d "$scratch" -v ON_ERROR_STOP=1 \
             -c "SELECT string_agg(version::text, ',' ORDER BY version) FROM ${owner}_schema_migrations")
         case "$owner:$versions" in
-            identity:1|playback:1|discovery:1,2,3|playlist:1,2) echo "Restored $owner schema $versions" ;;
-            *) echo "Unexpected schema in $owner backup" >&2; exit 1 ;;
+            identity:1,2|playback:1|playback:1,2|discovery:1,2,3,4|playlist:1,2|playlist:1,2,3)
+                echo "Restored $owner schema $versions"
+                ;;
+            *)
+                echo "Unexpected schema in $owner backup" >&2
+                exit 1
+                ;;
         esac
     )
 done

@@ -25,6 +25,24 @@ internal class AudioEffectsReadHandler(
     private val onCurrentUserLoaded: (userId: String) -> Unit
 ) {
     private var snapshotRequestVersion = 0L
+    private var invalidation = 0L
+    private var covered = 0L
+    private var coveredGuild: String? = null
+    private var coveredPage: Int? = null
+
+    /** Marks a change on the same presentation dispatcher as the read callbacks. */
+    fun markChange(): Long {
+        return ++invalidation
+    }
+
+    /** Only a successful read started after this change can satisfy the request. */
+    suspend fun refreshIfNeeded(ticket: Long) {
+        val page = uiState.value.snapshot?.page ?: 1
+
+        if (ticket > covered || coveredGuild != currentGuildIdProvider() || coveredPage != page) {
+            refreshSnapshot(replaceDraft = false, page = page)
+        }
+    }
 
     /** Invalidates an overlapping snapshot read before a mutation or a guild change. */
     fun invalidateSnapshot() {
@@ -42,11 +60,16 @@ internal class AudioEffectsReadHandler(
     }
 
     /** Reads stored settings and metadata without enqueuing a mutation; returns whether sound was available. */
-    suspend fun refreshSnapshot(replaceDraft: Boolean, page: Int = uiState.value.snapshot?.page ?: 1): Boolean {
+    suspend fun refreshSnapshot(
+        replaceDraft: Boolean,
+        page: Int = uiState.value.snapshot?.page ?: 1,
+        forceRefresh: Boolean = false
+    ): Boolean {
         val guildId = currentGuildIdProvider() ?: return false
         val requestVersion = ++snapshotRequestVersion
+        val checkpoint = invalidation
         var refreshed = false
-        getAudioEffectsUseCase(guildId = guildId, page = page).onEach { ensureActive() }
+        getAudioEffectsUseCase(guildId = guildId, page = page, forceRefresh = forceRefresh).onEach { ensureActive() }
             .filter { requestVersion == snapshotRequestVersion }
             .runAction(
                 uiState = uiState,
@@ -54,7 +77,15 @@ internal class AudioEffectsReadHandler(
                 onSuccessWithData = { currentUiState, snapshot ->
                     currentUiState.withSnapshot(snapshot = snapshot, replaceDraft = replaceDraft)
                 },
-                afterSuccessWithData = { snapshot -> refreshed = snapshot.settings != null },
+                afterSuccessWithData = { snapshot ->
+                    refreshed = snapshot.settings != null
+
+                    if (refreshed && requestVersion == snapshotRequestVersion) {
+                        covered = checkpoint
+                        coveredGuild = guildId
+                        coveredPage = snapshot.page
+                    }
+                },
                 onError = { currentUiState, _ -> currentUiState.copy(loadFailed = true) }
             )
         return refreshed

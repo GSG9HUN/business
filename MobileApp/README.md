@@ -14,7 +14,7 @@ Discovery sections remain typed from UI events through domain and data using the
 
 Injected ViewModel use cases remain `private val` constructor properties, including dependencies passed to handlers or observers during initialization.
 
-AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and lifecycle-owned snapshot polling. AudioEffectsUiState stores independent isLoading and isCommandInFlight flags; foreground reads use their own job without acquiring the command lock. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts built directly as named MMusicStatusDetail rows, including feature-specific additions, and musicSoundProfileLabel is shared with the Now Playing summary.
+AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and SignalR invalidations and a visible-only five-second fallback during disconnection. AudioEffectsUiState stores independent isLoading and isCommandInFlight flags; foreground reads use their own job without acquiring the command lock. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts built directly as named MMusicStatusDetail rows, including feature-specific additions, and musicSoundProfileLabel is shared with the Now Playing summary.
 
 The audio-effect ViewModel prepares `AudioEffectsUiState.selectedProfile` from confirmed settings. Profile controls render this value without recognizing profiles from model settings; local draft edits keep the confirmed selection until readback.
 
@@ -62,7 +62,7 @@ Now Playing opens the [audio effects editor](feature/audioeffect/README.md) thro
 
 Requester labels in playback, queue, and history responses are plain names resolved by the API. Discord mention markup is not displayed as a name; old entries with no resolvable profile omit the requester label. The mobile DTO shape remains unchanged.
 
-Now Playing includes `PlaybackVolumeControl`: a 0-200% server-volume slider with five-percent buttons. Dragging previews locally and releasing submits one durable command. Confirmed volume comes from playback snapshots; disconnected or pending controls are disabled, and values above 100% display an amplification notice. Unknown confirmed volume still allows absolute slider selection; relative five-percent buttons wait for a confirmed value. New mobile volume tests are scaffolds, not implemented coverage.
+Now Playing includes `PlaybackVolumeControl`: a 0-200% server-volume slider with five-percent buttons. Dragging previews locally and releasing submits one durable command. Confirmed volume comes from playback snapshots and VolumeChanged events; disconnected or pending controls are disabled, and values above 100% display an amplification notice. Unknown confirmed volume still allows absolute slider selection; relative five-percent buttons wait for a confirmed value. New mobile volume tests are scaffolds, not implemented coverage.
 
 - Shared Kotlin presentation and domain logic in common source sets.
 - Shared HTTP status validation rejects non-success responses; the API availability probe evaluates status codes explicitly.
@@ -194,6 +194,12 @@ Queue localization resources keep a single entry per key; duplicated button labe
 
 ---
 
+### core:realtime
+
+The [realtime module](core/realtime/README.md) coordinates connection ownership, retries, event routing, visible subscriptions and disconnected fallback. Feature ViewModels use typed event sources. The shared playback monitor owns snapshot reduction. The network module owns the Android and iOS SignalR transports.
+
+---
+
 ### core:presentation
 
 **Purpose:** The core:presentation module contains shared command coordination, effects, action runners, queue reducers, search controllers, presentation models, and mappings. It depends on core:common and core:model, with no dependency on common-ui or domain. Compose components and localized labels remain in core:common-ui, which consumes the shared presentation contracts.
@@ -235,9 +241,9 @@ Presentation tests include implemented behavior checks and explicit `NotImplemen
 
 * [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
   It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code thatĂ˘â‚¬â„˘s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    Platform adapters live in the relevant source sets of their owning modules. For example, [core/common-ui/src/iosMain/kotlin](core/common-ui/src/iosMain/kotlin) contains native iOS UI adapters, and [core/common-ui/src/androidMain/kotlin](core/common-ui/src/androidMain/kotlin) contains Android UI adapters. This project does not configure a desktop JVM target.
+    - [commonMain](./shared/src/commonMain/kotlin) is for code thatĂ˘â‚¬â„˘s common for all targets.
+    - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
+      Platform adapters live in the relevant source sets of their owning modules. For example, [core/common-ui/src/iosMain/kotlin](core/common-ui/src/iosMain/kotlin) contains native iOS UI adapters, and [core/common-ui/src/androidMain/kotlin](core/common-ui/src/androidMain/kotlin) contains Android UI adapters. This project does not configure a desktop JVM target.
 
 **Usage:**
 
@@ -280,6 +286,20 @@ PlaylistTrackViewModel follows the Queue event/handler and naming conventions, c
 PlaylistTrackRoute follows the QueueRoute convention: collect UI state, load data through events, and handle navigation/toast effects. PlaylistTrackEffectMessages owns localized toast mapping. PlaylistTrackScreen owns top-bar and floating-action-button configuration and forwards UI actions through onEvent.
 
 ---
+
+### Login availability
+
+The visible login route checks availability immediately and stops after the first online response. Offline responses and errors retry after 2, 4, 8, 16 and then 30 seconds. Leaving the route cancels the retry.
+
+### Shared playback synchronization
+
+CurrentTrack, Queue, Discovery and the playback service share one monitor for the selected guild. On activation the monitor waits up to 1.5 seconds for playback and queue snapshots. It requests missing resources and, for screens, guild metadata over HTTP. Manual refresh and disconnected fallback read the complete active set. Command recovery merges pending playback, volume, queue and guild targets. Independent reads in a batch run concurrently and publish one result. A failed batch keeps the previous state. A playback read includes volume. Volume-only recovery uses GET playback/volume. Overlapping confirmed effects reads share one request per session, guild and preset page. A new invalidation or command confirmation bypasses outstanding reads. The effects editor owns its paginated draft separately. The monitor polls every 15 seconds only while disconnected. Rejoining a guild supplies playback, queue and bot status snapshots. A REST response retains changes received while it was in flight. Discovery content and pagination remain HTTP requests.
+
+### Realtime observers
+
+Android and iOS route SignalR messages by callback and use the payload's `eventName` for the business operation. For example, `QueueItemMoved` can arrive through either `QueueDelta` or `QueueSnapshotChanged`. Both projections preserve occurrence IDs. Playback and queue each advance their own `streamVersion`. A gap or a rejected change requests just that topic on the current socket. Network failures still reconnect. A durable gateway outbox gap restores the subscribed streams. Deploy the gateway and both clients together.
+
+The active account and guild share a connection. `UpdateSubscriptionsAsync` changes the topic set in place. A foreground player requests Playback and Volume. Screens additionally request Queue and BotStatus. Music summaries add AudioEffects and Settings. Playlists, Commands, Favorites and Guilds have dedicated consumers. Current Track, Queue, Discovery and Remove Song show localized messages for selected confirmed operations while the monitor is active. Initial and recovery snapshots are silent. No extra subscription is needed for these messages.
 
 ### MobileRealtimeClient and PlaybackForegroundService
 
@@ -324,4 +344,5 @@ Playlist cover updates and playlist-track deletion validate HTTP response status
 - [core/common-ui](core/common-ui/README.md) - Shared Compose components and theme conventions.
 - [core/presentation](core/presentation/README.md) - Shared command, playback, and search coordination.
 - [iosApp](iosApp) - Native iOS entry point and platform setup.
+- [core/realtime](core/realtime/README.md) - Subscription lifecycle and the screen event matrix.
 - [core/network](core/network/README.md) - HTTP services, DTOs, and realtime transport contracts.

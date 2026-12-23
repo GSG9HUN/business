@@ -5,11 +5,14 @@ import com.dc.melodiasmario.core.network.auth.dto.AuthSessionDto
 import com.dc.melodiasmario.core.network.auth.dto.DiscordLoginUrlDto
 import com.dc.melodiasmario.core.network.auth.dto.ExchangeAuthTicketRequestDto
 import com.dc.melodiasmario.core.network.auth.dto.RefreshSessionRequestDto
+import com.dc.melodiasmario.core.network.auth.exception.RefreshRejectedException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import org.koin.core.annotation.Property
 import org.koin.core.annotation.Single
@@ -46,11 +49,18 @@ class AuthApiService(
      * Refreshes the authentication session using its refresh token.
      */
     suspend fun refreshSession(refreshToken: String): AuthSessionDto {
-        return httpClient.post(urlString = "$baseUrl/auth/refresh") {
-            contentType(type = ContentType.Application.Json)
-            setBody(body = RefreshSessionRequestDto(refreshToken = refreshToken))
+        return try {
+            httpClient.post(urlString = "$baseUrl/auth/refresh") {
+                contentType(type = ContentType.Application.Json)
+                setBody(body = RefreshSessionRequestDto(refreshToken = refreshToken))
+            }.body<AuthSessionDto>()
+        } catch (error: ClientRequestException) {
+            if (error.response.status == HttpStatusCode.Unauthorized) {
+                throw RefreshRejectedException()
+            }
+
+            throw error
         }
-            .body()
     }
 
     /**
@@ -64,3 +74,5 @@ class AuthApiService(
             .body()
     }
 }
+
+

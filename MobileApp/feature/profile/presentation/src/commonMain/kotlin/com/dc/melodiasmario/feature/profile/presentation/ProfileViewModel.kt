@@ -121,12 +121,20 @@ class ProfileViewModel(
 
     private suspend fun onProfileSuccess(data: ProfileData) {
         saveUserSettingsUseCase(userSettings = data.userSettings)
+
         _uiState.update { currentUiState ->
+            val hasUnsavedChanges = currentUiState.draftUserSettings != currentUiState.userSettings
+
+            val updatedDraft = currentUiState.draftUserSettings
+                .takeIf { hasUnsavedChanges }
+                ?: data.userSettings
+
+
             currentUiState.copy(
                 isLoading = false,
                 user = data.user,
                 userSettings = data.userSettings,
-                draftUserSettings = data.userSettings,
+                draftUserSettings = updatedDraft,
                 settingsUpdatedAtUtc = data.settingsUpdatedAtUtc,
                 errorMessage = null
             )

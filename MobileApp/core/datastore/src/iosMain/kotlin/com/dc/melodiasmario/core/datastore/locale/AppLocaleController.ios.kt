@@ -1,13 +1,24 @@
 package com.dc.melodiasmario.core.datastore.locale
 
-/**
- * Owns app locale coordination and its lifecycle-bound operations.
- */
+import platform.Foundation.NSUserDefaults
+
+/** Applies the selected application language on iOS. */
 actual class AppLocaleController {
-    /**
-     * Applies the selected language through the platform locale adapter.
-     */
+
+    private val preferences = NSUserDefaults.standardUserDefaults
+
+    /** Updates the application language used by Compose resources. */
     actual fun applyLocale(languageCode: String) {
-        // iOS app language handling needs native app-level integration.
+        val selectedLanguage = languageCode.lowercase()
+            .takeIf { language -> language in SUPPORTED_LANGUAGES } ?: DEFAULT_LANGUAGE
+
+        preferences.setObject(arrayListOf(selectedLanguage), forKey = LANGUAGE_KEY)
+    }
+
+    private companion object {
+        const val LANGUAGE_KEY = "AppleLanguages"
+        const val DEFAULT_LANGUAGE = "en"
+
+        val SUPPORTED_LANGUAGES = setOf("hu", "en")
     }
 }
