@@ -28,6 +28,31 @@ csharp_space_after_keywords_in_control_flow_statements = true
 csharp_preserve_single_line_blocks = false
 csharp_preserve_single_line_statements = false
 
+# Unused using directives
+dotnet_diagnostic.IDE0005.severity = warning
+
+# Unused private members
+dotnet_diagnostic.IDE0051.severity = warning
+
+# Unread private members
+dotnet_diagnostic.IDE0052.severity = warning
+
+# Unused parameters
+dotnet_diagnostic.IDE0060.severity = warning
+
+# Unnecessary assignment
+dotnet_diagnostic.IDE0059.severity = warning
+
+# Unused internal classes
+dotnet_diagnostic.CA1812.severity = warning
+
+# Unused local variables
+dotnet_diagnostic.CS0168.severity = warning
+dotnet_diagnostic.CS0219.severity = warning
+
+# Unreachable code
+dotnet_diagnostic.CS0162.severity = warning
+
 [{src,tests}/**/*.csproj]
 charset = utf-8
 end_of_line = lf

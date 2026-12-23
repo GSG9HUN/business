@@ -71,17 +71,18 @@ actual class MobileRealtimeClient {
 
         val connection = hubConnection
         val updates = launch {
-            if (connection == null){
-                return@launch
-            }
+            val activeConnection = connection ?: return@launch
 
-            topics.applyChanges(initial = initial, recovery = recovery, guildId = guildId) { target, arguments ->
+            synchronizeSubscriptions(initial = initial, topics = topics, recovery = recovery, guildId = guildId) { target, arguments ->
                 val accepted = runInterruptible(context = Dispatchers.IO) {
-                    connection.invoke(target, *arguments.toTypedArray())
+                    activeConnection
+                        .invoke(target, *arguments.toTypedArray())
                         .blockingAwait(TOPIC_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    }
+                }
 
-                check(value = accepted) { "SignalR invocation timed out" }
+                check(value = accepted) {
+                    "SignalR invocation timed out"
+                }
             }
         }
 

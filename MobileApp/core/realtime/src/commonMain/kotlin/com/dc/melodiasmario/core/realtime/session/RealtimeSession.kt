@@ -17,11 +17,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.onCompletion
 
 /**
  * Owns one subscription registry and reconnect loop for the lifetime of the repository.
@@ -90,49 +91,56 @@ class RealtimeSession(
         val revisions = RealtimeRevisions()
         val playback = PlaybackDeltaReducer()
         val queue = QueueDeltaReducer()
-        val recovery = MutableStateFlow(value = emptyMap<RealtimeTopic, Long>())
-        var sequence = 0L
 
-        open(target.guildId, topics, recovery, target.generation).collect { event ->
-            val topic = event.topic()
+        coroutineScope {
+            val recovery = SnapshotRecovery(scope = this)
 
-            if (topic !in topics.value || (event is RealtimeEvent && event.guildId != target.guildId)) {
-                return@collect
-            }
+            open(target.guildId, topics, recovery.requests, target.generation)
+                .onCompletion { recovery.close() }
+                .collect { event ->
+                    val topic = event.topic()
 
-            val baseline = (event is PlaybackRealtimeEvent && event.reset) || (event is QueueRealtimeEvent && event.reset)
+                    if (topic !in topics.value) {
+                        return@collect
+                    }
 
-            if (topic in recovery.value && !baseline) {
-                return@collect
-            }
+                    if (event is RealtimeEvent && event.guildId != target.guildId) {
+                        return@collect
+                    }
 
-            val accepted = try {
-                if (event is InvalidDelta) {
-                    throw RealtimeResynchronizationException(message = "Malformed delta")
+                    val baseline = event.isRecoverySnapshot()
+
+                    if (topic in recovery.requests.value && !baseline) {
+                        return@collect
+                    }
+
+                    val accepted = try {
+                        if (event is InvalidDelta) {
+                            throw RealtimeResynchronizationException(message = "Malformed delta")
+                        }
+
+                        if (!revisions.accept(event = event)) {
+                            return@collect
+                        }
+
+                        val result = playback.reduce(event = event) ?: return@collect
+
+                        queue.reduce(event = result) ?: return@collect
+                    } catch (_: RealtimeResynchronizationException) {
+                        recovery.request(topic = topic)
+                        return@collect
+                    }
+
+                    if (baseline) {
+                        recovery.resolve(topic = topic)
+                    }
+
+                    if (accepted is AudioEffectsRealtimeEvent) {
+                        invalidateAudioEffects(accepted.guildId)
+                    }
+
+                    emit(value = accepted)
                 }
-
-                if (!revisions.accept(event = event)) {
-                    return@collect
-                }
-
-                val result = playback.reduce(event = event) ?: return@collect
-
-                queue.reduce(event = result) ?: return@collect
-            } catch (_: RealtimeResynchronizationException) {
-                if (topic !in recovery.value) {
-                    recovery.value += (topic to ++sequence)
-                }
-                return@collect
-            }
-
-            if (baseline) {
-                recovery.value -= topic
-            }
-
-            if (accepted is AudioEffectsRealtimeEvent) {
-                invalidateAudioEffects(accepted.guildId)
-            }
-            emit(value = accepted)
         }
     }
 
@@ -145,6 +153,12 @@ class RealtimeSession(
 
     private fun isCurrentSession(expected: Long): Boolean = expected == generation.value
 
+    private fun MobileRealtimeEvent.isRecoverySnapshot(): Boolean =
+        when (this) {
+            is PlaybackRealtimeEvent -> reset
+            is QueueRealtimeEvent -> reset
+            else -> false
+        }
     private companion object {
         const val INITIAL_DELAY_MILLIS = 1_000L
         const val MAX_STEP = 4

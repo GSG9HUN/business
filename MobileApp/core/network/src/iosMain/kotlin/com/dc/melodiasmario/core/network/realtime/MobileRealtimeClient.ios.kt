@@ -96,7 +96,7 @@ actual class MobileRealtimeClient {
 
             val acknowledgements = SignalRTopicUpdates()
             val updates = launch {
-                topics.applyChanges(initial = initial, recovery = recovery, guildId = guildId) { target, arguments ->
+                synchronizeSubscriptions(initial = initial, topics = topics, recovery = recovery, guildId = guildId) { target, arguments ->
                     acknowledgements.invoke(session = session, target = target, arguments = arguments)
                 }
             }
