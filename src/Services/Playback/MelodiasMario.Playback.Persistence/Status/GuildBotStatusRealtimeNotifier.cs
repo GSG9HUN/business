@@ -19,12 +19,8 @@ internal static class GuildBotStatusRealtimeNotifier
     /// <param name = "eventName">The shared realtime event name, or the documented default when omitted.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    public static Task NotifyGuildBotStatusUpdatedAsync(
-        DbContext dbContext,
-        ulong guildId,
-        string eventName,
-        CancellationToken cancellationToken)
+    public static Task NotifyGuildBotStatusUpdatedAsync(DbContext dbContext, ulong guildId, string eventName, CancellationToken cancellationToken)
     {
-        return OutboxRepository.AppendAsync(dbContext, guildId, GuildBotStatusUpdatesChannel, eventName, null, cancellationToken);
+        return OutboxRepository.AppendInvalidationAsync(dbContext, guildId, GuildBotStatusUpdatesChannel, eventName, cancellationToken);
     }
 }

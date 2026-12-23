@@ -1,6 +1,5 @@
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
-using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -22,10 +21,7 @@ public sealed class QueueRepository : IQueueRepository
     /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
     /// <param name = "queueClaimService">The queue claim service value used by this storage contract.</param>
     /// <param name = "batches">The batches value used by this storage contract.</param>
-    public QueueRepository(
-        IDbContextFactory<PlaybackDbContext> dbContextFactory,
-        QueueClaimService queueClaimService,
-        QueueBatchRepository batches)
+    public QueueRepository(IDbContextFactory<PlaybackDbContext> dbContextFactory, QueueClaimService queueClaimService, QueueBatchRepository batches)
     {
         _dbContextFactory = dbContextFactory ?? throw new ArgumentNullException(nameof(dbContextFactory));
         _queueClaimService = queueClaimService ?? throw new ArgumentNullException(nameof(queueClaimService));
@@ -49,19 +45,14 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<QueueItemRecord>> GetSnapshotItemsAsync(
-        ulong guildId,
-        IReadOnlyCollection<long> queueItemIds,
-        CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<QueueItemRecord>> GetSnapshotItemsAsync(ulong guildId, IReadOnlyCollection<long> queueItemIds, CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await QueueQueries.GetSnapshotItemsAsync(dbContext.GuildQueueItems, guildId, queueItemIds, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync(
-        ulong guildId,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var currentId = await dbContext.GuildPlaybackStates.Where(state => state.GuildId == guildId
@@ -72,9 +63,8 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<QueueItemToEnqueue>> GetActiveBatchItemsAsync(
-        ulong guildId,
-        CancellationToken cancellationToken = default) => _batches.GetItemsAsync(guildId, cancellationToken);
+    public Task<IReadOnlyList<QueueItemToEnqueue>> GetActiveBatchItemsAsync(ulong guildId, CancellationToken cancellationToken = default) =>
+        _batches.GetItemsAsync(guildId, cancellationToken);
 
     /// <inheritdoc/>
     public Task<bool> RestartActiveBatchAsync(ulong guildId, CancellationToken cancellationToken = default) => _batches.RestartAsync(guildId, cancellationToken);
@@ -86,15 +76,11 @@ public sealed class QueueRepository : IQueueRepository
     public async Task CloseActiveBatchAsync(ulong guildId, CancellationToken cancellationToken = default) => _ = await _batches.CloseAsync(guildId, explicitLeave: true, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<PlaybackBatchRecord>> GetRecentBatchesAsync(
-        ulong guildId,
-        int limit = 10,
-        CancellationToken cancellationToken = default) => _batches.GetRecentAsync(guildId, limit, cancellationToken);
+    public Task<IReadOnlyList<PlaybackBatchRecord>> GetRecentBatchesAsync(ulong guildId, int limit = 10, CancellationToken cancellationToken = default) =>
+        _batches.GetRecentAsync(guildId, limit, cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<QueueItemRecord>> GetQueuedItemsAsync(
-        ulong guildId,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<QueueItemRecord>> GetQueuedItemsAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await QueueQueries.GetQueuedItemsAsync(dbContext.GuildQueueItems, guildId, cancellationToken);
@@ -148,6 +134,7 @@ public sealed class QueueRepository : IQueueRepository
             || candidate.State == QueueItemState.Skipped)
             orderby candidateItem.Position descending, candidate.Id descending
             select candidate).FirstOrDefaultAsync(cancellationToken);
+
         return entity is null ? null : QueueItemMapper.ToRecord(entity);
     }
 
@@ -161,10 +148,7 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public async Task EnqueueManyAsync(
-        ulong guildId,
-        IReadOnlyList<QueueItemToEnqueue> queueItems,
-        CancellationToken cancellationToken = default)
+    public async Task EnqueueManyAsync(ulong guildId, IReadOnlyList<QueueItemToEnqueue> queueItems, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(queueItems);
 
@@ -177,17 +161,15 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public Task<bool> TryShuffleAsync(
-        ulong guildId,
-        IReadOnlyList<long> expectedIds,
-        IReadOnlyList<long> shuffledIds,
-        CancellationToken cancellationToken = default)
+    public Task<bool> TryShuffleAsync(ulong guildId, IReadOnlyList<long> expectedIds, IReadOnlyList<long> shuffledIds, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
         var expected = expectedIds.ToArray();
         var shuffled = shuffledIds.ToArray();
-        if (expected.Length < 2 || expected.Length != shuffled.Length ||
-            shuffled.Distinct().Count() != expected.Length || !expected.ToHashSet().SetEquals(shuffled))
+
+        if (expected.Length < 2 || expected.Length != shuffled.Length || shuffled.Distinct().Count() != expected.Length
+            || !expected.ToHashSet().SetEquals(shuffled))
         {
             return Task.FromResult(false);
         }
@@ -197,6 +179,7 @@ public sealed class QueueRepository : IQueueRepository
             {
                 await EnsureNoPendingStartAsync(db, guildId, ct);
                 var items = await LoadWaitingAsync(db, guildId, ct);
+
                 if (!items.Take(expected.Length).Select(item => item.Id).SequenceEqual(expected))
                 {
                     return false;
@@ -205,16 +188,14 @@ public sealed class QueueRepository : IQueueRepository
                 await EnsureCapacityAsync(db, guildId, items.Count, 0, ct);
                 var byId = items.ToDictionary(item => item.Id);
                 var ordered = shuffled.Select(id => byId[id]).Concat(items.Skip(expected.Length)).ToArray();
-                await SaveOccurrenceOrderAsync(db, guildId, items, ordered, QueueEventNames.QueueShuffled, ct);
+
+                await SaveOccurrenceOrderAsync(db, guildId, items, ordered, QueueRealtimeNotifier.NotifyQueueShuffledAsync, ct);
                 return true;
             }, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task<QueueItemRemovalRecord> RemoveQueuedItemAtAsync(
-        ulong guildId,
-        int trackNumber,
-        CancellationToken cancellationToken)
+    public async Task<QueueItemRemovalRecord> RemoveQueuedItemAtAsync(ulong guildId, int trackNumber, CancellationToken cancellationToken)
     {
         return await PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, (dbContext, ct) => RemoveQueuedItemAtAsync(dbContext, guildId, trackNumber, ct), cancellationToken);
     }
@@ -238,54 +219,31 @@ public sealed class QueueRepository : IQueueRepository
                 var count = await dbContext.GuildQueueItems.Where(item => item.GuildId == guildId && item.State == QueueItemState.Queued)
                     .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.State, QueueItemState.Skipped)
                         .SetProperty(item => item.SkippedAtUtc, now), ct);
-                await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(
-                    dbContext, guildId, QueueEventNames.QueueCleared, ct);
+                await QueueRealtimeNotifier.NotifyQueueClearedAsync(dbContext, guildId, ct);
                 return count;
             },
             cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<QueueClaimResult> ClaimForStartAsync(
-        ulong guildId,
-        Guid operationId,
-        long? queueItemId = null,
-        CancellationToken cancellationToken = default) => _queueClaimService.ClaimForStartAsync(guildId, operationId, queueItemId, cancellationToken);
+    public Task<QueueClaimResult> ClaimForStartAsync(ulong guildId, Guid operationId, long? queueItemId = null, CancellationToken cancellationToken = default) =>
+        _queueClaimService.ClaimForStartAsync(guildId, operationId, queueItemId, cancellationToken);
 
     /// <inheritdoc/>
     /// <remarks>Forwards the recovery position and pause state to the same transactional, operation-fenced commit.</remarks>
-    public Task<bool> CompleteStartAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        string trackIdentifier,
-        string realtimeEventName,
-        bool clearSourceMetadata = false,
-        TimeSpan? initialPosition = null,
-        bool initiallyPaused = false,
-        CancellationToken cancellationToken = default) => _queueClaimService.CompleteStartAsync(guildId, queueItemId, operationId, trackIdentifier, realtimeEventName, clearSourceMetadata, initialPosition, initiallyPaused, cancellationToken);
+    public Task<bool> CompleteStartAsync(ulong guildId, long queueItemId, Guid operationId, string trackIdentifier, string realtimeEventName, bool clearSourceMetadata = false, TimeSpan? initialPosition = null, bool initiallyPaused = false, CancellationToken cancellationToken = default) =>
+            _queueClaimService.CompleteStartAsync(guildId, queueItemId, operationId, trackIdentifier, realtimeEventName, clearSourceMetadata, initialPosition, initiallyPaused, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<bool> ReleaseStartAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        bool skip,
-        CancellationToken cancellationToken = default) => _queueClaimService.ReleaseStartAsync(guildId, queueItemId, operationId, skip, cancellationToken);
+    public Task<bool> ReleaseStartAsync(ulong guildId, long queueItemId, Guid operationId, bool skip, CancellationToken cancellationToken = default) =>
+        _queueClaimService.ReleaseStartAsync(guildId, queueItemId, operationId, skip, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<bool> CompleteAttemptAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        bool played,
-        CancellationToken cancellationToken = default) => _queueClaimService.CompleteAttemptAsync(guildId, queueItemId, operationId, played, cancellationToken);
+    public Task<bool> CompleteAttemptAsync(ulong guildId, long queueItemId, Guid operationId, bool played, CancellationToken cancellationToken = default) =>
+        _queueClaimService.CompleteAttemptAsync(guildId, queueItemId, operationId, played, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<bool> TryMarkQueuedAsSkippedAsync(
-        ulong guildId,
-        long queueItemId,
-        CancellationToken cancellationToken = default)
+    public Task<bool> TryMarkQueuedAsSkippedAsync(ulong guildId, long queueItemId, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper
             .ExecuteInSerializableTransactionWithRetryAsync(
@@ -307,18 +265,7 @@ public sealed class QueueRepository : IQueueRepository
                         return false;
                     }
 
-                    var payload = new QueueItemRemovedPayload(
-                        QueueItemId: queueItemId,
-                        SkippedAtUtc: now
-                    );
-
-                    await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(
-                        dbContext: dbContext,
-                        guildId: guildId,
-                        eventName: QueueEventNames.QueueItemRemoved,
-                        cancellationToken: ct,
-                        payload: payload
-                    );
+                    await QueueRealtimeNotifier.NotifyQueueItemRemovedAsync(dbContext, guildId, ct);
 
                     return true;
                 }, cancellationToken);
@@ -332,11 +279,7 @@ public sealed class QueueRepository : IQueueRepository
     /// <param name = "queueItems">The ordered queue entries including source query, search mode, and requester metadata.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>A task representing completion of the documented operation.</returns>
-    private static async Task EnqueueManyAsync(
-        PlaybackDbContext dbContext,
-        ulong guildId,
-        IReadOnlyList<QueueItemToEnqueue> queueItems,
-        CancellationToken cancellationToken)
+    private static async Task EnqueueManyAsync(PlaybackDbContext dbContext, ulong guildId, IReadOnlyList<QueueItemToEnqueue> queueItems, CancellationToken cancellationToken)
     {
         await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
         var queuedItemCount = await dbContext.GuildQueueItems.CountAsync(item => item.GuildId == guildId && item.State == QueueItemState.Queued, cancellationToken);
@@ -353,13 +296,13 @@ public sealed class QueueRepository : IQueueRepository
         var addedAtUtc = DateTimeOffset.UtcNow;
         var enqueueGroupId = Guid.NewGuid();
         var entities = new List<GuildQueueItemEntity>(queueItems.Count);
-        var canonical = new List<MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchItemEntity>(queueItems.Count);
+        var canonical = new List<PlaybackBatchItemEntity>(queueItems.Count);
 
         for (var index = 0; index < queueItems.Count; index++)
         {
             var queueItem = queueItems[index];
             ArgumentException.ThrowIfNullOrWhiteSpace(queueItem.TrackIdentifier);
-            var batchItem = new MelodiasMario.Playback.Persistence.Queue.Entities.PlaybackBatchItemEntity
+            var batchItem = new PlaybackBatchItemEntity
             {
                 BatchId = batch.Id,
                 EnqueueGroupId = enqueueGroupId,
@@ -398,14 +341,13 @@ public sealed class QueueRepository : IQueueRepository
         }
 
         dbContext.GuildQueueItems.AddRange(entities);
+
         await dbContext.SaveChangesAsync(cancellationToken);
-        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext, guildId, QueueEventNames.QueueItemsAdded, cancellationToken);
+        await QueueRealtimeNotifier.NotifyQueueItemsAddedAsync(dbContext, guildId, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<PendingPlaybackStart>> GetPendingStartsAsync(
-        ulong? guildId = null,
-        CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PendingPlaybackStart>> GetPendingStartsAsync(ulong? guildId = null, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var query = db.GuildQueueItems.AsNoTracking()
@@ -425,16 +367,11 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public Task<bool> BindStartNodeAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        string nodeAddress,
-        string nodeSessionId,
-        CancellationToken cancellationToken = default)
+    public Task<bool> BindStartNodeAsync(ulong guildId, long queueItemId, Guid operationId, string nodeAddress, string nodeSessionId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeAddress);
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeSessionId);
+
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, async (db, ct) =>
         {
             var item = await db.GuildQueueItems.SingleOrDefaultAsync(item => item.GuildId == guildId
@@ -451,23 +388,20 @@ public sealed class QueueRepository : IQueueRepository
 
             if (item.PlaybackNodeSessionId is not null)
             {
-                return item.PlaybackNodeSessionId == nodeSessionId
-                    && item.PlaybackNodeAddress == nodeAddress;
+                return item.PlaybackNodeSessionId == nodeSessionId && item.PlaybackNodeAddress == nodeAddress;
             }
 
             item.PlaybackNodeAddress = nodeAddress;
             item.PlaybackNodeSessionId = nodeSessionId;
+
             await db.SaveChangesAsync(ct);
+
             return true;
         }, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<bool> ResolveDisconnectedStartAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        CancellationToken cancellationToken = default)
+    public Task<bool> ResolveDisconnectedStartAsync(ulong guildId, long queueItemId, Guid operationId, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, async (db, ct) =>
         {
@@ -528,18 +462,15 @@ public sealed class QueueRepository : IQueueRepository
             }
 
             await db.SaveChangesAsync(ct);
-            await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(db, guildId, QueueEventNames.QueueSnapshotChanged, ct);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(db, guildId, QueueEventNames.PlaybackStopped, ct);
+            await QueueRealtimeNotifier.NotifyQueueSnapshotChangedAsync(db, guildId, ct);
+            await PlaybackRealtimeNotifier.NotifySnapshotAsync(db, guildId, QueueEventNames.PlaybackStopped, ct);
+
             return true;
         }, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmStartTransportAsync(
-        ulong guildId,
-        long queueItemId,
-        Guid operationId,
-        CancellationToken cancellationToken = default)
+    public Task<bool> ConfirmStartTransportAsync(ulong guildId, long queueItemId, Guid operationId, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, async (db, ct) =>
         {
@@ -549,15 +480,15 @@ public sealed class QueueRepository : IQueueRepository
                 && (item.State == QueueItemState.Starting
                 || item.State == QueueItemState.Playing), ct);
 
-            if (item is null
-                || item.PlaybackNodeAddress is null
-                || item.PlaybackNodeSessionId is null)
+            if (item is null || item.PlaybackNodeAddress is null || item.PlaybackNodeSessionId is null)
             {
                 return false;
             }
 
             item.PlaybackTransportConfirmed = true;
+
             await db.SaveChangesAsync(ct);
+
             return true;
         }, cancellationToken);
     }
@@ -570,14 +501,11 @@ public sealed class QueueRepository : IQueueRepository
     /// <param name = "trackNumber">The one-based track number used by the public queue or playlist operation.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>The removal outcome, resulting queue size, and removed item when applicable.</returns>
-    private static async Task<QueueItemRemovalRecord> RemoveQueuedItemAtAsync(
-        PlaybackDbContext dbContext,
-        ulong guildId,
-        int trackNumber,
-        CancellationToken cancellationToken)
+    private static async Task<QueueItemRemovalRecord> RemoveQueuedItemAtAsync(PlaybackDbContext dbContext, ulong guildId, int trackNumber, CancellationToken cancellationToken)
     {
         await EnsureNoPendingStartAsync(dbContext, guildId, cancellationToken);
         var queuedEntities = await LoadWaitingAsync(dbContext, guildId, cancellationToken);
+
         if (trackNumber < 1 || trackNumber > queuedEntities.Count)
         {
             return new QueueItemRemovalRecord(false, queuedEntities.Count, null);
@@ -616,15 +544,7 @@ public sealed class QueueRepository : IQueueRepository
         await dbContext.SaveChangesAsync(cancellationToken);
         await QueueRepeatListRepository.SynchronizeAsync(dbContext, guildId, queuedEntities, survivors, cancellationToken);
 
-        var payload = new QueueItemRemovedPayload(QueueItemId: removedEntity.Id, SkippedAtUtc: skippedAtUtc);
-
-        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(
-            dbContext: dbContext,
-            guildId: guildId,
-            eventName: QueueEventNames.QueueItemRemoved,
-            cancellationToken: cancellationToken,
-            payload: payload
-        );
+        await QueueRealtimeNotifier.NotifyQueueItemRemovedAsync(dbContext, guildId, cancellationToken);
 
         return new QueueItemRemovalRecord(true, survivors.Count, removedRecord);
     }
@@ -677,21 +597,13 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc />
-    public Task<QueueClaimResult> ClaimForSkipToAsync(
-        ulong guildId,
-        Guid operationId,
-        long targetId,
-        IReadOnlyList<long> expectedIds,
-        CancellationToken cancellationToken = default)
+    public Task<QueueClaimResult> ClaimForSkipToAsync(ulong guildId, Guid operationId, long targetId, IReadOnlyList<long> expectedIds, CancellationToken cancellationToken = default)
     {
         return _queueClaimService.ClaimForSkipToAsync(guildId, operationId, targetId, expectedIds, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task EnqueueNextAsync(
-        ulong guildId,
-        IReadOnlyList<QueueItemToEnqueue> items,
-        CancellationToken cancellationToken = default)
+    public async Task EnqueueNextAsync(ulong guildId, IReadOnlyList<QueueItemToEnqueue> items, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(items);
 
@@ -712,7 +624,7 @@ public sealed class QueueRepository : IQueueRepository
                 var ordered = all.Where(item => !oldIds.Contains(item.Id))
                     .Concat(before)
                     .ToList();
-                await SaveOccurrenceOrderAsync(db, guildId, all, ordered, QueueEventNames.QueueItemMoved, ct, synchronizeRepeat: false);
+                await SaveOccurrenceOrderAsync(db, guildId, all, ordered, QueueRealtimeNotifier.NotifyQueueItemMovedAsync, ct, synchronizeRepeat: false);
             }, cancellationToken);
     }
 
@@ -746,20 +658,7 @@ public sealed class QueueRepository : IQueueRepository
                     ordered.RemoveAt(fromIndex);
                     ordered.Insert(toIndex, selected);
 
-                    var payload = new QueueItemMovedPayload(
-                        QueueItemId: selected.Id,
-                        TargetPosition: toIndex + 1
-                    );
-
-                    await SaveOccurrenceOrderAsync(
-                        db: db,
-                        guildId: guildId,
-                        before: items,
-                        ordered: ordered,
-                        reorderEvent: QueueEventNames.QueueItemMoved,
-                        token: ct,
-                        payload: payload
-                    );
+                    await SaveOccurrenceOrderAsync(db: db, guildId: guildId, before: items, ordered: ordered, notify: QueueRealtimeNotifier.NotifyQueueItemMovedAsync, token: ct);
 
                     return true;
                 },
@@ -773,10 +672,9 @@ public sealed class QueueRepository : IQueueRepository
         ulong guildId,
         IReadOnlyList<GuildQueueItemEntity> before,
         IReadOnlyList<GuildQueueItemEntity> ordered,
-        string reorderEvent,
+        Func<PlaybackDbContext, ulong, CancellationToken, Task> notify,
         CancellationToken token,
-        bool synchronizeRepeat = true,
-        QueueItemMovedPayload? payload = null)
+        bool synchronizeRepeat = true)
     {
         var positions = before.Select(item => item.Position)
             .OrderBy(position => position)
@@ -804,25 +702,22 @@ public sealed class QueueRepository : IQueueRepository
             await QueueRepeatListRepository.SynchronizeAsync(db, guildId, before, ordered, token);
         }
 
-        await QueueRealtimeNotifier.NotifyQueueUpdatedAsync(dbContext: db, guildId: guildId, eventName: reorderEvent, cancellationToken: token, payload: payload);
+        await notify(db, guildId, token);
     }
 
     /// <inheritdoc />
-    public Task<bool> EnqueueAutoplayIfEmptyAsync(
-        ulong guildId,
-        QueueItemToEnqueue item,
-        CancellationToken cancellationToken = default)
+    public Task<bool> EnqueueAutoplayIfEmptyAsync(ulong guildId, QueueItemToEnqueue item, CancellationToken cancellationToken = default)
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(
             _dbContextFactory, async (db, token) =>
             {
-                if (await db.GuildQueueItems.AnyAsync(value => value.GuildId == guildId
-                    && (value.State == QueueItemState.Queued || value.State == QueueItemState.Starting), token))
+                if (await db.GuildQueueItems.AnyAsync(value => value.GuildId == guildId && (value.State == QueueItemState.Queued || value.State == QueueItemState.Starting), token))
                 {
                     return false;
                 }
 
                 await EnqueueManyAsync(db, guildId, [item], token);
+
                 return true;
             }, cancellationToken);
     }

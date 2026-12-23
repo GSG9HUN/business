@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Realtime;
+using MelodiasMario.Playback.Core.Realtime.Payloads;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Messaging;
@@ -13,18 +14,43 @@ public static class OutboxRepository
 {
     private const int RetainedEvents = 1024;
     private const int PageSize = 128;
+    private const string PlaybackChannel = "playback_state_updates";
 
     /// <summary>
     /// Appends an event within the caller's mutation transaction.
     /// </summary>
-    internal static async Task AppendAsync(
-        DbContext db,
-        ulong guildId,
-        string channel,
-        string eventName,
-        BotControlCommandRecord? command,
-        CancellationToken cancellationToken,
-        object? payload = null)
+    internal static Task AppendInvalidationAsync(DbContext db, ulong guildId, string channel, string eventName, CancellationToken cancellationToken) =>
+        InsertAsync(db, guildId, channel, eventName, null, null, cancellationToken);
+
+    internal static Task AppendCommandAsync(DbContext db, BotControlCommandRecord command, CancellationToken ct)
+    {
+        var name = command.State switch
+        {
+            BotControlCommandState.Pending => MobileRealtimeEventNames.BotControlCommandCreated,
+            BotControlCommandState.Started => MobileRealtimeEventNames.BotControlCommandStarted,
+            BotControlCommandState.Done => MobileRealtimeEventNames.BotControlCommandSucceeded,
+            BotControlCommandState.Failed => MobileRealtimeEventNames.BotControlCommandFailed,
+            _ => throw new ArgumentOutOfRangeException(nameof(command))
+        };
+        return InsertAsync(db, command.GuildId, "bot_control_command_updates", name, command with { PayloadJson = null }, null, ct);
+    }
+
+    internal static Task AppendVolumeAsync(DbContext db, ulong guildId, VolumeChangedPayload volume, CancellationToken ct) =>
+        InsertAsync(db, guildId, PlaybackChannel, MobileRealtimeEventNames.VolumeChanged, null, JsonSerializer.Serialize(volume, JsonSerializerOptions.Web), ct);
+
+    internal static Task AppendRepeatAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct) =>
+        InsertAsync(db, guildId, PlaybackChannel, MobileRealtimeEventNames.RepeatModeChanged, null, JsonSerializer.Serialize(repeat, JsonSerializerOptions.Web), ct);
+
+    internal static Task AppendPositionAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, bool seek, CancellationToken ct)
+    {
+        var name = seek ? MobileRealtimeEventNames.PlaybackPositionChanged : state.IsPaused
+                ? MobileRealtimeEventNames.PlaybackPaused : MobileRealtimeEventNames.PlaybackResumed;
+
+        return InsertAsync(db, guildId, PlaybackChannel, name, null,
+            JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
+    }
+
+    private static async Task InsertAsync(DbContext db, ulong guildId, string channel, string eventName, BotControlCommandRecord? command, string? payloadJson, CancellationToken cancellationToken)
     {
         if (!db.Database.IsRelational())
         {
@@ -33,29 +59,16 @@ public static class OutboxRepository
 
         if (db.Database.CurrentTransaction is null)
         {
-            throw new InvalidOperationException(
-                "A playback event must share the mutation transaction."
-            );
+            throw new InvalidOperationException("A playback event must share the mutation transaction.");
         }
 
         var guild = (decimal)guildId;
 
-        var stream = OutboxStreamResolver.Resolve(
-            channel,
-            eventName
-        );
+        var stream = OutboxStreamResolver.Resolve(channel, eventName);
 
         var commandJson = command is null
             ? null
             : JsonSerializer.Serialize(command);
-
-        var payloadJson = payload is null
-            ? null
-            : JsonSerializer.Serialize(
-                payload,
-                payload.GetType(),
-                JsonSerializerOptions.Web
-            );
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
@@ -122,57 +135,27 @@ public static class OutboxRepository
     /// <summary>
     /// Reads a consistent outbox page and its current stream revisions.
     /// </summary>
-    public static async Task<(
-        long Head,
-        IReadOnlyList<OutboxEntry> Events,
-        long PlaybackVersion,
-        long QueueVersion
-    )> ReadAsync(
-        DbContext db,
-        ulong guildId,
-        long? after,
-        CancellationToken cancellationToken)
+    public static async Task<(long Head, IReadOnlyList<OutboxEntry> Events, long PlaybackVersion, long QueueVersion)> ReadAsync(DbContext db, ulong guildId, long? after, CancellationToken cancellationToken)
     {
         var guild = (decimal)guildId;
 
-        await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.RepeatableRead,
-                cancellationToken
-            );
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
-        var head = await ReadHeadAsync(
-            db,
-            guild,
-            cancellationToken
-        );
+        var head = await ReadHeadAsync(db, guild, cancellationToken);
 
         IReadOnlyList<OutboxEntry> events = [];
 
         if (after is long cursor && cursor < head.Version)
         {
-            events = await ReadEventsAsync(
-                db,
-                guild,
-                cursor,
-                cancellationToken
-            );
+            events = await ReadEventsAsync(db, guild, cursor, cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
 
-        return (
-            head.Version,
-            events,
-            head.PlaybackVersion,
-            head.QueueVersion
-        );
+        return (head.Version, events, head.PlaybackVersion, head.QueueVersion);
     }
 
-    private static Task<OutboxHead> ReadHeadAsync(
-        DbContext db,
-        decimal guildId,
-        CancellationToken cancellationToken)
+    private static Task<OutboxHead> ReadHeadAsync(DbContext db, decimal guildId, CancellationToken cancellationToken)
     {
         return db.Database.SqlQuery<OutboxHead>(
             $"""
@@ -200,11 +183,7 @@ public static class OutboxRepository
         ).SingleAsync(cancellationToken);
     }
 
-    private static async Task<IReadOnlyList<OutboxEntry>> ReadEventsAsync(
-        DbContext db,
-        decimal guildId,
-        long cursor,
-        CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<OutboxEntry>> ReadEventsAsync(DbContext db, decimal guildId, long cursor, CancellationToken cancellationToken)
     {
         return await db.Database.SqlQuery<OutboxEntry>(
             $"""

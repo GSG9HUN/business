@@ -29,6 +29,16 @@ public static class MobileRealtimeEventNames
     public const string BotControlCommandFailed = "BotControlCommandFailed";
 
     /// <summary>
+    /// The realtime protocol event name for bot control command interrupted notifications.
+    /// </summary>
+    public const string BotControlCommandInterrupted = "BotControlCommandInterrupted";
+
+    /// <summary>
+    /// The realtime protocol event name for bot control command updated notifications.
+    /// </summary>
+    public const string BotControlCommandUpdated = "BotControlCommandUpdated";
+
+    /// <summary>
     /// The realtime protocol event name for playback snapshot changed notifications.
     /// </summary>
     public const string PlaybackSnapshotChanged = "PlaybackSnapshotChanged";
@@ -62,9 +72,19 @@ public static class MobileRealtimeEventNames
     public const string PlaybackStopped = QueueEventNames.PlaybackStopped;
 
     /// <summary>
+    /// The realtime protocol event name for playback skipped notifications.
+    /// </summary>
+    public const string PlaybackSkipped = "PlaybackSkipped";
+
+    /// <summary>
     /// The realtime protocol event name for playback previous started notifications.
     /// </summary>
     public const string PlaybackPreviousStarted = "PlaybackPreviousStarted";
+
+    /// <summary>
+    /// The realtime protocol event name for repeat mode changed notifications.
+    /// </summary>
+    public const string RepeatModeChanged = QueueEventNames.RepeatModeChanged;
 
     /// <summary>
     /// The realtime protocol event name for playback position changed notifications.
@@ -75,6 +95,46 @@ public static class MobileRealtimeEventNames
     /// The realtime protocol event name for playback load failed notifications.
     /// </summary>
     public const string PlaybackLoadFailed = "PlaybackLoadFailed";
+
+    /// <summary>
+    /// The realtime protocol event name for queue snapshot changed notifications.
+    /// </summary>
+    public const string QueueSnapshotChanged = QueueEventNames.QueueSnapshotChanged;
+
+    /// <summary>
+    /// The realtime protocol event name for queue items added notifications.
+    /// </summary>
+    public const string QueueItemsAdded = QueueEventNames.QueueItemsAdded;
+
+    /// <summary>
+    /// The realtime protocol event name for queue item removed notifications.
+    /// </summary>
+    public const string QueueItemRemoved = QueueEventNames.QueueItemRemoved;
+
+    /// <summary>
+    /// The realtime protocol event name for queue cleared notifications.
+    /// </summary>
+    public const string QueueCleared = QueueEventNames.QueueCleared;
+
+    /// <summary>
+    /// The realtime protocol event name for queue shuffled notifications.
+    /// </summary>
+    public const string QueueShuffled = QueueEventNames.QueueShuffled;
+
+    /// <summary>
+    /// The realtime protocol event name for queue item moved notifications.
+    /// </summary>
+    public const string QueueItemMoved = QueueEventNames.QueueItemMoved;
+
+    /// <summary>
+    /// The realtime protocol event name for queue item claimed notifications.
+    /// </summary>
+    public const string QueueItemClaimed = QueueEventNames.QueueItemClaimed;
+
+    /// <summary>
+    /// The realtime protocol event name for repeat list snapshot changed notifications.
+    /// </summary>
+    public const string RepeatListSnapshotChanged = "RepeatListSnapshotChanged";
 
     /// <summary>
     /// The realtime protocol event name for guild bot status changed notifications.
@@ -95,6 +155,31 @@ public static class MobileRealtimeEventNames
     /// The realtime protocol event name for bot voice user count changed notifications.
     /// </summary>
     public const string BotVoiceUserCountChanged = "BotVoiceUserCountChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for guild access changed notifications.
+    /// </summary>
+    public const string GuildAccessChanged = "GuildAccessChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for guild list changed notifications.
+    /// </summary>
+    public const string GuildListChanged = "GuildListChanged";
+
+    /// <summary>
+    /// The realtime protocol event name for profile updated notifications.
+    /// </summary>
+    public const string ProfileUpdated = "ProfileUpdated";
+
+    /// <summary>
+    /// The realtime protocol event name for session revoked notifications.
+    /// </summary>
+    public const string SessionRevoked = "SessionRevoked";
+
+    /// <summary>
+    /// The realtime protocol event name for session refresh required notifications.
+    /// </summary>
+    public const string SessionRefreshRequired = "SessionRefreshRequired";
 
     /// <summary>
     /// The realtime protocol event name for audio effects changed notifications.

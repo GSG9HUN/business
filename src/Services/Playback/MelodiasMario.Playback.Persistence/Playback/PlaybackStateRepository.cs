@@ -17,12 +17,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 {
 
     /// <inheritdoc/>
-    public async Task SetSkipVotesAsync(
-        ulong guildId,
-        long queueItemId,
-        int? count,
-        int? required,
-        CancellationToken cancellationToken = default)
+    public async Task SetSkipVotesAsync(ulong guildId, long queueItemId, int? count, int? required, CancellationToken cancellationToken = default)
     {
         if (count.HasValue != required.HasValue || count < 0 || required < 1)
         {
@@ -31,27 +26,27 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         try
         {
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
-                playbackState => playbackState.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
 
             if (state is null || state.QueueItemId != queueItemId || state.CurrentTrackIdentifier is null)
             {
                 return;
             }
 
-            var changed = state.SkipVoteCount != count || state.SkipVotesRequired != required
-                || state.SkipVotesUpdatedAtUtc < DateTimeOffset.UtcNow.AddSeconds(-20);
+            var changed = state.SkipVoteCount != count || state.SkipVotesRequired != required || state.SkipVotesUpdatedAtUtc < DateTimeOffset.UtcNow.AddSeconds(-20);
+
             state.SkipVoteCount = count;
             state.SkipVotesRequired = required;
             state.SkipVotesUpdatedAtUtc = count.HasValue ? DateTimeOffset.UtcNow : null;
+
             await dbContext.SaveChangesAsync(cancellationToken);
 
             if (changed)
             {
-                await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
-                    dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -72,8 +67,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         try
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(
-                playbackState => playbackState.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {
@@ -90,12 +84,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
             await dbContext.SaveChangesAsync(cancellationToken);
-            await PlaybackRealtimeNotifier.NotifyAudioEffectsUpdatedAsync(
-                dbContext,
-                guildId,
-                MobileRealtimeEventNames.AudioEffectsChanged,
-                cancellationToken
-            );
+            await PlaybackRealtimeNotifier.NotifyAudioEffectsUpdatedAsync(dbContext, guildId, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)
@@ -138,13 +127,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             var payload = new VolumeChangedPayload(VolumePercent: volumePercent);
 
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
-                dbContext: dbContext,
-                guildId: guildId,
-                eventName: MobileRealtimeEventNames.VolumeChanged,
-                cancellationToken: cancellationToken,
-                payload: payload
-            );
+            await PlaybackRealtimeNotifier.NotifyVolumeChangedAsync(dbContext, guildId, payload, cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
         }
@@ -160,6 +143,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
+
         var state = await dbContext.GuildPlaybackStates.AsNoTracking()
             .FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
 
@@ -178,6 +162,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
                 UpdatedAtUtc = now
             };
             dbContext.GuildPlaybackStates.Add(state);
+
             var inserted = await PostgreSqlConcurrencyHelper.SaveChangesIgnoringUniqueViolationAsync(dbContext, cancellationToken);
 
             if (!inserted)
@@ -205,18 +190,15 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     }
 
     /// <inheritdoc/>
-    public async Task SetCurrentTrackAsync(
-        ulong guildId,
-        string? trackIdentifier,
-        long? queueItemId,
-        string? realtimeEventName = null,
-        CancellationToken cancellationToken = default)
+    public async Task SetCurrentTrackAsync(ulong guildId, string? trackIdentifier, long? queueItemId, string? realtimeEventName = null, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         try
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
+
             var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
 
             if (state is null)
@@ -241,7 +223,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
             }
 
             await dbContext.SaveChangesAsync(cancellationToken);
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(dbContext, guildId, realtimeEventName ?? GetCurrentTrackEventName(trackIdentifier), cancellationToken);
+            await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, realtimeEventName ?? GetCurrentTrackEventName(trackIdentifier), cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)
@@ -255,7 +237,6 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     public async Task SetPlaybackPositionAsync(ulong guildId, TimeSpan position, bool isPaused, string? realtimeEventName = null, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         try
@@ -281,17 +262,20 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            var eventName = realtimeEventName ?? GetPlaybackPositionEventName(isPaused);
-
             var payload = await CreatePlaybackStatePayloadAsync(dbContext, state, cancellationToken);
 
-            await PlaybackRealtimeNotifier.NotifyPlaybackUpdatedAsync(
-                dbContext: dbContext,
-                guildId: guildId,
-                eventName: eventName,
-                cancellationToken: cancellationToken,
-                payload: payload
-            );
+            if (payload is null)
+            {
+                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+            }
+            else if (realtimeEventName == MobileRealtimeEventNames.PlaybackPositionChanged)
+            {
+                await PlaybackRealtimeNotifier.NotifyPositionChangedAsync(dbContext, guildId, payload, cancellationToken);
+            }
+            else
+            {
+                await PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken);
+            }
 
             await transaction.CommitAsync(cancellationToken);
         }
@@ -325,16 +309,6 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     private static string GetCurrentTrackEventName(string? trackIdentifier)
     {
         return trackIdentifier is null ? MobileRealtimeEventNames.PlaybackStopped : MobileRealtimeEventNames.CurrentTrackChanged;
-    }
-
-    /// <summary>
-    /// Selects the pause, resume, or position-update event from old and new playback state.
-    /// </summary>
-    /// <param name = "isPaused">The is paused value used by this storage contract.</param>
-    /// <returns>The mapped, normalized, or configured value described above.</returns>
-    private static string GetPlaybackPositionEventName(bool isPaused)
-    {
-        return isPaused ? MobileRealtimeEventNames.PlaybackPaused : MobileRealtimeEventNames.PlaybackResumed;
     }
 
     /// <summary>
@@ -385,10 +359,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         return position.TotalSeconds >= int.MaxValue ? int.MaxValue : (int)position.TotalSeconds;
     }
 
-    private static async Task<PlaybackStateChangedPayload?> CreatePlaybackStatePayloadAsync(
-            PlaybackDbContext dbContext,
-            GuildPlaybackStateEntity state,
-            CancellationToken cancellationToken)
+    private static async Task<PlaybackStateChangedPayload?> CreatePlaybackStatePayloadAsync(PlaybackDbContext dbContext, GuildPlaybackStateEntity state, CancellationToken cancellationToken)
     {
         if (state.QueueItemId is not { } queueItemId
             || state.PositionUpdatedAtUtc is not { } updatedAtUtc
