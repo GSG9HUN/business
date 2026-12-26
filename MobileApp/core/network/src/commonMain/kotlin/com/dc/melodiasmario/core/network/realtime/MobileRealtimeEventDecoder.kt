@@ -58,6 +58,9 @@ internal class MobileRealtimeEventDecoder {
                 json.decodeFromJsonElement<VolumeRealtimeEventDto>(json = payload).toDomain()
 
             MobileRealtimeEventNames.QUEUE_DELTA ->
+                json.decodeFromJsonElement<QueueDeltaDto>(json = payload).toDomain()
+
+            MobileRealtimeEventNames.QUEUE_REVISION ->
                 json.decodeFromJsonElement<QueueRevisionDto>(json = payload).toDomain()
 
             MobileRealtimeEventNames.QUEUE_SNAPSHOT_CHANGED ->
