@@ -1,5 +1,7 @@
 package com.dc.melodiasmario.core.presentation.job
 
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -9,54 +11,97 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Owns keyed jobs in an existing lifecycle scope.
- * Call from the scope's serialized dispatcher. Identity checks replace per-request generation counters.
+ * Owns keyed operations on the serialized presentation dispatcher.
  */
 class PresentationJobHandler<Key>(private val coroutineScope: CoroutineScope) {
-    private val jobs = mutableMapOf<Key, Job>()
+    private val jobs = mutableMapOf<Key, Entry>()
 
-    /** Replaces only this key's previous job. */
+    /**
+     * Replaces the previous operation under the supplied key.
+     */
     fun launchLatest(key: Key, operation: suspend CoroutineScope.() -> Unit) {
         cancel(key = key)
-        val job = coroutineScope.launch(start = CoroutineStart.LAZY, block = operation)
-        jobs[key] = job
+
+        val owner = OperationOwner()
+
+        val job = coroutineScope.launch(
+            context = owner,
+            start = CoroutineStart.LAZY,
+            block = operation
+        )
+
+        val entry = Entry(
+            owner = owner,
+            job = job
+        )
+
+        jobs[key] = entry
+
         job.invokeOnCompletion {
-            if (jobs[key] === job) {
+            if (jobs[key] === entry) {
                 jobs.remove(key = key)
             }
         }
+
         job.start()
     }
 
-    /** Starts long-lived work only once, retaining an already-active job for this key. */
+    /**
+     * Starts an operation only when the supplied key is idle.
+     */
     fun launchIfIdle(key: Key, operation: suspend CoroutineScope.() -> Unit) {
-        if (jobs[key]?.isActive != true) {
+        if (jobs[key]?.job?.isActive != true) {
             launchLatest(key = key, operation = operation)
         }
     }
 
-    /** Reports whether the calling coroutine is still an active job owned by this handler. */
+    /**
+     * Checks whether the calling coroutine still belongs
+     * to an active presentation operation.
+     */
     suspend fun isCurrent(): Boolean {
-        val coroutineContext = currentCoroutineContext()
-        return coroutineContext.isActive && jobs.values.any { activeJob -> activeJob === coroutineContext[Job] }
+        val context = currentCoroutineContext()
+        val owner = context[OperationOwner] ?: return false
+
+        return context.isActive && jobs.values.any { entry -> entry.owner === owner && entry.job.isActive }
     }
 
-    /** Stops a cancelled or replaced operation before it can commit state or effects. */
+    /**
+     * Prevents cancelled or replaced operations from
+     * publishing stale state or effects.
+     */
     suspend fun ensureCurrent() {
         if (!isCurrent()) {
             throw CancellationException(message = "Presentation operation was cancelled or replaced", cause = null)
         }
     }
 
-    /** Cancels only this key's work and invalidates its ability to commit updates. */
+    /**
+     * Invalidates ownership before executing cancellation handlers.
+     */
     fun cancel(key: Key) {
-        jobs.remove(key = key)?.cancel()
+        jobs.remove(key = key)?.job?.cancel()
     }
 
-    /** Cancels all owned work while preserving the injected lifecycle scope. */
+    /**
+     * Releases every operation owned by this handler.
+     */
     fun cancelAll() {
-        val activeJobs = jobs.values.toList()
+        val active = jobs.values.toList()
+
         jobs.clear()
-        activeJobs.forEach { activeJob -> activeJob.cancel() }
+
+        active.forEach { entry -> entry.job.cancel() }
+    }
+
+    private class Entry(
+        val owner: OperationOwner,
+        val job: Job
+    )
+
+    private class OperationOwner :
+        AbstractCoroutineContextElement(OperationOwner) {
+
+        companion object : CoroutineContext.Key<OperationOwner>
     }
 }
