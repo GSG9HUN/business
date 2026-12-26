@@ -32,16 +32,21 @@ class PlaybackRealtime(private val guild: ObserveGuildRealtimeUseCase, connectio
         }.distinctUntilChanged()
     }
 
-    /** Leaves snapshot reduction and REST coordination to the monitor. */
+    /** Selects the realtime topics required by the active audience. */
     fun events(guildId: String, audience: PlaybackAudience): Flow<RealtimeEvent> {
         val topics = when (audience) {
             PlaybackAudience.Screen -> setOf(
                 RealtimeTopic.Playback,
                 RealtimeTopic.Volume,
                 RealtimeTopic.Queue,
-                RealtimeTopic.BotStatus
+                RealtimeTopic.BotStatus,
+                RealtimeTopic.AudioEffects
             )
-            PlaybackAudience.Notification -> setOf(RealtimeTopic.Playback, RealtimeTopic.Volume)
+
+            PlaybackAudience.Notification -> setOf(
+                RealtimeTopic.Playback,
+                RealtimeTopic.Volume
+            )
         }
 
         return guild(guildId = guildId, topics = topics)

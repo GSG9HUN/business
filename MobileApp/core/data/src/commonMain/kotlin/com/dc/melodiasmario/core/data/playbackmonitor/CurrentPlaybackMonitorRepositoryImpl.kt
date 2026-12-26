@@ -7,6 +7,8 @@ import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRe
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.model.realtime.AudioEffectsRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
@@ -49,10 +51,7 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val realtime: PlaybackRealtime
 ) : CurrentPlaybackMonitorRepository {
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
-    private val acceptedChanges = MutableSharedFlow<RealtimeEvent>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    private val acceptedChanges = MutableSharedFlow<RealtimeEvent>(extraBufferCapacity = 32)
     override val changes: SharedFlow<RealtimeEvent> = acceptedChanges.asSharedFlow()
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
@@ -119,6 +118,18 @@ class CurrentPlaybackMonitorRepositoryImpl(
         }
     }
 
+    private suspend fun publishAudioEffectsChange(event: AudioEffectsRealtimeEvent, playbackOnly: Boolean) {
+        if (playbackOnly || event.reset) {
+            return
+        }
+
+        if (event.eventName != MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED) {
+            return
+        }
+
+        acceptedChanges.emit(value = event)
+    }
+
     private suspend fun observeActiveGuild(guildId: String, account: Long, audience: PlaybackAudience, pending: PendingRefreshes) {
         coroutineScope {
             val playbackOnly = audience == PlaybackAudience.Notification
@@ -160,30 +171,41 @@ class CurrentPlaybackMonitorRepositoryImpl(
             }
 
             launch {
-                realtime.events(guildId = guildId, audience = audience)
-                    .collect { event -> currentCoroutineContext().ensureActive()
+                realtime.events(guildId = guildId, audience = audience).collect { event ->
+                    currentCoroutineContext().ensureActive()
 
-                        if (event.guildId != guildId || !isCurrent(guildId = guildId, account = account)) {
-                            return@collect
-                        }
-
-                        val previous = snapshots
-
-                        snapshots = previous.accept(event = event)
-
-                        if (snapshots !== previous) {
-                            applySnapshots(guildId = guildId, snapshots = snapshots, previous = previous)
-                            if (!playbackOnly && event is VersionedRealtimeEvent && !event.reset) {
-                                acceptedChanges.tryEmit(value = event)
-                            }
-
-                            received.value = when (event) {
-                                is PlaybackRealtimeEvent -> received.value + RefreshTarget.Playback
-                                is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
-                                else -> received.value
-                            }
-                        }
+                    if (event.guildId != guildId || !isCurrent(guildId = guildId, account = account)) {
+                        return@collect
                     }
+
+                    if (event is AudioEffectsRealtimeEvent) {
+                        publishAudioEffectsChange(event = event, playbackOnly = playbackOnly)
+                        return@collect
+                    }
+
+                    val previous = snapshots
+                    val updated = previous.accept(event = event)
+
+                    if (updated === previous) {
+                        return@collect
+                    }
+
+                    snapshots = updated
+
+                    applySnapshots(guildId = guildId, snapshots = updated, previous = previous)
+
+                    received.value = when (event) {
+                        is PlaybackRealtimeEvent -> received.value + RefreshTarget.Playback
+
+                        is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
+
+                        else -> received.value
+                    }
+
+                    if (!playbackOnly && event is VersionedRealtimeEvent && !event.reset) {
+                        acceptedChanges.emit(value = event)
+                    }
+                }
             }
 
             launch {

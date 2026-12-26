@@ -4,6 +4,11 @@
     <string name="realtime_queue_item_removed">Track removed from the queue.</string>
     <string name="realtime_queue_item_moved">Track moved in the queue.</string>
     <string name="realtime_queue_cleared">Queue cleared.</string>
+
     <string name="realtime_playback_paused">Playback paused.</string>
     <string name="realtime_playback_resumed">Playback resumed.</string>
+    <string name="realtime_playback_restarted">Playback restarted.</string>
+
+    <string name="realtime_volume_changed">Volume changed.</string>
+    <string name="realtime_audio_effects_changed">Audio effects changed.</string>
 </resources>
