@@ -167,6 +167,8 @@ public sealed class GuildRealtimePublisher(
         {
             case MobileRealtimeEventNames.PlaybackPaused:
             case MobileRealtimeEventNames.PlaybackResumed:
+            case MobileRealtimeEventNames.PlaybackRestarted
+                when payloadJson is not null:
             case MobileRealtimeEventNames.PlaybackPositionChanged:
                 var state = RealtimePayloadReader.ReadPlaybackState(guildId, eventName, version, streamVersion, payloadJson);
 

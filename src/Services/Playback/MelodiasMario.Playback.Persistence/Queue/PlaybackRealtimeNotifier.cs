@@ -33,6 +33,9 @@ public static class PlaybackRealtimeNotifier
     internal static Task NotifyRepeatModeChangedAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct) =>
         OutboxRepository.AppendRepeatAsync(db, guildId, repeat, ct);
 
+    internal static Task NotifyRestartedAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
+        OutboxRepository.AppendRestartAsync(db, guildId, state, ct);
+
     internal static Task NotifyPositionChangedAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
         OutboxRepository.AppendPositionAsync(db, guildId, state, true, ct);
 

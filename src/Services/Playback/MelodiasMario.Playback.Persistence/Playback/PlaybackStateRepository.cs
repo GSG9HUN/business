@@ -262,19 +262,26 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
+            // A background checkpoint has no associated user action.
+            if (realtimeEventName is null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
             var payload = await CreatePlaybackStatePayloadAsync(dbContext, state, cancellationToken);
 
             if (payload is null)
             {
-                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
-            }
-            else if (realtimeEventName == MobileRealtimeEventNames.PlaybackPositionChanged)
-            {
-                await PlaybackRealtimeNotifier.NotifyPositionChangedAsync(dbContext, guildId, payload, cancellationToken);
+                var snapshotName = realtimeEventName == MobileRealtimeEventNames.PlaybackRestarted
+                        ? MobileRealtimeEventNames.PlaybackRestarted
+                        : MobileRealtimeEventNames.PlaybackSnapshotChanged;
+
+                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, snapshotName, cancellationToken);
             }
             else
             {
-                await PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken);
+                await PublishPositionChangeAsync(dbContext, guildId, realtimeEventName, payload, cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -286,6 +293,27 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         }
     }
 
+    private static Task PublishPositionChangeAsync(PlaybackDbContext dbContext, ulong guildId, string eventName, PlaybackStateChangedPayload payload, CancellationToken cancellationToken)
+    {
+        return eventName switch
+        {
+            MobileRealtimeEventNames.PlaybackRestarted =>
+                PlaybackRealtimeNotifier.NotifyRestartedAsync(dbContext, guildId, payload, cancellationToken),
+
+            MobileRealtimeEventNames.PlaybackPositionChanged =>
+                PlaybackRealtimeNotifier.NotifyPositionChangedAsync(dbContext, guildId, payload, cancellationToken),
+
+            MobileRealtimeEventNames.PlaybackPaused
+                when payload.IsPaused =>
+                PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken),
+
+            MobileRealtimeEventNames.PlaybackResumed
+                when !payload.IsPaused =>
+                PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken),
+
+            _ => throw new ArgumentException("Unexpected playback position event.", nameof(eventName))
+        };
+    }
     /// <inheritdoc />
     public async Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default)
     {

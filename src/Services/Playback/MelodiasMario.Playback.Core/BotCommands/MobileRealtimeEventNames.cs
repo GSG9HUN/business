@@ -92,6 +92,11 @@ public static class MobileRealtimeEventNames
     public const string PlaybackPositionChanged = "PlaybackPositionChanged";
 
     /// <summary>
+    /// A confirmed restart of the current playback attempt.
+    /// </summary>
+    public const string PlaybackRestarted = "PlaybackRestarted";
+
+    /// <summary>
     /// The realtime protocol event name for playback load failed notifications.
     /// </summary>
     public const string PlaybackLoadFailed = "PlaybackLoadFailed";

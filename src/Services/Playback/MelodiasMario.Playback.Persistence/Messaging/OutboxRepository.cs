@@ -44,6 +44,9 @@ public static class OutboxRepository
     internal static Task AppendRepeatAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct) =>
         InsertAsync(db, guildId, PlaybackChannel, MobileRealtimeEventNames.RepeatModeChanged, null, JsonSerializer.Serialize(repeat, JsonSerializerOptions.Web), ct);
 
+    internal static Task AppendRestartAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
+        InsertAsync(db, guildId, PlaybackChannel, MobileRealtimeEventNames.PlaybackRestarted, null, JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
+
     internal static Task AppendPositionAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, bool seek, CancellationToken ct)
     {
         var name = seek ? MobileRealtimeEventNames.PlaybackPositionChanged : state.IsPaused

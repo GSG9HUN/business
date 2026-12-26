@@ -62,6 +62,9 @@ object MobileRealtimeEventNames {
      */
     const val PLAYBACK_RESUMED: String = "PlaybackResumed"
 
+    /** The current track was restarted from the beginning. */
+    const val PLAYBACK_RESTARTED: String = "PlaybackRestarted"
+
     /**
      * Playback stopped exposed by mobile realtime event names.
      */
