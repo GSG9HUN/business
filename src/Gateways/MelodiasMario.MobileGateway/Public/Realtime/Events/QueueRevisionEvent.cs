@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
+namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 
 /// <summary>
 /// Identifies the latest queue revision published to a subscribed client.
