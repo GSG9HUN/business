@@ -220,49 +220,108 @@ public sealed class GuildRealtimePublisher(
 
         if (snapshot.GuildId != guildId.ToString() || fence.GuildId != guildId || fence.Head < version || streamVersion is null || fence.QueueVersion != streamVersion)
         {
-            // A newer projection cannot be labelled with this event's revision.
             subscriptions.RequestSnapshot(guildId, RealtimeTopic.Queue);
             return;
         }
 
-        var current = new QueueSnapshotEvent(snapshot.GuildId, eventName, DateTimeOffset.UtcNow, snapshot, version, StreamVersion: streamVersion);
+        var current = new QueueSnapshotEvent(
+            GuildId: snapshot.GuildId,
+            EventName: eventName,
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Snapshot: snapshot,
+            Version: version,
+            StreamVersion: streamVersion
+        );
+
         var choices = new Dictionary<QueueSnapshotEvent, QueueDeltaEvent?>(ReferenceEqualityComparer.Instance);
 
         foreach (var group in recipients.GroupBy(pair => pair.Value.UserId))
         {
-            if (await identity.CheckGuildAccessAsync(group.Key, guildId, cancellationToken) != GuildAccessStatus.Allowed)
+            var access = await identity.CheckGuildAccessAsync(group.Key, guildId, cancellationToken);
+
+            if (access != GuildAccessStatus.Allowed)
             {
                 continue;
             }
 
-            foreach (var (id, lease) in group)
+            foreach (var (connectionId, lease) in group)
             {
-                if (!subscriptions.IsCurrent(guildId, id, lease) || lease.Published?.StreamVersion >= streamVersion)
+                if (!subscriptions.IsCurrent(guildId, connectionId, lease) || lease.Published?.StreamVersion >= streamVersion)
                 {
                     continue;
                 }
 
-                QueueDeltaEvent? delta = null;
-                if (lease.Published is { } previous && !choices.TryGetValue(previous, out delta))
-                {
-                    delta = QueueDeltaBuilder.Select(previous, current);
-                    choices.Add(previous, delta);
-                }
+                var delta = SelectQueueDelta(previous: lease.Published, current: current, choices: choices);
 
                 if (delta is null)
                 {
-                    await hubContext.Clients.Client(id).SendAsync(MobileRealtimeEventNames.QueueSnapshotChanged, current, cancellationToken);
-                    RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueSnapshotChanged, current, 1);
+                    await SendQueueSnapshotAsync(connectionId, current, cancellationToken);
                 }
                 else
                 {
-                    await hubContext.Clients.Client(id).SendAsync(MobileRealtimeEventNames.QueueDelta, delta, cancellationToken);
-                    RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueDelta, delta, 1);
+                    await SendQueueDeltaAsync(connectionId, delta, cancellationToken);
                 }
 
                 lease.Published = current;
+
+                logger.LogDebug(
+                    "Published queue operation {EventName} using {DeliveryType}. " +
+                    "GuildId: {GuildId}, Version: {Version}, " +
+                    "StreamVersion: {StreamVersion}",
+                    eventName,
+                    delta is null
+                        ? MobileRealtimeEventNames.QueueSnapshotChanged
+                        : MobileRealtimeEventNames.QueueDelta,
+                    guildId,
+                    version,
+                    streamVersion
+                );
             }
         }
+    }
+
+    private static QueueDeltaEvent? SelectQueueDelta(QueueSnapshotEvent? previous, QueueSnapshotEvent current, Dictionary<QueueSnapshotEvent, QueueDeltaEvent?> choices)
+    {
+        if (previous is null)
+        {
+            return null;
+        }
+
+        if (choices.TryGetValue(previous, out var existing))
+        {
+            return existing;
+        }
+
+        var delta = QueueDeltaBuilder.Select(previous, current);
+
+        choices.Add(previous, delta);
+
+        return delta;
+    }
+
+    private async Task SendQueueSnapshotAsync(string connectionId, QueueSnapshotEvent snapshot, CancellationToken cancellationToken)
+    {
+        await hubContext.Clients.Client(connectionId).SendAsync(MobileRealtimeEventNames.QueueSnapshotChanged, snapshot, cancellationToken);
+
+        RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueSnapshotChanged, snapshot, 1);
+    }
+
+    private async Task SendQueueDeltaAsync(string connectionId, QueueDeltaEvent delta, CancellationToken cancellationToken)
+    {
+        var client = hubContext.Clients.Client(connectionId);
+
+        await client.SendAsync(MobileRealtimeEventNames.QueueDelta, delta, cancellationToken);
+
+        RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueDelta, delta, 1);
+
+        var revision = new QueueRevisionEvent(
+            GuildId: delta.GuildId,
+            StreamVersion: delta.StreamVersion
+        );
+
+        await client.SendAsync(MobileRealtimeEventNames.QueueRevision, revision, cancellationToken);
+
+        RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueRevision, revision, 1);
     }
 
     /// <inheritdoc/>

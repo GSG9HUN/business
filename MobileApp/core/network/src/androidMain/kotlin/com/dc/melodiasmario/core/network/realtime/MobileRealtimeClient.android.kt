@@ -1,8 +1,12 @@
 package com.dc.melodiasmario.core.network.realtime
 
+import android.util.Log
 import com.dc.melodiasmario.core.common.AppConstants
+import com.dc.melodiasmario.core.model.realtime.InvalidDelta
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.QueueDelta
+import com.dc.melodiasmario.core.model.realtime.QueueRevision
 import com.dc.melodiasmario.core.model.realtime.RealtimeConnectionState
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventDto
@@ -135,14 +139,25 @@ actual class MobileRealtimeClient {
 
     private fun registerHandlers(hubConnection: HubConnection, onEvent: (realtimeEvent: MobileRealtimeEvent) -> Unit) {
         val decoder = MobileRealtimeEventDecoder()
-        listOf(
+
+        val deltaCallbacks = listOf(
             MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
             MobileRealtimeEventNames.REPEAT_MODE_DELTA,
-            MobileRealtimeEventNames.QUEUE_DELTA
-        ).forEach { callback ->
+            MobileRealtimeEventNames.QUEUE_DELTA,
+            MobileRealtimeEventNames.QUEUE_REVISION
+        )
+
+        deltaCallbacks.forEach { callback ->
             hubConnection.on(
                 callback,
-                { payload: JsonElement -> decoder.decode(eventName = callback, payload = Json.parseToJsonElement(string = payload.toString()))?.let(onEvent) },
+                { payload: JsonElement ->
+                    val event = decodeRealtimeEvent(
+                        decoder = decoder,
+                        callback = callback,
+                        payload = payload
+                    )
+                    event?.let(onEvent)
+                },
                 JsonElement::class.java
             )
         }
@@ -211,6 +226,65 @@ actual class MobileRealtimeClient {
 
     }
 
+    private fun decodeRealtimeEvent(decoder: MobileRealtimeEventDecoder, callback: String, payload: JsonElement): MobileRealtimeEvent? {
+        val event = try {
+            decoder.decode(
+                eventName = callback,
+                payload = Json.parseToJsonElement(string = payload.toString())
+            )
+        } catch (error: IllegalArgumentException) {
+            Log.w(
+                LOG_TAG,
+                "Unable to decode realtime callback $callback",
+                error
+            )
+
+            return when (callback) {
+                MobileRealtimeEventNames.QUEUE_DELTA,
+                MobileRealtimeEventNames.QUEUE_REVISION ->
+                    InvalidDelta(stream = RealtimeTopic.Queue)
+
+                MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
+                MobileRealtimeEventNames.REPEAT_MODE_DELTA ->
+                    InvalidDelta(stream = RealtimeTopic.Playback)
+
+                else -> throw error
+            }
+        }
+
+        when (event) {
+            is QueueDelta -> {
+                Log.d(
+                    LOG_TAG,
+                    "QueueDelta received. " +
+                        "operation=${event.eventName}, " +
+                        "version=${event.version}, " +
+                        "streamVersion=${event.streamVersion}, " +
+                        "tracks=${event.tracks.order.size}"
+                )
+            }
+
+            is QueueRevision -> {
+                Log.d(
+                    LOG_TAG,
+                    "QueueRevision received. " +
+                        "streamVersion=${event.streamVersion}"
+                )
+            }
+
+            is InvalidDelta -> {
+                Log.w(
+                    LOG_TAG,
+                    "Invalid delta received. stream=${event.stream}"
+                )
+            }
+
+            else -> Unit
+        }
+
+        return event
+    }
+
     private fun buildHubUrl(accessToken: String, topics: Set<RealtimeTopic>): String {
         val realtimeBaseUrl = AppConstants.URLs.BASE_URL
             .removeSuffix(suffix = "/")
@@ -225,7 +299,7 @@ actual class MobileRealtimeClient {
 
     private companion object {
         const val TOPIC_TIMEOUT_SECONDS = 30L
-
+        const val LOG_TAG = "MobileRealtimeClient"
         val BotControlCommandEventNames = listOf(
             MobileRealtimeEventNames.BOT_CONTROL_COMMAND_CREATED,
             MobileRealtimeEventNames.BOT_CONTROL_COMMAND_STARTED,

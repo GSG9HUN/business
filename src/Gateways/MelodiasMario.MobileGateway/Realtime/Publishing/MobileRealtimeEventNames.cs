@@ -24,4 +24,5 @@ internal static class MobileRealtimeEventNames
     internal const string QueueItemRemoved = "QueueItemRemoved";
     internal const string QueueItemMoved = "QueueItemMoved";
     internal const string QueueDelta = "QueueDelta";
+    internal const string QueueRevision = "QueueRevision";
 }

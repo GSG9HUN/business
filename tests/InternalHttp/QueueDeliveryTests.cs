@@ -49,7 +49,11 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
 
         var protocol = new JsonHubProtocol();
         var full = protocol.GetMessageBytes(new InvocationMessage("QueueSnapshotChanged", [current])).Length;
-        var incremental = protocol.GetMessageBytes(new InvocationMessage("QueueDelta", [delta])).Length;
+        var revision = new QueueRevisionEvent(delta.GuildId, delta.StreamVersion);
+
+        var incremental = protocol.GetMessageBytes(
+            new InvocationMessage("QueueDelta", [delta])).Length + protocol.GetMessageBytes(new InvocationMessage("QueueRevision", [revision]
+            )).Length;
         log.WriteLine($"{operation} full={full} delta={incremental}");
 
         Assert.True(incremental < full);
@@ -113,6 +117,8 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
     }
 
     [Theory]
+    [InlineData("QueueItemsAdded", "QueueDelta")]
+    [InlineData("QueueItemRemoved", "QueueDelta")]
     [InlineData("QueueItemMoved", "QueueDelta")]
     [InlineData("QueueShuffled", "QueueSnapshotChanged")]
     public async Task QueuedOperationsUseOneProjectionPerRevision(string operation, string callback)
@@ -163,8 +169,9 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
             });
         }
 
-        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, 2, "Queue", "Queue,Commands");
+        var expectedMessageCount = callback == "QueueDelta" ? 3 : 2;
 
+        var messages = await MobileHubFixture.ReceiveGuildEventsAsync(app, expectedMessageCount, "Queue", "Queue,Commands");
         Assert.Equal("QueueSnapshotChanged", messages[0].Target);
         Assert.Equal(callback, messages[1].Target);
         Assert.Equal(operation, messages[1].Payload.GetProperty("eventName").GetString());
@@ -173,6 +180,12 @@ public sealed class QueueDeliveryTests(ITestOutputHelper log)
         if (callback == "QueueDelta")
         {
             Assert.Equal("10", messages[1].Payload.GetProperty("tracks").GetProperty("order")[0].GetString());
+
+            Assert.Equal("QueueRevision", messages[2].Target);
+
+            Assert.Equal("123", messages[2].Payload.GetProperty("guildId").GetString());
+
+            Assert.Equal(4L, messages[2].Payload.GetProperty("streamVersion").GetInt64());
         }
 
         log.WriteLine($"{operation} projection reads={reads} event polls={polls} mobile REST=0");

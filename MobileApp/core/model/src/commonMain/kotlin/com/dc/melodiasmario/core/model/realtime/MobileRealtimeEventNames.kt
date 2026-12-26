@@ -221,4 +221,9 @@ object MobileRealtimeEventNames {
      * Queue changed exposed by mobile realtime event names.
      */
     const val QUEUE_DELTA: String = "QueueDelta"
+
+    /**
+     * Verifies the queue revision after an incremental update.
+     */
+    const val QUEUE_REVISION: String = "QueueRevision"
 }

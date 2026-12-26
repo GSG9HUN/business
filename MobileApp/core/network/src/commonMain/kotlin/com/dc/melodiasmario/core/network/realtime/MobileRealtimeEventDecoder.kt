@@ -12,6 +12,7 @@ import com.dc.melodiasmario.core.network.realtime.dto.PlaybackStateDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.PlaylistRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.QueueRealtimeEventDto
+import com.dc.melodiasmario.core.network.realtime.dto.QueueRevisionDto
 import com.dc.melodiasmario.core.network.realtime.dto.RepeatModeDeltaDto
 import com.dc.melodiasmario.core.network.realtime.dto.ServerSettingsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.UserRealtimeEventDto
@@ -29,15 +30,20 @@ internal class MobileRealtimeEventDecoder {
         coerceInputValues = true
     }
 
-    /** Returns null for unsupported or deliberately ignored event names. */
+    /** Decodes supported events and requests recovery for malformed deltas. */
     fun decode(eventName: String, payload: JsonElement): MobileRealtimeEvent? {
         return try {
             decodePayload(eventName = eventName, payload = payload)
         } catch (error: IllegalArgumentException) {
             when (eventName) {
-                MobileRealtimeEventNames.QUEUE_DELTA -> InvalidDelta(stream = RealtimeTopic.Queue)
+                MobileRealtimeEventNames.QUEUE_DELTA,
+                MobileRealtimeEventNames.QUEUE_REVISION ->
+                    InvalidDelta(stream = RealtimeTopic.Queue)
+
                 MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
-                MobileRealtimeEventNames.REPEAT_MODE_DELTA -> InvalidDelta(stream = RealtimeTopic.Playback)
+                MobileRealtimeEventNames.REPEAT_MODE_DELTA ->
+                    InvalidDelta(stream = RealtimeTopic.Playback)
+
                 else -> throw error
             }
         }
@@ -52,7 +58,7 @@ internal class MobileRealtimeEventDecoder {
                 json.decodeFromJsonElement<VolumeRealtimeEventDto>(json = payload).toDomain()
 
             MobileRealtimeEventNames.QUEUE_DELTA ->
-                json.decodeFromJsonElement<QueueDeltaDto>(json = payload).toDomain()
+                json.decodeFromJsonElement<QueueRevisionDto>(json = payload).toDomain()
 
             MobileRealtimeEventNames.QUEUE_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<QueueRealtimeEventDto>(json = payload).toDomain()
