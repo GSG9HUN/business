@@ -1,4 +1,4 @@
-using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
 

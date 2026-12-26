@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.currenttrack.ui
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
+import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.Res
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_add_to_queue_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_added_to_queue
@@ -69,32 +70,33 @@ internal data class CurrentTrackEffectMessages(
      * Maps the supplied effect to localized toast data for a feedback effect.
      */
     fun toastDataFor(effect: CurrentTrackEffect.Message): MToastData = when (effect) {
-        CurrentTrackEffect.Message.FavoriteSaved -> success(message = favoriteSaved)
-        CurrentTrackEffect.Message.FavoriteRemoved -> success(message = favoriteRemoved)
+        CurrentTrackEffect.Message.FavoriteSaved -> success(message = favoriteSaved, operation = ToastOperation.Favorites)
+        CurrentTrackEffect.Message.FavoriteRemoved -> success(message = favoriteRemoved, operation = ToastOperation.Favorites)
         CurrentTrackEffect.Message.FavoriteFailed -> error(message = favoriteFailed)
-        CurrentTrackEffect.Message.VolumeSucceeded -> success(message = volumeSucceeded)
+        CurrentTrackEffect.Message.VolumeSucceeded -> success(message = volumeSucceeded, operation = ToastOperation.Volume)
         CurrentTrackEffect.Message.VolumeFailed -> error(message = volumeFailed)
         CurrentTrackEffect.Message.VolumeOutcomeUnknown -> info(message = volumeUnknown)
 
         CurrentTrackEffect.Message.BotCommandAccepted -> info(message = commandMessages.accepted)
 
         is CurrentTrackEffect.Message.BotCommandSucceeded -> success(
-            message = commandMessages.successMessageFor(commandType = effect.commandType)
+            message = commandMessages.successMessageFor(commandType = effect.commandType),
+            operation = ToastOperation.fromCommand(commandType = effect.commandType)
         )
 
         is CurrentTrackEffect.Message.BotCommandFailed -> error(
             message = commandMessages.errorMessageFor(commandType = effect.commandType, errorKey = effect.errorKey)
         )
 
-        CurrentTrackEffect.Message.SeekSucceeded -> success(message = seekSucceeded)
+        CurrentTrackEffect.Message.SeekSucceeded -> success(message = seekSucceeded, operation = ToastOperation.Seek)
         CurrentTrackEffect.Message.SeekFailed -> error(message = seekFailed)
         CurrentTrackEffect.Message.SeekOutcomeUnknown -> info(message = seekUnknown)
-        CurrentTrackEffect.Message.AddedToQueue -> success(message = addedToQueue)
-        CurrentTrackEffect.Message.RemovedFromQueue -> success(message = removedFromQueue)
-        CurrentTrackEffect.Message.ClearedQueue -> success(message = clearedQueue)
-        CurrentTrackEffect.Message.RepeatModeChanged -> success(message = repeatModeChanged)
-        CurrentTrackEffect.Message.QueueShuffled -> success(message = queueShuffled)
-        CurrentTrackEffect.Message.PlayPauseToggled -> success(message = playbackUpdated)
+        CurrentTrackEffect.Message.AddedToQueue -> success(message = addedToQueue, operation = ToastOperation.Add)
+        CurrentTrackEffect.Message.RemovedFromQueue -> success(message = removedFromQueue, operation = ToastOperation.Remove)
+        CurrentTrackEffect.Message.ClearedQueue -> success(message = clearedQueue, operation = ToastOperation.Clear)
+        CurrentTrackEffect.Message.RepeatModeChanged -> success(message = repeatModeChanged, operation = ToastOperation.Repeat)
+        CurrentTrackEffect.Message.QueueShuffled -> success(message = queueShuffled, operation = ToastOperation.Shuffle)
+        CurrentTrackEffect.Message.PlayPauseToggled -> success(message = playbackUpdated, operation = ToastOperation.Toggle)
         CurrentTrackEffect.Message.MoveToIndexFailed -> error(message = moveToIndexFailed)
         CurrentTrackEffect.Message.LoadCurrentTrackFailed -> error(message = loadFailed)
         CurrentTrackEffect.Message.SearchFailed -> error(message = searchFailed)
@@ -108,7 +110,11 @@ internal data class CurrentTrackEffectMessages(
         CurrentTrackEffect.Message.PlayPauseToggleFailed -> error(message = playPauseToggleFailed)
     }
 
-    private fun success(message: String): MToastData = MToastData(message = message, type = MToastType.Success)
+    private fun success(message: String, operation: ToastOperation?): MToastData = MToastData(
+        message = message,
+        type = MToastType.Success,
+        operation = operation
+    )
     private fun error(message: String): MToastData = MToastData(message = message, type = MToastType.Error)
     private fun info(message: String): MToastData = MToastData(message = message, type = MToastType.Info)
 }

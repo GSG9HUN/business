@@ -1,4 +1,4 @@
-using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +40,7 @@ public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbCon
 
                 if (inserted)
                 {
-                    await GuildBotStatusRealtimeNotifier.NotifyGuildBotStatusUpdatedAsync(db, guildId, MobileRealtimeEventNames.BotJoinedVoiceChannel, cancellationToken);
+                    await GuildBotStatusRealtimeNotifier.NotifyGuildBotStatusUpdatedAsync(db, guildId, GuildBotStatusEventNames.BotJoinedVoiceChannel, cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
                     return;
                 }
@@ -81,7 +81,7 @@ public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbCon
             guildBotStatusEntity.ConnectedVoiceUserCount = 0;
             guildBotStatusEntity.UpdatedAtUtc = DateTimeOffset.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
-            await GuildBotStatusRealtimeNotifier.NotifyGuildBotStatusUpdatedAsync(db, guildId, wasConnected ? MobileRealtimeEventNames.BotLeftVoiceChannel : MobileRealtimeEventNames.GuildBotStatusChanged, cancellationToken);
+            await GuildBotStatusRealtimeNotifier.NotifyGuildBotStatusUpdatedAsync(db, guildId, wasConnected ? GuildBotStatusEventNames.BotLeftVoiceChannel : GuildBotStatusEventNames.GuildBotStatusChanged, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception operationException)
@@ -132,7 +132,7 @@ public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbCon
     {
         if (entity.ConnectedVoiceChannelName is null)
         {
-            return MobileRealtimeEventNames.BotJoinedVoiceChannel;
+            return GuildBotStatusEventNames.BotJoinedVoiceChannel;
         }
 
         if (
@@ -141,14 +141,11 @@ public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbCon
                 voiceChannelName,
                 StringComparison.Ordinal))
         {
-            return MobileRealtimeEventNames.BotJoinedVoiceChannel;
+            return GuildBotStatusEventNames.BotJoinedVoiceChannel;
         }
 
-        if (entity.ConnectedVoiceUserCount != voiceUserCount)
-        {
-            return MobileRealtimeEventNames.BotVoiceUserCountChanged;
-        }
-
-        return MobileRealtimeEventNames.GuildBotStatusChanged;
+        return entity.ConnectedVoiceUserCount != voiceUserCount
+            ? GuildBotStatusEventNames.BotVoiceUserCountChanged
+            : GuildBotStatusEventNames.GuildBotStatusChanged;
     }
 }

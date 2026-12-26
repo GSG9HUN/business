@@ -1,14 +1,35 @@
 <resources>
-    <string name="realtime_queue_shuffled">Queue shuffled.</string>
-    <string name="realtime_queue_items_added">Music added to the queue.</string>
-    <string name="realtime_queue_item_removed">Track removed from the queue.</string>
-    <string name="realtime_queue_item_moved">Track moved in the queue.</string>
-    <string name="realtime_queue_cleared">Queue cleared.</string>
-
+    <string name="realtime_playback_snapshot_changed">Playback updated.</string>
+    <string name="realtime_volume_changed">Volume changed.</string>
+    <string name="realtime_current_track_changed">Current track changed.</string>
+    <string name="realtime_playback_started">Playback started.</string>
     <string name="realtime_playback_paused">Playback paused.</string>
     <string name="realtime_playback_resumed">Playback resumed.</string>
     <string name="realtime_playback_restarted">Playback restarted.</string>
-
-    <string name="realtime_volume_changed">Volume changed.</string>
+    <string name="realtime_playback_stopped">Playback stopped.</string>
+    <string name="realtime_playback_previous_started">Playing the previous track.</string>
+    <string name="realtime_repeat_mode_changed">Repeat mode changed.</string>
+    <string name="realtime_playback_position_changed">Playback position changed.</string>
+    <string name="realtime_playback_load_failed">Could not load the track.</string>
+    <string name="realtime_queue_snapshot_changed">Queue updated.</string>
+    <string name="realtime_queue_items_added">Music added to the queue.</string>
+    <string name="realtime_queue_item_removed">Track removed from the queue.</string>
+    <string name="realtime_queue_cleared">Queue cleared.</string>
+    <string name="realtime_queue_shuffled">Queue shuffled.</string>
+    <string name="realtime_queue_item_moved">Track moved in the queue.</string>
+    <string name="realtime_queue_item_claimed">Loading the next track.</string>
+    <string name="realtime_guild_bot_status_changed">Bot status changed.</string>
+    <string name="realtime_bot_joined_voice_channel">The bot joined the voice channel.</string>
+    <string name="realtime_bot_left_voice_channel">The bot left the voice channel.</string>
+    <string name="realtime_bot_voice_user_count_changed">Voice channel member count changed.</string>
     <string name="realtime_audio_effects_changed">Audio effects changed.</string>
+    <string name="realtime_audio_effect_presets_changed">Audio presets changed.</string>
+    <string name="realtime_server_settings_changed">Server settings changed.</string>
+    <string name="realtime_playlist_created">Playlist created.</string>
+    <string name="realtime_playlist_updated">Playlist details updated.</string>
+    <string name="realtime_playlist_deleted">Playlist deleted.</string>
+    <string name="realtime_playlist_tracks_changed">Playlist tracks changed.</string>
+    <string name="realtime_favorites_changed">Favorites updated.</string>
+    <string name="realtime_guild_list_changed">Server list updated.</string>
+    <string name="realtime_guild_access_changed">Server access changed.</string>
 </resources>

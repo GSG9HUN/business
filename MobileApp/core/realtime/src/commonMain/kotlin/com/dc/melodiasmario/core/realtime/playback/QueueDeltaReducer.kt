@@ -2,7 +2,7 @@ package com.dc.melodiasmario.core.realtime.playback
 
 import com.dc.melodiasmario.core.model.currenttrack.Track
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.QueueDelta
 import com.dc.melodiasmario.core.model.realtime.QueueListDelta
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
@@ -185,9 +185,9 @@ internal class QueueDeltaReducer {
 
     private companion object {
         val operations = setOf(
-            MobileRealtimeEventNames.QUEUE_ITEMS_ADDED,
-            MobileRealtimeEventNames.QUEUE_ITEM_REMOVED,
-            MobileRealtimeEventNames.QUEUE_ITEM_MOVED
+            RealtimeEventNames.QUEUE_ITEMS_ADDED,
+            RealtimeEventNames.QUEUE_ITEM_REMOVED,
+            RealtimeEventNames.QUEUE_ITEM_MOVED
         )
     }
 }

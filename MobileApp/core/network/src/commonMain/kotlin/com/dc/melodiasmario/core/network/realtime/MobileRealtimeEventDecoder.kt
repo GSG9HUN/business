@@ -2,7 +2,7 @@ package com.dc.melodiasmario.core.network.realtime
 
 import com.dc.melodiasmario.core.model.realtime.InvalidDelta
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeCallbackNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.network.realtime.dto.AudioEffectsRealtimeEventDto
 import com.dc.melodiasmario.core.network.realtime.dto.BotControlCommandRealtimeEventDto
@@ -36,12 +36,12 @@ internal class MobileRealtimeEventDecoder {
             decodePayload(eventName = eventName, payload = payload)
         } catch (error: IllegalArgumentException) {
             when (eventName) {
-                MobileRealtimeEventNames.QUEUE_DELTA,
-                MobileRealtimeEventNames.QUEUE_REVISION ->
+                RealtimeCallbackNames.QUEUE_DELTA,
+                RealtimeCallbackNames.QUEUE_REVISION ->
                     InvalidDelta(stream = RealtimeTopic.Queue)
 
-                MobileRealtimeEventNames.PLAYBACK_STATE_DELTA,
-                MobileRealtimeEventNames.REPEAT_MODE_DELTA ->
+                RealtimeCallbackNames.PLAYBACK_STATE_DELTA,
+                RealtimeCallbackNames.REPEAT_MODE_DELTA ->
                     InvalidDelta(stream = RealtimeTopic.Playback)
 
                 else -> throw error
@@ -51,55 +51,53 @@ internal class MobileRealtimeEventDecoder {
 
     private fun decodePayload(eventName: String, payload: JsonElement): MobileRealtimeEvent? {
         return when (eventName) {
-            MobileRealtimeEventNames.PLAYBACK_SNAPSHOT_CHANGED ->
+            RealtimeCallbackNames.PLAYBACK_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<PlaybackRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.VOLUME_CHANGED ->
+            RealtimeCallbackNames.VOLUME_CHANGED ->
                 json.decodeFromJsonElement<VolumeRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.QUEUE_DELTA ->
+            RealtimeCallbackNames.QUEUE_DELTA ->
                 json.decodeFromJsonElement<QueueDeltaDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.QUEUE_REVISION ->
+            RealtimeCallbackNames.QUEUE_REVISION ->
                 json.decodeFromJsonElement<QueueRevisionDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.QUEUE_SNAPSHOT_CHANGED ->
+            RealtimeCallbackNames.QUEUE_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<QueueRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.GUILD_BOT_STATUS_CHANGED ->
+            RealtimeCallbackNames.GUILD_BOT_STATUS_CHANGED ->
                 json.decodeFromJsonElement<GuildBotStatusRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_CREATED,
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_STARTED,
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED,
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_UPDATED,
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED ->
+            RealtimeCallbackNames.BOT_CONTROL_COMMAND_CREATED,
+            RealtimeCallbackNames.BOT_CONTROL_COMMAND_STARTED,
+            RealtimeCallbackNames.BOT_CONTROL_COMMAND_SUCCEEDED,
+            RealtimeCallbackNames.BOT_CONTROL_COMMAND_FAILED ->
                 json.decodeFromJsonElement<BotControlCommandRealtimeEventDto>(json = payload).toDomain(eventNameOverride = eventName)
 
-            MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED,
-            MobileRealtimeEventNames.AUDIO_EFFECT_PRESETS_CHANGED,
-            MobileRealtimeEventNames.AUDIO_EFFECTS_SNAPSHOT_CHANGED ->
+            RealtimeCallbackNames.AUDIO_EFFECTS_CHANGED,
+            RealtimeCallbackNames.AUDIO_EFFECT_PRESETS_CHANGED,
+            RealtimeCallbackNames.AUDIO_EFFECTS_SNAPSHOT_CHANGED ->
                 json.decodeFromJsonElement<AudioEffectsRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.SERVER_SETTINGS_CHANGED ->
+            RealtimeCallbackNames.SERVER_SETTINGS_CHANGED ->
                 json.decodeFromJsonElement<ServerSettingsRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.PLAYLIST_CREATED,
-            MobileRealtimeEventNames.PLAYLIST_UPDATED,
-            MobileRealtimeEventNames.PLAYLIST_DELETED,
-            MobileRealtimeEventNames.PLAYLIST_TRACKS_CHANGED ->
+            RealtimeCallbackNames.PLAYLIST_CREATED,
+            RealtimeCallbackNames.PLAYLIST_UPDATED,
+            RealtimeCallbackNames.PLAYLIST_DELETED,
+            RealtimeCallbackNames.PLAYLIST_TRACKS_CHANGED ->
                 json.decodeFromJsonElement<PlaylistRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.FAVORITES_CHANGED,
-            MobileRealtimeEventNames.GUILD_LIST_CHANGED,
-            MobileRealtimeEventNames.GUILD_ACCESS_CHANGED ->
+            RealtimeCallbackNames.FAVORITES_CHANGED,
+            RealtimeCallbackNames.GUILD_LIST_CHANGED,
+            RealtimeCallbackNames.GUILD_ACCESS_CHANGED ->
                 json.decodeFromJsonElement<UserRealtimeEventDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.PLAYBACK_STATE_DELTA ->
+            RealtimeCallbackNames.PLAYBACK_STATE_DELTA ->
                 json.decodeFromJsonElement<PlaybackStateDeltaDto>(json = payload).toDomain()
 
-            MobileRealtimeEventNames.REPEAT_MODE_DELTA ->
+            RealtimeCallbackNames.REPEAT_MODE_DELTA ->
                 json.decodeFromJsonElement<RepeatModeDeltaDto>(json = payload).toDomain()
 
             else -> null

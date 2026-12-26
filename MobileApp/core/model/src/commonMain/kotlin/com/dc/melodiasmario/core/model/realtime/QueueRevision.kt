@@ -7,5 +7,5 @@ package com.dc.melodiasmario.core.model.realtime
 data class QueueRevision(override val guildId: String, val streamVersion: Long) : RealtimeEvent {
 
     override val eventName: String
-        get() = MobileRealtimeEventNames.QUEUE_REVISION
+        get() = RealtimeCallbackNames.QUEUE_REVISION
 }

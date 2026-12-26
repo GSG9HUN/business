@@ -22,7 +22,7 @@ sealed interface DiscoveryEffect : MviEffect {
         data object Removed : Message
 
         /** The bot confirmed playback changed. */
-        data object PlaybackChanged : Message
+        data class PlaybackChanged(val commandType: String) : Message
 
         /** The operation was rejected or failed. */
         data object Failed : Message

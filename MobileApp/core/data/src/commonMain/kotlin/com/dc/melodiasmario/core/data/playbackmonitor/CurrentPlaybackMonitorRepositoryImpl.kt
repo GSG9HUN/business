@@ -7,12 +7,8 @@ import com.dc.melodiasmario.core.domain.playbackmonitor.CurrentPlaybackMonitorRe
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
-import com.dc.melodiasmario.core.model.realtime.AudioEffectsRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
 import com.dc.melodiasmario.core.realtime.playback.PlaybackAudience
 import com.dc.melodiasmario.core.realtime.playback.PlaybackRealtime
 import kotlin.time.Clock
@@ -26,11 +22,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -50,8 +43,6 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val realtime: PlaybackRealtime
 ) : CurrentPlaybackMonitorRepository {
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
-    private val acceptedChanges = MutableSharedFlow<RealtimeEvent>(extraBufferCapacity = 32)
-    override val changes: SharedFlow<RealtimeEvent> = acceptedChanges.asSharedFlow()
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
     private val notifications = MutableStateFlow(value = CurrentPlaybackMonitorState())
@@ -117,18 +108,6 @@ class CurrentPlaybackMonitorRepositoryImpl(
         }
     }
 
-    private suspend fun publishAudioEffectsChange(event: AudioEffectsRealtimeEvent, playbackOnly: Boolean) {
-        if (playbackOnly || event.reset) {
-            return
-        }
-
-        if (event.eventName != MobileRealtimeEventNames.AUDIO_EFFECTS_CHANGED) {
-            return
-        }
-
-        acceptedChanges.emit(value = event)
-    }
-
     private suspend fun observeActiveGuild(guildId: String, account: Long, audience: PlaybackAudience, pending: PendingRefreshes) {
         coroutineScope {
             val playbackOnly = audience == PlaybackAudience.Notification
@@ -177,11 +156,6 @@ class CurrentPlaybackMonitorRepositoryImpl(
                         return@collect
                     }
 
-                    if (event is AudioEffectsRealtimeEvent) {
-                        publishAudioEffectsChange(event = event, playbackOnly = playbackOnly)
-                        return@collect
-                    }
-
                     val previous = snapshots
                     val updated = previous.accept(event = event)
 
@@ -199,10 +173,6 @@ class CurrentPlaybackMonitorRepositoryImpl(
                         is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
 
                         else -> received.value
-                    }
-
-                    if (!playbackOnly && event is VersionedRealtimeEvent && !event.reset) {
-                        acceptedChanges.emit(value = event)
                     }
                 }
             }

@@ -1,5 +1,5 @@
-using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Persistence.Database;
@@ -46,7 +46,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             if (changed)
             {
-                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, PlaybackEventNames.PlaybackSnapshotChanged, cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -273,9 +273,9 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             if (payload is null)
             {
-                var snapshotName = realtimeEventName == MobileRealtimeEventNames.PlaybackRestarted
-                        ? MobileRealtimeEventNames.PlaybackRestarted
-                        : MobileRealtimeEventNames.PlaybackSnapshotChanged;
+                var snapshotName = realtimeEventName == PlaybackEventNames.PlaybackRestarted
+                        ? PlaybackEventNames.PlaybackRestarted
+                        : PlaybackEventNames.PlaybackSnapshotChanged;
 
                 await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, snapshotName, cancellationToken);
             }
@@ -297,17 +297,17 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     {
         return eventName switch
         {
-            MobileRealtimeEventNames.PlaybackRestarted =>
+            PlaybackEventNames.PlaybackRestarted =>
                 PlaybackRealtimeNotifier.NotifyRestartedAsync(dbContext, guildId, payload, cancellationToken),
 
-            MobileRealtimeEventNames.PlaybackPositionChanged =>
+            PlaybackEventNames.PlaybackPositionChanged =>
                 PlaybackRealtimeNotifier.NotifyPositionChangedAsync(dbContext, guildId, payload, cancellationToken),
 
-            MobileRealtimeEventNames.PlaybackPaused
+            PlaybackEventNames.PlaybackPaused
                 when payload.IsPaused =>
                 PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken),
 
-            MobileRealtimeEventNames.PlaybackResumed
+            PlaybackEventNames.PlaybackResumed
                 when !payload.IsPaused =>
                 PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken),
 
@@ -336,7 +336,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     /// <returns>The mapped, normalized, or configured value described above.</returns>
     private static string GetCurrentTrackEventName(string? trackIdentifier)
     {
-        return trackIdentifier is null ? MobileRealtimeEventNames.PlaybackStopped : MobileRealtimeEventNames.CurrentTrackChanged;
+        return trackIdentifier is null ? PlaybackEventNames.PlaybackStopped : PlaybackEventNames.CurrentTrackChanged;
     }
 
     /// <summary>

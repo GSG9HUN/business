@@ -1,8 +1,8 @@
 using Lavalink4NET;
-using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 using MelodiasMario.Playback.Host.Discord.Common.Localization;
 using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
@@ -12,7 +12,6 @@ using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Host.Runtime.Music.Playback;
-using Microsoft.Extensions.Logging;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Events;
 
@@ -37,12 +36,12 @@ internal sealed class DiscordPlaybackContinuation(
         recommendations.TryEnqueueAsync(session, item, cancellationToken);
 
     public Task ClearCurrentAsync() =>
-        currentTrackService.SetCurrentTrackAsync(session.GuildId, null, MobileRealtimeEventNames.PlaybackStopped);
+        currentTrackService.SetCurrentTrackAsync(session.GuildId, null, PlaybackEventNames.PlaybackStopped);
 
-    public Task NotifyEmptyAsync() => notifications.NotifyQueueEmptyAsync(channel, default);
+    public Task NotifyEmptyAsync() => notifications.NotifyQueueEmptyAsync(channel, CancellationToken.None);
 
     public Task ReportLoadFailureAsync(QueueItemRecord item) =>
-        playbackStateRepository.SetCurrentTrackAsync(session.GuildId, item.TrackIdentifier, item.Id, MobileRealtimeEventNames.PlaybackLoadFailed);
+        playbackStateRepository.SetCurrentTrackAsync(session.GuildId, item.TrackIdentifier, item.Id, PlaybackEventNames.PlaybackLoadFailed);
 
     public async Task<string?> ReloadAsync(QueueItemRecord item)
     {

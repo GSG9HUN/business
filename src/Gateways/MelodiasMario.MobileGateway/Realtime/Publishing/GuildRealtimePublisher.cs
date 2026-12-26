@@ -3,6 +3,7 @@ using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
 using MelodiasMario.MobileGateway.Public.Realtime.Snapshots.Interface;
+using MelodiasMario.Playback.Contracts.Realtime;
 using Microsoft.AspNetCore.SignalR;
 
 namespace MelodiasMario.MobileGateway.Realtime.Publishing;
@@ -85,11 +86,11 @@ public sealed class GuildRealtimePublisher(
                 }
             }
 
-            const string playbackEvent = MobileRealtimeEventNames.PlaybackSnapshotChanged;
-            const string queueEvent = MobileRealtimeEventNames.QueueSnapshotChanged;
-            const string statusEvent = MobileRealtimeEventNames.GuildBotStatusChanged;
-            const string effectsEvent = MobileRealtimeEventNames.AudioEffectsSnapshotChanged;
-            const string settingsEvent = MobileRealtimeEventNames.ServerSettingsChanged;
+            const string playbackEvent = RealtimeCallbackNames.PlaybackSnapshotChanged;
+            const string queueEvent = RealtimeCallbackNames.QueueSnapshotChanged;
+            const string statusEvent = RealtimeCallbackNames.GuildBotStatusChanged;
+            const string effectsEvent = RealtimeCallbackNames.AudioEffectsSnapshotChanged;
+            const string settingsEvent = RealtimeCallbackNames.ServerSettingsChanged;
 
             if (playback is not null)
             {
@@ -106,7 +107,7 @@ public sealed class GuildRealtimePublisher(
                 );
             }
 
-            const string volumeEvent = MobileRealtimeEventNames.VolumeChanged;
+            const string volumeEvent = RealtimeCallbackNames.VolumeChanged;
             await SendAsync(RealtimeTopic.Volume, volumeEvent, new VolumeChangedEvent(id, volumeEvent, now, volume, version, Reset: true));
 
             if (queue is not null)
@@ -138,7 +139,7 @@ public sealed class GuildRealtimePublisher(
     /// <inheritdoc/>
     public async Task PublishPlaybackAsync(ulong guildId, string eventName, long version, string? payloadJson, long? streamVersion, CancellationToken cancellationToken = default)
     {
-        if (eventName == MobileRealtimeEventNames.VolumeChanged)
+        if (eventName == RealtimeCallbackNames.VolumeChanged)
         {
             if (!subscriptions.HasSubscribers(guildId, RealtimeTopic.Volume))
             {
@@ -165,11 +166,11 @@ public sealed class GuildRealtimePublisher(
 
         switch (eventName)
         {
-            case MobileRealtimeEventNames.PlaybackPaused:
-            case MobileRealtimeEventNames.PlaybackResumed:
-            case MobileRealtimeEventNames.PlaybackRestarted
+            case PlaybackDeltaSources.PlaybackPaused:
+            case PlaybackDeltaSources.PlaybackResumed:
+            case PlaybackDeltaSources.PlaybackRestarted
                 when payloadJson is not null:
-            case MobileRealtimeEventNames.PlaybackPositionChanged:
+            case PlaybackDeltaSources.PlaybackPositionChanged:
                 var state = RealtimePayloadReader.ReadPlaybackState(guildId, eventName, version, streamVersion, payloadJson);
 
                 if (state is null)
@@ -178,10 +179,10 @@ public sealed class GuildRealtimePublisher(
                     return;
                 }
 
-                await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackStateDelta, state, cancellationToken);
+                await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.PlaybackStateDelta, state, cancellationToken);
                 return;
 
-            case MobileRealtimeEventNames.RepeatModeChanged:
+            case PlaybackDeltaSources.RepeatModeChanged:
                 var repeat = RealtimePayloadReader.ReadRepeatMode(guildId, version, streamVersion, payloadJson);
 
                 if (repeat is null)
@@ -190,7 +191,7 @@ public sealed class GuildRealtimePublisher(
                     return;
                 }
 
-                await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.RepeatModeDelta, repeat, cancellationToken);
+                await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.RepeatModeDelta, repeat, cancellationToken);
                 return;
         }
 
@@ -204,7 +205,7 @@ public sealed class GuildRealtimePublisher(
         }
 
         var updateSnapshot = new PlaybackSnapshotEvent(guildId.ToString(), eventName, DateTimeOffset.UtcNow, snapshot, version, StreamVersion: streamVersion);
-        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.PlaybackSnapshotChanged, updateSnapshot, cancellationToken);
+        await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.PlaybackSnapshotChanged, updateSnapshot, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -272,8 +273,8 @@ public sealed class GuildRealtimePublisher(
                     "StreamVersion: {StreamVersion}",
                     eventName,
                     delta is null
-                        ? MobileRealtimeEventNames.QueueSnapshotChanged
-                        : MobileRealtimeEventNames.QueueDelta,
+                        ? RealtimeCallbackNames.QueueSnapshotChanged
+                        : RealtimeCallbackNames.QueueDelta,
                     guildId,
                     version,
                     streamVersion
@@ -303,27 +304,27 @@ public sealed class GuildRealtimePublisher(
 
     private async Task SendQueueSnapshotAsync(string connectionId, QueueSnapshotEvent snapshot, CancellationToken cancellationToken)
     {
-        await hubContext.Clients.Client(connectionId).SendAsync(MobileRealtimeEventNames.QueueSnapshotChanged, snapshot, cancellationToken);
+        await hubContext.Clients.Client(connectionId).SendAsync(RealtimeCallbackNames.QueueSnapshotChanged, snapshot, cancellationToken);
 
-        RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueSnapshotChanged, snapshot, 1);
+        RealtimeMetrics.Record(RealtimeTopic.Queue, RealtimeCallbackNames.QueueSnapshotChanged, snapshot, 1);
     }
 
     private async Task SendQueueDeltaAsync(string connectionId, QueueDeltaEvent delta, CancellationToken cancellationToken)
     {
         var client = hubContext.Clients.Client(connectionId);
 
-        await client.SendAsync(MobileRealtimeEventNames.QueueDelta, delta, cancellationToken);
+        await client.SendAsync(RealtimeCallbackNames.QueueDelta, delta, cancellationToken);
 
-        RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueDelta, delta, 1);
+        RealtimeMetrics.Record(RealtimeTopic.Queue, RealtimeCallbackNames.QueueDelta, delta, 1);
 
         var revision = new QueueRevisionEvent(
             GuildId: delta.GuildId,
             StreamVersion: delta.StreamVersion
         );
 
-        await client.SendAsync(MobileRealtimeEventNames.QueueRevision, revision, cancellationToken);
+        await client.SendAsync(RealtimeCallbackNames.QueueRevision, revision, cancellationToken);
 
-        RealtimeMetrics.Record(RealtimeTopic.Queue, MobileRealtimeEventNames.QueueRevision, revision, 1);
+        RealtimeMetrics.Record(RealtimeTopic.Queue, RealtimeCallbackNames.QueueRevision, revision, 1);
     }
 
     /// <inheritdoc/>
@@ -337,7 +338,7 @@ public sealed class GuildRealtimePublisher(
         var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
         var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
 
-        await PublishGuildEventAsync(guildId, eventName, MobileRealtimeEventNames.GuildBotStatusChanged, payload, cancellationToken);
+        await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.GuildBotStatusChanged, payload, cancellationToken);
     }
 
     /// <inheritdoc/>

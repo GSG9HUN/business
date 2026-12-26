@@ -22,9 +22,9 @@ internal static class RealtimeMetrics
     internal static bool IsSmaller(QueueSnapshotEvent snapshot, QueueDeltaEvent delta)
     {
         var revision = new QueueRevisionEvent(GuildId: delta.GuildId, StreamVersion: delta.StreamVersion);
-        var snapshotBytes = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueSnapshotChanged, [snapshot])).Length;
-        var deltaBytes = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueDelta, [delta])).Length;
-        var revisionBytes = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueRevision, [revision])).Length;
+        var snapshotBytes = Protocol.GetMessageBytes(new InvocationMessage(RealtimeCallbackNames.QueueSnapshotChanged, [snapshot])).Length;
+        var deltaBytes = Protocol.GetMessageBytes(new InvocationMessage(RealtimeCallbackNames.QueueDelta, [delta])).Length;
+        var revisionBytes = Protocol.GetMessageBytes(new InvocationMessage(RealtimeCallbackNames.QueueRevision, [revision])).Length;
 
         var incrementalBytes = deltaBytes + revisionBytes;
 

@@ -63,9 +63,10 @@ public sealed class UserRealtimeWorker(
                     continue;
                 }
 
-                if (!_favoriteVersions.TryGetValue(userId, out var previousVersion) || previousVersion != version)
+                var hasPrevious = _favoriteVersions.TryGetValue(userId, out var previousVersion);
+                if (!hasPrevious || previousVersion != version)
                 {
-                    await PublishAsync(userId, MobileRealtimeEventNames.FavoritesChanged, cancellationToken);
+                    await PublishAsync(userId, RealtimeCallbackNames.FavoritesChanged, cancellationToken, reset: !hasPrevious);
                 }
 
                 _favoriteVersions[userId] = version;
@@ -94,12 +95,12 @@ public sealed class UserRealtimeWorker(
 
                 if (!hasPrevious || previous!.Version != current.Version)
                 {
-                    await PublishAsync(userId, MobileRealtimeEventNames.GuildListChanged, cancellationToken);
+                    await PublishAsync(userId, RealtimeCallbackNames.GuildListChanged, cancellationToken, reset: !hasPrevious);
                 }
 
                 if (hasPrevious && previous!.ActivePremiumGuilds != current.ActivePremiumGuilds)
                 {
-                    await PublishAsync(userId, MobileRealtimeEventNames.GuildAccessChanged, cancellationToken);
+                    await PublishAsync(userId, RealtimeCallbackNames.GuildAccessChanged, cancellationToken);
                 }
 
                 _guildVersions[userId] = current;
@@ -111,13 +112,14 @@ public sealed class UserRealtimeWorker(
         }
     }
 
-    private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken)
+    private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken, bool reset = false)
     {
-        var topic = eventName == MobileRealtimeEventNames.FavoritesChanged ? RealtimeTopic.Favorites : RealtimeTopic.Guilds;
+        var topic = eventName == RealtimeCallbackNames.FavoritesChanged ? RealtimeTopic.Favorites : RealtimeTopic.Guilds;
         var payload = new
         {
             EventName = eventName,
-            UpdatedAtUtc = DateTimeOffset.UtcNow
+            UpdatedAtUtc = DateTimeOffset.UtcNow,
+            Reset = reset
         };
         if (RealtimeMetrics.Enabled)
         {

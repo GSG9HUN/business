@@ -5,7 +5,7 @@ import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.GuildBotStatusRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.InvalidDelta
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.PlaybackStateDelta
 import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
@@ -44,8 +44,7 @@ internal fun MobileRealtimeEvent.topic(): RealtimeTopic {
         is BotControlCommandRealtimeEvent -> RealtimeTopic.Commands
 
         is UserRealtimeEvent -> when (eventName) {
-            MobileRealtimeEventNames.FAVORITES_CHANGED ->
-                RealtimeTopic.Favorites
+            RealtimeEventNames.FAVORITES_CHANGED -> RealtimeTopic.Favorites
 
             else -> RealtimeTopic.Guilds
         }

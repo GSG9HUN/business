@@ -2,7 +2,7 @@ package com.dc.melodiasmario.core.realtime.screen
 
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveGuildRealtimeUseCase
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeConnectionStateUseCase
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.realtime.events.playlistChanges
 import com.dc.melodiasmario.core.realtime.lifecycle.RealtimeRefreshObserver
@@ -28,9 +28,9 @@ class PlaylistTrackRealtime(private val guild: ObserveGuildRealtimeUseCase, conn
             .playlistChanges(playlistId = playlistId)
             .mapNotNull { event ->
                 when (event.eventName) {
-                    MobileRealtimeEventNames.PLAYLIST_DELETED -> PlaylistDetailChange.Deleted
-                    MobileRealtimeEventNames.PLAYLIST_UPDATED,
-                    MobileRealtimeEventNames.PLAYLIST_TRACKS_CHANGED -> PlaylistDetailChange.Refresh
+                    RealtimeEventNames.PLAYLIST_DELETED -> PlaylistDetailChange.Deleted
+                    RealtimeEventNames.PLAYLIST_UPDATED,
+                    RealtimeEventNames.PLAYLIST_TRACKS_CHANGED -> PlaylistDetailChange.Refresh
                     else -> null
                 }
             }
