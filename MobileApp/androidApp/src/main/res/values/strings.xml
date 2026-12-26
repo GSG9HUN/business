@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MobileApp</string>
+    <string name="app_name">Melódiás Márió</string>
     <string name="playlist_results_channel">Lejátszási listák mentése</string>
     <string name="playlist_saved_title">Lejátszási lista elmentve</string>
     <string name="playlist_save_failed_title">Sikertelen playlistmentés</string>
