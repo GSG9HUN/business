@@ -42,11 +42,11 @@ internal data class QueueCommandMessages(
      */
     fun successMessageFor(commandType: String): String {
         return when (commandType) {
-            BotControlCommandTypes.Play -> added
-            BotControlCommandTypes.Remove -> removed
-            BotControlCommandTypes.Clear -> cleared
-            BotControlCommandTypes.Shuffle -> shuffled
-            BotControlCommandTypes.MoveToIndex -> moved
+            BotControlCommandTypes.PLAY -> added
+            BotControlCommandTypes.REMOVE -> removed
+            BotControlCommandTypes.CLEAR -> cleared
+            BotControlCommandTypes.SHUFFLE -> shuffled
+            BotControlCommandTypes.MOVE_TO_INDEX -> moved
             else -> succeeded
         }
     }
@@ -84,6 +84,5 @@ internal fun queueCommandMessages(): QueueCommandMessages = QueueCommandMessages
     failed = stringResource(resource = Res.string.queue_command_failed),
     invalidPosition = stringResource(resource = Res.string.queue_invalid_position),
     queueTooSmall = stringResource(resource = Res.string.queue_too_small),
-    userNotInVoiceChannel =
-        stringResource(resource = Res.string.queue_user_not_in_voice_channel)
+    userNotInVoiceChannel = stringResource(resource = Res.string.queue_user_not_in_voice_channel)
 )

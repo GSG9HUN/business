@@ -354,7 +354,7 @@ class CurrentTrackViewModel(
 
             CurrentTrackEvent.GuildClicked -> _effect.emit(value = CurrentTrackEffect.Navigation.GuildSelector)
             CurrentTrackEvent.ProfileClicked -> _effect.emit(value = CurrentTrackEffect.Navigation.Profile)
-            CurrentTrackEvent.DiscoveryClicked -> currentGuildId?.let { guildId ->
+            is CurrentTrackEvent.DiscoveryClicked -> currentGuildId?.let { guildId ->
                 _effect.emit(value = CurrentTrackEffect.Navigation.Discovery(guildId = guildId, favorites = event.favorites))
             }
 
