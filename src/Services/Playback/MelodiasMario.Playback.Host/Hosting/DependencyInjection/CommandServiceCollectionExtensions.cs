@@ -8,7 +8,8 @@ using MelodiasMario.Playback.Host.Discord.Features.Playback.Commands;
 using MelodiasMario.Playback.Host.Discord.Features.Playlists.Commands;
 using MelodiasMario.Playback.Host.Discord.Features.Queue.Commands;
 using MelodiasMario.Playback.Host.Discord.Features.Search.Commands;
-using Microsoft.Extensions.DependencyInjection;
+using MelodiasMario.Playback.Host.Discord.Features.Utility.Commands;
+using MelodiasMario.Playback.Host.Discord.Features.Utility.UseCases;
 
 namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
@@ -25,8 +26,9 @@ public static class CommandServiceCollectionExtensions
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
     public static IServiceCollection AddCommandServices(this IServiceCollection services)
     {
-        return services.AddTextCommands()
-            .AddDiscordCommands();
+        return services.AddCommandUseCases()
+            .AddTextCommands()
+            .AddSlashCommands();
     }
 
     /// <summary>
@@ -36,7 +38,10 @@ public static class CommandServiceCollectionExtensions
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
     private static IServiceCollection AddTextCommands(this IServiceCollection services)
     {
-        return services.AddSingleton<ICommand, JoinCommand>()
+        return services.AddSingleton<ICommand, HelpCommand>()
+            .AddSingleton<ICommand, PingCommand>()
+            .AddSingleton<ICommand, TagCommand>()
+            .AddSingleton<ICommand, JoinCommand>()
             .AddSingleton<ICommand, PlayCommand>()
             .AddSingleton<ICommand, SkipCommand>()
             .AddSingleton<ICommand, MusicConfigCommand>()
@@ -83,5 +88,12 @@ public static class CommandServiceCollectionExtensions
             .AddSingleton<ICommand, RenamePlaylistCommand>()
             .AddSingleton<ICommand, LoadPlaylistCommand>()
             .AddSingleton<ICommand, RepeatListCommand>();
+    }
+
+    private static IServiceCollection AddCommandUseCases(this IServiceCollection services)
+    {
+        return services.AddSingleton<HelpUseCase>()
+            .AddSingleton<PingUseCase>()
+            .AddSingleton<TagUseCase>();
     }
 }

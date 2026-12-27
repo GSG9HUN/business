@@ -10,16 +10,13 @@ using MelodiasMario.Playback.Host.Discord.Features.Playback.SlashCommands;
 using MelodiasMario.Playback.Host.Discord.Features.Playlists.SlashCommands;
 using MelodiasMario.Playback.Host.Discord.Features.Queue.SlashCommands;
 using MelodiasMario.Playback.Host.Discord.Features.Search.SlashCommands;
-using MelodiasMario.Playback.Host.Discord.Features.Utility.Commands;
 using MelodiasMario.Playback.Host.Discord.Features.Utility.SlashCommands;
-using MelodiasMario.Playback.Host.Discord.Features.Utility.UseCases;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
-public static class DiscordCommandRegistration
+public static class SlashCommandServiceCollectionExtensions
 {
-    private static readonly Type[] SlashCommands =
+    private static readonly Type[] SlashCommandTypes =
     [
         typeof(PingSlashCommand),
         typeof(HelpSlashCommand),
@@ -64,26 +61,27 @@ public static class DiscordCommandRegistration
         typeof(TwentyFourSevenSlashCommand),
     ];
 
-    public static IServiceCollection AddDiscordCommands(this IServiceCollection services)
+    public static IServiceCollection AddSlashCommands(this IServiceCollection services)
     {
-        services.AddSingleton<HelpUseCase>()
-            .AddSingleton<PingUseCase>()
-            .AddSingleton<TagUseCase>()
-            .AddSingleton<ICommand, HelpCommand>()
-            .AddSingleton<ICommand, PingCommand>()
-            .AddSingleton<ICommand, TagCommand>()
-            .AddSingleton<ISlashCommandExecutor, SlashCommandExecutor>()
+        services.AddSingleton<ISlashCommandExecutor, SlashCommandExecutor>()
             .AddSingleton<ISlashInteractionContextFactory, SlashInteractionContextFactory>();
 
-        foreach (var type in SlashCommands)
+        foreach (var type in SlashCommandTypes)
         {
             services.AddTransient(type);
         }
 
         return services.AddCommandsExtension((_, extension) =>
         {
-            extension.AddCommands(SlashCommands);
-            extension.AddProcessor(new SlashCommandProcessor());
+            extension.AddCommands(SlashCommandTypes);
+            extension.AddProcessor(new SlashCommandProcessor
+            {
+                Configuration = new SlashCommandConfiguration
+                {
+                    RegisterCommands = true,
+                    UnconditionallyOverwriteCommands = true
+                }
+            });
         }, new CommandsConfiguration { RegisterDefaultCommandProcessors = false });
     }
 }
