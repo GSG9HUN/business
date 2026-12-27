@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Host.Runtime.BotControl;
 using MelodiasMario.Playback.Infrastructure.BotCommands;
@@ -15,7 +16,9 @@ public sealed class DurableCommandTests
 
     [Theory]
     [InlineData("unknown")]
-    [InlineData(BotControlCommandTypes.Help)]
+    [InlineData("help")]
+    [InlineData("stop")]
+    [InlineData("leave")]
     public async Task UndispatchedTypesReturnStableFailure(string type)
     {
         var dispatcher = new BotControlCommandDispatcher(null!, new BotControlResultFactory(), null!, null!,

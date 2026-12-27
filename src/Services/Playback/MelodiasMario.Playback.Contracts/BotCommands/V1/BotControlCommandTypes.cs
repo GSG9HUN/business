@@ -1,7 +1,7 @@
-namespace MelodiasMario.MobileGateway.Clients.Models;
+﻿namespace MelodiasMario.Playback.Contracts.BotCommands.V1;
 
 /// <summary>
-/// Defines command types submitted to the playback service.
+/// Defines command types supported by the mobile playback contract.
 /// </summary>
 public static class BotControlCommandTypes
 {
@@ -9,8 +9,6 @@ public static class BotControlCommandTypes
     public const string AudioEffects = "audioEffects";
 
     public const string Join = "join";
-    public const string Leave = "leave";
-    public const string Stop = "stop";
 
     public const string Play = "play";
     public const string Pause = "pause";

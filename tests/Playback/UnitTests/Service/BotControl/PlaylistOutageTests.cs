@@ -1,3 +1,4 @@
+using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Host.Discord.Common.Adapters;
