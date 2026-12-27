@@ -10,31 +10,24 @@ public class CommandNameValidationFilter : IEndpointFilter
 {
     private const string RouteKey = "commandName";
 
-    private static readonly string[] AllowedCommands =
-    [
-        BotControlCommandTypes.Join,
-        BotControlCommandTypes.Pause,
-        BotControlCommandTypes.Resume,
-        BotControlCommandTypes.Skip,
-        BotControlCommandTypes.Previous,
-        BotControlCommandTypes.Leave,
-        BotControlCommandTypes.Stop,
-        BotControlCommandTypes.Repeat,
-        BotControlCommandTypes.RepeatList
-    ];
-
-    private static readonly Dictionary<string, string> Commands =
-        AllowedCommands.ToDictionary(
-            name => name,
-            name => name == BotControlCommandTypes.Stop
-                ? BotControlCommandTypes.Leave
-                : name,
-            StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> AllowedCommands =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            BotControlCommandTypes.Join,
+            BotControlCommandTypes.Pause,
+            BotControlCommandTypes.Resume,
+            BotControlCommandTypes.Skip,
+            BotControlCommandTypes.Previous,
+            BotControlCommandTypes.Repeat,
+            BotControlCommandTypes.RepeatList
+        };
 
     /// <summary>
     /// Resolves the canonical playback command before execution.
     /// </summary>
-    public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    public ValueTask<object?> InvokeAsync(
+        EndpointFilterInvocationContext context,
+        EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
 
@@ -42,7 +35,7 @@ public class CommandNameValidationFilter : IEndpointFilter
             ?.ToString()
             ?.Trim();
 
-        if (name is null || !Commands.TryGetValue(name, out var command))
+        if (name is null || !AllowedCommands.TryGetValue(name, out var command))
         {
             return ValueTask.FromResult<object?>(BadRequest(new
             {

@@ -50,6 +50,7 @@ import com.dc.melodiasmario.core.commonui.music.components.rememberMAddMusicLabe
 import com.dc.melodiasmario.core.commonui.music.mapper.musicStatusSheetState
 import com.dc.melodiasmario.core.commonui.reorder.ReorderDragContainer
 import com.dc.melodiasmario.core.commonui.reorder.ReorderableListDefaults
+import com.dc.melodiasmario.core.commonui.reorder.queueItemKey
 import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
@@ -220,7 +221,7 @@ fun CurrentTrackScreen(
                     .weight(weight = 1f),
                 listState = listState,
                 itemKeys = uiState.queue.tracks.mapIndexed { index, track ->
-                    track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index"
+                    track.queueItemKey(index = index)
                 },
                 enabled = uiState.queue.tracks.isNotEmpty() && !uiState.actions.isCommandInFlight,
                 onMove = { fromIndex, toIndex ->
@@ -362,7 +363,7 @@ fun CurrentTrackScreen(
                         }
                     }
 
-                    item(key = "player-shortcuts") {
+                    item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
@@ -403,7 +404,7 @@ fun CurrentTrackScreen(
                         queueBatchItems(
                             items = uiState.queue.tracks,
                             displayTracks = uiState.queue.displayTracks,
-                            key = { index, track -> track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index" }
+                            key = { index, track -> track.queueItemKey(index = index) }
                         ) { index, track ->
                             MTrackItemRow(
                                 modifier = Modifier.animateItem()

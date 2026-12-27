@@ -104,7 +104,6 @@ public sealed class MobileGatewayTests
     [Fact]
     public async Task DiscoveryOutageDoesNotBreakQueueOrDuplicateCommands()
     {
-        var submissions = 0;
         await using var app = await StartAsync(request =>
         {
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
@@ -124,12 +123,6 @@ public sealed class MobileGatewayTests
                         guildId = 123,
                         data = Array.Empty<object>()
                     });
-                case "/internal/v1/playback/commands":
-                    submissions++;
-                    var body = request.Content!.ReadFromJsonAsync<SubmitBotCommand>().GetAwaiter().GetResult();
-                    Assert.Equal(new SubmitBotCommand(123, 42, "leave", null, "key-1"), body);
-                    return Reply(new BotCommandContract("cmd", 123, 42, "leave", "Pending", null,
-                        DateTimeOffset.UtcNow, null, null, null), HttpStatusCode.Accepted);
                 default:
                     throw new InvalidOperationException("Unexpected owner request.");
             }
@@ -141,11 +134,6 @@ public sealed class MobileGatewayTests
         Assert.Equal("""{"guildId":"123","trackCount":0,"tracks":[],"displayTracks":[]}""",
             await http.GetStringAsync("/api/guilds/123/queue"));
         http.DefaultRequestHeaders.Add("Idempotency-Key", "key-1");
-        var command = await http.PostAsync("/api/guilds/123/playback/stop", null);
-        Assert.Equal(HttpStatusCode.Accepted, command.StatusCode);
-        Assert.Equal("/api/commands/cmd", command.Headers.Location!.OriginalString);
-        Assert.Equal("""{"commandId":"cmd","type":"leave","state":"pending"}""", await command.Content.ReadAsStringAsync());
-        Assert.Equal(1, submissions);
     }
 
     [Fact]
@@ -557,6 +545,25 @@ public sealed class MobileGatewayTests
         {
             Assert.Equal(operation, messages[1].Payload.GetProperty("eventName").GetString());
         }
+    }
+
+    [Theory]
+    [InlineData("stop")]
+    [InlineData("leave")]
+    public async Task UnsupportedPlaybackActionIsRejected(string name)
+    {
+        await using var app = await StartAsync(request =>
+            request.RequestUri!.AbsolutePath == "/internal/v1/identity/guilds/access"
+                ? Reply(new { value = 0 })
+                : throw new InvalidOperationException("Unexpected owner request."));
+
+        using var http = Authorized(app);
+
+        http.DefaultRequestHeaders.Add("Idempotency-Key", "reject-1");
+
+        using var response = await http.PostAsync($"/api/guilds/123/playback/{name}", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
 }

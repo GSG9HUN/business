@@ -41,6 +41,8 @@ import androidx.compose.material3.Icon
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.Res as CommonUiRes
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.ic_add
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.ic_player_headphones
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.now_playing_idle
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.now_playing_join
 
 /**
  * Displays the disconnected or connected idle player.
