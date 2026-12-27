@@ -9,7 +9,6 @@ using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Host.Security;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,7 +39,7 @@ public sealed class PlaybackCommandEndpointTests
         using var http = app.GetTestClient();
         var settings = InternalClientSettings.Read(builder.Configuration, "mobile-gateway", "playback");
         var client = new PlaybackCommandClient(http, settings);
-        var request = new SubmitBotCommand(123, 42, "guild_settings", "{}", "key");
+        var request = new SubmitBotCommand(123, 42, "guildSettings", "{}", "key");
         var command = await client.SubmitAsync(request, default);
         Assert.Equal("cmd", command.CommandId);
         Assert.Equal(command, await client.StatusAsync(command.CommandId, 42, default));
@@ -70,7 +69,7 @@ public sealed class PlaybackCommandEndpointTests
 
     private sealed class FakeBridge : IPlaybackCommandBridge
     {
-        private readonly BotCommandContract _command = new("cmd", 123, 42, "guild_settings", "Pending", null,
+        private readonly BotCommandContract _command = new("cmd", 123, 42, "guildSettings", "Pending", null,
             DateTimeOffset.UtcNow, null, null, null);
 
         public Task<BotCommandContract> SubmitAsync(SubmitBotCommand request, CancellationToken cancellationToken)

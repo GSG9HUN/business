@@ -3,43 +3,60 @@ using static Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Validation;
 
+/// <summary>
+/// Validates and normalizes mobile playback command names.
+/// </summary>
 public class CommandNameValidationFilter : IEndpointFilter
 {
-    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var routeValues = context.HttpContext.Request.RouteValues;
-        var commandName = routeValues["commandName"]?.ToString();
+    private const string RouteKey = "commandName";
 
-        if (!TryNormalize(commandName, out var normalizedCommand))
+    private static readonly string[] AllowedCommands =
+    [
+        BotControlCommandTypes.Join,
+        BotControlCommandTypes.Pause,
+        BotControlCommandTypes.Resume,
+        BotControlCommandTypes.Skip,
+        BotControlCommandTypes.Previous,
+        BotControlCommandTypes.Leave,
+        BotControlCommandTypes.Stop,
+        BotControlCommandTypes.Repeat,
+        BotControlCommandTypes.RepeatList
+    ];
+
+    private static readonly Dictionary<string, string> Commands =
+        AllowedCommands.ToDictionary(
+            name => name,
+            name => name == BotControlCommandTypes.Stop
+                ? BotControlCommandTypes.Leave
+                : name,
+            StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Resolves the canonical playback command before execution.
+    /// </summary>
+    public ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var http = context.HttpContext;
+
+        var name = http.Request.RouteValues[RouteKey]
+            ?.ToString()
+            ?.Trim();
+
+        if (name is null || !Commands.TryGetValue(name, out var command))
         {
-            return BadRequest(new
+            return ValueTask.FromResult<object?>(BadRequest(new
             {
                 Code = ApiErrorCode.Validation,
                 Message = "Invalid playback command.",
-                Errors = new Dictionary<string, string[]> { ["commandName"] = ["Allowed values: join, pause, resume, skip, previous, leave, stop, repeat, repeatList."] }
-            });
+                Errors = new Dictionary<string, string[]>
+                {
+                    [RouteKey] = [$"Allowed values: {string.Join(", ", AllowedCommands)}."]
+                }
+            }));
         }
 
-        context.HttpContext.Items["commandName"] = normalizedCommand;
-        return await next(context);
-    }
+        http.Items[RouteKey] = command;
 
-    private static bool TryNormalize(string? commandName, out string normalizedCommand)
-    {
-        normalizedCommand = commandName?.Trim()
-            .ToLowerInvariant() switch
-        {
-            BotControlCommandTypes.Pause => BotControlCommandTypes.Pause,
-            BotControlCommandTypes.Resume => BotControlCommandTypes.Resume,
-            BotControlCommandTypes.Skip => BotControlCommandTypes.Skip,
-            BotControlCommandTypes.Previous => BotControlCommandTypes.Previous,
-            BotControlCommandTypes.Leave => BotControlCommandTypes.Leave,
-            BotControlCommandTypes.Stop => BotControlCommandTypes.Leave,
-            BotControlCommandTypes.Repeat => BotControlCommandTypes.Repeat,
-            BotControlCommandTypes.Join => BotControlCommandTypes.Join,
-            "repeatlist" => BotControlCommandTypes.RepeatList,
-            _ => string.Empty
-        };
-        return normalizedCommand.Length > 0;
+        return next(context);
     }
 }

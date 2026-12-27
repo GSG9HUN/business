@@ -60,9 +60,9 @@ internal sealed class GuildSettingsFixture : IAsyncDisposable
 
     internal void ExpectCommand(GuildSettingsChange change, bool generatedKey = false)
     {
-        var command = new BotControlCommandRecord("id", 123, 42, "guild_settings", BotControlCommandState.Pending,
+        var command = new BotControlCommandRecord("id", 123, 42, "guildSettings", BotControlCommandState.Pending,
             JsonSerializer.Serialize(change), null, DateTimeOffset.UtcNow, null, null, null);
-        Commands.Setup(repository => repository.EnqueueOnceAsync(123, 42, "guild_settings", command.PayloadJson,
+        Commands.Setup(repository => repository.EnqueueOnceAsync(123, 42, "guildSettings", command.PayloadJson,
             It.Is<string>(key => generatedKey ? IsGeneratedKey(key) : key == CommandKey), It.IsAny<CancellationToken>()))
             .Callback(() => _pending = command)
             .ReturnsAsync(command);

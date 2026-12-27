@@ -6,14 +6,14 @@ namespace MelodiasMario.Playback.Core.BotCommands;
 public static class BotControlCommandTypes
 {
     /// <summary>Updates one guild music preference through the bot's live authorization boundary.</summary>
-    public const string GuildSettings = "guild_settings";
+    public const string GuildSettings = "guildSettings";
 
 
     /// <summary>Inspects or changes guild audio filters and custom presets.</summary>
-    public const string AudioEffects = "audio_effects";
+    public const string AudioEffects = "audioEffects";
 
     /// <summary>Changes the server player output volume.</summary>
-    public const string SetVolume = "set_volume";
+    public const string SetVolume = "setVolume";
 
     /// <summary>
     /// The bot control command type for mentioning a user.
