@@ -132,6 +132,9 @@ sealed interface CurrentTrackEvent {
      */
     data object ShuffleClicked : CurrentTrackEvent
 
+    /** Requests joining the user's current voice channel. */
+    data object JoinClicked : CurrentTrackEvent
+
     /**
      * Describes the play pause clicked variant of [CurrentTrackEvent].
      */
@@ -225,6 +228,7 @@ fun CurrentTrackEvent.isCommandEvent(): Boolean {
         CurrentTrackEvent.PreviousClicked,
         CurrentTrackEvent.RepeatClicked,
         CurrentTrackEvent.ShuffleClicked,
+        CurrentTrackEvent.JoinClicked,
         CurrentTrackEvent.PlayPauseClicked,
         is CurrentTrackEvent.MoveToIndexClicked,
         CurrentTrackEvent.SelectedSearchResultAddClicked -> true

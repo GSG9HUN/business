@@ -12,6 +12,7 @@ enum class ToastOperation(vararg val events: String) {
     Toggle(RealtimeEventNames.PLAYBACK_PAUSED, RealtimeEventNames.PLAYBACK_RESUMED),
     Next(RealtimeEventNames.PLAYBACK_STARTED, RealtimeEventNames.CURRENT_TRACK_CHANGED, RealtimeEventNames.PLAYBACK_STOPPED),
     Previous(RealtimeEventNames.PLAYBACK_PREVIOUS_STARTED),
+    Join(RealtimeEventNames.BOT_JOINED_VOICE_CHANNEL),
     Repeat(RealtimeEventNames.REPEAT_MODE_CHANGED),
     Add(RealtimeEventNames.QUEUE_ITEMS_ADDED),
     Remove(RealtimeEventNames.QUEUE_ITEM_REMOVED),
@@ -30,18 +31,19 @@ enum class ToastOperation(vararg val events: String) {
     companion object {
         /** Unrelated successes and errors are never suppressed. */
         fun fromCommand(commandType: String): ToastOperation? = when (commandType) {
-            BotControlCommandTypes.SetVolume -> Volume
-            BotControlCommandTypes.Seek -> Seek
-            BotControlCommandTypes.Pause -> Pause
-            BotControlCommandTypes.Resume -> Resume
-            BotControlCommandTypes.Skip -> Next
-            BotControlCommandTypes.Previous -> Previous
-            BotControlCommandTypes.Repeat, BotControlCommandTypes.RepeatList -> Repeat
-            BotControlCommandTypes.Play -> Add
-            BotControlCommandTypes.Remove -> Remove
-            BotControlCommandTypes.Clear -> Clear
-            BotControlCommandTypes.Shuffle -> Shuffle
-            BotControlCommandTypes.MoveToIndex -> Move
+            BotControlCommandTypes.SET_VOLUME -> Volume
+            BotControlCommandTypes.SEEK -> Seek
+            BotControlCommandTypes.PAUSE -> Pause
+            BotControlCommandTypes.RESUME -> Resume
+            BotControlCommandTypes.SKIP -> Next
+            BotControlCommandTypes.PREVIOUS -> Previous
+            BotControlCommandTypes.REPEAT, BotControlCommandTypes.REPEAT_LIST -> Repeat
+            BotControlCommandTypes.PLAY -> Add
+            BotControlCommandTypes.REMOVE -> Remove
+            BotControlCommandTypes.CLEAR -> Clear
+            BotControlCommandTypes.SHUFFLE -> Shuffle
+            BotControlCommandTypes.MOVE_TO_INDEX -> Move
+            BotControlCommandTypes.JOIN -> Join
             else -> null
         }
     }

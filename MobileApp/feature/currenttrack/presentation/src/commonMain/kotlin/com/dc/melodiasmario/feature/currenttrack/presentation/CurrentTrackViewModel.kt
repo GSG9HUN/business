@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dc.melodiasmario.core.commonui.music.validation.canSubmitMusicInput
 import com.dc.melodiasmario.core.commonui.playbacknotification.PlaybackNotificationController
 import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStatusUseCase
+import com.dc.melodiasmario.core.domain.currenttrack.usecase.JoinVoiceChannelUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
@@ -76,6 +77,7 @@ class CurrentTrackViewModel(
     private val nextTrackUseCase: NextTrackUseCase,
     private val previousTrackUseCase: PreviousTrackUseCase,
     private val playUseCase: PlayUseCase,
+    private val joinVoiceChannelUseCase: JoinVoiceChannelUseCase,
     private val pauseUseCase: PauseUseCase,
     private val setRepeatModeUseCase: SetRepeatModeUseCase,
     private val seekTrackUseCase: SeekTrackUseCase,
@@ -93,7 +95,7 @@ class CurrentTrackViewModel(
     private val observeBotCommandStatusUseCase: ObserveBotCommandStatusUseCase,
     private val realtime: PlayerRealtime
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(value = CurrentTrackUiState())
+    private val _uiState = MutableStateFlow(value = CurrentTrackUiState(isLoading = true))
 
     /**
      * Read-only presentation state observed by UI consumers.
@@ -107,7 +109,7 @@ class CurrentTrackViewModel(
         .stateIn(
             scope = viewModelScope,
             started = WhileSubscribed(),
-            initialValue = CurrentTrackUiState()
+            initialValue = CurrentTrackUiState(isLoading = true)
         )
     private val playbackMonitorObserver = PlaybackMonitorObserver(
         coroutineScope = viewModelScope,
@@ -148,6 +150,7 @@ class CurrentTrackViewModel(
         nextTrackUseCase = nextTrackUseCase,
         previousTrackUseCase = previousTrackUseCase,
         playUseCase = playUseCase,
+        joinVoiceChannelUseCase = joinVoiceChannelUseCase,
         pauseUseCase = pauseUseCase,
         setRepeatModeUseCase = setRepeatModeUseCase,
         seekTrackUseCase = seekTrackUseCase,
@@ -163,26 +166,26 @@ class CurrentTrackViewModel(
                 command = command,
                 onSucceeded = {
                     val completionEffect = when (command.type) {
-                        BotControlCommandTypes.Seek -> CurrentTrackEffect.Message.SeekSucceeded
-                        BotControlCommandTypes.SetVolume -> CurrentTrackEffect.Message.VolumeSucceeded
+                        BotControlCommandTypes.SEEK -> CurrentTrackEffect.Message.SeekSucceeded
+                        BotControlCommandTypes.SET_VOLUME -> CurrentTrackEffect.Message.VolumeSucceeded
                         else -> CurrentTrackEffect.Message.BotCommandSucceeded(commandType = command.type)
                     }
                     _effect.emit(value = completionEffect)
                 },
                 onFailed = { errorKey ->
-                    if (command.type == BotControlCommandTypes.MoveToIndex && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                    if (command.type == BotControlCommandTypes.MOVE_TO_INDEX && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
                         refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue))
                     }
 
                     _effect.emit(
                         value = when (command.type) {
-                            BotControlCommandTypes.Seek -> {
+                            BotControlCommandTypes.SEEK -> {
                                 errorKey?.takeIf { receivedKey -> receivedKey == "playback_audio_outcome_unknown" }
                                     ?.let { CurrentTrackEffect.Message.SeekOutcomeUnknown }
                                     ?: CurrentTrackEffect.Message.SeekFailed
                             }
 
-                            BotControlCommandTypes.SetVolume -> {
+                            BotControlCommandTypes.SET_VOLUME -> {
                                 errorKey?.takeIf { receivedKey -> receivedKey == "playback_audio_outcome_unknown" }
                                     ?.let { CurrentTrackEffect.Message.VolumeOutcomeUnknown }
                                     ?: CurrentTrackEffect.Message.VolumeFailed
@@ -200,11 +203,19 @@ class CurrentTrackViewModel(
                     }
 
                     when (command.type) {
-                        BotControlCommandTypes.Seek -> {
+                        BotControlCommandTypes.SEEK -> {
                             _effect.emit(value = CurrentTrackEffect.Message.SeekOutcomeUnknown)
                         }
 
-                        BotControlCommandTypes.SetVolume -> {
+                        BotControlCommandTypes.JOIN -> {
+                            _effect.emit(
+                                value = CurrentTrackEffect.Message.BotCommandFailed(
+                                    commandType = command.type,
+                                    errorKey = "JoinUnconfirmed")
+                            )
+                        }
+
+                        BotControlCommandTypes.SET_VOLUME -> {
                             _effect.emit(value = CurrentTrackEffect.Message.VolumeOutcomeUnknown)
                         }
                     }
@@ -288,6 +299,8 @@ class CurrentTrackViewModel(
             CurrentTrackEvent.MusicStatusDismissed -> _uiState.update { currentUiState ->
                 currentUiState.copy(showMusicStatus = false)
             }
+
+            CurrentTrackEvent.JoinClicked -> runCommandIfIdle { handleCommandEvent(event = event) }
 
             CurrentTrackEvent.ServerSettingsClicked -> currentGuildId?.let { guildId ->
                 _effect.emit(value = CurrentTrackEffect.Navigation.ServerSettings(guildId = guildId))
@@ -496,7 +509,7 @@ class CurrentTrackViewModel(
         val track = playbackState.currentTrack?.takeIf { currentTrack -> currentTrack.guildId == guildId }
         _uiState.update { value ->
             value.copy(
-                isLoading = track == null && playbackState.isRefreshing,
+                isLoading = playbackState.isRefreshing && track?.currentTrack == null && track?.guildBotStatus == null && value.header.guildBotStatus == null,
                 errorMessage = playbackState.errorMessage.takeIf { track == null },
                 header = value.header.copy(
                     guildName = track?.guildName.orEmpty(),
