@@ -21,7 +21,10 @@ sealed interface CurrentTrackEvent {
     data object FavoriteClicked : CurrentTrackEvent
 
     /** Opens the separate three-view discovery feature. */
-    data object DiscoveryClicked : CurrentTrackEvent
+    /**
+     * Opens discovery with the requested initial section.
+     */
+    data class DiscoveryClicked(val favorites: Boolean = false) : CurrentTrackEvent
 
     /** Opens the guild audio-effect destination from the shortcut below the player card. */
     data object AudioEffectsClicked : CurrentTrackEvent

@@ -21,13 +21,19 @@ import androidx.compose.ui.unit.sp
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.Res
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_discovery
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_favorites
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.ic_discovery
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.ic_player_favorite_outline
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Opens Discovery using the matching player shortcut style beside sound settings. */
 @Composable
-internal fun DiscoveryNavigationButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DiscoveryNavigationButton(
+    modifier: Modifier = Modifier,
+    favorites: Boolean = false,
+    onClick: () -> Unit
+) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,
@@ -45,13 +51,25 @@ internal fun DiscoveryNavigationButton(onClick: () -> Unit, modifier: Modifier =
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = painterResource(resource = Res.drawable.ic_discovery),
+                painter = painterResource(
+                    resource = if (favorites) {
+                        Res.drawable.ic_player_favorite_outline
+                    } else {
+                        Res.drawable.ic_discovery
+                    }
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(size = 18.dp),
                 tint = MaterialTheme.colorScheme.secondary
             )
             MText(
-                text = stringResource(resource = Res.string.currenttrack_discovery),
+                text = stringResource(
+                    resource = if (favorites) {
+                        Res.string.currenttrack_favorites
+                    } else {
+                        Res.string.currenttrack_discovery
+                    }
+                ),
                 color = LocalContentColor.current,
                 style = LocalTextStyle.current,
                 fontSize = 11.sp

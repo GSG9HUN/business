@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
+import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEffect
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEvent
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryViewModel
@@ -15,11 +16,12 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Connects destination lifecycle and navigation to discovery state. */
 @Composable
 fun DiscoveryRoute(
+    modifier: Modifier = Modifier,
+    favorites: Boolean = false,
     guildId: String,
     onBack: () -> Unit,
     onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState,
-    modifier: Modifier = Modifier,
     discoveryViewModel: DiscoveryViewModel = koinViewModel()
 ) {
     val uiState by discoveryViewModel.uiState.collectAsStateWithLifecycle()
@@ -50,8 +52,14 @@ fun DiscoveryRoute(
         onStopOrDispose { discoveryViewModel.setScreenVisible(visible = false) }
     }
 
-    LaunchedEffect(key1 = guildId, key2 = discoveryViewModel) {
-        discoveryViewModel.onEvent(event = DiscoveryEvent.LoadDiscovery(guildId = guildId))
+    LaunchedEffect(guildId, favorites, discoveryViewModel) {
+        val initialSection = if (favorites) {
+            DiscoverySection.Favorites
+        } else {
+            DiscoverySection.Recommendations
+        }
+
+        discoveryViewModel.onEvent(event = DiscoveryEvent.LoadDiscovery(guildId = guildId, initialSection = initialSection))
     }
 
     DiscoveryScreen(

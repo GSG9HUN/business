@@ -22,6 +22,9 @@ import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrac
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_bot_command_error_user_not_in_voice_channel
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_clear_queue_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_cleared_queue
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_join_failed
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_join_success
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_join_unconfirmed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_move_to_index_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_moved_in_queue
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_next_track_failed

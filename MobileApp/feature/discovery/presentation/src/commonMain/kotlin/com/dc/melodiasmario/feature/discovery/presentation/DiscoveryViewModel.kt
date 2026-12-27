@@ -142,7 +142,7 @@ class DiscoveryViewModel(
         }
     }
 
-    private fun loadDiscovery(guildId: String) {
+    private fun loadDiscovery(guildId: String, initialSection: DiscoverySection) {
         if (currentGuildId == guildId) {
             return
         }
@@ -150,7 +150,9 @@ class DiscoveryViewModel(
         clearSession()
 
         currentGuildId = guildId
-        _uiState.value = DiscoveryUiState()
+        _uiState.value = DiscoveryUiState(
+            section = initialSection
+        )
 
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
@@ -232,7 +234,10 @@ class DiscoveryViewModel(
             }
 
             DiscoveryEvent.ServerSettingsClicked -> _effect.emit(value = DiscoveryEffect.Navigation.ServerSettings)
-            is DiscoveryEvent.LoadDiscovery -> loadDiscovery(guildId = event.guildId)
+            is DiscoveryEvent.LoadDiscovery -> loadDiscovery(
+                guildId = event.guildId,
+                initialSection = event.initialSection
+            )
             is DiscoveryEvent.SelectSection -> {
                 _uiState.update { uiState -> uiState.copy(section = event.section) }
                 load(append = false)

@@ -12,7 +12,7 @@ fun EntryProviderScope<AppRoute>.currentTrackEntry(
     onGuildClicked: () -> Unit,
     onProfileClicked: () -> Unit,
     onAudioEffectClicked: (guildId: String) -> Unit,
-    onDiscoveryClicked: (guildId: String) -> Unit,
+    onDiscoveryClicked: (guildId: String, favorites: Boolean) -> Unit,
     onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState
 ) {

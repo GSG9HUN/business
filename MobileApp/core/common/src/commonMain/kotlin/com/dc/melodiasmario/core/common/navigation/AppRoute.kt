@@ -61,7 +61,7 @@ sealed interface AppRoute : NavKey {
 
     /** Opens recommendations, personal favorites, and lyrics for the selected guild. */
     @Serializable
-    data class Discovery(val guildId: String) : AppRoute
+    data class Discovery(val guildId: String, val favorites: Boolean = false) : AppRoute
 
     /** Opens the selected guild's independent music settings screen. */
     @Serializable
