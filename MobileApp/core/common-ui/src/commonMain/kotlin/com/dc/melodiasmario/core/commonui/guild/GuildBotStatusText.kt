@@ -1,35 +1,30 @@
 package com.dc.melodiasmario.core.commonui.guild
 
 /**
- * Provides the bot status text operation for guild bot status text.
+ * Formats the bot's voice connection for guild-related screens.
  */
 fun botStatusText(
-    isOnline: Boolean?,
+    isConnectedToVoice: Boolean?,
     connectedVoiceChannelName: String?,
     connectedVoiceUserCount: Int,
-    isOnlineText: String,
-    isOfflineText: String,
+    connectedText: String,
+    disconnectedText: String,
     unknownText: String,
     connectedInVoiceSuffix: String
-): String {
+): String = when (isConnectedToVoice) {
+    null -> unknownText
 
-    if (isOnline == null) {
-        return unknownText
-    }
+    false -> disconnectedText
 
-    if (!isOnline) {
-        return isOfflineText
-    }
+    true -> buildList {
+        add(connectedText)
 
-    val parts = mutableListOf(isOnlineText)
+        connectedVoiceChannelName
+            ?.takeIf { channelName -> channelName.isNotBlank() }
+            ?.let { channelName -> add(channelName) }
 
-    if (connectedVoiceUserCount > 0) {
-        parts += "$connectedVoiceUserCount $connectedInVoiceSuffix"
-        return parts.joinToString(separator = " - ")
-    }
-
-    connectedVoiceChannelName?.takeIf { textValue -> textValue.isNotBlank() }
-        ?.let(block = parts::add)
-
-    return parts.joinToString(separator = " - ")
+        if (connectedVoiceUserCount > 0) {
+            add("$connectedVoiceUserCount $connectedInVoiceSuffix")
+        }
+    }.joinToString(separator = " · ")
 }

@@ -17,10 +17,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MAvatar
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_connected
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_disconnected
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.Res as CommonUiRes
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_in_voice_channel
-import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_offline
-import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_online
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_unknown
 import com.dc.melodiasmario.core.commonui.designsystem.theme.MmBackgroundPreviewColor
 import com.dc.melodiasmario.core.commonui.guild.botStatusText
@@ -73,11 +73,11 @@ fun GuildListItem(
                 MText(
                     modifier = Modifier.padding(start = 5.dp),
                     text = botStatusText(
-                        isOnline = guild.botStatus?.isOnline,
+                        isConnectedToVoice = guild.botStatus?.isConnectedToVoice,
                         connectedVoiceChannelName = guild.botStatus?.connectedVoiceChannelName,
                         connectedVoiceUserCount = guild.botStatus?.connectedVoiceUserCount ?: 0,
-                        isOnlineText = stringResource(resource = CommonUiRes.string.guild_status_online),
-                        isOfflineText = stringResource(resource = CommonUiRes.string.guild_status_offline),
+                        connectedText = stringResource(resource = CommonUiRes.string.guild_status_connected),
+                        disconnectedText = stringResource(resource = CommonUiRes.string.guild_status_disconnected),
                         unknownText = stringResource(resource = CommonUiRes.string.guild_status_unknown),
                         connectedInVoiceSuffix = stringResource(resource = CommonUiRes.string.guild_status_in_voice_channel)
                     ),
@@ -106,7 +106,7 @@ private fun GuildListItemPreviewWithNoConnectedUserCount() {
         modifier = Modifier.padding(all = 10.dp),
         guild = previewGuild(
             botStatus = BotStatus(
-                isOnline = true,
+                isConnectedToVoice = true,
                 connectedVoiceChannelName = "Random VC name",
                 connectedVoiceUserCount = 0
             ),
@@ -121,7 +121,7 @@ private fun GuildListItemPreviewBotIsOffline() {
     GuildListItem(
         modifier = Modifier.padding(all = 10.dp),
         guild = previewGuild(
-            botStatus = BotStatus(isOnline = false, connectedVoiceChannelName = null, connectedVoiceUserCount = 0),
+            botStatus = BotStatus(isConnectedToVoice = false, connectedVoiceChannelName = null, connectedVoiceUserCount = 0),
             accessLevel = GuildAccessLevel.Admin
         )
     )
@@ -133,7 +133,7 @@ private fun previewGuild(
     iconUrl: String? = null,
     accessLevel: GuildAccessLevel = GuildAccessLevel.ReadOnly,
     botStatus: BotStatus? = BotStatus(
-        isOnline = true,
+        isConnectedToVoice = true,
         connectedVoiceChannelName = "General",
         connectedVoiceUserCount = 3
     )

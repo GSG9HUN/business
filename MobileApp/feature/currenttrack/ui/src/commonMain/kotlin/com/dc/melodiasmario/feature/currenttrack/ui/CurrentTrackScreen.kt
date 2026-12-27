@@ -27,10 +27,10 @@ import com.dc.melodiasmario.core.commonui.components.queueBatchItems
 import com.dc.melodiasmario.core.commonui.designsystem.components.dialog.MMoreAction
 import com.dc.melodiasmario.core.commonui.designsystem.components.dialog.MMoreActionsDialog
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_connected
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_disconnected
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.Res as CommonUiRes
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_in_voice_channel
-import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_offline
-import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_online
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_unknown
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.music_status_title
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue_action_remove_content_description
@@ -102,11 +102,11 @@ fun CurrentTrackScreen(
     val topBarTitleFallback = stringResource(resource = Res.string.currenttrack_topbar_title)
     val topBarTitle = uiState.header.guildName.ifBlank { topBarTitleFallback }
     val topBarSubtitle = botStatusText(
-        isOnline = uiState.header.guildBotStatus?.isOnline,
+        isConnectedToVoice = uiState.header.guildBotStatus?.isConnectedToVoice,
         connectedVoiceChannelName = uiState.header.guildBotStatus?.connectedVoiceChannelName,
         connectedVoiceUserCount = uiState.header.guildBotStatus?.connectedVoiceUserCount ?: 0,
-        isOnlineText = stringResource(resource = CommonUiRes.string.guild_status_online),
-        isOfflineText = stringResource(resource = CommonUiRes.string.guild_status_offline),
+        connectedText = stringResource(resource = CommonUiRes.string.guild_status_connected),
+        disconnectedText = stringResource(resource = CommonUiRes.string.guild_status_disconnected),
         unknownText = stringResource(resource = CommonUiRes.string.guild_status_unknown),
         connectedInVoiceSuffix = stringResource(resource = CommonUiRes.string.guild_status_in_voice_channel)
     )
