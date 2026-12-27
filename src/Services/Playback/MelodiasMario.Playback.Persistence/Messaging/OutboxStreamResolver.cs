@@ -1,4 +1,3 @@
-using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Realtime;
 
 namespace MelodiasMario.Playback.Persistence.Messaging;
@@ -22,7 +21,7 @@ internal static class OutboxStreamResolver
     {
         return channel switch
         {
-            PlaybackChannel when eventName == MobileRealtimeEventNames.VolumeChanged
+            PlaybackChannel when eventName == PlaybackEventNames.VolumeChanged
                 => PlaybackRealtimeStreams.Volume,
 
             PlaybackChannel => PlaybackRealtimeStreams.Playback,

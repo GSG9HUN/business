@@ -1,7 +1,7 @@
 package com.dc.melodiasmario.core.presentation
 
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -52,10 +52,9 @@ class BotCommandRealtimeObserver(
 
     private suspend fun handle(event: BotControlCommandRealtimeEvent) {
         when (event.eventName) {
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED -> onSucceeded(event)
+            RealtimeEventNames.BOT_CONTROL_COMMAND_SUCCEEDED -> onSucceeded(event)
 
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_FAILED,
-            MobileRealtimeEventNames.BOT_CONTROL_COMMAND_INTERRUPTED -> onFailed(event)
+            RealtimeEventNames.BOT_CONTROL_COMMAND_FAILED -> onFailed(event)
         }
     }
 }

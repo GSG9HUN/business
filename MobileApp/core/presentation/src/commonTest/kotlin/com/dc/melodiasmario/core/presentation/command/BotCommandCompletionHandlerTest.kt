@@ -2,7 +2,7 @@ package com.dc.melodiasmario.core.presentation.command
 
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.realtime.BotControlCommandRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -86,7 +86,7 @@ class BotCommandCompletionHandlerTest {
                 createdAtUtc = "",
                 claimedAtUtc = null,
                 completedAtUtc = null,
-                eventName = MobileRealtimeEventNames.BotControlCommandFailed
+                eventName = RealtimeEventNames.BOT_CONTROL_COMMAND_FAILED
             )
         )
         waiter.await()

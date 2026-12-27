@@ -1,5 +1,6 @@
 using System.Text.Json;
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
+using MelodiasMario.Playback.Contracts.Realtime;
 
 namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 
@@ -78,7 +79,7 @@ internal static class RealtimePayloadReader
 
             var isPaused = paused.GetBoolean();
 
-            if (eventName == MobileRealtimeEventNames.PlaybackPaused && !isPaused || eventName == MobileRealtimeEventNames.PlaybackResumed && isPaused)
+            if (eventName == PlaybackDeltaSources.PlaybackPaused && !isPaused || eventName == PlaybackDeltaSources.PlaybackResumed && isPaused)
             {
                 return null;
             }
@@ -136,7 +137,7 @@ internal static class RealtimePayloadReader
 
             return new RepeatModeDeltaEvent(
                 GuildId: guildId.ToString(),
-                EventName: MobileRealtimeEventNames.RepeatModeChanged,
+                EventName: PlaybackDeltaSources.RepeatModeChanged,
                 Version: version,
                 StreamVersion: streamVersion.Value,
                 IsRepeating: isRepeating,

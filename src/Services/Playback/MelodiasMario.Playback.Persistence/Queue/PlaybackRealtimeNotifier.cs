@@ -1,4 +1,4 @@
-using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Persistence.Messaging;
 using Microsoft.EntityFrameworkCore;
@@ -17,9 +17,9 @@ public static class PlaybackRealtimeNotifier
     /// <summary>Only full snapshot operations may omit the typed state.</summary>
     internal static Task NotifySnapshotAsync(DbContext db, ulong guildId, string name, CancellationToken ct)
     {
-        if (name is MobileRealtimeEventNames.VolumeChanged or MobileRealtimeEventNames.RepeatModeChanged
-            or MobileRealtimeEventNames.PlaybackPaused or MobileRealtimeEventNames.PlaybackResumed
-            or MobileRealtimeEventNames.PlaybackPositionChanged)
+        if (name is PlaybackEventNames.VolumeChanged or PlaybackEventNames.RepeatModeChanged
+            or PlaybackEventNames.PlaybackPaused or PlaybackEventNames.PlaybackResumed
+            or PlaybackEventNames.PlaybackPositionChanged)
         {
             throw new ArgumentException("Use the typed notifier for this change.", nameof(name));
         }
@@ -33,6 +33,9 @@ public static class PlaybackRealtimeNotifier
     internal static Task NotifyRepeatModeChangedAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct) =>
         OutboxRepository.AppendRepeatAsync(db, guildId, repeat, ct);
 
+    internal static Task NotifyRestartedAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
+        OutboxRepository.AppendRestartAsync(db, guildId, state, ct);
+
     internal static Task NotifyPositionChangedAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
         OutboxRepository.AppendPositionAsync(db, guildId, state, true, ct);
 
@@ -41,11 +44,11 @@ public static class PlaybackRealtimeNotifier
 
     internal static Task NotifyAudioEffectsUpdatedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
         OutboxRepository.AppendInvalidationAsync(db, guildId, AudioEffectsUpdatesChannel,
-            MobileRealtimeEventNames.AudioEffectsChanged, ct);
+            AudioEffectsEventNames.AudioEffectsChanged, ct);
 
     internal static Task NotifyAudioEffectPresetsUpdatedAsync(DbContext db, ulong guildId, CancellationToken ct) =>
         OutboxRepository.AppendInvalidationAsync(db, guildId, AudioEffectsUpdatesChannel,
-            MobileRealtimeEventNames.AudioEffectPresetsChanged, ct);
+            AudioEffectsEventNames.AudioEffectPresetsChanged, ct);
 
     /// <summary>
     /// Publishes a server settings change notification through the current database transaction; non-relational test providers are skipped.
@@ -58,6 +61,6 @@ public static class PlaybackRealtimeNotifier
     public static Task NotifyServerSettingsUpdatedAsync(DbContext dbContext, ulong guildId, CancellationToken cancellationToken)
     {
         return OutboxRepository.AppendInvalidationAsync(dbContext, guildId, ServerSettingsUpdatesChannel,
-            MobileRealtimeEventNames.ServerSettingsChanged, cancellationToken);
+            ServerSettingsEventNames.ServerSettingsChanged, cancellationToken);
     }
 }

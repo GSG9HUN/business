@@ -9,8 +9,6 @@ import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorSta
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
 import com.dc.melodiasmario.core.model.realtime.PlaybackRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
 import com.dc.melodiasmario.core.realtime.playback.PlaybackAudience
 import com.dc.melodiasmario.core.realtime.playback.PlaybackRealtime
 import kotlin.time.Clock
@@ -21,15 +19,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -49,11 +43,6 @@ class CurrentPlaybackMonitorRepositoryImpl(
     private val realtime: PlaybackRealtime
 ) : CurrentPlaybackMonitorRepository {
     private val coroutineScope = CoroutineScope(context = SupervisorJob() + Dispatchers.Main.immediate)
-    private val acceptedChanges = MutableSharedFlow<RealtimeEvent>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    override val changes: SharedFlow<RealtimeEvent> = acceptedChanges.asSharedFlow()
     private val _playbackMonitorState = MutableStateFlow(value = CurrentPlaybackMonitorState())
     override val playbackMonitorState: StateFlow<CurrentPlaybackMonitorState> = _playbackMonitorState.asStateFlow()
     private val notifications = MutableStateFlow(value = CurrentPlaybackMonitorState())
@@ -160,30 +149,32 @@ class CurrentPlaybackMonitorRepositoryImpl(
             }
 
             launch {
-                realtime.events(guildId = guildId, audience = audience)
-                    .collect { event -> currentCoroutineContext().ensureActive()
+                realtime.events(guildId = guildId, audience = audience).collect { event ->
+                    currentCoroutineContext().ensureActive()
 
-                        if (event.guildId != guildId || !isCurrent(guildId = guildId, account = account)) {
-                            return@collect
-                        }
-
-                        val previous = snapshots
-
-                        snapshots = previous.accept(event = event)
-
-                        if (snapshots !== previous) {
-                            applySnapshots(guildId = guildId, snapshots = snapshots, previous = previous)
-                            if (!playbackOnly && event is VersionedRealtimeEvent && !event.reset) {
-                                acceptedChanges.tryEmit(value = event)
-                            }
-
-                            received.value = when (event) {
-                                is PlaybackRealtimeEvent -> received.value + RefreshTarget.Playback
-                                is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
-                                else -> received.value
-                            }
-                        }
+                    if (event.guildId != guildId || !isCurrent(guildId = guildId, account = account)) {
+                        return@collect
                     }
+
+                    val previous = snapshots
+                    val updated = previous.accept(event = event)
+
+                    if (updated === previous) {
+                        return@collect
+                    }
+
+                    snapshots = updated
+
+                    applySnapshots(guildId = guildId, snapshots = updated, previous = previous)
+
+                    received.value = when (event) {
+                        is PlaybackRealtimeEvent -> received.value + RefreshTarget.Playback
+
+                        is QueueRealtimeEvent -> received.value + RefreshTarget.Queue
+
+                        else -> received.value
+                    }
+                }
             }
 
             launch {

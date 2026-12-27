@@ -1,6 +1,6 @@
 package com.dc.melodiasmario.core.realtime.events
 
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
 import com.dc.melodiasmario.core.model.realtime.RealtimeEvent
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +18,7 @@ internal fun Flow<RealtimeEvent>.playlistChanges(playlistId: String? = null): Fl
 
         upstream.collect { event ->
             val previous = lastVersion
-            val reset = event.playlistId == ALL_PLAYLISTS && event.eventName == MobileRealtimeEventNames.PLAYLIST_UPDATED
+            val reset = event.playlistId == ALL_PLAYLISTS && event.eventName == RealtimeEventNames.PLAYLIST_UPDATED
 
             if (!reset && previous != null && event.version <= previous) {
                 return@collect

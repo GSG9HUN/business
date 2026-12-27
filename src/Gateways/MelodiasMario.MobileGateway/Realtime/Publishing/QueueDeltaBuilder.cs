@@ -1,5 +1,6 @@
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using MelodiasMario.Playback.Contracts.QueueSnapshot.V1;
+using MelodiasMario.Playback.Contracts.Realtime;
 
 namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 
@@ -12,8 +13,8 @@ internal static class QueueDeltaBuilder
     {
         if (current.Reset || previous.StreamVersion is not { } last || current.StreamVersion is not { } next
             || next <= 0 || last != next - 1 || previous.Version >= current.Version
-            || current.EventName is not (MobileRealtimeEventNames.QueueItemsAdded
-                or MobileRealtimeEventNames.QueueItemRemoved or MobileRealtimeEventNames.QueueItemMoved))
+            || current.EventName is not (PlaybackDeltaSources.QueueItemsAdded
+                or PlaybackDeltaSources.QueueItemRemoved or PlaybackDeltaSources.QueueItemMoved))
         {
             return null;
         }

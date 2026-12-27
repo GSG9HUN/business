@@ -1,5 +1,6 @@
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -464,7 +465,7 @@ public sealed class QueueRepository : IQueueRepository
 
             await db.SaveChangesAsync(ct);
             await QueueRealtimeNotifier.NotifyQueueSnapshotChangedAsync(db, guildId, ct);
-            await PlaybackRealtimeNotifier.NotifySnapshotAsync(db, guildId, QueueEventNames.PlaybackStopped, ct);
+            await PlaybackRealtimeNotifier.NotifySnapshotAsync(db, guildId, PlaybackEventNames.PlaybackStopped, ct);
 
             return true;
         }, cancellationToken);

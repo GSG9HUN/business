@@ -16,13 +16,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.FeedbackVibrator
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
+import com.dc.melodiasmario.core.commonui.feedback.state.pairConfirmations
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.filter
 
 /**
  * Renders toast host from the supplied parameters and forwards interaction callbacks.
@@ -33,7 +38,9 @@ fun MToastHost(
     hapticsEnabled: Boolean,
     isAppForeground: () -> Boolean,
     feedbackVibrator: FeedbackVibrator,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    guildId: String? = null,
+    resolveMessage: suspend (MToastData) -> String = { it.message }
 ) {
     var currentToast by remember {
         mutableStateOf<MToastData?>(value = null)
@@ -46,38 +53,37 @@ fun MToastHost(
     val currentIsAppForeground by rememberUpdatedState(newValue = isAppForeground)
     val currentHapticsEnabled by rememberUpdatedState(newValue = hapticsEnabled)
 
-    LaunchedEffect(key1 = hostState) {
-        hostState.toasts.collectLatest { toast ->
-            try {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val resolve by rememberUpdatedState(newValue = resolveMessage)
 
-                if (!currentIsAppForeground()) {
-                    return@collectLatest
+    LaunchedEffect(hostState, guildId, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            hostState.toasts
+                .filter { currentIsAppForeground() }
+                .pairConfirmations()
+                .buffer(capacity = 16)
+                .collect { toast ->
+                    if (!currentIsAppForeground()) {
+                        return@collect
+                    }
+
+                    try {
+                        currentToast = toast.copy(message = resolve(toast))
+                        visible = true
+                        val shouldVibrate = toast.type == MToastType.Success || toast.type == MToastType.Error
+
+                        if (currentHapticsEnabled && shouldVibrate) {
+                            currentFeedbackVibrator.vibrate()
+                        }
+
+                        delay(duration = toast.durationMillis.milliseconds)
+                        visible = false
+                        delay(duration = EXIT_ANIMATION_MILLIS.milliseconds)
+                    } finally {
+                        visible = false
+                        currentToast = null
+                    }
                 }
-
-                currentToast = toast
-                visible = true
-
-                val shouldVibrate = when (toast.type) {
-                    MToastType.Success,
-                    MToastType.Error -> true
-
-                    MToastType.Warning,
-                    MToastType.Info -> false
-                }
-
-                if (currentHapticsEnabled && shouldVibrate) {
-                    currentFeedbackVibrator.vibrate()
-                }
-
-                delay(duration = toast.durationMillis.milliseconds)
-
-                visible = false
-
-                delay(duration = EXIT_ANIMATION_MILLIS.milliseconds)
-            } finally {
-                visible = false
-                currentToast = null
-            }
         }
     }
 

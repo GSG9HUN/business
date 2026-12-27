@@ -1,0 +1,48 @@
+package com.dc.melodiasmario.core.commonui.feedback.model
+
+import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
+
+/** The events that can confirm each local success. Ambiguous commands keep their local wording. */
+enum class ToastOperation(vararg val events: String) {
+    Volume(RealtimeEventNames.VOLUME_CHANGED),
+    Seek(RealtimeEventNames.PLAYBACK_POSITION_CHANGED),
+    Pause(RealtimeEventNames.PLAYBACK_PAUSED),
+    Resume(RealtimeEventNames.PLAYBACK_RESUMED),
+    Toggle(RealtimeEventNames.PLAYBACK_PAUSED, RealtimeEventNames.PLAYBACK_RESUMED),
+    Next(RealtimeEventNames.PLAYBACK_STARTED, RealtimeEventNames.CURRENT_TRACK_CHANGED, RealtimeEventNames.PLAYBACK_STOPPED),
+    Previous(RealtimeEventNames.PLAYBACK_PREVIOUS_STARTED),
+    Repeat(RealtimeEventNames.REPEAT_MODE_CHANGED),
+    Add(RealtimeEventNames.QUEUE_ITEMS_ADDED),
+    Remove(RealtimeEventNames.QUEUE_ITEM_REMOVED),
+    Clear(RealtimeEventNames.QUEUE_CLEARED),
+    Shuffle(RealtimeEventNames.QUEUE_SHUFFLED),
+    Move(RealtimeEventNames.QUEUE_ITEM_MOVED),
+    Favorites(RealtimeEventNames.FAVORITES_CHANGED),
+    Effects(RealtimeEventNames.AUDIO_EFFECTS_CHANGED),
+    Presets(RealtimeEventNames.AUDIO_EFFECT_PRESETS_CHANGED),
+    Settings(RealtimeEventNames.SERVER_SETTINGS_CHANGED),
+    CreatePlaylist(RealtimeEventNames.PLAYLIST_CREATED),
+    UpdatePlaylist(RealtimeEventNames.PLAYLIST_UPDATED),
+    DeletePlaylist(RealtimeEventNames.PLAYLIST_DELETED),
+    PlaylistTracks(RealtimeEventNames.PLAYLIST_TRACKS_CHANGED);
+
+    companion object {
+        /** Unrelated successes and errors are never suppressed. */
+        fun fromCommand(commandType: String): ToastOperation? = when (commandType) {
+            BotControlCommandTypes.SetVolume -> Volume
+            BotControlCommandTypes.Seek -> Seek
+            BotControlCommandTypes.Pause -> Pause
+            BotControlCommandTypes.Resume -> Resume
+            BotControlCommandTypes.Skip -> Next
+            BotControlCommandTypes.Previous -> Previous
+            BotControlCommandTypes.Repeat, BotControlCommandTypes.RepeatList -> Repeat
+            BotControlCommandTypes.Play -> Add
+            BotControlCommandTypes.Remove -> Remove
+            BotControlCommandTypes.Clear -> Clear
+            BotControlCommandTypes.Shuffle -> Shuffle
+            BotControlCommandTypes.MoveToIndex -> Move
+            else -> null
+        }
+    }
+}

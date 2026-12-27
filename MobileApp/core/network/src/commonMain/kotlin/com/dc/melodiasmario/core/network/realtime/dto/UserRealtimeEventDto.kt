@@ -6,13 +6,15 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class UserRealtimeEventDto(
     val eventName: String,
-    val updatedAtUtc: String
+    val updatedAtUtc: String,
+    val reset: Boolean = false
 ) {
 
     fun toDomain(): UserRealtimeEvent {
         return UserRealtimeEvent(
             eventName = eventName,
-            updatedAtUtc = updatedAtUtc
+            updatedAtUtc = updatedAtUtc,
+            reset = reset
         )
     }
 }

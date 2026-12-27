@@ -26,10 +26,10 @@ public static class OutboxRepository
     {
         var name = command.State switch
         {
-            BotControlCommandState.Pending => MobileRealtimeEventNames.BotControlCommandCreated,
-            BotControlCommandState.Started => MobileRealtimeEventNames.BotControlCommandStarted,
-            BotControlCommandState.Done => MobileRealtimeEventNames.BotControlCommandSucceeded,
-            BotControlCommandState.Failed => MobileRealtimeEventNames.BotControlCommandFailed,
+            BotControlCommandState.Pending => BotControlEventNames.BotControlCommandCreated,
+            BotControlCommandState.Started => BotControlEventNames.BotControlCommandStarted,
+            BotControlCommandState.Done => BotControlEventNames.BotControlCommandSucceeded,
+            BotControlCommandState.Failed => BotControlEventNames.BotControlCommandFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
         return InsertAsync(db, command.GuildId, "bot_control_command_updates", name, command with
@@ -39,15 +39,19 @@ public static class OutboxRepository
     }
 
     internal static Task AppendVolumeAsync(DbContext db, ulong guildId, VolumeChangedPayload volume, CancellationToken ct) =>
-        InsertAsync(db, guildId, PlaybackChannel, MobileRealtimeEventNames.VolumeChanged, null, JsonSerializer.Serialize(volume, JsonSerializerOptions.Web), ct);
+        InsertAsync(db, guildId, PlaybackChannel, PlaybackEventNames.VolumeChanged, null, JsonSerializer.Serialize(volume, JsonSerializerOptions.Web), ct);
 
     internal static Task AppendRepeatAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct) =>
-        InsertAsync(db, guildId, PlaybackChannel, MobileRealtimeEventNames.RepeatModeChanged, null, JsonSerializer.Serialize(repeat, JsonSerializerOptions.Web), ct);
+        InsertAsync(db, guildId, PlaybackChannel, PlaybackEventNames.RepeatModeChanged, null, JsonSerializer.Serialize(repeat, JsonSerializerOptions.Web), ct);
+
+    internal static Task AppendRestartAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
+        InsertAsync(db, guildId, PlaybackChannel, PlaybackEventNames.PlaybackRestarted, null, JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
 
     internal static Task AppendPositionAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, bool seek, CancellationToken ct)
     {
-        var name = seek ? MobileRealtimeEventNames.PlaybackPositionChanged : state.IsPaused
-                ? MobileRealtimeEventNames.PlaybackPaused : MobileRealtimeEventNames.PlaybackResumed;
+        var name = seek ? PlaybackEventNames.PlaybackPositionChanged : state.IsPaused
+                ? PlaybackEventNames.PlaybackPaused
+                : PlaybackEventNames.PlaybackResumed;
 
         return InsertAsync(db, guildId, PlaybackChannel, name, null,
             JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
@@ -148,7 +152,7 @@ public static class OutboxRepository
 
         IReadOnlyList<OutboxEntry> events = [];
 
-        if (after is long cursor && cursor < head.Version)
+        if (after is { } cursor && cursor < head.Version)
         {
             events = await ReadEventsAsync(db, guild, cursor, cancellationToken);
         }

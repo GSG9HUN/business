@@ -75,7 +75,7 @@ public interface IPlaybackStateRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Persists playback position and pause state and publishes the selected playback event.
+    /// Persists the playback position and publishes the explicitly selected realtime operation.A null event name represents a silent checkpoint.
     /// </summary>
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
     /// <param name = "position">The position value used by this storage contract.</param>
@@ -85,7 +85,7 @@ public interface IPlaybackStateRepository
     Task SetPlaybackPositionAsync(ulong guildId, TimeSpan position, bool isPaused, CancellationToken cancellationToken = default) => SetPlaybackPositionAsync(guildId, position, isPaused, realtimeEventName: null, cancellationToken);
 
     /// <summary>
-    /// Persists playback position and pause state and publishes the selected playback event.
+    /// Persists a background playback checkpoint without publishing a realtime operation.
     /// </summary>
     /// <param name = "guildId">The Discord guild whose persisted state is addressed.</param>
     /// <param name = "position">The position value used by this storage contract.</param>

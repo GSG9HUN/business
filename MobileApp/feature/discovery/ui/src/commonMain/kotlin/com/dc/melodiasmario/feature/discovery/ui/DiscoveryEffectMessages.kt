@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.discovery.ui
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
+import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
 import com.dc.melodiasmario.feature.discovery.generated.resources.Res
 import com.dc.melodiasmario.feature.discovery.generated.resources.discovery_added
 import com.dc.melodiasmario.feature.discovery.generated.resources.discovery_failed
@@ -23,16 +24,17 @@ internal data class DiscoveryEffectMessages(
 
     /** Returns feedback using the same helpers as the other feature effect-message classes. */
     fun toastDataFor(effect: DiscoveryEffect.Message): MToastData = when (effect) {
-        DiscoveryEffect.Message.Added -> success(message = added)
-        DiscoveryEffect.Message.Removed -> success(message = removed)
-        DiscoveryEffect.Message.PlaybackChanged -> success(message = playbackChanged)
+        DiscoveryEffect.Message.Added -> success(message = added, operation = ToastOperation.Add)
+        DiscoveryEffect.Message.Removed -> success(message = removed, operation = ToastOperation.Favorites)
+        is DiscoveryEffect.Message.PlaybackChanged -> success(message = playbackChanged, operation = ToastOperation.fromCommand(commandType = effect.commandType))
         DiscoveryEffect.Message.Failed -> error(message = failed)
         DiscoveryEffect.Message.OutcomeUnknown -> warning(message = outcomeUnknown)
     }
 
-    private fun success(message: String): MToastData = MToastData(
+    private fun success(message: String, operation: ToastOperation?): MToastData = MToastData(
         message = message,
-        type = MToastType.Success
+        type = MToastType.Success,
+        operation = operation
     )
 
     private fun error(message: String): MToastData = MToastData(

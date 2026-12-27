@@ -1,5 +1,5 @@
-using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Core.Realtime.Payloads;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Persistence.Database;
@@ -46,7 +46,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             if (changed)
             {
-                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
+                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, PlaybackEventNames.PlaybackSnapshotChanged, cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -262,19 +262,26 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             await dbContext.SaveChangesAsync(cancellationToken);
 
+            // A background checkpoint has no associated user action.
+            if (realtimeEventName is null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
             var payload = await CreatePlaybackStatePayloadAsync(dbContext, state, cancellationToken);
 
             if (payload is null)
             {
-                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, MobileRealtimeEventNames.PlaybackSnapshotChanged, cancellationToken);
-            }
-            else if (realtimeEventName == MobileRealtimeEventNames.PlaybackPositionChanged)
-            {
-                await PlaybackRealtimeNotifier.NotifyPositionChangedAsync(dbContext, guildId, payload, cancellationToken);
+                var snapshotName = realtimeEventName == PlaybackEventNames.PlaybackRestarted
+                        ? PlaybackEventNames.PlaybackRestarted
+                        : PlaybackEventNames.PlaybackSnapshotChanged;
+
+                await PlaybackRealtimeNotifier.NotifySnapshotAsync(dbContext, guildId, snapshotName, cancellationToken);
             }
             else
             {
-                await PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken);
+                await PublishPositionChangeAsync(dbContext, guildId, realtimeEventName, payload, cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
@@ -286,6 +293,27 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         }
     }
 
+    private static Task PublishPositionChangeAsync(PlaybackDbContext dbContext, ulong guildId, string eventName, PlaybackStateChangedPayload payload, CancellationToken cancellationToken)
+    {
+        return eventName switch
+        {
+            PlaybackEventNames.PlaybackRestarted =>
+                PlaybackRealtimeNotifier.NotifyRestartedAsync(dbContext, guildId, payload, cancellationToken),
+
+            PlaybackEventNames.PlaybackPositionChanged =>
+                PlaybackRealtimeNotifier.NotifyPositionChangedAsync(dbContext, guildId, payload, cancellationToken),
+
+            PlaybackEventNames.PlaybackPaused
+                when payload.IsPaused =>
+                PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken),
+
+            PlaybackEventNames.PlaybackResumed
+                when !payload.IsPaused =>
+                PlaybackRealtimeNotifier.NotifyPauseStateChangedAsync(dbContext, guildId, payload, cancellationToken),
+
+            _ => throw new ArgumentException("Unexpected playback position event.", nameof(eventName))
+        };
+    }
     /// <inheritdoc />
     public async Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default)
     {
@@ -308,7 +336,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
     /// <returns>The mapped, normalized, or configured value described above.</returns>
     private static string GetCurrentTrackEventName(string? trackIdentifier)
     {
-        return trackIdentifier is null ? MobileRealtimeEventNames.PlaybackStopped : MobileRealtimeEventNames.CurrentTrackChanged;
+        return trackIdentifier is null ? PlaybackEventNames.PlaybackStopped : PlaybackEventNames.CurrentTrackChanged;
     }
 
     /// <summary>

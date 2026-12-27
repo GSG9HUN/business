@@ -18,8 +18,7 @@ public sealed class PlaybackPositionController(
         CancellationToken cancellationToken) =>
         playbackExecutor.ExecuteAsync(target, operation.ToString().ToLowerInvariant(),
             session => ApplyAsync(session, operation, amount, expectedPlaybackOperationId, cancellationToken),
-            (session, outcome) => SaveAsync(session, outcome, cancellationToken),
-            cancellationToken);
+            (session, outcome) => SaveAsync(session, outcome, operation, cancellationToken), cancellationToken);
 
     private async Task<PlaybackControlOutcome> ApplyAsync(
         PlaybackSession session,
@@ -80,16 +79,18 @@ public sealed class PlaybackPositionController(
         };
     }
 
-    private Task SaveAsync(PlaybackSession session, PlaybackControlOutcome outcome, CancellationToken cancellationToken)
+    private Task SaveAsync(PlaybackSession session, PlaybackControlOutcome outcome, PlaybackPositionOperation operation, CancellationToken cancellationToken)
     {
-        // A previous mutation can delay this write beyond the end of the original attempt.
         if (outcome.Occurrence is not { } occurrence || outcome.Track is not { } track)
         {
             throw new PlaybackSessionExpiredException();
         }
 
         ValidateOccurrence(session, occurrence);
-        return persistence.SaveSeekAsync(session.GuildId, track.Position, track.IsPaused, cancellationToken);
+
+        return operation == PlaybackPositionOperation.Restart
+            ? persistence.SaveRestartAsync(session.GuildId, track.IsPaused, cancellationToken)
+            : persistence.SaveSeekAsync(session.GuildId, track.Position, track.IsPaused, cancellationToken);
     }
 
     private void ValidateOccurrence(PlaybackSession session, PlaybackOccurrence occurrence)

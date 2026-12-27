@@ -181,49 +181,29 @@ class PlaylistsViewModel(
     }
 
     private suspend fun renamePlaylist(playlistId: String, newPlaylistName: String) {
-        renamePlaylistUseCase(playlistId = playlistId, newPlaylistName = newPlaylistName)
-            .runAction(
+        renamePlaylistUseCase(playlistId = playlistId, newPlaylistName = newPlaylistName).runAction(
             uiState = _uiState,
             effects = _effect,
             successEffect = PlaylistsEffect.Message.PlaylistRenamed,
             failureEffect = PlaylistsEffect.Message.PlaylistRenameFailed,
-            onLoading = { currentUiState ->
-                currentUiState.copy(isLoading = true, errorMessage = null)
-            },
-            onSuccess = { currentUiState ->
-                currentUiState.copy(isLoading = false)
-            },
-            onError = { state, _ ->
-                state.copy(isLoading = false)
-            },
-            afterSuccess = {
-                onRenamePlaylistSuccess(playlistId = playlistId, newPlaylistName = newPlaylistName)
-                _effect.emit(value = PlaylistsEffect.Message.PlaylistRenamed)
-            }
+            onLoading = { state -> state.copy(isLoading = true, errorMessage = null) },
+            onSuccess = { state -> state.copy(isLoading = false) },
+            onError = { state, _ -> state.copy(isLoading = false) },
+            afterSuccess = { onRenamePlaylistSuccess(playlistId = playlistId, newPlaylistName = newPlaylistName) }
         )
     }
 
     private suspend fun deletePlaylist(playlistId: String) {
 
-        deletePlaylistUseCase(playlistId = playlistId)
-            .runAction(
+        deletePlaylistUseCase(playlistId = playlistId).runAction(
             uiState = _uiState,
             effects = _effect,
             successEffect = PlaylistsEffect.Message.PlaylistDeleted,
             failureEffect = PlaylistsEffect.Message.PlaylistDeleteFailed,
-            onLoading = { currentUiState ->
-                currentUiState.copy(isLoading = true, errorMessage = null)
-            },
-            onSuccess = { currentUiState ->
-                currentUiState.copy(isLoading = false)
-            },
-            onError = { state, _ ->
-                state.copy(isLoading = false)
-            },
-            afterSuccess = {
-                onDeletePlaylistSuccess(playlistId = playlistId)
-                _effect.emit(value = PlaylistsEffect.Message.PlaylistDeleted)
-            }
+            onLoading = { state -> state.copy(isLoading = true, errorMessage = null) },
+            onSuccess = { state -> state.copy(isLoading = false) },
+            onError = { state, _ -> state.copy(isLoading = false) },
+            afterSuccess = { onDeletePlaylistSuccess(playlistId = playlistId) }
         )
     }
 

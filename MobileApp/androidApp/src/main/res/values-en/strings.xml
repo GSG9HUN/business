@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MobileApp</string>
+    <string name="app_name">Melódiás Márió</string>
     <string name="playlist_results_channel">Playlist saves</string>
     <string name="playlist_saved_title">Playlist saved</string>
     <string name="playlist_save_failed_title">Playlist save failed</string>

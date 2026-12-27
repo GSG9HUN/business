@@ -21,13 +21,18 @@ internal static class RealtimeMetrics
 
     internal static bool IsSmaller(QueueSnapshotEvent snapshot, QueueDeltaEvent delta)
     {
-        var full = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueSnapshotChanged, [snapshot])).Length;
-        var change = Protocol.GetMessageBytes(new InvocationMessage(MobileRealtimeEventNames.QueueDelta, [delta])).Length;
+        var revision = new QueueRevisionEvent(GuildId: delta.GuildId, StreamVersion: delta.StreamVersion);
+        var snapshotBytes = Protocol.GetMessageBytes(new InvocationMessage(RealtimeCallbackNames.QueueSnapshotChanged, [snapshot])).Length;
+        var deltaBytes = Protocol.GetMessageBytes(new InvocationMessage(RealtimeCallbackNames.QueueDelta, [delta])).Length;
+        var revisionBytes = Protocol.GetMessageBytes(new InvocationMessage(RealtimeCallbackNames.QueueRevision, [revision])).Length;
 
-        Candidates.Record(full, new KeyValuePair<string, object?>("format", "snapshot"));
-        Candidates.Record(change, new KeyValuePair<string, object?>("format", "delta"));
+        var incrementalBytes = deltaBytes + revisionBytes;
 
-        return change < full;
+        Candidates.Record(snapshotBytes, new KeyValuePair<string, object?>("format", "snapshot"));
+
+        Candidates.Record(incrementalBytes, new KeyValuePair<string, object?>("format", "delta"));
+
+        return incrementalBytes < snapshotBytes;
     }
 
     internal static void RecordOwnerRead(string operation) =>

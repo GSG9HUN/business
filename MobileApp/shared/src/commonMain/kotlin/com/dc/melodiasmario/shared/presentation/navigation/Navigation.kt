@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.dc.melodiasmario.core.common.navigation.AppRoute
+import com.dc.melodiasmario.core.common.navigation.guildIdOrNull
 import com.dc.melodiasmario.core.common.navigation.shouldShowBottomBar
 import com.dc.melodiasmario.core.common.navigation.shouldShowFloatingButton
 import com.dc.melodiasmario.core.commonui.components.MBottomBar
@@ -38,10 +39,10 @@ fun Navigation(
     feedbackVibrator: FeedbackVibrator
 ) {
     val currentRoute = backStack.last()
-    PlaybackNotices(route = currentRoute, toastHostState = toastHostState, isAppForeground = isAppForeground)
     val topBarController = rememberTopBarController()
     val floatingActionButtonController = rememberFloatingActionButtonController()
 
+    RealtimeNotices(route = currentRoute, toastHostState = toastHostState, isAppForeground = isAppForeground)
     CompositionLocalProvider(
         localTopBarController provides topBarController,
         localFloatingActionButtonController provides floatingActionButtonController
@@ -96,6 +97,8 @@ fun Navigation(
             }
             MToastHost(
                 hostState = toastHostState,
+                guildId = currentRoute.guildIdOrNull(),
+                resolveMessage = ::noticeMessage,
                 hapticsEnabled = hapticsEnabled,
                 isAppForeground = isAppForeground,
                 feedbackVibrator = feedbackVibrator,

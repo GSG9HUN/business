@@ -1,13 +1,12 @@
 using Lavalink4NET;
 using Lavalink4NET.Players;
-using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
 using MelodiasMario.Playback.Host.Runtime.Configuration;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
@@ -116,7 +115,7 @@ public sealed class LavalinkCleanupAdapter(
                         guildId,
                         null,
                         null,
-                        MobileRealtimeEventNames.PlaybackStopped,
+                        PlaybackEventNames.PlaybackStopped,
                         ct);
                 }
 

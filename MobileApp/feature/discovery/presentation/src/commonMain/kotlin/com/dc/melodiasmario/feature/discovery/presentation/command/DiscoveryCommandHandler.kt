@@ -84,7 +84,7 @@ internal class DiscoveryCommandHandler(
                 uiState = uiState,
                 effects = effects,
                 failureEffect = DiscoveryEffect.Message.Failed,
-                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged) }
+                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged(commandType = command.type))}
             )
     }
 
@@ -107,7 +107,7 @@ internal class DiscoveryCommandHandler(
                 uiState = uiState,
                 effects = effects,
                 failureEffect = DiscoveryEffect.Message.Failed,
-                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged) }
+                afterAccepted = { command -> onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged(commandType = command.type)) }
             )
     }
 

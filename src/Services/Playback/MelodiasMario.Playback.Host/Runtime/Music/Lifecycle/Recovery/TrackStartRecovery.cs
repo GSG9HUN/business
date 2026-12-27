@@ -1,13 +1,12 @@
-using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Host.Runtime.Configuration;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
@@ -116,8 +115,8 @@ public sealed class TrackStartRecovery(
                     }
 
                     var eventName = reason == PlaybackStartReason.Previous
-                        ? MobileRealtimeEventNames.PlaybackPreviousStarted
-                        : MobileRealtimeEventNames.PlaybackStarted;
+                        ? PlaybackEventNames.PlaybackPreviousStarted
+                        : PlaybackEventNames.PlaybackStarted;
                     return await queueRepository.CompleteStartAsync(session.GuildId, queueItemId, operationId, serializedTrack, eventName,
                         clearSourceMetadata: reason == PlaybackStartReason.Reload, initialPosition: initialPosition,
                         initiallyPaused: initiallyPaused, cancellationToken: deadline.Token);

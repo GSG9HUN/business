@@ -1,6 +1,7 @@
 using System.Globalization;
 using MelodiasMario.MobileGateway.Public.Realtime;
 using MelodiasMario.MobileGateway.Public.Realtime.Listening;
+using MelodiasMario.MobileGateway.Realtime.Publishing;
 using Microsoft.AspNetCore.SignalR;
 
 namespace MelodiasMario.MobileGateway.Realtime.Listening;
@@ -19,10 +20,6 @@ public sealed class PlaylistEventConsumer(
     IHubContext<MobileUpdatesHub> hub)
 {
     private const string AllPlaylists = "*";
-    private const string Created = "PlaylistCreated";
-    private const string Updated = "PlaylistUpdated";
-    private const string Deleted = "PlaylistDeleted";
-    private const string TracksChanged = "PlaylistTracksChanged";
 
     internal async Task<bool> DrainAsync(PlaybackCursor cursor, CancellationToken ct)
     {
@@ -52,7 +49,9 @@ public sealed class PlaylistEventConsumer(
                     break;
                 }
 
-                if (item.PlaylistId <= 0 || item.EventName is not (Created or Updated or Deleted or TracksChanged))
+                if (item.PlaylistId <= 0 || item.EventName is not (RealtimeCallbackNames.PlaylistCreated
+                    or RealtimeCallbackNames.PlaylistUpdated or RealtimeCallbackNames.PlaylistDeleted
+                    or RealtimeCallbackNames.PlaylistTracksChanged))
                 {
                     throw new InvalidDataException("Invalid playlist event.");
                 }
@@ -76,7 +75,7 @@ public sealed class PlaylistEventConsumer(
         // Initial subscription, missed retention window, database restore or another device joined.
         if (reset || cursor.PlaylistGeneration != generation)
         {
-            await SendAsync(cursor.GuildId, Updated, AllPlaylists, page.Head, ct);
+            await SendAsync(cursor.GuildId, RealtimeCallbackNames.PlaylistUpdated, AllPlaylists, page.Head, ct);
 
             cursor.PlaylistVersion = page.Head;
             cursor.PlaylistGeneration = generation;

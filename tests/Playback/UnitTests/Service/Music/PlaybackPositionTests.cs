@@ -133,7 +133,8 @@ public sealed class PlaybackPositionTests
         Assert.False(result.WasClamped);
         Assert.Equal(before, _playback.Sessions.GetReadyOccurrence(session));
         _playback.Transport.Verify(t => t.SeekAsync(_playback.Player, TimeSpan.Zero, default), Times.Once);
-        _playback.Persistence.Verify(p => p.SaveSeekAsync(7, TimeSpan.Zero, false, default), Times.Once);
+        _playback.Persistence.Verify(p => p.SaveRestartAsync(7, false, default), Times.Once);
+        _playback.Persistence.Verify(p => p.SaveSeekAsync(It.IsAny<ulong>(), It.IsAny<TimeSpan>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

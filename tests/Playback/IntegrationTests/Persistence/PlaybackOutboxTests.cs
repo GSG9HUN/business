@@ -3,6 +3,7 @@ using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
 using MelodiasMario.Playback.Core.Playback;
+using MelodiasMario.Playback.Core.Realtime;
 using MelodiasMario.Playback.Host.BotCommands;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Messaging;
@@ -91,7 +92,7 @@ public sealed class PlaybackOutboxTests(PlaybackDatabaseFixture database) : ICla
         var page = await OutboxRepository.ReadAsync(db, guildId, 0, default);
 
         var volumeEvents = page.Events
-            .Where(entry => entry.EventName == MobileRealtimeEventNames.VolumeChanged)
+            .Where(entry => entry.EventName == PlaybackEventNames.VolumeChanged)
             .ToArray();
 
         Assert.Equal(3, volumeEvents.Length);

@@ -2,17 +2,18 @@ package com.dc.melodiasmario.core.realtime.playback
 
 import com.dc.melodiasmario.core.model.currenttrack.Track
 import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEvent
-import com.dc.melodiasmario.core.model.realtime.MobileRealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 import com.dc.melodiasmario.core.model.realtime.QueueDelta
 import com.dc.melodiasmario.core.model.realtime.QueueListDelta
 import com.dc.melodiasmario.core.model.realtime.QueueRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.QueueRevision
 import com.dc.melodiasmario.core.realtime.session.RealtimeResynchronizationException
 
 /**
- * Reconstructs queue snapshots from incremental changes.
+ * Reconstructs complete queue snapshots from incremental updates.
  *
- * One instance belongs to a single authenticated connection.
- * Events must be processed sequentially.
+ * One reducer belongs to one authenticated realtime connection.
+ * All events must be processed sequentially.
  */
 internal class QueueDeltaReducer {
 
@@ -25,7 +26,14 @@ internal class QueueDeltaReducer {
     fun reduce(event: MobileRealtimeEvent): MobileRealtimeEvent? {
         val next = when (event) {
             is QueueRealtimeEvent -> acceptSnapshot(event = event)
+
             is QueueDelta -> applyDelta(delta = event)
+
+            is QueueRevision -> {
+                verifyRevision(revision = event)
+                return null
+            }
+
             else -> return event
         }
 
@@ -33,7 +41,6 @@ internal class QueueDeltaReducer {
     }
 
     private fun acceptSnapshot(event: QueueRealtimeEvent): QueueRealtimeEvent? {
-        val current = baseline
         val snapshot = event.snapshot
 
         if (event.guildId != snapshot.guildId) {
@@ -44,27 +51,36 @@ internal class QueueDeltaReducer {
             recover(message = "Invalid queue track count")
         }
 
-        val streamVersion = event.streamVersion ?: recover(message = "Missing queue stream revision")
+        val streamVersion = event.streamVersion
+            ?: recover(message = "Missing queue stream revision")
 
         if (streamVersion < 0L) {
             recover(message = "Invalid queue stream revision")
         }
 
-        if (current == null) {
-            return event
+        val current = baseline ?: return event
+
+        if (current.guildId != event.guildId) {
+            recover(message = "Queue baseline guild mismatch")
         }
+
+        val currentStreamVersion = current.streamVersion
+            ?: recover(message = "Missing current queue revision")
 
         return when {
             event.version < current.version -> null
 
-            event.version == current.version && !event.reset -> null
+            streamVersion < currentStreamVersion -> null
+
+            !event.reset && event.version == current.version -> null
 
             else -> event
         }
     }
 
     private fun applyDelta(delta: QueueDelta): QueueRealtimeEvent? {
-        val current = baseline ?: recover(message = "Missing queue baseline")
+        val current = baseline
+            ?: recover(message = "Missing queue baseline")
 
         if (current.guildId != delta.guildId) {
             recover(message = "Queue delta guild mismatch")
@@ -83,6 +99,26 @@ internal class QueueDeltaReducer {
             )
 
             DeltaDecision.Apply -> current.merge(delta = delta)
+        }
+    }
+
+    private fun verifyRevision(revision: QueueRevision) {
+        val current = baseline
+            ?: recover(message = "Missing queue revision baseline")
+
+        if (current.guildId != revision.guildId) {
+            recover(message = "Queue revision guild mismatch")
+        }
+
+        if (revision.streamVersion < 0L) {
+            recover(message = "Invalid queue revision")
+        }
+
+        val currentVersion = current.streamVersion
+            ?: recover(message = "Missing current queue revision")
+
+        if (revision.streamVersion > currentVersion) {
+            recover(message = "Queue revision mismatch. Current=${currentVersion}, expected=${revision.streamVersion}")
         }
     }
 
@@ -139,15 +175,19 @@ internal class QueueDeltaReducer {
         return order.map { id -> rows[id] ?: recover(message = "Unknown queue item identifier") }
     }
 
-    private fun Track.occurrenceId(): String = queueItemId?.takeIf { id -> id.isNotBlank() } ?: recover(message = "Missing queue item identifier")
+    private fun Track.occurrenceId(): String {
+        return queueItemId?.takeIf { id -> id.isNotBlank() } ?: recover(message = "Missing queue item identifier")
+    }
 
-    private fun recover(message: String): Nothing = throw RealtimeResynchronizationException(message = message)
+    private fun recover(message: String): Nothing {
+        throw RealtimeResynchronizationException(message = message)
+    }
 
     private companion object {
         val operations = setOf(
-            MobileRealtimeEventNames.QUEUE_ITEMS_ADDED,
-            MobileRealtimeEventNames.QUEUE_ITEM_REMOVED,
-            MobileRealtimeEventNames.QUEUE_ITEM_MOVED
+            RealtimeEventNames.QUEUE_ITEMS_ADDED,
+            RealtimeEventNames.QUEUE_ITEM_REMOVED,
+            RealtimeEventNames.QUEUE_ITEM_MOVED
         )
     }
 }
