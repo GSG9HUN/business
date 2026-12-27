@@ -75,10 +75,7 @@ public sealed class PlayerConnectionService(
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
     public async Task<(ILavalinkPlayer? connection, IDiscordChannel? channel, ulong guildId, bool isValid)>
-        TryJoinAndValidateAsync(
-            IDiscordMessage message,
-            IDiscordChannel? channel,
-            CancellationToken cancellationToken = default)
+        TryJoinAndValidateAsync(IDiscordMessage message, IDiscordChannel? channel, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -92,7 +89,9 @@ public sealed class PlayerConnectionService(
 
         var guildId = channel.Guild.Id;
         var operationId = Guid.NewGuid();
+
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
         deadline.CancelAfter(options.Value.JoinDeadline);
         try
         {
@@ -107,8 +106,7 @@ public sealed class PlayerConnectionService(
                     guildId,
                     sessions.DescribeLifecycleState(guildId));
 
-                await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackBusy,
-                    cancellationToken);
+                await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackBusy, cancellationToken);
                 return (null, channel, guildId, false);
             }
 
@@ -120,6 +118,14 @@ public sealed class PlayerConnectionService(
 
                 if (captured is not null)
                 {
+
+                    if (existing.VoiceChannelId != channel.Id)
+                    {
+                        await responseBuilder.SendValidationErrorAsync(message, LocalizationKeys.PlaybackWrongVoiceChannel, deadline.Token);
+
+                        return (null, channel, guildId, false);
+                    }
+
                     try
                     {
                         if (await Connection.ValidateExistingAsync(sessions.ToCore(captured), deadline.Token))

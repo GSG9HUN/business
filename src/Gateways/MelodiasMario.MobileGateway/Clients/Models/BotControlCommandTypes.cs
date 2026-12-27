@@ -22,4 +22,5 @@ public static class BotControlCommandTypes
     public const string ImportPlaylist = "savePlaylist";
     public const string LoadPlaylist = "loadPlaylist";
     public const string AddSong = "addSong";
+    public const string Join = "join";
 }

@@ -16,7 +16,7 @@ public class CommandNameValidationFilter : IEndpointFilter
             {
                 Code = ApiErrorCode.Validation,
                 Message = "Invalid playback command.",
-                Errors = new Dictionary<string, string[]> { ["commandName"] = ["Allowed values: pause, resume, skip, previous, leave, stop, repeat, repeatList."] }
+                Errors = new Dictionary<string, string[]> { ["commandName"] = ["Allowed values: join, pause, resume, skip, previous, leave, stop, repeat, repeatList."] }
             });
         }
 
@@ -36,6 +36,7 @@ public class CommandNameValidationFilter : IEndpointFilter
             BotControlCommandTypes.Leave => BotControlCommandTypes.Leave,
             BotControlCommandTypes.Stop => BotControlCommandTypes.Leave,
             BotControlCommandTypes.Repeat => BotControlCommandTypes.Repeat,
+            BotControlCommandTypes.Join => BotControlCommandTypes.Join,
             "repeatlist" => BotControlCommandTypes.RepeatList,
             _ => string.Empty
         };
