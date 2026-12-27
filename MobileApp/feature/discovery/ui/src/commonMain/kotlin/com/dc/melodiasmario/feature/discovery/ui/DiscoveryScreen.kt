@@ -175,7 +175,7 @@ fun DiscoveryScreen(
             if (uiState.section == DiscoverySection.Recommendations
                 && recommendationBannerUiState != null
             ) {
-                item(key = "recommendation-banner") {
+                item {
                     RecommendationBanner(
                         recommendationBannerUiState = recommendationBannerUiState,
                         isLoading = uiState.isLoading,

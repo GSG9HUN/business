@@ -41,24 +41,17 @@ fun ReorderDragContainer(
     dragOverlay: @Composable (index: Int) -> Unit,
     content: @Composable (draggedIndex: Int?) -> Unit
 ) {
-    var draggedItem by remember {
-        mutableStateOf<DraggedItem?>(value = null)
-    }
-    var viewportHeightPx by remember {
-        mutableFloatStateOf(value = 0f)
-    }
+    var draggedItem by remember { mutableStateOf<DraggedItem?>(value = null) }
+    var viewportHeightPx by remember { mutableFloatStateOf(value = 0f) }
 
     val currentOnMove by rememberUpdatedState(newValue = onMove)
     val indexByKey = remember(key1 = itemKeys) {
-        itemKeys.withIndex()
-            .associate { (index, key) -> key to index }
+        itemKeys.withIndex().associate { (index, key) -> key to index }
     }
 
     Box(
         modifier = modifier.clipToBounds()
-            .onSizeChanged { layoutSize ->
-                viewportHeightPx = layoutSize.height.toFloat()
-            }
+            .onSizeChanged { layoutSize -> viewportHeightPx = layoutSize.height.toFloat() }
             .pointerInput(listState, itemKeys, enabled) {
 
                 if (!enabled) {
@@ -135,9 +128,7 @@ fun ReorderDragContainer(
                         draggedItem = null
                     }
 
-                    move?.let { (fromIndex, toIndex) ->
-                        currentOnMove(fromIndex, toIndex)
-                    }
+                    move?.let { (fromIndex, toIndex) -> currentOnMove(fromIndex, toIndex) }
                 }
             }
     ) {

@@ -309,7 +309,7 @@ fun CurrentTrackScreen(
                             )
                         }
                     } else {
-                        item(key = "empty-player") {
+                        item {
                             when (nowPlayingState) {
                                 NowPlayingState.Disconnected,
                                 NowPlayingState.Idle -> {
