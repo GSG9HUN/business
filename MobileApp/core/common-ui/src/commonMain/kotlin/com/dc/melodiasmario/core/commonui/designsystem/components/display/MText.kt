@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnit.Companion
 import androidx.compose.ui.unit.sp
 
 /**
@@ -26,6 +27,7 @@ fun MText(
     fontSize: TextUnit = TextUnit.Unspecified,
     fontWeight: FontWeight? = null,
     maxLines: Int = Int.MAX_VALUE,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
     overflow: TextOverflow = TextOverflow.Clip
 ) {
     Text(
@@ -38,6 +40,7 @@ fun MText(
         lineHeight = lineHeight,
         fontWeight = fontWeight,
         maxLines = maxLines,
+        letterSpacing = letterSpacing,
         overflow = overflow
     )
 }
