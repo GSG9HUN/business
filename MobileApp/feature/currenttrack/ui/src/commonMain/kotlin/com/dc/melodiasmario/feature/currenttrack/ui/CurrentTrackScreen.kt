@@ -150,6 +150,7 @@ fun CurrentTrackScreen(
         config = TopBarConfig(
             title = topBarTitle,
             subTitle = topBarSubtitle,
+            isSubtitleLoading = nowPlayingState == NowPlayingState.Loading,
             navigationIcon = TopBarNavigationIcon.Avatar(
                 name = uiState.header.guildName,
                 imageUrl = uiState.header.guildIconUrl,
