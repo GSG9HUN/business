@@ -13,21 +13,23 @@ enum class RefreshTarget {
         /** Returns the resources that may have changed even when the outcome is unknown. */
         fun forCommand(type: String): Set<RefreshTarget> {
             return when (type) {
-                BotControlCommandTypes.MoveToIndex,
-                BotControlCommandTypes.Shuffle -> setOf(Queue)
+                BotControlCommandTypes.MOVE_TO_INDEX,
+                BotControlCommandTypes.SHUFFLE -> setOf(Queue)
 
-                BotControlCommandTypes.SetVolume -> setOf(Volume)
+                BotControlCommandTypes.SET_VOLUME -> setOf(Volume)
 
-                BotControlCommandTypes.Remove,
-                BotControlCommandTypes.Clear,
-                BotControlCommandTypes.Skip,
-                BotControlCommandTypes.Previous -> setOf(Playback, Queue)
+                BotControlCommandTypes.REMOVE,
+                BotControlCommandTypes.CLEAR,
+                BotControlCommandTypes.SKIP,
+                BotControlCommandTypes.PREVIOUS -> setOf(Playback, Queue)
 
-                BotControlCommandTypes.Pause,
-                BotControlCommandTypes.Resume,
-                BotControlCommandTypes.Repeat,
-                BotControlCommandTypes.RepeatList,
-                BotControlCommandTypes.Seek -> setOf(Playback)
+                BotControlCommandTypes.PAUSE,
+                BotControlCommandTypes.RESUME,
+                BotControlCommandTypes.REPEAT,
+                BotControlCommandTypes.REPEAT_LIST,
+                BotControlCommandTypes.SEEK -> setOf(Playback)
+
+                BotControlCommandTypes.JOIN -> setOf(Guild, Playback, Queue)
 
                 else -> setOf(Playback, Queue, Guild)
             }

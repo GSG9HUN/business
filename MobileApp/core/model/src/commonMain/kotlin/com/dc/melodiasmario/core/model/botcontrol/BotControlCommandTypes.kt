@@ -6,62 +6,67 @@ package com.dc.melodiasmario.core.model.botcontrol
 object BotControlCommandTypes {
 
     /** Changes the guild server output volume. */
-    const val SetVolume: String = "set_volume"
+    const val SET_VOLUME: String = "set_volume"
     /**
      * Play exposed by bot control command types.
      */
-    const val Play: String = "play"
+    const val PLAY: String = "play"
 
     /**
      * Pause exposed by bot control command types.
      */
-    const val Pause: String = "pause"
+    const val PAUSE: String = "pause"
 
     /**
      * Resume exposed by bot control command types.
      */
-    const val Resume: String = "resume"
+    const val RESUME: String = "resume"
 
     /**
      * Skip exposed by bot control command types.
      */
-    const val Skip: String = "skip"
+    const val SKIP: String = "skip"
 
     /**
      * Previous exposed by bot control command types.
      */
-    const val Previous: String = "previous"
+    const val PREVIOUS: String = "previous"
 
     /** Seeks the playback attempt captured by a completed gesture. */
-    const val Seek: String = "seek"
+    const val SEEK: String = "seek"
 
     /**
      * Clear exposed by bot control command types.
      */
-    const val Clear: String = "clear"
+    const val CLEAR: String = "clear"
 
     /**
      * Remove exposed by bot control command types.
      */
-    const val Remove: String = "remove"
+    const val REMOVE: String = "remove"
 
     /**
      * Shuffle exposed by bot control command types.
      */
-    const val Shuffle: String = "shuffle"
+    const val SHUFFLE: String = "shuffle"
 
     /**
      * Move to index exposed by bot control command types.
      */
-    const val MoveToIndex: String = "moveToIndex"
+    const val MOVE_TO_INDEX: String = "moveToIndex"
 
     /**
      * Repeat exposed by bot control command types.
      */
-    const val Repeat: String = "repeat"
+    const val REPEAT: String = "repeat"
 
     /**
      * Repeat list exposed by bot control command types.
      */
-    const val RepeatList: String = "repeatList"
+    const val REPEAT_LIST: String = "repeatList"
+
+    /**
+     * Connects the bot to the requesting user's voice channel.
+     */
+    const val JOIN: String = "join"
 }

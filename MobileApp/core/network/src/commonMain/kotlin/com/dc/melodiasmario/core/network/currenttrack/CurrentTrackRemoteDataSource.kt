@@ -22,6 +22,11 @@ interface CurrentTrackRemoteDataSource {
     ): BotControlCommand
 
     /**
+     * Requests joining the user's voice channel.
+     */
+    suspend fun join(accessToken: String, guildId: String): BotControlCommand
+
+    /**
      * Retrieves the guild playback status and current track.
      */
     suspend fun getPlaybackStatus(accessToken: String, guildId: String): PlaybackStatus

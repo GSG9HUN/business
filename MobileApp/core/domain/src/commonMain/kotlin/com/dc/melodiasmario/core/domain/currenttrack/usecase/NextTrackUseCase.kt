@@ -19,7 +19,6 @@ class NextTrackUseCase(
      * Executes the next track domain operation.
      */
     operator fun invoke(guildId: String): Flow<Resource<BotControlCommand>> = flow {
-
         emit(value = Resource.Loading)
 
         try {

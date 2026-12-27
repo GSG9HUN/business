@@ -44,6 +44,15 @@ class CurrentTrackApiService(
         }.body()
     }
 
+    /**
+     * Requests joining the authenticated user's voice channel.
+     */
+    suspend fun join(accessToken: String, guildId: String): BotControlCommandDto {
+        return httpClient.post(urlString = "$baseUrl/guilds/$guildId/playback/join") {
+            header(key = "Authorization", value = "Bearer $accessToken")
+        }.body<BotControlCommandDto>()
+    }
+
     /** Accepts a seek for one playback attempt; HTTP acceptance is not terminal completion. */
     suspend fun seek(
         accessToken: String,

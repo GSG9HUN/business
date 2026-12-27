@@ -22,6 +22,11 @@ interface CurrentTrackRepository {
     ): BotControlCommand
 
     /**
+     * Connects the bot to the user's current voice channel.
+     */
+    suspend fun join(guildId: String): BotControlCommand
+
+    /**
      * Retrieves the guild playback status and current track.
      */
     suspend fun getPlaybackStatus(guildId: String): PlaybackStatus

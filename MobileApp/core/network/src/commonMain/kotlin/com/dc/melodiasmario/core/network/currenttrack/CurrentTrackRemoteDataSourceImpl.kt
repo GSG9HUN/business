@@ -35,6 +35,10 @@ class CurrentTrackRemoteDataSourceImpl(
             .toDomain()
     }
 
+    override suspend fun join(accessToken: String, guildId: String): BotControlCommand {
+        return currentTrackApiService.join(accessToken = accessToken, guildId = guildId).toDomain()
+    }
+
     override suspend fun getPlaybackStatus(
         accessToken: String,
         guildId: String
