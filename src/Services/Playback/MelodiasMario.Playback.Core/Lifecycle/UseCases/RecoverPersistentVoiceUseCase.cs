@@ -16,8 +16,32 @@ public sealed class RecoverPersistentVoiceUseCase(
 {
     private readonly ConcurrentDictionary<ulong, DateTimeOffset> _retryAfter = new();
 
+    private sealed record Preference(long Revision, DateTimeOffset Expires, TwentyFourSevenSettingsRecord Settings);
+
+    private readonly ConcurrentDictionary<ulong, Preference> _preferences = new();
+
+    public void Forget(ulong guildId)
+    {
+        _preferences.TryRemove(guildId, out _);
+        _retryAfter.TryRemove(guildId, out _);
+    }
+
+    private async Task<TwentyFourSevenSettingsRecord> ReadSettingsAsync(ulong guildId, CancellationToken token)
+    {
+        var revision = gate.Revision(guildId);
+        if (_preferences.TryGetValue(guildId, out var cached) &&
+            cached.Revision == revision && clock.GetUtcNow() < cached.Expires)
+        {
+            return cached.Settings;
+        }
+
+        var settings = await persistentVoiceRepository.GetTwentyFourSevenSettingsAsync(guildId, token);
+        _preferences[guildId] = new(revision, clock.GetUtcNow().AddMinutes(1), settings);
+        return settings;
+    }
+
     public async Task ExecuteAsync(ulong guildId, Func<CancellationToken, Task<(long? Current, bool RepeatList)>> readCheckpoint,
-        Func<VoiceRecoveryDestination?, CancellationToken, Task> reconcile, CancellationToken cancellationToken)
+        Func<VoiceRecoveryDestination?, CancellationToken, Task> reconcile, CancellationToken cancellationToken, Func<bool>? hasReadyAttempt = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var mutex = gate.Get(guildId);
@@ -28,12 +52,17 @@ public sealed class RecoverPersistentVoiceUseCase(
 
         try
         {
+            if (_preferences.TryGetValue(guildId, out var previous) && previous.Revision != gate.Revision(guildId))
+            {
+                Forget(guildId);
+            }
+
             if (_retryAfter.TryGetValue(guildId, out var retry) && retry > clock.GetUtcNow())
             {
                 return;
             }
 
-            var settings = await persistentVoiceRepository.GetTwentyFourSevenSettingsAsync(guildId, cancellationToken);
+            var settings = await ReadSettingsAsync(guildId, cancellationToken);
             VoiceRecoveryDestination? target = null;
             if (settings.IsEnabled)
             {
@@ -42,16 +71,10 @@ public sealed class RecoverPersistentVoiceUseCase(
                     target = new(settings.VoiceChannelId.Value, settings.TextChannelId.Value, true);
                 }
             }
-            else if (sessions.GetRecoveryChannels(guildId) is { } channels)
+            else if (sessions.GetRecoveryChannels(guildId) is { } channels &&
+                (hasReadyAttempt?.Invoke() == true || await HasMusicAsync(guildId, readCheckpoint, cancellationToken)))
             {
-                var (current, repeatList) = await readCheckpoint(cancellationToken);
-                var item = current.HasValue ? await queueRepository.GetByIdAsync(current.Value, cancellationToken) : null;
-                if ((item?.GuildId == guildId && item.State == QueueItemState.Playing)
-                    || await queueRepository.AnyQueuedItemsAsync(guildId, cancellationToken)
-                    || (repeatList && (await queueRepository.GetActiveBatchItemsAsync(guildId, cancellationToken)).Count > 0))
-                {
-                    target = new(channels.VoiceChannelId, channels.TextChannelId, false);
-                }
+                target = new(channels.VoiceChannelId, channels.TextChannelId, false);
             }
 
             await reconcile(target, cancellationToken);
@@ -74,5 +97,16 @@ public sealed class RecoverPersistentVoiceUseCase(
         {
             mutex.Release();
         }
+    }
+
+    private async Task<bool> HasMusicAsync(ulong guildId,
+        Func<CancellationToken, Task<(long? Current, bool RepeatList)>> readCheckpoint, CancellationToken token)
+    {
+        var (current, repeatList) = await readCheckpoint(token);
+        var item = current.HasValue ? await queueRepository.GetByIdAsync(current.Value, token) : null;
+
+        return (item?.GuildId == guildId && item.State == QueueItemState.Playing)
+            || await queueRepository.AnyQueuedItemsAsync(guildId, token)
+            || (repeatList && (await queueRepository.GetActiveBatchItemsAsync(guildId, token)).Count > 0);
     }
 }

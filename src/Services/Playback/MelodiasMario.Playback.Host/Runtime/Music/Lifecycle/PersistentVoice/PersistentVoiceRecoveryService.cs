@@ -63,12 +63,26 @@ public sealed class  PersistentVoiceRecoveryService(
     IPlaybackControlService playbackControls)
 {
     private readonly ConcurrentDictionary<ulong, DateTimeOffset> _disconnectedSince = new();
+    private readonly ConcurrentDictionary<ulong, PositionCheckpoint> _saved = new();
+    private readonly HashSet<ulong> _knownGuilds = [];
     private readonly ConcurrentDictionary<ulong, long> _restoreGeneration = new();
 
     /// <summary>One non-overlapping pass over current guilds for the shared worker.</summary>
     internal async Task MaintainAsync(CancellationToken cancellationToken)
     {
-        var jobs = discordClient.Guilds.Keys.Select(async guildId =>
+        var guilds = discordClient.Guilds.Keys.ToHashSet();
+
+        foreach (var removed in _knownGuilds.Except(guilds).ToArray())
+        {
+            _saved.TryRemove(removed, out _);
+            _restoreGeneration.TryRemove(removed, out _);
+            _disconnectedSince.TryRemove(removed, out _);
+            recoverPersistentVoiceUseCase.Forget(removed);
+            _knownGuilds.Remove(removed);
+        }
+
+        _knownGuilds.UnionWith(guilds);
+        var jobs = guilds.Select(async guildId =>
         {
             try
             {
@@ -105,11 +119,14 @@ public sealed class  PersistentVoiceRecoveryService(
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(options.Value.JoinDeadline + options.Value.LeaveDeadline);
+            using var measurement = RecoveryDbMetrics.ForGuild(guildId);
+
             await recoverPersistentVoiceUseCase.ExecuteAsync(guildId, async token =>
             {
                 var state = await playbackRepository.GetOrCreateAsync(guildId, token);
                 return (state.QueueItemId, state.IsRepeatingList);
-            }, (target, token) => ReconcileAsync(guildId, target, token), deadline.Token);
+            }, (target, token) => ReconcileAsync(guildId, target, token), deadline.Token,
+                () => sessions.CaptureCurrent(guildId) is { } current && sessions.GetReadyAttemptId(current).HasValue);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -293,7 +310,7 @@ public sealed class  PersistentVoiceRecoveryService(
         {
             var queueItemId = sessions.GetReadyQueueItemId(session);
 
-            if (!queueItemId.HasValue)
+            if (!queueItemId.HasValue || sessions.GetReadyAttemptId(session) is not { } attempt)
             {
                 return;
             }
@@ -301,13 +318,6 @@ public sealed class  PersistentVoiceRecoveryService(
             await sessions.MutateAsync(session, async () =>
             {
                 sessions.ValidateControl(session, reservation);
-
-                var state = await playbackRepository.GetOrCreateAsync(session.GuildId, cancellationToken);
-
-                if (state.QueueItemId != queueItemId)
-                {
-                    return false;
-                }
 
                 if (session.Player.Position is not { } last)
                 {
@@ -330,12 +340,29 @@ public sealed class  PersistentVoiceRecoveryService(
 
                 var paused = session.Player.State == PlayerState.Paused;
 
-                if (state.IsPaused == paused && state.PositionSeconds == (int)position.TotalSeconds)
+                var sample = new PositionCheckpoint(session.Generation, attempt, (int)position.TotalSeconds,
+                    paused, TimeProvider.System.GetTimestamp());
+
+                if (_saved.TryGetValue(session.GuildId, out var previous) && !sample.IsDirty(previous))
                 {
                     return true;
                 }
 
-                await playbackRepository.SetPlaybackPositionAsync(session.GuildId, position, paused, cancellationToken);
+                var state = await playbackRepository.GetOrCreateAsync(session.GuildId, cancellationToken);
+                sessions.ValidateControl(session, reservation);
+
+                if (state.QueueItemId != queueItemId || sessions.GetReadyAttemptId(session) != attempt)
+                {
+                    return false;
+                }
+
+                if (state.IsPaused != paused || state.PositionSeconds != sample.Seconds)
+                {
+                    await playbackRepository.SetPlaybackPositionAsync(session.GuildId, position, paused, cancellationToken);
+                }
+
+                sessions.ValidateControl(session, reservation);
+                _saved[session.GuildId] = sample;
                 return true;
             });
         }

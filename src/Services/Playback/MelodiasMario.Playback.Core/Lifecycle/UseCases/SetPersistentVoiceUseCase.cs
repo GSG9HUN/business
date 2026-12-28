@@ -37,6 +37,7 @@ public sealed class SetPersistentVoiceUseCase(IPersistentVoiceRepository persist
         }
         finally
         {
+            gate.Invalidate(guildId);
             mutex.Release();
         }
     }
