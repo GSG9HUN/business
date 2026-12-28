@@ -166,8 +166,7 @@ public sealed class PlayerRecovery(
         }
 
         restoring?.Invoke();
-        using var update = await http.PatchAsJsonAsync($"{playerUrl}?noReplace=true", body, cancellationToken);
-
+        using var update = await PatchPlayerAsync(http, node, playerUrl, body, cancellationToken);
         ensureCurrent();
 
         if (update.StatusCode == HttpStatusCode.BadRequest)
@@ -178,6 +177,28 @@ public sealed class PlayerRecovery(
         update.EnsureSuccessStatusCode();
 
         return Repair.Waiting;
+    }
+
+    private async Task<HttpResponseMessage> PatchPlayerAsync(HttpClient http, NodeSession node, Uri playerUrl, JsonObject body, CancellationToken cancellationToken)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+
+        try
+        {
+            var response = await http.PatchAsJsonAsync($"{playerUrl}?noReplace=true", body, deadline.Token);
+
+            if (response.IsSuccessStatusCode || (int)response.StatusCode >= 500)
+            {
+                routes.ReportCommand(node, response.IsSuccessStatusCode);
+            }
+            return response;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is HttpRequestException or OperationCanceledException)
+        {
+            routes.ReportCommand(node, false);
+            throw;
+        }
     }
 
     private HttpClient CreateClient()

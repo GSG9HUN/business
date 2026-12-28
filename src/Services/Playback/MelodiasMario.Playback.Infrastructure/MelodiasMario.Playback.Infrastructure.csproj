@@ -21,6 +21,7 @@
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="MelodiasMario.Playback.Host" />
+        <InternalsVisibleTo Include="MelodiasMario.Playback.Tests" />
         <InternalsVisibleTo Include="PlaylistRouting" />
     </ItemGroup>
 </Project>

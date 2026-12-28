@@ -1,6 +1,6 @@
 # Playback recovery verification
 
-Apply patches 01 to 09 in order. A running v2 database needs a coordinated upgrade.
+A running v2 database needs a coordinated upgrade.
 Back up playback_db, stop every old Playback instance and drain all previous Lavalink sessions before enabling the first fenced writer.
 For a v2 Compose installation with the repository mounted as in docker-compose.yaml, run the following once.
 
@@ -13,9 +13,56 @@ docker compose up -d --build playback
 New database volumes apply the migration automatically. Do not mix v2 and v3 writers.
 Keep a dedicated, stable origin per node and a single authoritative PostgreSQL primary.
 A node switch waits for positive confirmation that the old session no longer exists.
-If the old origin cannot answer, recovery waits. Do not delete the ownership row to bypass the check.
+If the old origin cannot answer, the standard single-host deployment can also prove JVM termination using a local lock.
+Do not delete the ownership row or any guard files to bypass the check.
 
-## Live test
+## Single-host failover
+
+Run both dedicated Lavalink instances and Playback on the same Linux Docker engine. Use the supplied
+local named volumes, dedicated to this stack. Never share them between nodes, clone them,
+replace them while running or use NFS. Each JVM holds an exclusive kernel lock for its lifetime.
+Playback binds the PostgreSQL owner epoch to the JVM incarnation. After a node change, if REST
+cannot prove the old session is gone, Playback verifies the new empty session and checks the owner
+again before requesting termination of the old JVM. The replacement waits for lock release or a
+different lock-holding incarnation. A timeout alone cannot promote the replacement.
+
+The guard can terminate the entire dedicated Lavalink process, affecting all guilds on that node.
+Docker restarts it as a spare. Do not connect unrelated bots to these nodes.
+A suspended JVM, missing evidence, an inaccessible volume or a lost database lease can still delay recovery.
+External nodes retain the REST-only proof path. The isolated relay below disables the local guard in Playback.
+
+For the first upgrade from schema 3, drain active playback and stop the old Playback service,
+then rebuild both nodes and Playback together. This does not require another SQL migration.
+Keep the same Compose project name and any existing local override flags for every command.
+
+```sh
+docker compose stop playback
+docker compose up -d --build
+docker compose ps
+```
+
+If a previous unguarded node is offline during rollout, restore its endpoint to verify the old session first.
+For a local interoperability test with a Linux JDK 17+ and .NET 10 SDK, run
+`sh deploy/local/test-lavalink-fence.sh`. This uses isolated test JVMs, never the deployed nodes.
+
+## Live failover drill
+
+Use only a dedicated test stack with the normal configuration, without the resume relay.
+Play a long seekable song. Confirm that Primary is the owner and record the epoch.
+
+```sh
+docker compose exec -T playback-db psql -U postgres -d playback_db -c 'SELECT epoch,origin FROM public.lavalink_owner'
+docker compose stop lavalink
+docker compose logs --tail=100 playback
+docker compose exec -T playback-db psql -U postgres -d playback_db -c 'SELECT epoch,origin FROM public.lavalink_owner'
+docker compose start lavalink
+```
+
+Wait for the reconnect cycle before the second query. Expect one owner at lavalink-backup,
+a higher epoch and one audible player, with queue, position, volume and effects restored.
+Check pause/resume and skip. Bringing the old process back must not trigger a second player.
+
+## Live session resume test
 
 Use an isolated stack, its own database volumes, test bot and guild, with no other Playback instance using those credentials.
 Never run this relay in production. It interrupts the control socket and handles unencrypted voice credentials in memory.

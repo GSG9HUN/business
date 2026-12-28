@@ -13,5 +13,6 @@ services:
     depends_on:
       resume-test: {condition: service_started}
     environment:
+      MM_LAVALINK_FENCE_ROOT: ""
       LAVALINK_HOSTNAME: resume-test
       LAVALINK_BACKUP_HOSTNAME: ""

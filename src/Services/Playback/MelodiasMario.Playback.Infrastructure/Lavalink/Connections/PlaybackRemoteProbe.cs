@@ -40,6 +40,43 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
 
     public NodeSession? Active => routes?.Current;
 
+    // Pending starts can refer to a session that was fenced without any REST response.
+    private volatile NodeSession? _retired;
+
+    internal void RememberHandoff(NodeSession? previous, NodeSession current)
+    {
+        if (previous is not null && previous != current)
+        {
+            _retired = previous;
+        }
+        else if (_retired == current)
+        {
+            _retired = null;
+        }
+    }
+
+    internal async Task RequireFreshSessionAsync(NodeSession next, CancellationToken ct)
+    {
+        var authority = next.Origin.GetLeftPart(UriPartial.Authority);
+
+        if (routes?.Known(authority) != true)
+        {
+            throw new InvalidOperationException("Unknown Lavalink candidate.");
+        }
+
+        var path = $"/v4/sessions/{Uri.EscapeDataString(next.Id)}/players";
+        using var response = await GetAsync(path, ct, authority);
+
+        response.EnsureSuccessStatusCode();
+
+        using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+
+        if (json.RootElement.ValueKind != JsonValueKind.Array || json.RootElement.GetArrayLength() != 0)
+        {
+            throw new InvalidDataException("Replacement session must start empty.");
+        }
+    }
+
     public string LiveId(string sessionId) => Active?.Id ?? sessionId;
 
     public Task PinnedAsync(NodeSession? expected, Func<Task> send) =>
@@ -140,6 +177,11 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
         if (nodeAddress != NodeAddress && routes?.Known(nodeAddress) != true)
         {
             return false;
+        }
+
+        if (_retired is { } retired && retired.Id == sessionId && retired.Origin.GetLeftPart(UriPartial.Authority) == nodeAddress)
+        {
+            return true;
         }
 
         using var info = await GetAsync("/v4/info", cancellationToken, nodeAddress);

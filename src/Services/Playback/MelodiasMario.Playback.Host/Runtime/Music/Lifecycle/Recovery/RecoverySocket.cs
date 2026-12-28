@@ -68,9 +68,21 @@ internal sealed class RecoverySocket(
                     migration ? "node_migration" : "session_resume",
                     routes.OutageStarted is > 0 and var since ? since : System.Diagnostics.Stopwatch.GetTimestamp());
 
-                await ownership.AcquireAsync(next, ready.SessionResumed, previous, cancellationToken);
+                using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
 
-                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    await ownership.AcquireAsync(next, ready.SessionResumed, previous, lifetime.Token);
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+                    ex is IOException or InvalidDataException or HttpRequestException or OperationCanceledException or
+                        System.Text.Json.JsonException or FormatException or UnauthorizedAccessException)
+                {
+                    await _stop.CancelAsync();
+                    return null;
+                }
+
+                lifetime.Token.ThrowIfCancellationRequested();
                 routes.Ready(ready.SessionId);
                 _published = routes.Current;
                 _switch = routes.SwitchRequested;

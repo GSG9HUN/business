@@ -27,5 +27,7 @@ WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 COPY --from=build /app/publish .
+# Either image may populate a new local volume first. Only the guard and Playback mount it.
+RUN mkdir -p /mm-fence/primary/state /mm-fence/backup/state && chmod 1777 /mm-fence/primary/state /mm-fence/backup/state
 USER app
 ENTRYPOINT ["dotnet", "MelodiasMario.Playback.Host.dll"]

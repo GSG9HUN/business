@@ -48,10 +48,12 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
 
         var command = expected is not null && request.Method == HttpMethod.Patch &&
             path.Contains("/players/", StringComparison.Ordinal);
+        using var commandDeadline = command ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken) : null;
+        commandDeadline?.CancelAfter(TimeSpan.FromSeconds(5));
         HttpResponseMessage response;
         try
         {
-            response = await base.SendAsync(request, cancellationToken);
+            response = await base.SendAsync(request, commandDeadline?.Token ?? cancellationToken);
         }
         catch (Exception ex) when (command && ex is HttpRequestException or OperationCanceledException)
         {

@@ -53,7 +53,7 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
             return;
         }
 
-        var failed = data is not JsonArray list || Stalled(list);
+        var failed = !Healthy(data);
         _failures = failed ? _failures + 1 : 0;
 
         if (_failures < 3 && routes.CommandFailures < 3)
@@ -66,6 +66,23 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
         if (info?["version"]?["major"]?.GetValue<int>() == 4 && routes.Switch(current))
         {
             logger.LogWarning("Lavalink health checks failed. Switching to {Host} under the ownership fence.", other.Host);
+        }
+    }
+
+    private bool Healthy(JsonNode? response)
+    {
+        if (response is not JsonArray players)
+        {
+            return false;
+        }
+
+        try
+        {
+            return players.All(player => player is JsonObject && player["guildId"] is not null) && !Stalled(players);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException)
+        {
+            return false;
         }
     }
 

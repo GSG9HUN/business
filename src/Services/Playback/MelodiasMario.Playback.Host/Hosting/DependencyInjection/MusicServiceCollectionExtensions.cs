@@ -73,7 +73,7 @@ public static class MusicServiceCollectionExtensions
         services.AddHttpClient("PlaybackRecovery", client =>
         {
             client.Timeout = Timeout.InfiniteTimeSpan;
-        });
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         return services.AddSingleton<ISearchPickerHandler, SearchPickerHandler>()
             .AddSingleton<IRecommendationService, RecommendationService>()
             .AddSingleton<IFavoriteService, FavoriteService>()
