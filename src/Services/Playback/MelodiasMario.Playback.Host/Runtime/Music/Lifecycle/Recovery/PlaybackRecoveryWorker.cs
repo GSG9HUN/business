@@ -1,5 +1,4 @@
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
-using Microsoft.Extensions.Logging;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 
@@ -19,6 +18,7 @@ public sealed class PlaybackRecoveryWorker(PlaybackRecoveryService playback, Per
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var scan = Task.CompletedTask;
         var monitoring = health.RunAsync(lifetime.Token);
+
         try
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5), clock);

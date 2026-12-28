@@ -28,6 +28,7 @@ internal sealed class RecoverySocket(
     public async ValueTask RunAsync(CancellationToken cancellationToken)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
+
         try
         {
             await inner.RunAsync(linked.Token);
@@ -39,11 +40,16 @@ internal sealed class RecoverySocket(
     {
         using var read = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
         var receive = inner.ReceiveAsync(read.Token).AsTask();
+
         if (_switch is { } signal && await Task.WhenAny(receive, signal) == signal)
         {
             await _stop.CancelAsync();
-            try { await receive; }
+            try
+            {
+                await receive;
+            }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { }
+
             return null;
         }
 

@@ -55,7 +55,10 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
         }
         catch (Exception ex) when (command && ex is HttpRequestException or OperationCanceledException)
         {
-            if (!cancellationToken.IsCancellationRequested) routes.ReportCommand(expected!, false);
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                routes.ReportCommand(expected!, false);
+            }
             throw;
         }
 

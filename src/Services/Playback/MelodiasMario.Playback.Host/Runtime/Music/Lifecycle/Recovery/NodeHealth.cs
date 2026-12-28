@@ -17,6 +17,7 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
     public async Task RunAsync(CancellationToken ct)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10), time);
+
         while (await timer.WaitForNextTickAsync(ct))
         {
             try
@@ -46,6 +47,7 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
 
         var path = $"/v4/sessions/{Uri.EscapeDataString(current.Id)}/players";
         var data = await ReadAsync(new Uri(current.Origin, path), ct);
+
         if (!ReferenceEquals(current, routes.Current) || !routes.Online)
         {
             return;
@@ -53,12 +55,14 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
 
         var failed = data is not JsonArray list || Stalled(list);
         _failures = failed ? _failures + 1 : 0;
+
         if (_failures < 3 && routes.CommandFailures < 3)
         {
             return;
         }
 
         var info = await ReadAsync(new Uri(other, "/v4/info"), ct);
+
         if (info?["version"]?["major"]?.GetValue<int>() == 4 && routes.Switch(current))
         {
             logger.LogWarning("Lavalink health checks failed. Switching to {Host} under the ownership fence.", other.Host);
@@ -69,6 +73,7 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
     {
         var seen = new HashSet<string>();
         var stalled = false;
+
         foreach (var player in players)
         {
             if (player?["guildId"]?.ToString() is not { } guild ||
@@ -82,6 +87,7 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
             }
 
             seen.Add(guild);
+
             if (!_positions.TryGetValue(guild, out var previous) || previous.Track != track || previous.Position != position)
             {
                 _positions[guild] = (track, position, time.GetTimestamp());
@@ -106,6 +112,7 @@ public sealed class NodeHealth(LavalinkRoutes routes, IHttpClientFactory clients
         timeout.CancelAfter(TimeSpan.FromSeconds(3));
         using var client = clients.CreateClient("PlaybackRecovery");
         client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", options.Value.Passphrase);
+
         try
         {
             return await client.GetFromJsonAsync<JsonNode>(url, timeout.Token);

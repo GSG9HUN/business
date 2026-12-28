@@ -165,7 +165,8 @@ public sealed class  PersistentVoiceRecoveryService(
         if (session is not null && ReferenceEquals(registered, session.Player))
         {
             var elapsed = _disconnectedSince.TryGetValue(guildId, out var since) && DateTimeOffset.UtcNow - since >= TimeSpan.FromSeconds(10);
-            var outcome = await recovery.CheckAsync(session, voiceChannelId, elapsed, cancellationToken);
+            var outcome = await recovery.CheckAsync(session, voiceChannelId, elapsed, cancellationToken,
+                attempt => eventHandlers.ReconcileIdle(guildId, session.Player, attempt));
 
             switch (outcome)
             {

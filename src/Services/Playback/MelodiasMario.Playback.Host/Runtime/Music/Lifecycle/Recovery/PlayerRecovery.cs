@@ -27,7 +27,7 @@ public sealed class PlayerRecovery(
 
     public bool Online => routes.Online;
 
-    public async Task<Repair> CheckAsync(PlaybackSession session, ulong channelId, bool retry, CancellationToken cancellationToken)
+    public async Task<Repair> CheckAsync(PlaybackSession session, ulong channelId, bool retry, CancellationToken cancellationToken, Action<Guid>? idle = null)
     {
         if (routes.Current is not { } node || !Online)
         {
@@ -56,7 +56,7 @@ public sealed class PlayerRecovery(
                         return Repair.Rejoin;
                     }
 
-                    var result = await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken);
+                    var result = await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken, idle);
                     EnsureCurrent();
                     return result;
                 });
@@ -74,7 +74,7 @@ public sealed class PlayerRecovery(
         NodeSession node,
         bool retry,
         Action ensureCurrent,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, Action<Guid>? idle)
     {
         using var http = CreateClient();
 
@@ -111,6 +111,13 @@ public sealed class PlayerRecovery(
             var result = await InspectExistingAsync(session, player, channelId, state, retry, cancellationToken);
 
             ensureCurrent();
+
+            if (result == Repair.Healthy && expectedAttempt is { } attempt && idle is not null &&
+                state.ContainsKey("track") && state["track"] is null && sessions.GetReadyAttemptId(session) == attempt)
+            {
+                idle(attempt);
+                return Repair.Waiting;
+            }
 
             if (result.HasValue)
             {

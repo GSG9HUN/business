@@ -499,7 +499,23 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILi
     /// <param name="encodedTrack">The encoded track supplied for this operation.</param>
     /// <param name="callback">The callback supplied for this operation.</param>
     /// <returns>Whether the requested check or operation succeeded.</returns>
-    public bool OnTrackEnded(PlaybackSession session, string encodedTrack, Func<Guid, long, Task> callback)
+    public bool OnTrackEnded(PlaybackSession session, string encodedTrack, Func<Guid, long, Task> callback) =>
+        TryEndAttempt(session, null, encodedTrack, callback);
+
+    /// <summary>Capture the bound attempt, including an early end before start acknowledgement.</summary>
+    public (Guid Id, string Encoded)? BoundAttempt(PlaybackSession session)
+    {
+        var state = Get(session.GuildId);
+
+        lock (state.Sync)
+        {
+            return Matches(state, session) && state.Attempt is { } id && state.EncodedTrack is { } encoded
+                ? (id, encoded) : null;
+        }
+    }
+
+    /// <summary>Consume only the occurrence observed before the remote read.</summary>
+    public bool TryEndAttempt(PlaybackSession session, Guid? expected, string encodedTrack, Func<Guid, long, Task> callback)
     {
         var state = Get(session.GuildId);
         Func<Task> dispatch;
@@ -507,6 +523,7 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILi
         {
             if (!Matches(state, session)
                 || state.Attempt is not { } operationId
+                || (expected.HasValue && expected != operationId)
                 || state.PendingEnd is not null
                 || !_playbackTransport.MatchesTrackIdentity(state.EncodedTrack, encodedTrack))
             {

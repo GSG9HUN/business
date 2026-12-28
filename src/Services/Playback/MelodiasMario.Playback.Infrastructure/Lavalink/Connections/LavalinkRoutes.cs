@@ -28,7 +28,10 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
     {
         lock (_sync)
         {
-            if (!ReferenceEquals(expected, Current) || !_online) return;
+            if (!ReferenceEquals(expected, Current) || !_online)
+            {
+                return;
+            }
             _commandFailures = succeeded ? 0 : _commandFailures + 1;
         }
     }
@@ -37,7 +40,11 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
     {
         lock (_sync)
         {
-            if (!ReferenceEquals(expected, Current) || !_online || Other is not { } target) return false;
+            if (!ReferenceEquals(expected, Current) || !_online || Other is not { } target)
+            {
+                return false;
+            }
+
             _online = false;
             _candidate = target;
             _failures = 0;

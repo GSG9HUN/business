@@ -17,6 +17,27 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
 {
 
     public string NodeAddress => (routes?.Current?.Origin ?? nodeOptions.Value.BaseAddress).GetLeftPart(UriPartial.Authority);
+    public async Task<bool> IsIdleAsync(ulong guildId, CancellationToken ct)
+    {
+        if (routes?.Current is not { } node || !routes.Online)
+        {
+            return false;
+        }
+        using var response = await GetAsync($"/v4/sessions/{Uri.EscapeDataString(node.Id)}/players/{guildId}", ct, node.Origin.GetLeftPart(UriPartial.Authority));
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return false;
+        }
+
+        using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        routes.Check(node);
+        var root = json.RootElement;
+
+        return root.TryGetProperty("guildId", out var id) && id.GetString() == guildId.ToString()
+            && root.TryGetProperty("track", out var track) && track.ValueKind == JsonValueKind.Null;
+    }
+
     public NodeSession? Active => routes?.Current;
 
     public string LiveId(string sessionId) => Active?.Id ?? sessionId;
