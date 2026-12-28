@@ -9,7 +9,6 @@ using MelodiasMario.Playback.Core.Playback.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Host.Discord.Common.Adapters;
-using MelodiasMario.Playback.Host.Discord.Common.Commands;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Lifecycle;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
@@ -18,8 +17,8 @@ using MelodiasMario.Playback.Host.Runtime.Configuration;
 using MelodiasMario.Playback.Host.Runtime.Music.Controls;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
@@ -39,14 +38,14 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 /// <param name="connectionService">Creates validated, owned voice players.</param>
 /// <param name="trackPlaybackService">Restarts existing queue items under playback ownership.</param>
 /// <param name="eventHandlers">Registers correlated playback events.</param>
-/// <param name="validationService">Checks actual voice readiness.</param>
+/// <param name="recovery">Inspects and repairs remote Lavalink players.</param>
 /// <param name="sessions">Coordinates player generations and cleanup.</param>
 /// <param name="cleanupService">Confirms old player termination.</param>
 /// <param name="options">Provides the configured join and cleanup deadlines for each recovery pass.</param>
 /// <param name="musicControls">Maintains votes and empty-channel deadlines.</param>
 /// <param name="playbackControls">Executes approved skips through the shared control path.</param>
 /// <param name="logger">Records recovery failures and results.</param>
-public sealed class PersistentVoiceRecoveryService(
+public sealed class  PersistentVoiceRecoveryService(
     DiscordClient discordClient,
     IAudioService audioService,
     RecoverPersistentVoiceUseCase recoverPersistentVoiceUseCase,
@@ -55,7 +54,7 @@ public sealed class PersistentVoiceRecoveryService(
     IPlayerConnectionService connectionService,
     ITrackPlaybackService trackPlaybackService,
     IPlaybackEventHandlerService eventHandlers,
-    IValidationService validationService,
+    PlayerRecovery recovery,
     GuildPlaybackSessions sessions,
     LavalinkCleanupAdapter cleanupService,
     IOptions<PlaybackLifecycleOptions> options,
@@ -87,6 +86,11 @@ public sealed class PersistentVoiceRecoveryService(
             catch (Exception exception)
             {
                 logger.LogWarning(exception, "Music control maintenance deferred. Guild={GuildId}", guildId);
+            }
+
+            if (!recovery.Online)
+            {
+                return;
             }
 
             await ReconcileSafelyAsync(guildId, cancellationToken);
@@ -146,106 +150,83 @@ public sealed class PersistentVoiceRecoveryService(
                 "Persistent voice targets belong to a different guild.");
         }
 
-        IDiscordChannel voiceChannel = new DiscordChannelWrapper(
-            voice,
-            guild: guild);
+        IDiscordChannel voiceChannel = new DiscordChannelWrapper(voice, guild: guild);
+        IDiscordChannel textChannel = new DiscordChannelWrapper(text, guild: guild);
 
-        IDiscordChannel textChannel = new DiscordChannelWrapper(
-            text,
-            guild: guild);
-
-        var registered = await audioService.Players.GetPlayerAsync(
-            guildId,
-            cancellationToken);
+        var registered = await audioService.Players.GetPlayerAsync(guildId, cancellationToken);
 
         var session = sessions.CaptureCurrent(guildId);
 
-        if (session is not null
-            && ReferenceEquals(registered, session.Player))
+        if (registered is not null && !ReferenceEquals(registered, session?.Player))
         {
-            var healthy = false;
-            try
-            {
-                healthy = await IsHealthyAsync(session, voiceChannelId, cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (PlaybackSessionExpiredException)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(exception, "Voice player readiness failed; checking cleanup before replacement. Guild={GuildId}", guildId);
-            }
+            return;
+        }
 
-            if (healthy)
+        if (session is not null && ReferenceEquals(registered, session.Player))
+        {
+            var elapsed = _disconnectedSince.TryGetValue(guildId, out var since) && DateTimeOffset.UtcNow - since >= TimeSpan.FromSeconds(10);
+            var outcome = await recovery.CheckAsync(session, voiceChannelId, elapsed, cancellationToken);
+
+            switch (outcome)
             {
-                _disconnectedSince.TryRemove(guildId, out _);
+                case Repair.Healthy:
+                    _disconnectedSince.TryRemove(guildId, out _);
 
-                if ((!persistent && session.Player.CurrentTrack is null)
-                    || (_restoreGeneration.TryGetValue(guildId, out var generation)
-                        && generation == session.Generation))
-                {
-                    await RestoreAsync(
-                        session,
-                        textChannel,
-                        cancellationToken);
-                }
+                    if ((!persistent && session.Player.CurrentTrack is null) || (_restoreGeneration.TryGetValue(guildId, out var generation) && generation == session.Generation))
+                    {
+                        await RestoreAsync(session, textChannel, cancellationToken);
+                    }
 
-                await SaveCheckpointAsync(session, cancellationToken);
-                return;
-            }
+                    await SaveCheckpointAsync(session, cancellationToken);
+                    return;
 
-            var firstFailure = _disconnectedSince.GetOrAdd(
-                guildId,
-                DateTimeOffset.UtcNow);
+                case Repair.Waiting:
+                    _disconnectedSince.TryAdd(guildId, DateTimeOffset.UtcNow);
+                    return;
 
-            if (DateTimeOffset.UtcNow - firstFailure < TimeSpan.FromSeconds(10))
-            {
-                return;
+                case Repair.Rejoin:
+                    var firstFailure = _disconnectedSince.GetOrAdd(guildId, DateTimeOffset.UtcNow);
+
+                    if (DateTimeOffset.UtcNow - firstFailure < TimeSpan.FromSeconds(10))
+                    {
+                        return;
+                    }
+
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(outcome));
             }
         }
 
+        if (!recovery.Online)
+        {
+            return;
+        }
+
         // A pending start is not permission to blindly replay its track.
-        var pending = await queueRepository.GetPendingStartsAsync(
-            guildId,
-            cancellationToken);
+        var pending = await queueRepository.GetPendingStartsAsync(guildId, cancellationToken);
 
         if (pending.Count != 0)
         {
-            throw new PlaybackOperationBusyException(
-                "Pending playback must reconcile before persistent voice recovery.");
+            throw new PlaybackOperationBusyException("Pending playback must reconcile before persistent voice recovery.");
         }
 
         if (session is not null)
         {
-            var cleanupTask = sessions.LeaveIfCurrentAsync(
-                session,
-                player => cleanupService.CleanupAsync(
-                    guildId,
-                    player,
-                    joinWasNeverInvoked: false));
+            var cleanupTask = sessions.LeaveIfCurrentAsync(session, player => cleanupService.CleanupAsync(guildId, player, joinWasNeverInvoked: false, recovery: true));
 
             _ = ObserveCleanupAsync(cleanupTask, guildId);
             var cleanup = await cleanupTask.WaitAsync(cancellationToken);
 
             if (!cleanup.FullySucceeded)
             {
-                throw new InvalidOperationException(
-                    "Old player cleanup has not fully settled.");
+                throw new InvalidOperationException("Old player cleanup has not fully settled.");
             }
         }
         else
         {
-            var retry = sessions.RetryClosingCleanup(
-                guildId,
-                player => cleanupService.CleanupAsync(
-                    guildId,
-                    player,
-                    joinWasNeverInvoked: false));
+            var retry = sessions.RetryClosingCleanup(guildId, player => cleanupService.CleanupAsync(guildId, player, joinWasNeverInvoked: false, recovery: true));
 
             if (retry is not null)
             {
@@ -254,25 +235,33 @@ public sealed class PersistentVoiceRecoveryService(
 
                 if (!cleanup.FullySucceeded)
                 {
-                    throw new InvalidOperationException(
-                        "Quarantined cleanup has not fully settled.");
+                    throw new InvalidOperationException("Quarantined cleanup has not fully settled.");
                 }
             }
         }
 
-        var message = new BotControlDiscordMessage(
-            textChannel,
-            new DiscordUserWrapper(discordClient.CurrentUser));
+        if (!recovery.Online)
+        {
+            return;
+        }
 
-        var joined = await connectionService.TryJoinAndValidateAsync(
-            message,
-            voiceChannel,
-            cancellationToken);
+        if (session is not null && guild.VoiceStates.TryGetValue(discordClient.CurrentUser.Id, out var voiceState) && voiceState.ChannelId is > 0)
+        {
+            await audioService.DiscordClient.SendVoiceUpdateAsync(guildId, null, true, false, cancellationToken);
+
+            while (guild.VoiceStates.TryGetValue(discordClient.CurrentUser.Id, out var currentVoiceState) && currentVoiceState.ChannelId is > 0)
+            {
+                await Task.Delay(150, cancellationToken);
+            }
+        }
+
+        var message = new BotControlDiscordMessage(textChannel, new DiscordUserWrapper(discordClient.CurrentUser));
+
+        var joined = await connectionService.TryJoinAndValidateAsync(message, voiceChannel, cancellationToken);
 
         if (!joined.isValid || joined.connection is null)
         {
-            throw new InvalidOperationException(
-                "Persistent voice join did not produce a valid player.");
+            throw new InvalidOperationException("Persistent voice join did not produce a valid player.");
         }
 
         var restoredSession = sessions.Capture(guildId, joined.connection)
@@ -280,47 +269,13 @@ public sealed class PersistentVoiceRecoveryService(
 
         _restoreGeneration[guildId] = restoredSession.Generation;
 
-        eventHandlers.RegisterPlaybackFinishedHandler(
-            guildId,
-            joined.connection,
-            textChannel);
+        eventHandlers.RegisterPlaybackFinishedHandler(guildId, joined.connection, textChannel);
 
-        await RestoreAsync(
-            restoredSession,
-            textChannel,
-            cancellationToken);
+        await RestoreAsync(restoredSession, textChannel, cancellationToken);
 
         _disconnectedSince.TryRemove(guildId, out _);
 
-        logger.LogInformation(
-            "Voice restored for persistent mode or remaining music. Guild={GuildId} Channel={ChannelId}",
-            guildId,
-            voiceChannelId);
-    }
-
-    /// <summary>
-    /// Refreshes owned player state without blocking the Discord event pipeline.
-    /// </summary>
-    /// <param name="session">The player generation whose transport must remain owned.</param>
-    /// <param name="voiceChannelId">The saved voice channel expected for this guild.</param>
-    /// <param name="cancellationToken">Cancels supported refresh and remote validation requests.</param>
-    /// <returns>True when validation succeeds and the player targets the saved voice channel.</returns>
-    private async Task<bool> IsHealthyAsync(
-        PlaybackSession session,
-        ulong voiceChannelId,
-        CancellationToken cancellationToken)
-    {
-        return await sessions.RunTransportAsync(session, async () =>
-        {
-            await session.Player.RefreshAsync(cancellationToken);
-
-            var result = await validationService.ValidateConnectionAsync(
-                session.Player,
-                cancellationToken);
-
-            return result.IsValid
-                && session.Player.VoiceChannelId == voiceChannelId;
-        });
+        logger.LogInformation("Voice restored for persistent mode or remaining music. Guild={GuildId} Channel={ChannelId}", guildId, voiceChannelId);
     }
 
     /// <summary>
@@ -329,13 +284,9 @@ public sealed class PersistentVoiceRecoveryService(
     /// <param name="session">The current player generation with a confirmed track attempt.</param>
     /// <param name="cancellationToken">Cancels supported checkpoint persistence.</param>
     /// <returns>A task completing after a matching queue item is checkpointed or no eligible attempt remains.</returns>
-    private async Task SaveCheckpointAsync(
-        PlaybackSession session,
-        CancellationToken cancellationToken)
+    private async Task SaveCheckpointAsync(PlaybackSession session, CancellationToken cancellationToken)
     {
-        var reservation = sessions.ReserveControl(
-            session,
-            "PersistentVoiceCheckpoint");
+        var reservation = sessions.ReserveControl(session, "PersistentVoiceCheckpoint");
 
         try
         {
@@ -350,17 +301,19 @@ public sealed class PersistentVoiceRecoveryService(
             {
                 sessions.ValidateControl(session, reservation);
 
-                var state = await playbackRepository.GetOrCreateAsync(
-                    session.GuildId,
-                    cancellationToken);
+                var state = await playbackRepository.GetOrCreateAsync(session.GuildId, cancellationToken);
 
                 if (state.QueueItemId != queueItemId)
                 {
                     return false;
                 }
 
-                var position = session.Player.Position?.Position
-                    ?? TimeSpan.Zero;
+                if (session.Player.Position is not { } last)
+                {
+                    return false;
+                }
+
+                var position = last.Position;
 
                 if (position < TimeSpan.Zero)
                 {
@@ -369,19 +322,19 @@ public sealed class PersistentVoiceRecoveryService(
 
                 var duration = session.Player.CurrentTrack?.Duration;
 
-                if (duration is { } length
-                    && length > TimeSpan.Zero
-                    && position > length)
+                if (duration is { } length && length > TimeSpan.Zero && position > length)
                 {
                     position = length;
                 }
 
-                await playbackRepository.SetPlaybackPositionAsync(
-                    session.GuildId,
-                    position,
-                    session.Player.State == PlayerState.Paused,
-                    cancellationToken);
+                var paused = session.Player.State == PlayerState.Paused;
 
+                if (state.IsPaused == paused && state.PositionSeconds == (int)position.TotalSeconds)
+                {
+                    return true;
+                }
+
+                await playbackRepository.SetPlaybackPositionAsync(session.GuildId, position, paused, cancellationToken);
                 return true;
             });
         }

@@ -56,7 +56,7 @@ public sealed class LavalinkFilterMapper : IAudioEffectCodec
             ? new DistortionFilter(distortion.SinOffset, distortion.SinScale, distortion.CosOffset, distortion.CosScale, distortion.TanOffset, distortion.TanScale, distortion.Offset, distortion.Scale) : null,
     };
 
-    private static PlayerFilterMapModel ToWire(PlaybackFilterState source) => new()
+    internal static PlayerFilterMapModel ToWire(PlaybackFilterState source) => new()
     {
         Volume = source.Volume,
         Equalizer = source.Equalizer?.Select(band => band is null

@@ -12,14 +12,19 @@ namespace MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 /// </summary>
 /// <param name="httpClientFactory">The http client factory dependency used by this boundary.</param>
 /// <param name="nodeOptions">The configured typed options consumed by this boundary.</param>
-public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IOptions<AudioServiceOptions> nodeOptions) : IPlaybackRecoveryProbe
+/// <param name="routes">The optional Lavalink routes used to resolve the node address.</param>
+public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IOptions<AudioServiceOptions> nodeOptions, LavalinkRoutes? routes = null) : IPlaybackRecoveryProbe
 {
 
-    /// <summary>
-    /// The Lavalink node base address derived from the configured host, port, and TLS setting.
-    /// </summary>
-    public string NodeAddress => nodeOptions.Value.BaseAddress.GetLeftPart(UriPartial.Path)
-        .TrimEnd('/');
+    public string NodeAddress => (routes?.Current?.Origin ?? nodeOptions.Value.BaseAddress).GetLeftPart(UriPartial.Authority);
+    public NodeSession? Active => routes?.Current;
+
+    public string LiveId(string sessionId) => Active?.Id ?? sessionId;
+
+    public Task PinnedAsync(NodeSession? expected, Func<Task> send) =>
+        routes is null
+            ? send()
+            : routes.PinnedAsync(expected, send);
 
     /// <summary>
     /// Checks remote connection state against guild, Discord voice session, and available channel identity.
@@ -38,6 +43,7 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        nodeSessionId = LiveId(nodeSessionId);
 
         if (string.IsNullOrWhiteSpace(nodeSessionId)
             || string.IsNullOrWhiteSpace(discordVoiceSessionId)
@@ -86,12 +92,16 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
     /// <param name="path">The path supplied for this operation.</param>
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    private async Task<HttpResponseMessage> GetAsync(string path, CancellationToken cancellationToken = default)
+    private async Task<HttpResponseMessage> GetAsync(string path, CancellationToken cancellationToken = default, string? origin = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
         var client = httpClientFactory.CreateClient("PlaybackRecovery");
-        using var request = new HttpRequestMessage(HttpMethod.Get, NodeAddress + path);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, (origin ?? NodeAddress) + path);
+
         request.Headers.TryAddWithoutValidation("Authorization", nodeOptions.Value.Passphrase);
+
         return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
     }
 
@@ -106,14 +116,12 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!string.Equals(nodeAddress, NodeAddress, StringComparison.Ordinal))
+        if (nodeAddress != NodeAddress && routes?.Known(nodeAddress) != true)
         {
             return false;
         }
 
-        // Verify that the configured origin actually serves Lavalink v4.
-        // A wrong proxy path's generic 404 must never release a claim.
-        using var info = await GetAsync("/v4/info", cancellationToken);
+        using var info = await GetAsync("/v4/info", cancellationToken, nodeAddress);
 
         if (!info.IsSuccessStatusCode)
         {
@@ -129,19 +137,21 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
             return false;
         }
 
-        using var response = await GetAsync($"/v4/sessions/{Uri.EscapeDataString(sessionId)}/players", cancellationToken);
+        var path = $"/v4/sessions/{Uri.EscapeDataString(sessionId)}/players";
+
+        using var response = await GetAsync(path, cancellationToken, nodeAddress);
 
         if (response.StatusCode != HttpStatusCode.NotFound)
         {
             return false;
         }
 
-        // Require a Lavalink error body for this exact resource.
         using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+
         return json.RootElement.TryGetProperty("status", out var status)
-            && status.GetInt32() == 404
-            && json.RootElement.TryGetProperty("path", out var path)
-            && path.GetString() == $"/v4/sessions/{sessionId}/players";
+               && status.GetInt32() == 404
+               && json.RootElement.TryGetProperty("path", out var actualPath)
+               && actualPath.GetString() == path;
     }
 
     /// <summary>
@@ -189,6 +199,8 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
         ulong guildId,
         CancellationToken cancellationToken = default)
     {
+        nodeSessionId = LiveId(nodeSessionId);
+
         if (string.IsNullOrWhiteSpace(nodeSessionId))
         {
             return false;
@@ -253,12 +265,7 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
     /// <param name="cancellationToken">Cancels supported HTTP work without proving a remote rollback.</param>
     /// <returns>A task that completes when Lavalink acknowledges the paused update.</returns>
     /// <remarks>Invoke inside the existing start transport fence; a failed request may still have remote effects.</remarks>
-    public async Task StartPausedAsync(
-        string nodeSessionId,
-        ulong guildId,
-        string encodedTrack,
-        TimeSpan position,
-        CancellationToken cancellationToken = default)
+    public async Task StartPausedAsync(string nodeSessionId, ulong guildId, string encodedTrack, TimeSpan position, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeSessionId);
         ArgumentException.ThrowIfNullOrWhiteSpace(encodedTrack);
@@ -270,16 +277,14 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
 
         var client = httpClientFactory.CreateClient("PlaybackRecovery");
 
-        var path =
-            $"/v4/sessions/{Uri.EscapeDataString(nodeSessionId)}/players/{guildId}";
+        var path = $"/v4/sessions/{Uri.EscapeDataString(nodeSessionId)}/players/{guildId}";
 
-        using var request = new HttpRequestMessage(
-            HttpMethod.Patch,
-            NodeAddress + path);
+        var origin = routes?.RequestNode?.Origin.GetLeftPart(UriPartial.Authority)
+                     ?? NodeAddress;
 
-        request.Headers.TryAddWithoutValidation(
-            "Authorization",
-            nodeOptions.Value.Passphrase);
+        using var request = new HttpRequestMessage(HttpMethod.Patch, origin + path);
+
+        request.Headers.TryAddWithoutValidation("Authorization", nodeOptions.Value.Passphrase);
 
         request.Content = JsonContent.Create(new
         {
@@ -291,10 +296,7 @@ public sealed class PlaybackRemoteProbe(IHttpClientFactory httpClientFactory, IO
             paused = true
         });
 
-        using var response = await client.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
         response.EnsureSuccessStatusCode();
     }
