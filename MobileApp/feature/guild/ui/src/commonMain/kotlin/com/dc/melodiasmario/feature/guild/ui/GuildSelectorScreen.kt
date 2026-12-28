@@ -36,6 +36,7 @@ import com.dc.melodiasmario.feature.guild.generated.resources.guild_search_place
 import com.dc.melodiasmario.feature.guild.generated.resources.guild_select_title
 import com.dc.melodiasmario.feature.guild.presentation.GuildSelectorEvent
 import com.dc.melodiasmario.feature.guild.presentation.GuildSelectorUiState
+import com.dc.melodiasmario.feature.guild.ui.components.GuildInviteButton
 import com.dc.melodiasmario.feature.guild.ui.components.GuildListItem
 import com.dc.melodiasmario.feature.guild.ui.components.GuildSelectorPlaceholder
 import org.jetbrains.compose.resources.stringResource
@@ -47,6 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 fun GuildSelectorScreen(
     modifier: Modifier = Modifier,
     uiState: GuildSelectorUiState,
+    inviteOpenFailed: Boolean = false,
     onEvent: (guildSelectorEvent: GuildSelectorEvent) -> Unit = {}
 ) {
     val guilds = uiState.filteredGuilds
@@ -81,6 +83,17 @@ fun GuildSelectorScreen(
             placeholder = stringResource(resource = Res.string.guild_search_placeholder),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp)
         )
+
+        GuildInviteButton(
+            modifier = Modifier.padding(
+                start = 12.dp,
+                end = 12.dp,
+                bottom = 16.dp
+            ),
+            openFailed = inviteOpenFailed,
+            onClick = { onEvent(GuildSelectorEvent.InviteBotClicked) }
+        )
+
         when {
             uiState.isLoading -> MLoadingScreen(
                 modifier = Modifier.fillMaxWidth()

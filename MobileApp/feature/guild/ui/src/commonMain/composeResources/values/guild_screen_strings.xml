@@ -11,5 +11,6 @@
     <string name="guild_placeholder_title">Guild lista</string>
     <string name="guild_loading_message">Guildek betöltése...</string>
     <string name="guild_empty_message">Nincs elérhető guild</string>
-
+    <string name="guild_invite_bot">Melódiás Márió meghívása</string>
+    <string name="guild_invite_open_failed">Nem sikerült megnyitni a Discord meghívóoldalát.</string>
 </resources>

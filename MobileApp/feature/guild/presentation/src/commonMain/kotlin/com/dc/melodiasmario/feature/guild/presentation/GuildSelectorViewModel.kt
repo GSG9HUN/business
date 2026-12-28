@@ -83,7 +83,12 @@ class GuildSelectorViewModel(
             is GuildSelectorEvent.GuildClicked -> navigateToPlaylists(guildId = event.guildId)
             is GuildSelectorEvent.SearchQueryChanged -> onQueryChange(query = event.query)
             GuildSelectorEvent.GetCurrentUser -> loadCurrentUser()
+            GuildSelectorEvent.InviteBotClicked -> openBotInvite()
         }
+    }
+
+    private suspend fun openBotInvite() {
+        _effect.emit(value = GuildSelectorEffect.OpenBotInvite)
     }
 
     private suspend fun loadCurrentUser() {
