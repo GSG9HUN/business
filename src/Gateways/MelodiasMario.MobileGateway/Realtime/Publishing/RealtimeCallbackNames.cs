@@ -13,6 +13,7 @@ internal static class RealtimeCallbackNames
     internal const string PlaylistDeleted = "PlaylistDeleted";
     internal const string PlaylistTracksChanged = "PlaylistTracksChanged";
     internal const string FavoritesChanged = "FavoritesChanged";
+    internal const string GuildMembershipChanged = "GuildMembershipChanged";
     internal const string GuildListChanged = "GuildListChanged";
     internal const string GuildAccessChanged = "GuildAccessChanged";
     internal const string PlaybackStateDelta = "PlaybackStateDelta";

@@ -24,6 +24,7 @@ import com.dc.melodiasmario.shared.generated.resources.realtime_favorites_change
 import com.dc.melodiasmario.shared.generated.resources.realtime_guild_access_changed
 import com.dc.melodiasmario.shared.generated.resources.realtime_guild_bot_status_changed
 import com.dc.melodiasmario.shared.generated.resources.realtime_guild_list_changed
+import com.dc.melodiasmario.shared.generated.resources.realtime_guild_membership_changed
 import com.dc.melodiasmario.shared.generated.resources.realtime_playback_load_failed
 import com.dc.melodiasmario.shared.generated.resources.realtime_playback_paused
 import com.dc.melodiasmario.shared.generated.resources.realtime_playback_position_changed
@@ -128,5 +129,6 @@ private val messages: Map<String, StringResource> = mapOf(
     RealtimeEventNames.PLAYLIST_TRACKS_CHANGED to Res.string.realtime_playlist_tracks_changed,
     RealtimeEventNames.FAVORITES_CHANGED to Res.string.realtime_favorites_changed,
     RealtimeEventNames.GUILD_LIST_CHANGED to Res.string.realtime_guild_list_changed,
+    RealtimeEventNames.GUILD_MEMBERSHIP_CHANGED to Res.string.realtime_guild_membership_changed,
     RealtimeEventNames.GUILD_ACCESS_CHANGED to Res.string.realtime_guild_access_changed
 )

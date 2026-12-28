@@ -323,6 +323,7 @@ actual class MobileRealtimeClient {
         val UserCallbacks = listOf(
             RealtimeCallbackNames.FAVORITES_CHANGED,
             RealtimeCallbackNames.GUILD_LIST_CHANGED,
+            RealtimeCallbackNames.GUILD_MEMBERSHIP_CHANGED,
             RealtimeCallbackNames.GUILD_ACCESS_CHANGED
         )
     }

@@ -14,6 +14,7 @@ internal fun Flow<UserRealtimeEvent>.favoriteChanges(): Flow<UserRealtimeEvent> 
 internal fun Flow<UserRealtimeEvent>.guildChanges(): Flow<UserRealtimeEvent> {
     return filter { event ->
         event.eventName == RealtimeEventNames.GUILD_LIST_CHANGED
+            || event.eventName == RealtimeEventNames.GUILD_MEMBERSHIP_CHANGED
             || event.eventName == RealtimeEventNames.GUILD_ACCESS_CHANGED
     }
 }

@@ -1,9 +1,11 @@
 using DSharpPlus;
+using DSharpPlus.Clients;
 using DSharpPlus.Extensions;
 using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 using MelodiasMario.Playback.Host.Discord.Common.Commands;
 using MelodiasMario.Playback.Host.Discord.Common.Presentation;
 using MelodiasMario.Playback.Host.Discord.Common.Reactions;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.Membership;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,14 +32,26 @@ public static class DiscordServiceCollectionExtensions
                 .OnSocketOpened(client, args));
             builder.HandleSocketClosed((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
                 .OnSocketClosed(client, args));
-            builder.HandleSessionCreated((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
-                .OnClientReady(client, args));
+            builder.HandleSessionCreated((client, args) =>
+            {
+                var shards = client.ServiceProvider.GetRequiredService<IShardOrchestrator>();
+                client.ServiceProvider.GetRequiredService<GuildMembershipWorker>()
+                    .Ready(args.ShardId, shards.TotalShardCount, args.GuildIds);
+                return client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>().OnClientReady(client, args);
+            });
             builder.HandleSessionResumed((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
                 .OnSessionResumed(client, args));
             builder.HandleZombied((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
                 .OnZombied(client, args));
+            builder.HandleGuildCreated((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
+                .OnGuildAvailable(client, args));
             builder.HandleGuildAvailable((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
                 .OnGuildAvailable(client, args));
+            builder.HandleGuildDeleted((client, args) =>
+            {
+                client.ServiceProvider.GetRequiredService<GuildMembershipWorker>().Deleted(args.Guild.Id, args.Unavailable);
+                return Task.CompletedTask;
+            });
             builder.HandleVoiceStateUpdated((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()
                 .OnVoiceStateUpdated(client, args));
             builder.HandleVoiceServerUpdated((client, args) => client.ServiceProvider.GetRequiredService<DiscordClientEventHandler>()

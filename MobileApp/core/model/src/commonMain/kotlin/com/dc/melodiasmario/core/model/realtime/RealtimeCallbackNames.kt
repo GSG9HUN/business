@@ -19,6 +19,7 @@ object RealtimeCallbackNames {
     const val PLAYLIST_TRACKS_CHANGED: String = RealtimeEventNames.PLAYLIST_TRACKS_CHANGED
     const val FAVORITES_CHANGED: String = RealtimeEventNames.FAVORITES_CHANGED
     const val GUILD_LIST_CHANGED: String = RealtimeEventNames.GUILD_LIST_CHANGED
+    const val GUILD_MEMBERSHIP_CHANGED: String = RealtimeEventNames.GUILD_MEMBERSHIP_CHANGED
     const val GUILD_ACCESS_CHANGED: String = RealtimeEventNames.GUILD_ACCESS_CHANGED
     const val PLAYBACK_STATE_DELTA: String = "PlaybackStateDelta"
     const val REPEAT_MODE_DELTA: String = "RepeatModeDelta"

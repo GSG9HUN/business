@@ -5,7 +5,9 @@ namespace MelodiasMario.Identity.Contracts.Realtime;
 /// </summary>
 /// <param name="Version"></param>
 /// <param name="ActivePremiumGuilds"></param>
+/// <param name="MembershipVersion">Changes only when the set of guilds changes.</param>
 public sealed record GuildRealtimeRevision(
     long Version,
-    string ActivePremiumGuilds
+    string ActivePremiumGuilds,
+    long MembershipVersion
 );

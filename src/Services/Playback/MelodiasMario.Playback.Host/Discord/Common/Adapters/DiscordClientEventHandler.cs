@@ -3,6 +3,7 @@ using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Status;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.Membership;
 using MelodiasMario.Playback.Host.Hosting.Logging;
 using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
@@ -121,10 +122,16 @@ public class DiscordClientEventHandler(
     /// <param name="sender">The sender supplied for this operation.</param>
     /// <param name="e">The event payload supplied by the Discord or Lavalink SDK.</param>
     /// <returns>A task representing completion of this operation.</returns>
-    public async Task OnGuildAvailable(DiscordClient sender, GuildAvailableEventArgs e)
+    public async Task OnGuildAvailable(DiscordClient sender, GuildCreatedEventArgs e)
     {
         await HandleEventAsync(nameof(OnGuildAvailable), async () =>
         {
+            if (e.Guild.IsUnavailable)
+            {
+                return;
+            }
+
+            sender.ServiceProvider.GetRequiredService<GuildMembershipWorker>().Joined(e.Guild, sender.CurrentUser.Id);
             logger.DiscordClientGuildAvailable(e.Guild.Name);
             await guildRepository.EnsureGuildExistsAsync(e.Guild.Id, CancellationToken.None);
             await identityLanguageClient.LoadAsync(e.Guild.Id, CancellationToken.None);

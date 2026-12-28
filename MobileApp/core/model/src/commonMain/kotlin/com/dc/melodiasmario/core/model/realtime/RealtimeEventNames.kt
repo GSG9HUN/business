@@ -38,5 +38,6 @@ object RealtimeEventNames {
     const val PLAYLIST_TRACKS_CHANGED: String = "PlaylistTracksChanged"
     const val FAVORITES_CHANGED: String = "FavoritesChanged"
     const val GUILD_LIST_CHANGED: String = "GuildListChanged"
+    const val GUILD_MEMBERSHIP_CHANGED: String = "GuildMembershipChanged"
     const val GUILD_ACCESS_CHANGED: String = "GuildAccessChanged"
 }

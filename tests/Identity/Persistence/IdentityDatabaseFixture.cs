@@ -43,6 +43,8 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
             """);
 
         await ExecuteScriptAsync(ownerConnection, "001_initial_schema.sql");
+        await ExecuteScriptAsync(ownerConnection, "002_guild_realtime.sql");
+        await ExecuteScriptAsync(ownerConnection, "003_guild_membership.sql");
         await ExecuteScriptAsync(ownerConnection, "grant_runtime.sql");
 
         await ExecuteAsync(ownerConnection, "CREATE DATABASE identity_legacy_fixture");

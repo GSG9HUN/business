@@ -27,6 +27,22 @@ The [default Compose stack](docker-compose.yaml) starts five applications and in
 | [Playlists](src/Services/Playlists) | Catalog, artwork, tracks, playlist import and queue snapshots | playlist_db |
 | [Discovery](src/Services/Discovery) | Search, picker preferences, favorites, lyrics and recommendations | discovery_db |
 
+## Discord guild membership
+
+Enable **Server Members Intent** for the bot in the Discord Developer Portal.
+Playback reads the Discord member list on installation and guild availability.
+Identity stores only matches with existing mobile accounts. A verified removal
+revokes those memberships and retains premium and language settings.
+The Gateway delivers `GuildMembershipChanged` to affected subscribers on its
+existing revision cycle. Deploy the Gateway and the mobile client together.
+
+New Compose volumes initialize automatically. For an existing Identity volume
+at schema version 2, apply this migration once before upgrading the services.
+
+```sh
+docker compose exec -T identity-db psql -X -U postgres -d identity_db -v ON_ERROR_STOP=1 -f /migration/003_guild_membership.sql
+```
+
 ## Architecture
 
 - [Service map and command flow](docs/architecture/Microservices.md) follows a mobile pause request through signed HTTP, Playback, PostgreSQL and SignalR. It explains how to check command status at `/api/commands/{commandId}` and how clients receive updates at `/hubs/mobile`.

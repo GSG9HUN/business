@@ -104,13 +104,18 @@ public sealed class UserRepository : IUserRepository, ILoginUserRepository, IReq
 
         // Serialize reconciliation for this user; never treat an unknown guild as a membership.
         await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT 1 FROM mobile_app_users WHERE discord_user_id = {(decimal)discordUserId} FOR UPDATE",
+            $"SELECT 1 FROM mobile_app_users WHERE discord_user_id = {(decimal)discordUserId} FOR NO KEY UPDATE",
             cancellationToken);
 
-        var knownGuildIds = await dbContext.GuildData
-            .Where(guild => incomingGuildIds.Contains(guild.GuildId))
-            .Select(guild => guild.GuildId)
-            .ToListAsync(cancellationToken);
+        // Lock the participating guilds until commit. A concurrent bot removal must
+        // either finish before this read or delete the memberships after this login.
+        var ids = incomingGuildIds.Select(id => (decimal)id).ToArray();
+        var rows = await dbContext.Database.SqlQuery<decimal>($"""
+            SELECT guild_id AS "Value" FROM public.guild_data
+            WHERE bot_present AND guild_id = ANY({ids})
+            ORDER BY guild_id FOR SHARE
+            """).ToListAsync(cancellationToken);
+        var knownGuildIds = rows.Select(id => (ulong)id).ToArray();
 
         var knownGuildIdSet = knownGuildIds.ToHashSet();
         var existingMemberships = await dbContext.UserGuilds
