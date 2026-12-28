@@ -26,6 +26,8 @@ public sealed class PlayerRecovery(
 {
     private static readonly TimeSpan PreviousNodeTimeout = TimeSpan.FromSeconds(2);
 
+    internal Func<ILavalinkPlayer, RecoveryVoice?> ReadVoice { get; init; } = RecoveryVoice.Read;
+
     public bool Online => routes.Online;
 
     public async Task<Repair> CheckAsync(PlaybackSession session, ulong channelId, bool retry, CancellationToken cancellationToken)
@@ -51,7 +53,8 @@ public sealed class PlayerRecovery(
 
                     EnsureCurrent();
 
-                    if (session.Player is not LavalinkPlayer player || player.VoiceChannelId != channelId)
+                    var player = session.Player;
+                    if (player.VoiceChannelId != channelId)
                     {
                         return Repair.Rejoin;
                     }
@@ -67,7 +70,7 @@ public sealed class PlayerRecovery(
 
     private async Task<Repair> InspectAsync(
         PlaybackSession session,
-        LavalinkPlayer player,
+        ILavalinkPlayer player,
         ulong channelId,
         NodeSession node,
         bool retry,
@@ -193,9 +196,9 @@ public sealed class PlayerRecovery(
         return players.All(player => player?["guildId"]?.ToString() != guildId.ToString());
     }
 
-    private static async Task<Repair?> InspectExistingAsync(
+    private async Task<Repair?> InspectExistingAsync(
         PlaybackSession session,
-        LavalinkPlayer player,
+        ILavalinkPlayer player,
         ulong channelId,
         JsonObject state,
         bool retry,
@@ -216,7 +219,8 @@ public sealed class PlayerRecovery(
 
         var voice = state["voice"];
 
-        var sessionMatches = voice?["sessionId"]?.ToString() == player.VoiceState.SessionId;
+        var sessionMatches = ReadVoice(player) is { } credentials
+            && voice?["sessionId"]?.ToString() == credentials.SessionId;
 
         var channelMatches = voice?["channelId"] is not { } remoteChannel || remoteChannel.ToString() == channelId.ToString();
 
@@ -233,7 +237,7 @@ public sealed class PlayerRecovery(
         return Repair.Healthy;
     }
 
-    private async Task<bool> CanRestoreAsync(NodeSession node, LavalinkPlayer player, CancellationToken cancellationToken)
+    private async Task<bool> CanRestoreAsync(NodeSession node, ILavalinkPlayer player, CancellationToken cancellationToken)
     {
         if (routes.Former is not { } previous || node.Id == player.SessionId)
         {
@@ -259,9 +263,10 @@ public sealed class PlayerRecovery(
         }
     }
 
-    private static JsonObject? CreateVoicePayload(LavalinkPlayer player, ulong channelId)
+    private JsonObject? CreateVoicePayload(ILavalinkPlayer player, ulong channelId)
     {
-        if (player.VoiceServer is not { } server || string.IsNullOrWhiteSpace(player.VoiceState.SessionId))
+        if (ReadVoice(player) is not { } server || string.IsNullOrWhiteSpace(server.SessionId)
+            || string.IsNullOrWhiteSpace(server.Endpoint) || string.IsNullOrWhiteSpace(server.Token))
         {
             return null;
         }
@@ -270,7 +275,7 @@ public sealed class PlayerRecovery(
         {
             ["voice"] = new JsonObject
             {
-                ["sessionId"] = player.VoiceState.SessionId,
+                ["sessionId"] = server.SessionId,
                 ["channelId"] = channelId.ToString(),
                 ["token"] = server.Token,
                 ["endpoint"] = server.Endpoint
@@ -278,7 +283,7 @@ public sealed class PlayerRecovery(
         };
     }
 
-    private bool AddPlaybackState(PlaybackSession session, LavalinkPlayer player, JsonObject body)
+    private bool AddPlaybackState(PlaybackSession session, ILavalinkPlayer player, JsonObject body)
     {
         var item = sessions.GetReadyQueueItemId(session);
 
