@@ -20,12 +20,9 @@ public sealed class PlayerRecovery(
     LavalinkRoutes routes,
     GuildPlaybackSessions sessions,
     IQueueRepository queue,
-    PlaybackRemoteProbe probe,
     IHttpClientFactory clients,
     IOptions<AudioServiceOptions> options)
 {
-    private static readonly TimeSpan PreviousNodeTimeout = TimeSpan.FromSeconds(2);
-
     internal Func<ILavalinkPlayer, RecoveryVoice?> ReadVoice { get; init; } = RecoveryVoice.Read;
 
     public bool Online => routes.Online;
@@ -135,13 +132,6 @@ public sealed class PlayerRecovery(
 
         if (missing)
         {
-            var previousGone = await CanRestoreAsync(node, player, cancellationToken);
-
-            if (!previousGone)
-            {
-                return Repair.Rejoin;
-            }
-
             if (sessions.HasPendingFilterChange(session))
             {
                 return Repair.Waiting;
@@ -237,32 +227,6 @@ public sealed class PlayerRecovery(
         }
 
         return Repair.Healthy;
-    }
-
-    private async Task<bool> CanRestoreAsync(NodeSession node, ILavalinkPlayer player, CancellationToken cancellationToken)
-    {
-        if (routes.Former is not { } previous || node.Id == player.SessionId)
-        {
-            return true;
-        }
-
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
-        deadline.CancelAfter(PreviousNodeTimeout);
-
-        try
-        {
-            return await probe.IsSessionGoneAsync(previous.Origin.GetLeftPart(UriPartial.Authority), previous.Id, deadline.Token);
-        }
-        catch (HttpRequestException)
-        {
-            return false;
-        }
-        catch (OperationCanceledException)
-            when (!cancellationToken.IsCancellationRequested)
-        {
-            return false;
-        }
     }
 
     private JsonObject? CreateVoicePayload(ILavalinkPlayer player, ulong channelId)

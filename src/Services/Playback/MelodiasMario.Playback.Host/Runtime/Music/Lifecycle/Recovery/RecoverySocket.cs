@@ -11,7 +11,8 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 /// </summary>
 internal sealed class RecoverySocket(
     ILavalinkSocket inner,
-    LavalinkRoutes routes) : ILavalinkSocket
+    LavalinkRoutes routes,
+    NodeOwnership ownership) : ILavalinkSocket
 {
     public string Label => inner.Label;
 
@@ -31,6 +32,10 @@ internal sealed class RecoverySocket(
         switch (payload)
         {
             case ReadyPayload ready:
+                var next = new NodeSession(routes.Candidate, ready.SessionId);
+                await ownership.AcquireAsync(next, ready.SessionResumed, routes.Current, cancellationToken);
+
+                cancellationToken.ThrowIfCancellationRequested();
                 routes.Ready(ready.SessionId);
                 break;
 

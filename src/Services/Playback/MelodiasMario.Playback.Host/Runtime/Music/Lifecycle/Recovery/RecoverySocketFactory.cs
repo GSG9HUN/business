@@ -1,6 +1,4 @@
-﻿using Lavalink4NET.Events;
-using Lavalink4NET.Protocol.Payloads;
-using Lavalink4NET.Socket;
+﻿using Lavalink4NET.Socket;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Options;
 
@@ -11,6 +9,7 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 /// the SDK protocol implementation.
 /// </summary>
 public sealed class RecoverySocketFactory(
+    NodeOwnership ownership,
     ILavalinkSocketFactory factory,
     LavalinkRoutes routes) : ILavalinkSocketFactory
 {
@@ -19,6 +18,6 @@ public sealed class RecoverySocketFactory(
         var socket = factory.Create(options)
             ?? throw new InvalidOperationException("No Lavalink socket.");
 
-        return new RecoverySocket(socket, routes);
+        return new RecoverySocket(socket, routes, ownership);
     }
 }

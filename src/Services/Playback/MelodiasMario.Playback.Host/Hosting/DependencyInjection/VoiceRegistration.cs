@@ -27,6 +27,7 @@ public static class VoiceRegistration
 
         services.AddSingleton(new LavalinkRoutes(primary, backup));
 
+        services.AddSingleton<NodeOwnership>();
         services.AddSingleton<PlayerRecovery>();
 
         services.AddHttpClient(HttpClientName).ConfigurePrimaryHttpMessageHandler(
@@ -80,7 +81,7 @@ public static class VoiceRegistration
                     provider,
                     original.ImplementationType!);
 
-            return new RecoverySocketFactory((ILavalinkSocketFactory)inner, provider.GetRequiredService<LavalinkRoutes>());
+            return new RecoverySocketFactory(provider.GetRequiredService<NodeOwnership>(), (ILavalinkSocketFactory)inner, provider.GetRequiredService<LavalinkRoutes>());
         });
     }
 }

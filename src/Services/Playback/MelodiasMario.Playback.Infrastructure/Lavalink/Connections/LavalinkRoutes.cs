@@ -16,7 +16,7 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
 
     private int _failures;
 
-    public NodeSession? Former { get; private set; }
+    public Uri Candidate => _candidate;
 
     public NodeSession? Current => _active;
 
@@ -33,11 +33,6 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
 
     public void Ready(string id)
     {
-        if (_active is { } previous && (previous.Origin != _candidate || previous.Id != id))
-        {
-            Former = previous;
-        }
-
         _active = new NodeSession(_candidate, id);
 
         _failures = 0;

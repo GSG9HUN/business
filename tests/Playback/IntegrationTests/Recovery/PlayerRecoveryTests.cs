@@ -57,7 +57,6 @@ public sealed class PlayerRecoveryTests
         var factory = new Mock<IHttpClientFactory>();
         factory.Setup(x => x.CreateClient("PlaybackRecovery")).Returns(() => new HttpClient());
         var options = Options.Create(new AudioServiceOptions { BaseAddress = uri, Passphrase = "local" });
-        var probe = new PlaybackRemoteProbe(factory.Object, options, routes);
         var sessions = new GuildPlaybackSessions();
         var player = Mock.Of<ILavalinkPlayer>(p => p.GuildId == 7UL && p.VoiceChannelId == 12UL
             && p.SessionId == "node" && p.Volume == .75f);
@@ -65,7 +64,7 @@ public sealed class PlayerRecoveryTests
             _ => Task.CompletedTask, (_, _) => throw new InvalidOperationException());
         var queue = new Mock<IQueueRepository>();
         queue.Setup(x => x.GetPendingStartsAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync([]);
-        var recovery = new PlayerRecovery(routes, sessions, queue.Object, probe, factory.Object, options)
+        var recovery = new PlayerRecovery(routes, sessions, queue.Object, factory.Object, options)
         {
             ReadVoice = _ => new RecoveryVoice("discord", endpoint, token)
         };

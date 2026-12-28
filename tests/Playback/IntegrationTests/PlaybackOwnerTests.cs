@@ -63,6 +63,7 @@ public sealed class PlaybackOwnerTests
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedBeforeGrants.SqlState);
         await RunAsync(Script("grant_runtime"));
         await RunAsync(Script("002_realtime_payload"));
+        await RunAsync(Script("003_lavalink_owner"));
         await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("grant_runtime")));
         await using var tamper = new NpgsqlCommand("DELETE FROM playback_schema_migrations", restricted);
         var deniedHistoryChange = await Assert.ThrowsAsync<PostgresException>(() => tamper.ExecuteNonQueryAsync());
@@ -76,6 +77,11 @@ public sealed class PlaybackOwnerTests
         await using (var lease = await PlaybackLease.AcquireAsync(runtime, default))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() => PlaybackLease.AcquireAsync(runtime, default));
+            var previous = await lease.ReadNodeAsync(default);
+            var owner = new MelodiasMario.Playback.Infrastructure.Lavalink.Connections.NodeSession(new Uri("http://node"), "session");
+            await lease.CommitNodeAsync(previous.Item1, owner, default);
+            Assert.Equal(owner, (await lease.ReadNodeAsync(default)).Item2);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => lease.CommitNodeAsync(previous.Item1, owner, default));
             await using var first = await StartAsync(runtime);
             var view = first.Services.GetRequiredService<PlaybackOwnerClient>();
             var snapshot = await view.StateAsync(42, default);
