@@ -1,0 +1,17 @@
+# Isolated test deployment only. No published ports or credentials in logs.
+services:
+  resume-test:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/relay.py"]
+    volumes: ["./deploy/recovery-test/relay.py:/relay.py:ro"]
+    networks: [voice]
+    environment:
+      NODE_PASSWORD: ${MS_NODE_KEY:?}
+    depends_on:
+      lavalink: {condition: service_healthy}
+  playback:
+    depends_on:
+      resume-test: {condition: service_started}
+    environment:
+      LAVALINK_HOSTNAME: resume-test
+      LAVALINK_BACKUP_HOSTNAME: ""
