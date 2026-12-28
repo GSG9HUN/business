@@ -44,6 +44,7 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILi
         public string? ActiveControlName;
         public (ulong VoiceChannelId, ulong TextChannelId)? RecoveryChannels;
         public float? ConfirmedVolume;
+        public bool AudioLoaded;
         public TFilters? ConfirmedFilters;
         public TFilters? PendingFilters;
     }
@@ -131,6 +132,28 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILi
 
             state.ConfirmedFilters = filters;
             state.PendingFilters = null;
+        }
+    }
+
+    /// <summary>Load a cold-start checkpoint only for the joining player. Never overwrite newer memory.</summary>
+    public async Task LoadAudioOnceAsync(PlayerHandle handle,
+        Func<Task<(float? Volume, TFilters? Filters)>> read)
+    {
+        var state = Get(handle.GuildId);
+        bool IsOwner() => state.Joining && !state.Closing && ReferenceEquals(state.Player, handle);
+        lock (state.Sync)
+        {
+            if (!IsOwner()) throw new PlaybackSessionExpiredException();
+            if (state.AudioLoaded) return;
+        }
+
+        var saved = await read();
+        lock (state.Sync)
+        {
+            if (!IsOwner()) throw new PlaybackSessionExpiredException();
+            state.ConfirmedVolume ??= saved.Volume;
+            state.ConfirmedFilters ??= saved.Filters;
+            state.AudioLoaded = true;
         }
     }
 
@@ -771,6 +794,7 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILi
         {
             if (resetAudio)
             {
+                state.AudioLoaded = true;
                 state.ConfirmedFilters = null;
                 state.PendingFilters = null;
                 state.ConfirmedVolume = null;

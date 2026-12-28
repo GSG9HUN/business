@@ -1,10 +1,8 @@
 using MelodiasMario.Playback.Core.BotCommands;
-using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playback.Host.Runtime;
 using MelodiasMario.Playback.Host.Runtime.Configuration;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace MelodiasMario.Playback.Host.Hosting;
@@ -37,7 +35,7 @@ internal sealed class DiscordRuntime : IPlaybackRuntime
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         _ = Services.GetRequiredService<IOptions<PlaybackLifecycleOptions>>().Value;
-        await Services.GetRequiredService<IPlaybackStateRepository>().InvalidateAllAudioEffectsAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         BotHandlerRegistrar.RegisterHandlers(Services);
 

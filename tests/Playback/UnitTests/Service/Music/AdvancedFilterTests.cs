@@ -240,7 +240,7 @@ public sealed class AdvancedFilterTests
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() => joining);
             Assert.Null(_sessions.CaptureCurrent(7));
-            _persistence.Verify(p => p.SaveAudioEffectsAsync(7, It.IsAny<string?>(), default), Times.Once);
+            _persistence.Verify(p => p.SaveAudioEffectsAsync(7, It.IsAny<string?>(), default), Times.Never);
         }
     }
 }

@@ -1,4 +1,3 @@
-using MelodiasMario.Playback.Core.Playback;
 using MelodiasMario.Playback.Host.Hosting;
 using MelodiasMario.Playback.Host.Owner;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,10 +13,11 @@ internal sealed class OfflineRuntime(string connection) : IPlaybackRuntime
 
     public IServiceProvider Services => _runtime.Services;
 
-    public async Task ConnectAsync(CancellationToken cancellationToken)
+    public Task ConnectAsync(CancellationToken cancellationToken)
     {
-        await Services.GetRequiredService<IPlaybackStateRepository>().InvalidateAllAudioEffectsAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         BotHandlerRegistrar.RegisterHandlers(Services);
+        return Task.CompletedTask;
     }
 
     public Task RunWorkersAsync(CancellationToken cancellationToken) =>
