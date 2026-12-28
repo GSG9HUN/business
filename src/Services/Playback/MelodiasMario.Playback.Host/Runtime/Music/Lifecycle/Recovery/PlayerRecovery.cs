@@ -26,8 +26,9 @@ public sealed class PlayerRecovery(
     internal Func<ILavalinkPlayer, RecoveryVoice?> ReadVoice { get; init; } = RecoveryVoice.Read;
 
     public bool Online => routes.Online;
+    internal long ConnectionNumber => routes.ConnectionNumber;
 
-    public async Task<Repair> CheckAsync(PlaybackSession session, ulong channelId, bool retry, CancellationToken cancellationToken, Action<Guid>? idle = null)
+    public async Task<Repair> CheckAsync(PlaybackSession session, ulong channelId, bool retry, CancellationToken cancellationToken, Action<Guid>? idle = null, Action? restoring = null)
     {
         if (routes.Current is not { } node || !Online)
         {
@@ -56,7 +57,7 @@ public sealed class PlayerRecovery(
                         return Repair.Rejoin;
                     }
 
-                    var result = await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken, idle);
+                    var result = await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken, idle, restoring);
                     EnsureCurrent();
                     return result;
                 });
@@ -74,7 +75,7 @@ public sealed class PlayerRecovery(
         NodeSession node,
         bool retry,
         Action ensureCurrent,
-        CancellationToken cancellationToken, Action<Guid>? idle)
+        CancellationToken cancellationToken, Action<Guid>? idle, Action? restoring)
     {
         using var http = CreateClient();
 
@@ -164,6 +165,7 @@ public sealed class PlayerRecovery(
             return Repair.Waiting;
         }
 
+        restoring?.Invoke();
         using var update = await http.PatchAsJsonAsync($"{playerUrl}?noReplace=true", body, cancellationToken);
 
         ensureCurrent();

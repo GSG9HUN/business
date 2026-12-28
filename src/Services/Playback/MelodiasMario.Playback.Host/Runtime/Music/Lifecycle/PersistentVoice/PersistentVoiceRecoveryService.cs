@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using DSharpPlus;
 using Lavalink4NET;
 using Lavalink4NET.Players;
@@ -63,6 +64,8 @@ public sealed class  PersistentVoiceRecoveryService(
     IPlaybackControlService playbackControls)
 {
     private readonly ConcurrentDictionary<ulong, DateTimeOffset> _disconnectedSince = new();
+    private readonly ConcurrentDictionary<ulong, (long Generation, long Started)> _repairs = new();
+    private readonly ConcurrentDictionary<ulong, (long Generation, long Connection)> _observed = new();
     private readonly ConcurrentDictionary<ulong, PositionCheckpoint> _saved = new();
     private readonly HashSet<ulong> _knownGuilds = [];
     private readonly ConcurrentDictionary<ulong, long> _restoreGeneration = new();
@@ -74,6 +77,8 @@ public sealed class  PersistentVoiceRecoveryService(
 
         foreach (var removed in _knownGuilds.Except(guilds).ToArray())
         {
+            _repairs.TryRemove(removed, out _);
+            _observed.TryRemove(removed, out _);
             _saved.TryRemove(removed, out _);
             _restoreGeneration.TryRemove(removed, out _);
             _disconnectedSince.TryRemove(removed, out _);
@@ -142,6 +147,8 @@ public sealed class  PersistentVoiceRecoveryService(
     {
         if (target is null)
         {
+            _repairs.TryRemove(guildId, out _);
+            _observed.TryRemove(guildId, out _);
             _disconnectedSince.TryRemove(guildId, out _);
             _restoreGeneration.TryRemove(guildId, out _);
             return;
@@ -182,12 +189,25 @@ public sealed class  PersistentVoiceRecoveryService(
         if (session is not null && ReferenceEquals(registered, session.Player))
         {
             var elapsed = _disconnectedSince.TryGetValue(guildId, out var since) && DateTimeOffset.UtcNow - since >= TimeSpan.FromSeconds(10);
+            var started = Stopwatch.GetTimestamp();
             var outcome = await recovery.CheckAsync(session, voiceChannelId, elapsed, cancellationToken,
-                attempt => eventHandlers.ReconcileIdle(guildId, session.Player, attempt));
+                attempt => eventHandlers.ReconcileIdle(guildId, session.Player, attempt),
+                () => _repairs.TryAdd(guildId, (session.Generation, started)));
 
             switch (outcome)
             {
                 case Repair.Healthy:
+                    if (_repairs.TryRemove(guildId, out var repair) && repair.Generation == session.Generation)
+                    {
+                        RecoveryMetrics.Record("player_restore", "success", repair.Started);
+                    }
+                    else if (!_observed.TryGetValue(guildId, out var last) ||
+                        last.Generation != session.Generation || last.Connection != recovery.ConnectionNumber)
+                    {
+                        RecoveryMetrics.Record("player_reuse", "success", started);
+                    }
+
+                    _observed[guildId] = (session.Generation, recovery.ConnectionNumber);
                     _disconnectedSince.TryRemove(guildId, out _);
 
                     if ((!persistent && session.Player.CurrentTrack is null) || (_restoreGeneration.TryGetValue(guildId, out var generation) && generation == session.Generation))
@@ -221,6 +241,13 @@ public sealed class  PersistentVoiceRecoveryService(
         {
             return;
         }
+
+        if (_repairs.TryRemove(guildId, out var abandoned))
+        {
+            RecoveryMetrics.Record("player_restore", "failure", abandoned.Started);
+        }
+
+        using var full = new RecoveryMetrics.Stage("full_recovery", Stopwatch.GetTimestamp());
 
         // A pending start is not permission to blindly replay its track.
         var pending = await queueRepository.GetPendingStartsAsync(guildId, cancellationToken);
@@ -290,6 +317,8 @@ public sealed class  PersistentVoiceRecoveryService(
         eventHandlers.RegisterPlaybackFinishedHandler(guildId, joined.connection, textChannel);
 
         await RestoreAsync(restoredSession, textChannel, cancellationToken);
+        _observed[guildId] = (restoredSession.Generation, recovery.ConnectionNumber);
+        full.Complete();
 
         _disconnectedSince.TryRemove(guildId, out _);
 

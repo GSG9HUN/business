@@ -17,6 +17,10 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
     private int _failures;
 
     private readonly object _sync = new();
+    private long _connectionNumber;
+    public long ConnectionNumber => Interlocked.Read(ref _connectionNumber);
+    private long _outage;
+    public long OutageStarted => Interlocked.Read(ref _outage);
     private int _commandFailures;
     private TaskCompletionSource _switch = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -45,7 +49,7 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
                 return false;
             }
 
-            _online = false;
+            Offline();
             _candidate = target;
             _failures = 0;
             _switch.TrySetResult();
@@ -63,19 +67,34 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
 
     public bool Known(string origin) => origin == _primary.GetLeftPart(UriPartial.Authority) || origin == secondary?.GetLeftPart(UriPartial.Authority);
 
-    public void Offline()
+    public void Offline(NodeSession? expected = null)
     {
-        _online = false;
+        lock (_sync)
+        {
+            if (expected is not null && !ReferenceEquals(expected, Current))
+            {
+                return;
+            }
+
+            if (_online)
+            {
+                Interlocked.Exchange(ref _outage, System.Diagnostics.Stopwatch.GetTimestamp());
+            }
+
+            _online = false;
+        }
     }
 
     public void Ready(string id)
     {
         lock (_sync)
         {
+            Interlocked.Increment(ref _connectionNumber);
             _active = new NodeSession(_candidate, id);
             _switch = new(TaskCreationOptions.RunContinuationsAsynchronously);
             _commandFailures = 0;
             _failures = 0;
+            Interlocked.Exchange(ref _outage, 0);
             _online = true;
         }
     }

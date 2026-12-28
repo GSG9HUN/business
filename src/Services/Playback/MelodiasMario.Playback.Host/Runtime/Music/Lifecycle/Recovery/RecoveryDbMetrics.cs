@@ -9,8 +9,7 @@ internal sealed class RecoveryDbMetrics : DbCommandInterceptor
 {
     internal static readonly RecoveryDbMetrics Instance = new();
     private static readonly AsyncLocal<Scope?> Current = new();
-    private static readonly Meter Meter = new("MelodiasMario.Playback.Recovery");
-    private static readonly Counter<long> Commands = Meter.CreateCounter<long>("playback.recovery.db.commands");
+    private static readonly Counter<long> Commands = RecoveryMetrics.Meter.CreateCounter<long>("playback.recovery.db.commands");
 
     private sealed class Scope(ulong guild, Scope? previous) : IDisposable
     {

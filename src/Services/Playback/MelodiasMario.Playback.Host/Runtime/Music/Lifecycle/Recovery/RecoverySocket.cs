@@ -16,6 +16,7 @@ internal sealed class RecoverySocket(
 {
     private readonly CancellationTokenSource _stop = new();
     private Task? _switch;
+    private NodeSession? _published;
 
     public string Label => inner.Label;
 
@@ -58,16 +59,27 @@ internal sealed class RecoverySocket(
         switch (payload)
         {
             case ReadyPayload ready:
+            {
                 var next = new NodeSession(routes.Candidate, ready.SessionId);
-                await ownership.AcquireAsync(next, ready.SessionResumed, routes.Current, cancellationToken);
+                var previous = routes.Current;
+                var migration = previous?.Origin != next.Origin;
+
+                using var stage = previous is null ? null : new RecoveryMetrics.Stage(
+                    migration ? "node_migration" : "session_resume",
+                    routes.OutageStarted is > 0 and var since ? since : System.Diagnostics.Stopwatch.GetTimestamp());
+
+                await ownership.AcquireAsync(next, ready.SessionResumed, previous, cancellationToken);
 
                 cancellationToken.ThrowIfCancellationRequested();
                 routes.Ready(ready.SessionId);
+                _published = routes.Current;
                 _switch = routes.SwitchRequested;
+                stage?.Complete(migration || ready.SessionResumed ? "success" : "declined");
                 break;
+            }
 
             case null:
-                routes.Offline();
+                routes.Offline(_published);
                 break;
         }
 
@@ -76,7 +88,7 @@ internal sealed class RecoverySocket(
 
     public void Dispose()
     {
-        routes.Offline();
+        routes.Offline(_published);
         _stop.Cancel();
         inner.Dispose();
         _stop.Dispose();
