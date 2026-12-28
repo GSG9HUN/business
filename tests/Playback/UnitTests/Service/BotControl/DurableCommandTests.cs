@@ -1,5 +1,4 @@
 using System.Text.Json;
-using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Host.Runtime.BotControl;
 using MelodiasMario.Playback.Infrastructure.BotCommands;
