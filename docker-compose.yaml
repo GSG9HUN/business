@@ -97,6 +97,35 @@ services:
       start_period: 40s
     networks: [voice, media]
 
+  lavalink-backup:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.1
+    
+    depends_on: [ yt-cipher ]
+    
+    environment:
+      LAVALINK_SERVER_PASSWORD: ${MS_NODE_KEY:?}
+      YT_CIPHER_API_TOKEN: ${MS_CIPHER_KEY:?}
+      YOUTUBE_REFRESH_TOKEN: ${MS_YOUTUBE_REFRESH_TOKEN:-}
+      SPOTIFY_CLIENT_ID: ${MS_SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${MS_SPOTIFY_CLIENT_SECRET:-}
+      APPLE_MUSIC_API_TOKEN: ${MS_APPLE_MUSIC_API_TOKEN:-}
+      DEEZER_ARL: ${MS_DEEZER_ARL:-}
+      YANDEX_MUSIC_ACCESS_TOKEN: ${MS_YANDEX_MUSIC_ACCESS_TOKEN:-}
+      
+    volumes:
+      - ./lavalink-server/application.yaml:/opt/Lavalink/application.yaml:ro
+      - 
+    healthcheck:
+      test: [ "CMD-SHELL", 'wget -qO- --header="Authorization: $$LAVALINK_SERVER_PASSWORD" http://127.0.0.1:2333/version >/dev/null' ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+      
+    restart: unless-stopped
+    networks: [ voice, media ]
+    
+
   discovery-rest:
     image: nginx:1.28-alpine
     depends_on:
@@ -213,6 +242,7 @@ services:
       MUSIC_JOIN_DEADLINE: "${MS_MUSIC_JOIN_DEADLINE:-00:00:30}"
       MUSIC_LEAVE_DEADLINE: "${MS_MUSIC_LEAVE_DEADLINE:-00:00:15}"
       LAVALINK_HOSTNAME: "lavalink"
+      LAVALINK_BACKUP_HOSTNAME: "lavalink-backup"
       LAVALINK_PASSWORD: "${MS_NODE_KEY:?}"
       LAVALINK_PORT: "2333"
       LAVALINK_SECURED: "false"
