@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dc.melodiasmario.core.commonui.components.MErrorScreen
-import com.dc.melodiasmario.core.commonui.components.MLoadingScreen
 import com.dc.melodiasmario.core.commonui.components.MTrackItemRow
 import com.dc.melodiasmario.core.commonui.components.queueBatchItems
 import com.dc.melodiasmario.core.commonui.designsystem.components.dialog.MMoreAction
@@ -63,8 +61,6 @@ import com.dc.melodiasmario.core.presentation.music.state.MAddMusicSheetState
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.Res
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_add_content_description
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_clear_queue_action
-import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_empty_message
-import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_empty_title
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_more_content_description
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_more_message
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_more_title
@@ -126,8 +122,6 @@ fun CurrentTrackScreen(
     val showFavoritesShortcut = !hasActiveTrack
 
     val addContentDescription = stringResource(resource = Res.string.currenttrack_add_content_description)
-    val emptyTitle = stringResource(resource = Res.string.currenttrack_empty_title)
-    val emptyMessage = stringResource(resource = Res.string.currenttrack_empty_message)
     val nextSectionTitle = stringResource(resource = Res.string.currenttrack_next_section_title)
     val profileContentDescription =
         stringResource(resource = Res.string.currenttrack_profile_content_description)
@@ -194,8 +188,7 @@ fun CurrentTrackScreen(
         HorizontalDivider()
 
         when {
-            //nowPlayingState == NowPlayingState.Loading ->
-            NowPlayingState.Loading == NowPlayingState.Loading -> {
+            nowPlayingState == NowPlayingState.Loading -> {
                 CurrentTrackSkeleton(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -210,11 +203,6 @@ fun CurrentTrackScreen(
                 errorMessage = requireNotNull(value = uiState.errorMessage),
                 onClick = { onEvent(CurrentTrackEvent.RefreshClicked) }
             )
-
-            uiState.playback.currentTrack?.currentTrack == null && uiState.queue.tracks.isEmpty() -> {
-
-
-            }
 
             else -> ReorderDragContainer(
                 modifier = Modifier.fillMaxWidth()
