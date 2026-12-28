@@ -10,7 +10,7 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
     private const string WebSocketPath = "/v4/websocket";
     private const string SessionPrefix = "/v4/sessions/";
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.PathAndQuery;
 
@@ -19,6 +19,7 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
             throw new InvalidOperationException("Invalid Lavalink request path.");
         }
 
+        NodeSession? expected = null;
         Uri origin;
 
         if (path == WebSocketPath)
@@ -36,6 +37,7 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
 
             routes.Check(current);
 
+            expected = current;
             origin = current.Origin;
 
             path = ResolvePlayerPath(path, current.Id);
@@ -44,7 +46,21 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
         request.Headers.Host = null;
         request.RequestUri = new Uri(origin, path);
 
-        return base.SendAsync(request, cancellationToken);
+        var response = await base.SendAsync(request, cancellationToken);
+        try
+        {
+            if (expected is not null)
+            {
+                routes.Check(expected);
+            }
+
+            return response;
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 
     private static string ResolvePlayerPath(string path, string sessionId)

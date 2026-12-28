@@ -59,7 +59,9 @@ public sealed class PlayerRecovery(
                         return Repair.Rejoin;
                     }
 
-                    return await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken);
+                    var result = await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken);
+                    EnsureCurrent();
+                    return result;
                 });
         }
         finally

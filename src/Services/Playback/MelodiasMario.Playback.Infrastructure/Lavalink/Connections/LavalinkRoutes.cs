@@ -91,6 +91,10 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
             }
 
             await send();
+            if (expected is not null)
+            {
+                Check(expected);
+            }
         }
         finally
         {
