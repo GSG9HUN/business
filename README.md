@@ -43,6 +43,35 @@ at schema version 2, apply this migration once before upgrading the services.
 docker compose exec -T identity-db psql -X -U postgres -d identity_db -v ON_ERROR_STOP=1 -f /migration/003_guild_membership.sql
 ```
 
+## Discord Gateway and voice recovery
+
+[Discord opcode 7](https://docs.discord.com/developers/events/gateway-events#reconnect)
+requests reconnect and resume when possible. In DSharpPlus 5.0.0-nightly-02574
+(build f600936), GatewayClient.HandleEventsAsync handles RECONNECT with
+TryReconnectAsync when AutoReconnect is enabled. That path identifies after
+HELLO. The socket-error path can call TryResumeAsync. Check for Event=READY
+(new Gateway epoch) or Event=RESUMED in Playback logs. Neither event proves
+that the Lavalink player was lost. Re-check this behavior when upgrading the SDK.
+
+The voice worker compares Discord voice state, SDK registration and Lavalink REST.
+A connected player survives a missing SDK registration or stale credentials.
+An orphan is left untouched until ownership can be established. A missing player
+requires both a 404 and a valid session inventory without that guild. A fresh
+startup can join immediately after verifying absence.
+
+For an owned player, repeated missing or disconnected observations allow a
+voice repair after 5 seconds with matching Discord credentials. Allow 10 seconds
+after a repair and at least 20 seconds of loss before full recovery. Unknown
+evidence, a sample gap over 15 seconds, a new READY, a new node connection or
+a new generation or destination invalidates prior loss evidence. Inspect
+Phase=PreCleanup for the final verdict and match flags. Stable healthy checks
+use Debug. No schema or environment changes are required.
+
+To check a live reconnect, keep a seekable track playing with 24/7 enabled.
+Record its queue occurrence and position. After a Gateway RECONNECT with a
+healthy Lavalink player, verify uninterrupted position, the same queue occurrence
+and no stop or disconnect. Repeat with a paused track and check it remains paused.
+
 ## Architecture
 
 - [Service map and command flow](docs/architecture/Microservices.md) follows a mobile pause request through signed HTTP, Playback, PostgreSQL and SignalR. It explains how to check command status at `/api/commands/{commandId}` and how clients receive updates at `/hubs/mobile`.

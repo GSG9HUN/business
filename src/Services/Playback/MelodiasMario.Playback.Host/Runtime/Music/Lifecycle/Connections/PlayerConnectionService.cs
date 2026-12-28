@@ -18,6 +18,7 @@ using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Playback;
 using MelodiasMario.Playback.Host.Runtime.Configuration;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Options;
@@ -37,6 +38,7 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Connections;
 /// <param name="guildBotStatusRepository">The guild bot status repository dependency used by this boundary.</param>
 /// <param name="logger">The structured logger used at this operation boundary.</param>
 /// <param name="sessions">The sessions supplied for this operation.</param>
+/// <param name="recovery">Checks remote ownership before cleaning up a locally invalid player.</param>
 /// <param name="gatewayRecovery">The gateway recovery supplied for this operation.</param>
 /// <param name="playbackCleanupService">The playback cleanup service supplied for this operation.</param>
 /// <param name="recoverPlaybackUseCase">The playback recovery service supplied for this operation.</param>
@@ -53,6 +55,7 @@ public sealed class PlayerConnectionService(
     ILogger<PlayerConnectionService> logger,
     GuildPlaybackSessions sessions,
     DiscordPlaybackRecoveryService gatewayRecovery,
+    PlayerRecovery recovery,
     LavalinkCleanupAdapter playbackCleanupService,
     RecoverPlaybackUseCase recoverPlaybackUseCase,
     IOptions<PlaybackLifecycleOptions> options,
@@ -138,24 +141,23 @@ public sealed class PlayerConnectionService(
                         return (null, channel, guildId, false);
                     }
 
-                    try
+                    if (await Connection.ValidateExistingAsync(sessions.ToCore(captured), deadline.Token))
                     {
-                        if (await Connection.ValidateExistingAsync(sessions.ToCore(captured), deadline.Token))
-                        {
-                            sessions.RememberRecoveryChannels(captured, channel.Id, message.Channel.Id);
-                            return (existing, channel, guildId, true);
-                        }
-
-                        await responseBuilder.SendValidationErrorAsync(message,
-                            ValidationErrorKeys.BotIsNotConnectedError, deadline.Token);
+                        sessions.RememberRecoveryChannels(captured, channel.Id, message.Channel.Id);
+                        return (existing, channel, guildId, true);
                     }
-                    catch
+
+                    var remote = await recovery.ProbeAsync(guildId, deadline.Token);
+                    logger.LogInformation("Join validation. Guild={GuildId} Generation={Generation} " +
+                        "Registered=true SdkConnected={SdkConnected} Remote={Remote} Reason=SdkValidationFailed",
+                        guildId, captured.Generation, existing.ConnectionState.IsConnected, remote);
+                    if (remote == RemotePlayerState.Missing)
                     {
                         ScheduleInvalidPlayerCleanup(captured, operationId);
-                        throw;
                     }
 
-                    ScheduleInvalidPlayerCleanup(captured, operationId);
+                    await responseBuilder.SendValidationErrorAsync(message,
+                        ValidationErrorKeys.BotIsNotConnectedError, deadline.Token);
                     return (null, channel, guildId, false);
                 }
 

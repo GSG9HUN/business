@@ -40,13 +40,15 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 /// <param name="trackPlaybackService">Restarts existing queue items under playback ownership.</param>
 /// <param name="eventHandlers">Registers correlated playback events.</param>
 /// <param name="recovery">Inspects and repairs remote Lavalink players.</param>
+/// <param name="clock">Monotonic recovery time source.</param>
+/// <param name="gateway">Invalidates observations on Discord READY.</param>
 /// <param name="sessions">Coordinates player generations and cleanup.</param>
 /// <param name="cleanupService">Confirms old player termination.</param>
 /// <param name="options">Provides the configured join and cleanup deadlines for each recovery pass.</param>
 /// <param name="musicControls">Maintains votes and empty-channel deadlines.</param>
 /// <param name="playbackControls">Executes approved skips through the shared control path.</param>
 /// <param name="logger">Records recovery failures and results.</param>
-public sealed class  PersistentVoiceRecoveryService(
+public sealed class PersistentVoiceRecoveryService(
     DiscordClient discordClient,
     IAudioService audioService,
     RecoverPersistentVoiceUseCase recoverPersistentVoiceUseCase,
@@ -56,6 +58,8 @@ public sealed class  PersistentVoiceRecoveryService(
     ITrackPlaybackService trackPlaybackService,
     IPlaybackEventHandlerService eventHandlers,
     PlayerRecovery recovery,
+    TimeProvider clock,
+    GatewaySessions gateway,
     GuildPlaybackSessions sessions,
     LavalinkCleanupAdapter cleanupService,
     IOptions<PlaybackLifecycleOptions> options,
@@ -63,7 +67,7 @@ public sealed class  PersistentVoiceRecoveryService(
     MusicControlSettingsService musicControls,
     IPlaybackControlService playbackControls)
 {
-    private readonly ConcurrentDictionary<ulong, DateTimeOffset> _disconnectedSince = new();
+    private readonly ConcurrentDictionary<ulong, PlayerRecoveryWindow> _windows = new();
     private readonly ConcurrentDictionary<ulong, (long Generation, long Started)> _repairs = new();
     private readonly ConcurrentDictionary<ulong, (long Generation, long Connection)> _observed = new();
     private readonly ConcurrentDictionary<ulong, PositionCheckpoint> _saved = new();
@@ -81,7 +85,7 @@ public sealed class  PersistentVoiceRecoveryService(
             _observed.TryRemove(removed, out _);
             _saved.TryRemove(removed, out _);
             _restoreGeneration.TryRemove(removed, out _);
-            _disconnectedSince.TryRemove(removed, out _);
+            _windows.TryRemove(removed, out _);
             recoverPersistentVoiceUseCase.Forget(removed);
             _knownGuilds.Remove(removed);
         }
@@ -109,6 +113,8 @@ public sealed class  PersistentVoiceRecoveryService(
 
             if (!recovery.Online)
             {
+                _windows.TryRemove(guildId, out _);
+                logger.LogDebug("Recovery deferred. Guild={GuildId} Reason=NodeOffline", guildId);
                 return;
             }
 
@@ -139,7 +145,9 @@ public sealed class  PersistentVoiceRecoveryService(
         }
         catch (Exception exception)
         {
-            logger.LogWarning(exception, "Persistent voice recovery deferred. Guild={GuildId}", guildId);
+            _windows.TryRemove(guildId, out _);
+            logger.LogWarning("Persistent voice recovery deferred. Guild={GuildId} Reason={Reason} Status={Status}",
+                guildId, exception.GetType().Name, (exception as HttpRequestException)?.StatusCode);
         }
     }
 
@@ -149,14 +157,16 @@ public sealed class  PersistentVoiceRecoveryService(
         {
             _repairs.TryRemove(guildId, out _);
             _observed.TryRemove(guildId, out _);
-            _disconnectedSince.TryRemove(guildId, out _);
+            _windows.TryRemove(guildId, out _);
             _restoreGeneration.TryRemove(guildId, out _);
             return;
         }
 
         var (voiceChannelId, textChannelId, persistent) = target;
-        if (!discordClient.Guilds.TryGetValue(guildId, out var guild))
+        if (!discordClient.Guilds.TryGetValue(guildId, out var guild) || guild.IsUnavailable)
         {
+            _windows.TryRemove(guildId, out _);
+            logger.LogInformation("Recovery deferred. Guild={GuildId} Reason=DiscordGuildUnavailable", guildId);
             return;
         }
 
@@ -177,85 +187,114 @@ public sealed class  PersistentVoiceRecoveryService(
         IDiscordChannel voiceChannel = new DiscordChannelWrapper(voice, guild: guild);
         IDiscordChannel textChannel = new DiscordChannelWrapper(text, guild: guild);
 
+        var epoch = gateway.Epoch;
         var registered = await audioService.Players.GetPlayerAsync(guildId, cancellationToken);
-
         var session = sessions.CaptureCurrent(guildId);
-
         if (registered is not null && !ReferenceEquals(registered, session?.Player))
         {
+            _windows.TryRemove(guildId, out _);
+            logger.LogWarning("Recovery deferred. Guild={GuildId} Reason=ForeignRegistration Registered=true", guildId);
             return;
         }
 
-        if (session is not null && ReferenceEquals(registered, session.Player))
-        {
-            var elapsed = _disconnectedSince.TryGetValue(guildId, out var since) && DateTimeOffset.UtcNow - since >= TimeSpan.FromSeconds(10);
-            var started = Stopwatch.GetTimestamp();
-            var outcome = await recovery.CheckAsync(session, voiceChannelId, elapsed, cancellationToken,
-                attempt => eventHandlers.ReconcileIdle(guildId, session.Player, attempt),
-                () => _repairs.TryAdd(guildId, (session.Generation, started)));
+        VoiceObservation ObserveDiscord() =>
+            guild.VoiceStates.TryGetValue(discordClient.CurrentUser.Id, out var current)
+                ? new(current.ChannelId, current.SessionId)
+                : new(null, null);
 
-            switch (outcome)
+        var discord = ObserveDiscord();
+        var scope = new RecoveryScope(session?.Generation, recovery.ConnectionNumber, epoch, voiceChannelId);
+        var window = _windows.GetOrAdd(guildId, _ => new PlayerRecoveryWindow(clock));
+        var started = Stopwatch.GetTimestamp();
+
+        bool StillCurrent() =>
+            gateway.Epoch == epoch && recovery.Online && recovery.ConnectionNumber == scope.Connection &&
+            discordClient.Guilds.TryGetValue(guildId, out var latest) && ReferenceEquals(latest, guild) &&
+            !guild.IsUnavailable && discord.Unchanged(ObserveDiscord()) &&
+            ReferenceEquals(registered, audioService.Players.TryGetPlayer(guildId, out var current) ? current : null) &&
+            (session is null ? sessions.CaptureCurrent(guildId) is null : sessions.IsCurrent(session));
+
+        RecoveryDecision outcome;
+        try
+        {
+            outcome = await recovery.CheckAsync(guildId, session, scope, window, discord, registered is not null,
+                cancellationToken,
+                session is null ? null : attempt => eventHandlers.ReconcileIdle(guildId, session.Player, attempt),
+                session is null ? null : () => _repairs.TryAdd(guildId, (session.Generation, started)),
+                StillCurrent);
+        }
+        catch (Exception exception) when (exception is PlaybackSessionExpiredException or PlaybackOperationBusyException)
+        {
+            logger.LogInformation("Recovery deferred. Guild={GuildId} Generation={Generation} Reason={Reason}",
+                guildId, scope.Generation, exception.GetType().Name);
+            throw;
+        }
+
+        LogDecision(guildId, scope, outcome, "Inspection");
+        if (outcome.Action == Repair.Healthy && session is not null)
+        {
+            if (_repairs.TryRemove(guildId, out var repair) && repair.Generation == session.Generation)
             {
-                case Repair.Healthy:
-                    if (_repairs.TryRemove(guildId, out var repair) && repair.Generation == session.Generation)
-                    {
-                        RecoveryMetrics.Record("player_restore", "success", repair.Started);
-                    }
-                    else if (!_observed.TryGetValue(guildId, out var last) ||
-                        last.Generation != session.Generation || last.Connection != recovery.ConnectionNumber)
-                    {
-                        RecoveryMetrics.Record("player_reuse", "success", started);
-                    }
-
-                    _observed[guildId] = (session.Generation, recovery.ConnectionNumber);
-                    _disconnectedSince.TryRemove(guildId, out _);
-
-                    if ((!persistent && session.Player.CurrentTrack is null) || (_restoreGeneration.TryGetValue(guildId, out var generation) && generation == session.Generation))
-                    {
-                        await RestoreAsync(session, textChannel, cancellationToken);
-                    }
-
-                    await SaveCheckpointAsync(session, cancellationToken);
-                    return;
-
-                case Repair.Waiting:
-                    _disconnectedSince.TryAdd(guildId, DateTimeOffset.UtcNow);
-                    return;
-
-                case Repair.Rejoin:
-                    var firstFailure = _disconnectedSince.GetOrAdd(guildId, DateTimeOffset.UtcNow);
-
-                    if (DateTimeOffset.UtcNow - firstFailure < TimeSpan.FromSeconds(10))
-                    {
-                        return;
-                    }
-
-                    break;
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(outcome));
+                RecoveryMetrics.Record("player_restore", "success", repair.Started);
             }
-        }
+            else if (!_observed.TryGetValue(guildId, out var last) ||
+                last.Generation != session.Generation || last.Connection != recovery.ConnectionNumber)
+            {
+                RecoveryMetrics.Record("player_reuse", "success", started);
+            }
 
-        if (!recovery.Online)
-        {
+            _observed[guildId] = (session.Generation, recovery.ConnectionNumber);
+            _windows.TryRemove(guildId, out _);
+
+            if ((!persistent && session.Player.CurrentTrack is null) || (_restoreGeneration.TryGetValue(guildId, out var generation) && generation == session.Generation))
+            {
+                await RestoreAsync(session, textChannel, cancellationToken);
+            }
+
+            await SaveCheckpointAsync(session, cancellationToken);
             return;
         }
 
+        if (outcome.Action != Repair.Rejoin)
+        {
+            _observed.TryRemove(guildId, out _);
+            return;
+        }
+
+        // Do not carry an old loss verdict across a pending start or any change of ownership.
+        var attemptId = session is null ? null : sessions.GetReadyAttemptId(session);
+        var pending = await queueRepository.GetPendingStartsAsync(guildId, cancellationToken);
+        if (pending.Count != 0 || (session is not null && sessions.HasPendingFilterChange(session)))
+        {
+            window.Reset();
+            LogDecision(guildId, scope, outcome with
+            {
+                Action = Repair.Waiting,
+                Reason = "PendingMutation"
+            }, "PreCleanup");
+            return;
+        }
+
+        var latestPlayer = await audioService.Players.GetPlayerAsync(guildId, cancellationToken);
+        var confirmed = await recovery.ConfirmAsync(guildId, scope, ObserveDiscord(), session?.Player,
+            latestPlayer is not null, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (confirmed != outcome.Evidence || !ReferenceEquals(registered, latestPlayer) ||
+            !StillCurrent() || (session is not null && sessions.GetReadyAttemptId(session) != attemptId))
+        {
+            window.Reset();
+            LogDecision(guildId, scope, new(Repair.Waiting, "EvidenceChanged", confirmed), "PreCleanup");
+            return;
+        }
+
+        LogDecision(guildId, scope, outcome, "PreCleanup");
+        window.Reset();
         if (_repairs.TryRemove(guildId, out var abandoned))
         {
             RecoveryMetrics.Record("player_restore", "failure", abandoned.Started);
         }
 
         using var full = new RecoveryMetrics.Stage("full_recovery", Stopwatch.GetTimestamp());
-
-        // A pending start is not permission to blindly replay its track.
-        var pending = await queueRepository.GetPendingStartsAsync(guildId, cancellationToken);
-
-        if (pending.Count != 0)
-        {
-            throw new PlaybackOperationBusyException("Pending playback must reconcile before persistent voice recovery.");
-        }
 
         if (session is not null)
         {
@@ -285,19 +324,28 @@ public sealed class  PersistentVoiceRecoveryService(
             }
         }
 
-        if (!recovery.Online)
+        if (!recovery.Online || recovery.ConnectionNumber != scope.Connection || gateway.Epoch != epoch)
         {
+            logger.LogWarning("Recovery deferred after cleanup. Guild={GuildId} Reason=ConnectionChanged", guildId);
             return;
         }
 
         if (session is not null && guild.VoiceStates.TryGetValue(discordClient.CurrentUser.Id, out var voiceState) && voiceState.ChannelId is > 0)
         {
+            LogDecision(guildId, scope, outcome, "ReleaseOldVoice");
             await audioService.DiscordClient.SendVoiceUpdateAsync(guildId, null, true, false, cancellationToken);
 
             while (guild.VoiceStates.TryGetValue(discordClient.CurrentUser.Id, out var currentVoiceState) && currentVoiceState.ChannelId is > 0)
             {
                 await Task.Delay(150, cancellationToken);
             }
+        }
+
+        if (!recovery.Online || recovery.ConnectionNumber != scope.Connection || gateway.Epoch != epoch ||
+            sessions.CaptureCurrent(guildId) is not null || audioService.Players.HasPlayer(guildId))
+        {
+            logger.LogWarning("Recovery deferred before join. Guild={GuildId} Reason=OwnershipOrConnectionChanged", guildId);
+            return;
         }
 
         var message = new BotControlDiscordMessage(textChannel, new DiscordUserWrapper(discordClient.CurrentUser));
@@ -320,9 +368,34 @@ public sealed class  PersistentVoiceRecoveryService(
         _observed[guildId] = (restoredSession.Generation, recovery.ConnectionNumber);
         full.Complete();
 
-        _disconnectedSince.TryRemove(guildId, out _);
+        _windows.TryRemove(guildId, out _);
 
         logger.LogInformation("Voice restored for persistent mode or remaining music. Guild={GuildId} Channel={ChannelId}", guildId, voiceChannelId);
+    }
+
+    private void LogDecision(ulong guildId, RecoveryScope scope, RecoveryDecision decision, string phase)
+    {
+        var state = decision.Evidence;
+        var level = decision.Action switch
+        {
+            Repair.Healthy when _observed.TryGetValue(guildId, out var last) &&
+                last.Generation == scope.Generation && last.Connection == scope.Connection &&
+                decision.Reason == "RemoteConnected" => LogLevel.Debug,
+            Repair.Rejoin => LogLevel.Warning,
+            _ => LogLevel.Information
+        };
+
+        logger.Log(level,
+            "Voice recovery. Guild={GuildId} Generation={Generation} Connection={Connection} GatewayEpoch={GatewayEpoch} " +
+            "Target={Target} Phase={Phase} Decision={Decision} Reason={Reason} Registered={Registered} " +
+            "SdkConnected={SdkConnected} Remote={Remote} SdkChannelMatch={SdkChannelMatch} " +
+            "DiscordChannelMatch={DiscordChannelMatch} RemoteChannelMatch={RemoteChannelMatch} " +
+            "DiscordSessionMatch={DiscordSessionMatch} RemoteSessionMatch={RemoteSessionMatch} " +
+            "DiscordRemoteSessionMatch={DiscordRemoteSessionMatch} CredentialsComplete={CredentialsComplete}",
+            guildId, scope.Generation, scope.Connection, scope.Gateway, scope.Channel, phase, decision.Action,
+            decision.Reason, state.Registered, state.SdkConnected, state.Remote, state.SdkChannelMatch,
+            state.DiscordChannelMatch, state.RemoteChannelMatch, state.DiscordSessionMatch, state.RemoteSessionMatch,
+            state.DiscordRemoteSessionMatch, state.CredentialsComplete);
     }
 
     /// <summary>

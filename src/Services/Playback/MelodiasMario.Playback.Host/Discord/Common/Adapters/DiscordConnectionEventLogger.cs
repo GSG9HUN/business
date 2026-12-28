@@ -40,11 +40,13 @@ internal sealed class DiscordConnectionEventLogger(ILogger logger)
     /// Records client ready diagnostics using available Discord event state.
     /// </summary>
     /// <param name="e">The e supplied for this operation.</param>
-    internal void LogClientReady(SessionCreatedEventArgs? e)
+    /// <param name="epoch">Process-local counter for READY events, unrelated to Lavalink sessions.</param>
+    internal void LogClientReady(SessionCreatedEventArgs? e, long epoch)
     {
         if (e is not null)
         {
-            logger.LogInformation("Discord gateway session created. ShardId: {ShardId}, GuildCount: {GuildCount}", e.ShardId, e.GuildIds.Count);
+            logger.LogInformation("Discord gateway session created. Event=READY ShardId={ShardId} GuildCount={GuildCount} GatewayEpoch={GatewayEpoch}",
+                e.ShardId, e.GuildIds.Count, epoch);
         }
 
         logger.DiscordClientReady();
@@ -56,7 +58,7 @@ internal sealed class DiscordConnectionEventLogger(ILogger logger)
     /// <param name="e">The event payload supplied by the Discord or Lavalink SDK.</param>
     internal void LogSessionResumed(SessionResumedEventArgs e)
     {
-        logger.LogWarning("Discord gateway session resumed. ShardId: {ShardId}", e.ShardId);
+        logger.LogWarning("Discord gateway session resumed. Event=RESUMED ShardId={ShardId}", e.ShardId);
     }
 
     /// <summary>
@@ -74,15 +76,13 @@ internal sealed class DiscordConnectionEventLogger(ILogger logger)
     /// <param name="e">The event payload supplied by the Discord or Lavalink SDK.</param>
     internal void LogUnknownEvent(UnknownEventArgs e)
     {
-        var payload = TruncatePayload(e.Json);
-
         if (e.EventName.StartsWith("VOICE_", StringComparison.Ordinal))
         {
-            logger.LogWarning("Unknown Discord voice event received. EventName: {EventName}, Payload: {Payload}", e.EventName, payload);
+            logger.LogWarning("Unknown Discord voice event received. EventName={EventName}", e.EventName);
             return;
         }
 
-        logger.LogDebug("Unknown Discord event received. EventName: {EventName}, Payload: {Payload}", e.EventName, payload);
+        logger.LogDebug("Unknown Discord event received. EventName: {EventName}, Payload: {Payload}", e.EventName, TruncatePayload(e.Json));
     }
 
     /// <summary>

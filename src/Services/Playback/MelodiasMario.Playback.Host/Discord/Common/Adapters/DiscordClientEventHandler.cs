@@ -9,6 +9,7 @@ using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
 using MelodiasMario.Playback.Host.Runtime.Localization;
 using MelodiasMario.Playback.Host.Runtime.Music.Controls;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using Microsoft.Extensions.Logging;
 
 namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
@@ -21,6 +22,7 @@ namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 /// <param name="identityLanguageClient">Loads the guild language from Identity.</param>
 /// <param name="lavaLinkService">The lava link service dependency used by this boundary.</param>
 /// <param name="gatewayRecovery">The gateway recovery supplied for this operation.</param>
+/// <param name="gateway">Fences stale voice decisions across fresh gateway sessions.</param>
 /// <param name="musicControls">Observes human listener changes for votes and empty-channel deadlines.</param>
 /// <param name="guildBotStatusRepository">The guild bot status repository dependency used by this boundary.</param>
 public class DiscordClientEventHandler(
@@ -28,6 +30,7 @@ public class DiscordClientEventHandler(
     IPlaybackGuildInitializer guildRepository,
     ILavaLinkService lavaLinkService,
     DiscordPlaybackRecoveryService gatewayRecovery,
+    GatewaySessions gateway,
     IGuildBotStatusRepository guildBotStatusRepository,
     MusicControlSettingsService musicControls,
     IdentityLanguageClient identityLanguageClient)
@@ -75,7 +78,8 @@ public class DiscordClientEventHandler(
     {
         await HandleEventAsync(nameof(OnClientReady), async () =>
         {
-            _connectionEventLogger.LogClientReady(e);
+            var epoch = e is null ? gateway.Epoch : gateway.Created();
+            _connectionEventLogger.LogClientReady(e, epoch);
             await lavaLinkService.ConnectAsync(default);
 
             if (e is not null)
