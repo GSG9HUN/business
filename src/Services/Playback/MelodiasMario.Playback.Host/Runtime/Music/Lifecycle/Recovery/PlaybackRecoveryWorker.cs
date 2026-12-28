@@ -5,7 +5,7 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 
 /// <summary>One lifetime for the pending-start scan and the shared voice and vote maintenance pass.</summary>
 public sealed class PlaybackRecoveryWorker(PlaybackRecoveryService playback, PersistentVoiceRecoveryService voice,
-    TimeProvider clock, ILogger<PlaybackRecoveryWorker> logger)
+    TimeProvider clock, ILogger<PlaybackRecoveryWorker> logger, NodeHealth health)
 {
     private int _running;
 
@@ -18,6 +18,7 @@ public sealed class PlaybackRecoveryWorker(PlaybackRecoveryService playback, Per
 
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var scan = Task.CompletedTask;
+        var monitoring = health.RunAsync(lifetime.Token);
         try
         {
             using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5), clock);
@@ -41,7 +42,7 @@ public sealed class PlaybackRecoveryWorker(PlaybackRecoveryService playback, Per
             await lifetime.CancelAsync();
             try
             {
-                await scan;
+                await Task.WhenAll(scan, monitoring);
             }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
             {

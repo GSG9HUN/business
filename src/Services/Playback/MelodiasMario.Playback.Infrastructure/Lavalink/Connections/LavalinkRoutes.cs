@@ -16,6 +16,36 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
 
     private int _failures;
 
+    private readonly object _sync = new();
+    private int _commandFailures;
+    private TaskCompletionSource _switch = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int CommandFailures => Volatile.Read(ref _commandFailures);
+    public Task SwitchRequested => _switch.Task;
+    public Uri? Other => _candidate == _primary ? secondary : _primary;
+
+    public void ReportCommand(NodeSession expected, bool succeeded)
+    {
+        lock (_sync)
+        {
+            if (!ReferenceEquals(expected, Current) || !_online) return;
+            _commandFailures = succeeded ? 0 : _commandFailures + 1;
+        }
+    }
+
+    public bool Switch(NodeSession expected)
+    {
+        lock (_sync)
+        {
+            if (!ReferenceEquals(expected, Current) || !_online || Other is not { } target) return false;
+            _online = false;
+            _candidate = target;
+            _failures = 0;
+            _switch.TrySetResult();
+            return true;
+        }
+    }
+
     public Uri Candidate => _candidate;
 
     public NodeSession? Current => _active;
@@ -33,10 +63,14 @@ public sealed class LavalinkRoutes(Uri primary, Uri? secondary)
 
     public void Ready(string id)
     {
-        _active = new NodeSession(_candidate, id);
-
-        _failures = 0;
-        _online = true;
+        lock (_sync)
+        {
+            _active = new NodeSession(_candidate, id);
+            _switch = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _commandFailures = 0;
+            _failures = 0;
+            _online = true;
+        }
     }
 
     public Uri Select(HttpRequestMessage request)

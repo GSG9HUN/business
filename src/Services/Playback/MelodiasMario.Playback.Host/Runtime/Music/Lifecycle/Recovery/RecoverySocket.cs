@@ -14,6 +14,9 @@ internal sealed class RecoverySocket(
     LavalinkRoutes routes,
     NodeOwnership ownership) : ILavalinkSocket
 {
+    private readonly CancellationTokenSource _stop = new();
+    private Task? _switch;
+
     public string Label => inner.Label;
 
     public event AsyncEventHandler<ConnectionClosedEventArgs>? ConnectionClosed
@@ -22,12 +25,29 @@ internal sealed class RecoverySocket(
         remove => inner.ConnectionClosed -= value;
     }
 
-    public ValueTask RunAsync(CancellationToken cancellationToken) =>
-        inner.RunAsync(cancellationToken);
+    public async ValueTask RunAsync(CancellationToken cancellationToken)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
+        try
+        {
+            await inner.RunAsync(linked.Token);
+        }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
+    }
 
     public async ValueTask<IPayload?> ReceiveAsync(CancellationToken cancellationToken)
     {
-        var payload = await inner.ReceiveAsync(cancellationToken);
+        using var read = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
+        var receive = inner.ReceiveAsync(read.Token).AsTask();
+        if (_switch is { } signal && await Task.WhenAny(receive, signal) == signal)
+        {
+            await _stop.CancelAsync();
+            try { await receive; }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { }
+            return null;
+        }
+
+        var payload = await receive;
 
         switch (payload)
         {
@@ -37,6 +57,7 @@ internal sealed class RecoverySocket(
 
                 cancellationToken.ThrowIfCancellationRequested();
                 routes.Ready(ready.SessionId);
+                _switch = routes.SwitchRequested;
                 break;
 
             case null:
@@ -50,6 +71,8 @@ internal sealed class RecoverySocket(
     public void Dispose()
     {
         routes.Offline();
+        _stop.Cancel();
         inner.Dispose();
+        _stop.Dispose();
     }
 }

@@ -46,7 +46,24 @@ public sealed class NodeRoutingHandler(LavalinkRoutes routes) : DelegatingHandle
         request.Headers.Host = null;
         request.RequestUri = new Uri(origin, path);
 
-        var response = await base.SendAsync(request, cancellationToken);
+        var command = expected is not null && request.Method == HttpMethod.Patch &&
+            path.Contains("/players/", StringComparison.Ordinal);
+        HttpResponseMessage response;
+        try
+        {
+            response = await base.SendAsync(request, cancellationToken);
+        }
+        catch (Exception ex) when (command && ex is HttpRequestException or OperationCanceledException)
+        {
+            if (!cancellationToken.IsCancellationRequested) routes.ReportCommand(expected!, false);
+            throw;
+        }
+
+        if (command && (response.IsSuccessStatusCode || (int)response.StatusCode >= 500))
+        {
+            routes.ReportCommand(expected!, response.IsSuccessStatusCode);
+        }
+
         try
         {
             if (expected is not null)

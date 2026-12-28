@@ -27,6 +27,7 @@ public static class VoiceRegistration
 
         services.AddSingleton(new LavalinkRoutes(primary, backup));
 
+        services.AddSingleton<NodeHealth>();
         services.AddSingleton<NodeOwnership>();
         services.AddSingleton<PlayerRecovery>();
 
