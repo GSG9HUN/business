@@ -1,16 +1,29 @@
 services:
   identity-db:
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
 
   playlist-db:
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
 
   discovery-db:
     ports:
-      - "5435:5432"
+      - "127.0.0.1:5435:5432"
 
   playback-db:
     ports:
-      - "5436:5432"
+      - "127.0.0.1:5436:5432"
+
+networks:
+  identity-storage:
+    internal: false
+
+  playlist-storage:
+    internal: false
+
+  discovery-storage:
+    internal: false
+
+  playback-storage:
+    internal: false
