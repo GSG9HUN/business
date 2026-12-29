@@ -8,5 +8,6 @@ public enum Repair
     Healthy,
     Waiting,
     Rejoin,
-    Restore
+    Restore,
+    RefreshVoice
 }

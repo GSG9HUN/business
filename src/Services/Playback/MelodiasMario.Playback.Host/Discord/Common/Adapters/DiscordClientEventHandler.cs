@@ -23,6 +23,7 @@ namespace MelodiasMario.Playback.Host.Discord.Common.Adapters;
 /// <param name="lavaLinkService">The lava link service dependency used by this boundary.</param>
 /// <param name="gatewayRecovery">The gateway recovery supplied for this operation.</param>
 /// <param name="gateway">Fences stale voice decisions across fresh gateway sessions.</param>
+/// <param name="voiceRecovery">Pairs state and server events for an outstanding voice request.</param>
 /// <param name="musicControls">Observes human listener changes for votes and empty-channel deadlines.</param>
 /// <param name="guildBotStatusRepository">The guild bot status repository dependency used by this boundary.</param>
 public class DiscordClientEventHandler(
@@ -31,6 +32,7 @@ public class DiscordClientEventHandler(
     ILavaLinkService lavaLinkService,
     DiscordPlaybackRecoveryService gatewayRecovery,
     GatewaySessions gateway,
+    DiscordVoiceRecovery voiceRecovery,
     IGuildBotStatusRepository guildBotStatusRepository,
     MusicControlSettingsService musicControls,
     IdentityLanguageClient identityLanguageClient)
@@ -157,6 +159,7 @@ public class DiscordClientEventHandler(
 
             if (e.GuildId is { } voiceGuildId)
             {
+                voiceRecovery.OnState(voiceGuildId, e.UserId, e.After?.ChannelId ?? e.ChannelId, e.SessionId);
                 musicControls.OnVoiceStateChanged(voiceGuildId, e.UserId, e.Before?.ChannelId, e.After?.ChannelId);
             }
 
@@ -180,6 +183,7 @@ public class DiscordClientEventHandler(
     {
         return HandleEventAsync(nameof(OnVoiceServerUpdated), () =>
         {
+            voiceRecovery.OnServer(e.Guild.Id, e.Endpoint, e.VoiceToken);
             _voiceEventLogger.LogVoiceServerUpdated(e);
             return Task.CompletedTask;
         });

@@ -44,15 +44,15 @@ public sealed class PlayerRecoveryWindowTests
     {
         var time = new RecoveryTestClock();
         var window = new PlayerRecoveryWindow(time);
-        for (var i = 0; i < 4; i++)
+        var stale = Lost with
         {
-            Assert.Equal(Repair.Waiting, window.Evaluate(Scope, Lost with
-            {
-                DiscordSessionMatch = false
-            }).Action);
-            time.Seconds += 5;
-        }
-
+            DiscordSessionMatch = false
+        };
+        Assert.Equal(Repair.Waiting, window.Evaluate(Scope, stale).Action);
+        time.Advance(10);
+        Assert.Equal(Repair.RefreshVoice, window.Evaluate(Scope, stale).Action);
+        time.Advance(5);
+        window.RecordRefresh(true);
         Assert.Equal(Repair.Restore, window.Evaluate(Scope, Lost).Action);
         window.RecordRepair("VoiceRepairSent");
         time.Seconds += 9;
@@ -100,5 +100,68 @@ public sealed class PlayerRecoveryWindowTests
         Assert.Equal("ConfirmRemoteLoss", window.Evaluate(Scope, Lost).Reason);
         time.Seconds = 60;
         Assert.Equal("ConfirmRemoteLoss", window.Evaluate(Scope, Lost).Reason);
+    }
+
+    [Fact]
+    public void MissingObservationAllowsRefreshButNeverAuthorizesCleanup()
+    {
+        var time = new RecoveryTestClock();
+        var window = new PlayerRecoveryWindow(time);
+        var unknown = Lost with
+        {
+            DiscordChannelMatch = null,
+            DiscordSessionMatch = null
+        };
+        var requests = 0;
+        for (var pass = 0; pass < 16; pass++)
+        {
+            var action = window.Evaluate(Scope, unknown).Action;
+            if (action == Repair.RefreshVoice)
+            {
+                requests++;
+                window.RecordRefresh(false);
+            }
+            else
+            {
+                Assert.Equal(Repair.Waiting, action);
+            }
+            time.Advance(5);
+        }
+        Assert.Equal(2, requests);
+    }
+
+    [Fact]
+    public void ExplicitChannelMoveNeverRequestsVoiceOrCleanup()
+    {
+        var time = new RecoveryTestClock();
+        var window = new PlayerRecoveryWindow(time);
+        for (var i = 0; i < 8; i++)
+        {
+            var verdict = window.Evaluate(Scope, Lost with
+            {
+                DiscordChannelMatch = false
+            });
+            Assert.Equal(Repair.Waiting, verdict.Action);
+            Assert.Equal("DiscordChannelMismatch", verdict.Reason);
+            time.Advance(5);
+        }
+    }
+
+    [Fact]
+    public void ConfirmedAbsenceStillGetsARefreshBeforeEscalating()
+    {
+        var time = new RecoveryTestClock();
+        var window = new PlayerRecoveryWindow(time);
+        var absent = Lost with
+        {
+            DiscordChannelMatch = null,
+            DiscordAbsent = true
+        };
+        window.Evaluate(Scope, absent);
+        time.Advance(5);
+        Assert.Equal(Repair.RefreshVoice, window.Evaluate(Scope, absent).Action);
+        window.RecordRefresh(false);
+        time.Advance(15);
+        Assert.Equal(Repair.Rejoin, window.Evaluate(Scope, absent).Action);
     }
 }

@@ -95,13 +95,25 @@ public sealed class PlayerRecoveryTests
             return;
         }
 
-        Assert.Equal(Repair.Waiting, (await Inspect()).Action);
-        Assert.True(sessions.IsCurrent(session));
         var canRepair = !string.IsNullOrEmpty(endpoint) && !string.IsNullOrEmpty(token);
+        Assert.Equal(canRepair ? Repair.Waiting : Repair.RefreshVoice, (await Inspect()).Action);
+        Assert.True(sessions.IsCurrent(session));
+        if (!canRepair)
+        {
+            window.RecordRefresh(false);
+        }
+
         var restored = canRepair && status == 200 && token != "expired-after-accept";
         clock.Advance(5);
         Assert.Equal(restored ? Repair.Healthy : Repair.Waiting, (await Inspect()).Action);
         clock.Advance(10);
+        if (!restored && canRepair)
+        {
+            Assert.Equal(Repair.RefreshVoice, (await Inspect()).Action);
+            window.RecordRefresh(false);
+            clock.Advance(10);
+        }
+
         Assert.Equal(restored ? Repair.Healthy : Repair.Rejoin, (await Inspect()).Action);
         if (!canRepair)
         {

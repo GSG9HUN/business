@@ -32,7 +32,7 @@ public sealed class PlayerRecovery(
     internal async Task<RecoveryDecision> CheckAsync(ulong guildId, PlaybackSession? session,
         RecoveryScope scope, PlayerRecoveryWindow window, VoiceObservation discord, bool registered,
         CancellationToken cancellationToken, Action<Guid>? idle = null, Action? restoring = null,
-        Func<bool>? stillCurrent = null)
+        Func<bool>? stillCurrent = null, RecoveryVoice? fresh = null)
     {
         if (routes.Current is not { } node || !Online || scope.Connection != ConnectionNumber)
         {
@@ -73,7 +73,7 @@ public sealed class PlayerRecovery(
 
                     EnsureCurrent();
                     var result = await InspectAsync(session, scope, window, discord, registered, node,
-                        EnsureCurrent, cancellationToken, idle, restoring);
+                        EnsureCurrent, cancellationToken, idle, restoring, fresh);
                     EnsureCurrent();
                     return result;
                 });
@@ -92,14 +92,15 @@ public sealed class PlayerRecovery(
 
     private async Task<RecoveryDecision> InspectAsync(PlaybackSession session, RecoveryScope scope,
         PlayerRecoveryWindow window, VoiceObservation discord, bool registered, NodeSession node,
-        Action ensureCurrent, CancellationToken cancellationToken, Action<Guid>? idle, Action? restoring)
+        Action ensureCurrent, CancellationToken cancellationToken, Action<Guid>? idle, Action? restoring, RecoveryVoice? fresh)
     {
         var player = session.Player;
         var expectedAttempt = sessions.GetReadyAttemptId(session);
         var (remote, state) = await ReadAsync(session.GuildId, node, cancellationToken);
         ensureCurrent();
 
-        var credentials = ReadVoice(player);
+        var sdkVoice = ReadVoice(player);
+        var credentials = fresh ?? sdkVoice;
         var evidence = discord.Compare(scope.Channel, registered, player.ConnectionState.IsConnected,
             player.VoiceChannelId, credentials, remote, state);
         var decision = window.Evaluate(scope, evidence);
@@ -160,9 +161,8 @@ public sealed class PlayerRecovery(
 
         ensureCurrent();
         var latest = ReadVoice(player);
-        if (sessions.GetReadyAttemptId(session) != expectedAttempt || latest is null ||
-            latest.SessionId != credentials!.SessionId || latest.Endpoint != credentials.Endpoint ||
-            latest.Token != credentials.Token || player.VoiceChannelId != scope.Channel)
+        if (sessions.GetReadyAttemptId(session) != expectedAttempt || player.VoiceChannelId != scope.Channel ||
+            (!SameVoice(latest, sdkVoice) && !SameVoice(latest, credentials)))
         {
             window.Reset();
             return new(Repair.Waiting, "PlayerChangedDuringRepair", evidence);
@@ -184,6 +184,9 @@ public sealed class PlayerRecovery(
         window.RecordRepair(reason);
         return new(Repair.Waiting, reason, evidence);
     }
+
+    private static bool SameVoice(RecoveryVoice? left, RecoveryVoice? right) =>
+        left?.SessionId == right?.SessionId && left?.Endpoint == right?.Endpoint && left?.Token == right?.Token;
 
     private static Uri PlayersUrl(NodeSession node) =>
         new(node.Origin, $"/v4/sessions/{Uri.EscapeDataString(node.Id)}/players");

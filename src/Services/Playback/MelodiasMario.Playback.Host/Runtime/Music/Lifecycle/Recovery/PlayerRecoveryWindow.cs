@@ -19,7 +19,8 @@ internal readonly record struct VoiceEvidence(
     bool? DiscordSessionMatch,
     bool? RemoteSessionMatch,
     bool? DiscordRemoteSessionMatch,
-    bool CredentialsComplete);
+    bool CredentialsComplete,
+    bool DiscordAbsent = false);
 
 internal readonly record struct RecoveryDecision(Repair Action, string Reason, VoiceEvidence Evidence);
 
@@ -38,9 +39,24 @@ internal sealed class PlayerRecoveryWindow(TimeProvider clock)
     private long? _lastSample;
     private long? _repair;
     private string? _repairResult;
+    private bool _refreshRequested;
+
+    internal void RecordRefresh(bool received)
+    {
+        _refreshRequested = true;
+        if (received)
+        {
+            _repair = null;
+            _repairResult = null;
+            return;
+        }
+
+        RecordRepair("VoiceEventsUnavailable");
+    }
 
     internal void Reset()
     {
+        _refreshRequested = false;
         _lost = null;
         _lastSample = null;
         _repair = null;
@@ -74,6 +90,13 @@ internal sealed class PlayerRecoveryWindow(TimeProvider clock)
             return Connected(state);
         }
 
+        if (state.DiscordChannelMatch == false)
+        {
+            // Moving a bot out of a different observed channel is not a repair.
+            Reset();
+            return new(Repair.Waiting, "DiscordChannelMismatch", state);
+        }
+
         // Cold start has no local generation to tear down. Do not overwrite an orphan.
         if (scope.Generation is null)
         {
@@ -100,7 +123,8 @@ internal sealed class PlayerRecoveryWindow(TimeProvider clock)
         {
             { Registered: false } => "SdkRegistrationMissing",
             { SdkChannelMatch: not true } => "SdkChannelMismatch",
-            { DiscordChannelMatch: not true } => "DiscordChannelUnconfirmed",
+            { DiscordAbsent: true } => "DiscordVoiceAbsent",
+            { DiscordChannelMatch: null } => "DiscordChannelUnknown",
             { DiscordSessionMatch: not true } => "DiscordCredentialsUnconfirmed",
             { CredentialsComplete: false } => "VoiceCredentialsIncomplete",
             _ => null
@@ -109,6 +133,22 @@ internal sealed class PlayerRecoveryWindow(TimeProvider clock)
         if (_repair is null && blocked is null)
         {
             return new(Repair.Restore, "RepairWithCurrentVoice", state);
+        }
+
+        if (!_refreshRequested && state.Registered && state.SdkChannelMatch == true)
+        {
+            return new(Repair.RefreshVoice, blocked ?? "PreviousVoiceRepairFailed", state);
+        }
+
+        if (state.DiscordChannelMatch is null && !state.DiscordAbsent)
+        {
+            // Unknown is never permission to destroy a player. Allow a later credential retry.
+            if (_repair is { } previous && clock.GetElapsedTime(previous, now) >= TimeSpan.FromSeconds(30))
+            {
+                Reset();
+            }
+
+            return new(Repair.Waiting, "DiscordChannelUnknown", state);
         }
 
         var reason = _repairResult ?? blocked!;

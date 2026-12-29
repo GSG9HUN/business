@@ -1,3 +1,4 @@
+using DSharpPlus;
 using Lavalink4NET;
 using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Sessions;
@@ -13,6 +14,8 @@ internal sealed class DiscordVoiceTransport(
     GuildPlaybackSessions sessions,
     PlayerRecovery recovery,
     GatewaySessions gateway,
+    DiscordClient discord,
+    DiscordVoiceRecovery voiceRecovery,
     IOptions<PlaybackLifecycleOptions> options,
     ILogger<DiscordVoiceTransport> logger) : IDiscordVoiceTransport
 {
@@ -50,15 +53,43 @@ internal sealed class DiscordVoiceTransport(
             _ => null
         };
 
+        if (reason is null && player is not null)
+        {
+            if (!discord.Guilds.TryGetValue(session.GuildId, out var guild) || guild.IsUnavailable)
+            {
+                reason = "DiscordGuildUnavailable";
+            }
+            else
+            {
+                var botId = discord.CurrentUser.Id;
+                var cached = VoiceObservation.FromCache(guild, botId);
+                var state = await voiceRecovery.ResolveAsync(guild, botId, cached, channelId, cancellationToken);
+                if (state.ChannelId is > 0 && state.ChannelId != channelId)
+                {
+                    reason = "DiscordChannelMismatch";
+                }
+                else if (epoch != gateway.Epoch || !recovery.Online || connection != recovery.ConnectionNumber ||
+                    !sessions.Store.IsCurrent(session) || !cached.Unchanged(VoiceObservation.FromCache(guild, botId)))
+                {
+                    reason = "ObservationChanged";
+                }
+                else
+                {
+                    var scope = new RecoveryScope(session.Generation, connection, epoch, channelId);
+                    // The SDK handles these events itself. The periodic worker re-probes the player
+                    // and can still perform a voice-only PATCH if the SDK did not repair it.
+                    await voiceRecovery.RequestAsync(session.GuildId, botId, scope,
+                        async token => await player.DiscordClient.SendVoiceUpdateAsync(session.GuildId, channelId, false, false, token),
+                        cancellationToken);
+                }
+            }
+        }
+
         logger.LogInformation("Gateway voice recovery. Guild={GuildId} Generation={Generation} " +
             "Registered={Registered} SdkConnected={SdkConnected} Remote={Remote} Target={Target} " +
             "Decision={Decision} Reason={Reason}", session.GuildId, session.Generation, registered,
             player?.ConnectionState.IsConnected, remote, channelId, reason is null ? "RefreshVoice" : "Preserve",
             reason ?? "RemoteVoiceUnavailable");
-        if (reason is null && player is not null)
-        {
-            await player.DiscordClient.SendVoiceUpdateAsync(session.GuildId, channelId, false, false, cancellationToken);
-        }
     }
 
     public void ReportFailure(ulong guildId, Exception exception) =>

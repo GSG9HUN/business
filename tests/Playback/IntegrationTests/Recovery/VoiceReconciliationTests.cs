@@ -1,5 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using DSharpPlus;
+using DSharpPlus.Extensions;
+using DSharpPlus.Net.Gateway;
 using Lavalink4NET;
 using Lavalink4NET.Players;
 using MelodiasMario.Playback.Core.Queue;
@@ -8,6 +12,7 @@ using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using MelodiasMario.Playback.Tests.Fixtures;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -147,7 +152,14 @@ public sealed class VoiceReconciliationTests
                 }
             })
         });
-        var transport = new DiscordVoiceTransport(audio.Object, sessions, recovery, new GatewaySessions(),
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDiscordClient("test-token", DiscordIntents.Guilds);
+        services.AddSingleton(Mock.Of<IGatewayClient>());
+        using var provider = services.BuildServiceProvider();
+        var gateway = new GatewaySessions();
+        var transport = new DiscordVoiceTransport(audio.Object, sessions, recovery, gateway,
+            provider.GetRequiredService<DiscordClient>(), new DiscordVoiceRecovery(gateway, NullLogger<DiscordVoiceRecovery>.Instance),
             Options.Create(new PlaybackLifecycleOptions()), NullLogger<DiscordVoiceTransport>.Instance);
 
         await transport.SendVoiceUpdateAsync(sessions.ToCore(session), 12, default);
@@ -166,6 +178,74 @@ public sealed class VoiceReconciliationTests
             return new(HttpStatusCode.NotFound);
         });
         await Assert.ThrowsAsync<HttpRequestException>(() => recovery.ProbeAsync(7, default));
+    }
+
+    [Fact]
+    public async Task FreshPairRepairsDisconnectedPlayerWithVoiceOnly()
+    {
+        var sessions = new GuildPlaybackSessions();
+        var player = Mock.Of<ILavalinkPlayer>(p => p.GuildId == 7UL && p.VoiceChannelId == 12UL);
+        var session = await sessions.JoinAsync(7, () => Task.CompletedTask, () => Task.FromResult(player),
+            _ => Task.CompletedTask, (_, _) => throw new InvalidOperationException());
+        var routes = Routes();
+        var writes = 0;
+        Task<string>? body = null;
+        var recovery = Create(sessions, routes, request =>
+        {
+            if (request.Method == HttpMethod.Patch)
+            {
+                Assert.Equal("?noReplace=true", request.RequestUri!.Query);
+                writes++;
+                body = request.Content!.ReadAsStringAsync();
+                return new(HttpStatusCode.OK);
+            }
+
+            return new(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    guildId = "7",
+                    state = new
+                    {
+                        connected = false
+                    },
+                    voice = new
+                    {
+                        sessionId = "old"
+                    }
+                })
+            };
+        });
+
+        var clock = new RecoveryTestClock();
+        var window = new PlayerRecoveryWindow(clock);
+        var scope = new RecoveryScope(session.Generation, routes.ConnectionNumber, 0, 12);
+        Task<RecoveryDecision> Inspect(RecoveryVoice? pair = null) =>
+            recovery.CheckAsync(7, session, scope, window, new VoiceObservation(pair is null ? null : 12UL, pair?.SessionId),
+                true, default, fresh: pair);
+        Assert.Equal(Repair.Waiting, (await Inspect()).Action);
+        clock.Advance(5);
+        Assert.Equal(Repair.RefreshVoice, (await Inspect()).Action);
+        Assert.Equal(0, writes);
+
+        var refresh = new DiscordVoiceRecovery(new GatewaySessions(), NullLogger<DiscordVoiceRecovery>.Instance);
+        var pair = await refresh.RequestAsync(7, 42, scope, _ =>
+        {
+            refresh.OnServer(7, "voice.test", "fresh");
+            refresh.OnState(7, 42, 12, "new");
+            return Task.CompletedTask;
+        }, default);
+        Assert.NotNull(pair);
+        window.RecordRefresh(true);
+        Assert.Equal("VoiceRepairSent", (await Inspect(pair)).Reason);
+        Assert.Equal(1, writes);
+        var patch = JsonNode.Parse(await body!)!.AsObject();
+        Assert.Single(patch);
+        Assert.Equal("new", patch!["voice"]!["sessionId"]!.ToString());
+        Assert.Equal("fresh", patch["voice"]!["token"]!.ToString());
+        Assert.True(sessions.IsCurrent(session));
+        Mock.Get(player).Verify(p => p.StopAsync(It.IsAny<CancellationToken>()), Times.Never);
+        Mock.Get(player).Verify(p => p.DisconnectAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static LavalinkRoutes Routes()
