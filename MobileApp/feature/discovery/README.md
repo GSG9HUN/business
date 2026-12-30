@@ -10,6 +10,8 @@ DiscoverySection is a shared core:model enum used by events, state, use cases, r
 
 DiscoveryEffect separates navigation and feedback into nested Navigation and Message types while retaining one effect stream. The Route handles navigation and maps only Message to non-null toast data.
 
+The Lyrics tab follows the playback monitor. Timed lines scroll with playback until the user drags the list. The return button resumes following. Tapping a line requests a seek to its start rounded down to whole seconds when the current track supports seeking. Providers with incomplete timing and older gateways retain plain text.
+
 The header information button opens the shared HTML-style music status sheet; its refresh reads playback and discovery state without replaying a mutation.
 
 The shared header gear opens the independent server settings feature for the current guild. The Autoplay footer also opens server settings for that guild.
@@ -30,7 +32,7 @@ Provides guild-context recommendations, personal favorites and provider lyrics i
 
 ### presentation/
 
-**Files:** `DiscoveryViewModel.kt`, `DiscoveryEvent.kt`, `DiscoveryEffect.kt`, `command/DiscoveryCommandHandler.kt`.
+**Files:** `DiscoveryViewModel.kt`, `LyricsPlayback.kt`, `DiscoveryEvent.kt`, `DiscoveryEffect.kt`, `command/DiscoveryCommandHandler.kt`.
 
 **Purpose:** Owns view loading, pagination, guild-change cancellation, onCleared cleanup and terminal command acknowledgement in `commonMain`. Depends on domain, model and presentation contracts.
 
@@ -38,7 +40,7 @@ Provides guild-context recommendations, personal favorites and provider lyrics i
 
 ### ui/
 
-**Files:** `navigation/DiscoveryEntryProvider.kt`, `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `DiscoveryEffectMessages.kt`.
+**Files:** `navigation/DiscoveryEntryProvider.kt`, `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `components/SynchronizedLyrics.kt`, `DiscoveryEffectMessages.kt`.
 
 **Purpose:** Registers the Navigation3 entry and renders the three discovery tabs using Material 3 `SecondaryTabRow`, with matching Hungarian/default and English resources. Depends on this feature's presentation module and shared UI.
 

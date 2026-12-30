@@ -34,6 +34,9 @@ plugins:
       yandexmusic: false
       youtube: true
       ytdlp: false
+    lyrics-sources:
+      youtube: true
+      lrcLib: true
     spotify:
       clientId: "${SPOTIFY_CLIENT_ID:}"
       clientSecret: "${SPOTIFY_CLIENT_SECRET:}"
@@ -55,6 +58,7 @@ plugins:
     sources:
       - spotify
       - youtube
+      - lrclib
 
 lavalink:
   pluginsDir: ./plugins

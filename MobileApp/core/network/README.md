@@ -15,7 +15,7 @@ PlaybackStatusDto maps additive nullable skipVoteCount and skipVotesRequired fie
 
 The serversettings transport maps typed `ServerSettingsChange` values to `ServerSettingsChangeDto` and uses explicit DTOs for confirmed preferences and Discord roles. It does not parse JSON manually.
 
-Discovery transport follows the existing API-service/remote-data-source pattern. DiscoveryApiService deserializes Serializable DiscoveryPageDto and DiscoveryTrackDto contracts; DiscoveryRemoteDataSourceImpl calls their toDomain mappings. No discovery JsonObject parsing remains. Four DTO test cases are unimplemented commonTest scaffolds.
+Discovery transport follows the existing API-service/remote-data-source pattern. DiscoveryApiService deserializes `DiscoveryPageDto`, `DiscoveryTrackDto` and `TimedLyricLineDto`. DiscoveryRemoteDataSourceImpl calls their domain mappings. A missing `lines` field defaults to an empty list so older gateways can still send plain lyrics. No discovery JsonObject parsing remains. Four DTO test cases are unimplemented commonTest scaffolds.
 
 `AudioEffectApiService.saveAudioEffectPreset` uses the dedicated POST `/guilds/{guildId}/playback/audio-effects/presets` with `SaveAudioEffectPresetRequestDto`. It is separate from effect application; the server rejects save operations sent to the application endpoint.
 
@@ -40,6 +40,7 @@ Discovery transport follows the existing API-service/remote-data-source pattern.
 - DiscoveryRemoteDataSourceImpl.kt
 - dto/DiscoveryPageDto.kt
 - dto/DiscoveryTrackDto.kt
+- dto/TimedLyricLineDto.kt
 
 **Purpose:** Typed discovery HTTP transport and DTO-to-model mapping, with no presentation dependency.
 

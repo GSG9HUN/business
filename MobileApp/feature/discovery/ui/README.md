@@ -24,7 +24,7 @@ Contains discovery ui implemented in commonMain for Android and iOS.
 
 ### src/
 
-**Files:** `navigation/DiscoveryEntryProvider.kt`, `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `components/DiscoverySectionHeader.kt`, `MTrackRow (core:common-ui)`, `components/RecommendationBanner.kt`, `components/AutoplayNavigationRow.kt`, `DiscoveryEffectMessages.kt`, `strings.xml`.
+**Files:** `navigation/DiscoveryEntryProvider.kt`, `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `components/DiscoverySectionHeader.kt`, `components/SynchronizedLyrics.kt`, `MTrackRow (core:common-ui)`, `components/RecommendationBanner.kt`, `components/AutoplayNavigationRow.kt`, `DiscoveryEffectMessages.kt`, `strings.xml`.
 
 **Purpose:** Binds Koin ViewModels to stateless Compose screens, shared top-bar and toast hosts, artwork and mini-player components. Resources support Hungarian and English.
 
@@ -33,6 +33,12 @@ Contains discovery ui implemented in commonMain for Android and iOS.
 ### DiscoveryScreen
 
 **Purpose:** Displays independently retryable loading, empty, error and content states. The Route handles lifecycle and navigation effects. The Screen reads `DiscoveryUiState` and reports all actions, including back, through `onEvent`.
+
+---
+
+### SynchronizedLyrics
+
+**Purpose:** Highlights the current line and follows playback while the tab is visible. Dragging pauses automatic scrolling until the user returns to the current line or selects a seekable line. The selected line remains accessible when seeking is disabled. The screen retains the plain text, empty, loading and retry states.
 
 ## Related Components
 

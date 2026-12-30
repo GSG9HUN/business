@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,10 +74,11 @@ import com.dc.melodiasmario.feature.discovery.ui.components.AutoplayNavigationRo
 import com.dc.melodiasmario.feature.discovery.ui.components.DiscoveryIntro
 import com.dc.melodiasmario.feature.discovery.ui.components.DiscoverySectionHeader
 import com.dc.melodiasmario.feature.discovery.ui.components.RecommendationBanner
+import com.dc.melodiasmario.feature.discovery.ui.components.SynchronizedLyrics
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Renders the selected section from presentation state and starts each new section at its first item. */
+/** Starts each list at the top and follows the current line when synchronized lyrics are available. */
 @Composable
 fun DiscoveryScreen(
     uiState: DiscoveryUiState,
@@ -167,9 +169,33 @@ fun DiscoveryScreen(
                 )
             }
         }
+        val lyricsPlayback = uiState.lyricsPlayback
+        val track = currentTrack?.currentTrack
+
+        if (uiState.section == DiscoverySection.Lyrics
+            && uiState.content.lines.isNotEmpty()
+            && lyricsPlayback != null
+            && track != null) {
+            key(track.id, track.playbackOperationId) {
+                SynchronizedLyrics(
+                    lines = uiState.content.lines,
+                    lyricsPlayback = lyricsPlayback,
+                    track = track,
+                    canControlPlayback = uiState.canControlPlayback,
+                    onEvent = onEvent,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            return@Column
+        }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            state = remember(key1 = uiState.section) { LazyListState() },
+            state = remember(
+                key1 = uiState.section,
+                key2 = track?.id.takeIf { uiState.section == DiscoverySection.Lyrics }
+            ) { LazyListState() },
             verticalArrangement = Arrangement.spacedBy(space = 12.dp)
         ) {
             if (uiState.section == DiscoverySection.Recommendations

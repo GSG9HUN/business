@@ -6,6 +6,8 @@
     <string name="discovery_recommendations">Ajánlások</string>
     <string name="discovery_favorites">Kedvencek</string>
     <string name="discovery_lyrics">Dalszöveg</string>
+    <string name="discovery_follow_lyrics">Vissza az aktuális sorhoz</string>
+    <string name="discovery_seek_to_lyric">Lejátszás ettől a sortól</string>
     <string name="discovery_collection">Saját gyűjteményed · Csak a tiéd</string>
     <string name="discovery_empty_recommendations">Most nincs elérhető ajánlás. Indíts el egy támogatott forrásból származó számot.</string>
     <string name="discovery_empty_favorites">A lejátszó szív ikonjával vehetsz fel saját kedvencet.</string>

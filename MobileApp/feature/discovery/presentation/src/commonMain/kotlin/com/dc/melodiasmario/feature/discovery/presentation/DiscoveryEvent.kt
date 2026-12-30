@@ -31,6 +31,9 @@ sealed interface DiscoveryEvent {
     /** Toggles the current guild playback through the existing command pipeline. */
     data object PlayPause : DiscoveryEvent
 
+    /** Seeks to a lyric line only if the displayed playback attempt is still current. */
+    data class SeekToLyric(val timestampMillis: Long, val expectedPlaybackOperationId: String) : DiscoveryEvent
+
     /** Selects one of the three discovery views. */
     data class SelectSection(val section: DiscoverySection) : DiscoveryEvent
 

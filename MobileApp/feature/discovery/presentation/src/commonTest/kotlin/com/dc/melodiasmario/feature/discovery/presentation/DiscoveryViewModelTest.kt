@@ -5,6 +5,21 @@ import kotlin.test.Test
 class DiscoveryViewModelTest {
 
     @Test
+    fun trackChangeDiscardsThePreviousLyricsResponse() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun lyricTapForAnExpiredPlaybackAttemptDoesNotSeek() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun lyricTapOnASeekableTrackRequestsTheWholeSecondBeforeTheLine() {
+        throw NotImplementedError()
+    }
+
+    @Test
     fun openingFavoritesLoadsTheFirstPageWithoutAPlaybackEvent() {
         throw NotImplementedError()
     }

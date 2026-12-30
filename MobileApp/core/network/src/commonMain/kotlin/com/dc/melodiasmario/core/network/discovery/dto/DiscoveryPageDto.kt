@@ -12,7 +12,8 @@ import kotlinx.serialization.Serializable
  * @property title Lyrics source title.
  * @property artist Lyrics source artist.
  * @property favoriteId Confirmed personal favorite identity.
- * @property trackUri Source identity for recommendations or current-favorite status.
+ * @property trackUri Source identity for lyrics, recommendations or current-favorite status.
+ * @property lines Optional synchronized lyrics, absent on older gateways.
  */
 @Serializable
 data class DiscoveryPageDto(
@@ -22,7 +23,8 @@ data class DiscoveryPageDto(
     val title: String = "",
     val artist: String = "",
     val favoriteId: String? = null,
-    val trackUri: String? = null
+    val trackUri: String? = null,
+    val lines: List<TimedLyricLineDto> = emptyList()
 ) {
 
     /** Maps the serialized response to the shared discovery model. */
@@ -33,6 +35,7 @@ data class DiscoveryPageDto(
         title = title,
         artist = artist,
         favoriteId = favoriteId,
-        trackUri = trackUri
+        trackUri = trackUri,
+        lines = lines.map { lyricLine -> lyricLine.toDomain() }
     )
 }

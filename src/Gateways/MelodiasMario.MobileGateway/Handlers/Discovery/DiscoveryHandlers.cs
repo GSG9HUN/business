@@ -3,10 +3,19 @@ using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Discovery;
 
+/// <summary>Serves guild-scoped discovery reads and personal favorite changes.</summary>
 public static class DiscoveryHandlers
 {
-    public static Task<IResult> ReadAsync(HttpContext context, string kind, IdentityClient users,
-        TrackDiscoveryClient discoveryClient, PlaybackTrackReader currentTrackReader, PlaybackOwnerClient playback, CancellationToken cancellationToken) =>
+    /// <summary>Binds recommendations and lyrics to the source captured before the provider call.</summary>
+    public static Task<IResult> ReadAsync(
+        HttpContext context,
+        string kind,
+        IdentityClient users,
+        TrackDiscoveryClient discoveryClient,
+        PlaybackTrackReader currentTrackReader,
+        PlaybackOwnerClient playback,
+        CancellationToken cancellationToken
+    ) =>
         AuthorizedAsync(context, users, async (guildId, userId) =>
         {
             if (kind == "favorites")
@@ -55,10 +64,12 @@ public static class DiscoveryHandlers
 
             if (kind == "lyrics")
             {
-                var text = await discoveryClient.GetLyricsAsync(userId, seed.Encoded, cancellationToken);
+                var lyrics = await discoveryClient.GetLyricsAsync(userId, seed.Encoded, cancellationToken);
                 return HttpResults.Ok(new
                 {
-                    Text = text,
+                    lyrics.Text,
+                    Lines = lyrics.Lines ?? [],
+                    TrackUri = seed.Uri,
                     seed.Title,
                     Artist = seed.Author
                 });
