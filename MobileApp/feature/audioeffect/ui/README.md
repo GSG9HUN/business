@@ -4,13 +4,15 @@ Compose audio-effect screen, controls, localized resources and Navigation3 entry
 
 ## Overview
 
+Opening Audio Effects or switching between Basic, Advanced and Presets starts the list at the top. Editing a band or receiving playback updates keeps the current scroll position.
+
 Initial loading uses isLoading; command feedback uses isCommandInFlight. Editor controls, refresh and playback actions account for both independent flags, while music status retains its own loading state. Content stays visible during commands and refreshes when a synchronized snapshot is already present.
 
-MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. Only AudioEffectsCommandMapper encodes built-in backend identifiers; user-named presets retain separate string-valued selection events.
+MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. `AudioEffectsCommandMapper` selects typed edits. Only `core:network` encodes API commands in `AudioEffectCommandApiMapper`. Named presets retain their own selection events.
 
 AudioEqualizerGraph renders labels, accessibility and Canvas commands. AudioEqualizerGeometry calculates the fifteen band points, bar rectangles and horizontal grid positions from explicit pixel dimensions; it has no ViewModel, theme or resource dependency. The existing graph preview stays beside the component.
 
-AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a pure backend-command mapper and SignalR invalidations and a visible-only five-second fallback during disconnection. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts, and musicSoundProfileLabel is shared with the Now Playing summary.
+AudioEffects uses dedicated command/read handlers with runBotCommand/runAction, a typed draft mapper and SignalR invalidations and a visible-only five-second fallback during disconnection. AudioEffectsTab and DiscoverySection replace numeric/string UI destinations. MusicStatusUiState prepares profile and role identity before Compose; MMusicStatusSheet renders localized MMusicStatusSheetState facts, and musicSoundProfileLabel is shared with the Now Playing summary.
 
 The audio-effect ViewModel prepares `AudioEffectsUiState.selectedProfile` from confirmed settings. Profile controls render this value without recognizing profiles from model settings; local draft edits keep the confirmed selection until readback.
 
@@ -20,9 +22,9 @@ Preset saving uses `SaveAudioEffectPresetUseCase` and `AudioEffectRepository.sav
 
 Custom presets can save the edited draft without an earlier Apply and without changing live audio. Mobile sends the name, overwrite choice and draft setting edits to the dedicated preset endpoint; the API constructs the internal save operation, and the bot composes a definition from the authoritative snapshot under the existing save reservation, rechecks management/voice permissions, and persists it without committing filters to Lavalink. The dirty draft remains available for a later Apply. The custom-preset page uses a server callout and compact preset rows and ends with the create button and muted volume/24-7 exclusion note.
 
-The EQ scrollbar shares the band row's measured scroll state and supports drag, track taps, accessible progress changes and right-to-left layouts. Hungarian/default and English resources contain matching keys and placeholder contracts; effect/profile names such as Nightcore and Equalizer intentionally remain identical.
+The EQ grid and graph share one selected band. The slider and step buttons edit the draft in 0.5 dB increments. Hungarian/default and English resources contain matching keys and placeholder contracts; effect/profile names such as Nightcore and Equalizer intentionally remain identical.
 
-Advanced sound includes a guild/voice-room top-bar subtitle separated by a Unicode middle dot, a cyan overline with 24sp headline and muted description, underline tabs, a cyan EQ reset at top right, the 15-band caption and visible horizontal-scroll indicator/hint. Filter rows open local-draft editing dialogs instead of switches. Only Apply advanced settings and Save as custom preset appear in the advanced footer. Keeping or cancelling a filter popup never sends a bot command; Apply commits the draft.
+Advanced sound includes a guild/voice-room top-bar subtitle separated by a Unicode middle dot, a cyan overline with 24sp headline and muted description, underline tabs, a global EQ reset, a per-band reset and a gain editor. Filter rows open local-draft editing dialogs instead of switches. Only Apply advanced settings and Save as custom preset appear in the advanced footer. Keeping or cancelling a filter popup never sends a bot command; Apply commits the draft.
 
 The audio-effect Screen has no Scaffold; the shared navigation layer owns page chrome and insets. Its Route collects effects sequentially and delegates localized feedback to `AudioEffectsEffectMessages` and the application toast host. Dialog-only form content stays in `AudioEffectsDialogs.kt`, related slider composables share `AudioSoundSlider.kt`, and substantial editor sections remain separate. Each visual component has previews beside its implementation, without a live ViewModel or network.
 
@@ -52,7 +54,8 @@ Platform-independent implementation and configured source sets.
 - `components/AudioEffectsAdvancedSection.kt`
 - `components/AudioEqualizerGraph.kt`
 - `components/AudioEqualizerGeometry.kt`
-- `components/AudioEffectsScrollBar.kt`
+- `components/AudioEqualizerEditor.kt`
+- `components/AudioEqualizerBandEditor.kt`
 - `components/AudioEffectsIntro.kt`
 - `components/AudioEffectsTabs.kt`
 - `components/AudioEffectsFilters.kt`

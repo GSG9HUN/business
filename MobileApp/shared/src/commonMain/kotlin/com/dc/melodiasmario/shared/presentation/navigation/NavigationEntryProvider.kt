@@ -7,7 +7,7 @@ import com.dc.melodiasmario.core.common.navigation.AppRoute
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.feature.audioeffect.ui.navigation.audioEffectEntry
 import com.dc.melodiasmario.feature.currenttrack.presentation.navigation.currentTrackEntry
-import com.dc.melodiasmario.feature.discovery.ui.DiscoveryRoute
+import com.dc.melodiasmario.feature.discovery.ui.navigation.discoveryEntry
 import com.dc.melodiasmario.feature.guild.presentation.navigation.guildSelectorEntry
 import com.dc.melodiasmario.feature.login.presentation.navigation.loginEntry
 import com.dc.melodiasmario.feature.playlist.presentation.navigation.playlistsEntry
@@ -15,7 +15,7 @@ import com.dc.melodiasmario.feature.playlisttrack.presentation.navigation.playli
 import com.dc.melodiasmario.feature.profile.presentation.navigation.profileEntry
 import com.dc.melodiasmario.feature.queue.presentation.navigation.queueEntry
 import com.dc.melodiasmario.feature.removesong.presentation.navigation.removeSongEntry
-import com.dc.melodiasmario.feature.serversettings.ui.ServerSettingsRoute
+import com.dc.melodiasmario.feature.serversettings.ui.navigation.serverSettingsEntry
 import com.dc.melodiasmario.feature.settings.presentation.navigation.settingsEntry
 
 /**
@@ -74,25 +74,16 @@ fun navigationEntryProvider(
         toastHostState = toastHostState
     )
 
-    entry<AppRoute.ServerSettings> { route ->
-        ServerSettingsRoute(
-            guildId = route.guildId,
-            onBack = { backStack.goBack() },
-            toastHostState = toastHostState
-        )
-    }
+    serverSettingsEntry(
+        onBack = { backStack.goBack() },
+        toastHostState = toastHostState
+    )
 
-    entry<AppRoute.Discovery> { route ->
-        DiscoveryRoute(
-            guildId = route.guildId,
-            favorites = route.favorites,
-            onBack = { backStack.goBack() },
-            onServerSettingsClicked = { guildId ->
-                backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId))
-            },
-            toastHostState = toastHostState
-        )
-    }
+    discoveryEntry(
+        onBack = { backStack.goBack() },
+        onServerSettingsClicked = { guildId -> backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId)) },
+        toastHostState = toastHostState
+    )
 
     currentTrackEntry(
         onGuildClicked = {

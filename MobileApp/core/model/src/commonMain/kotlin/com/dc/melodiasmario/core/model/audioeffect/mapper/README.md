@@ -4,7 +4,7 @@ Pure recognition of the confirmed built-in sound profiles, shared by the editor 
 
 ## Overview
 
-MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. Only AudioEffectsCommandMapper encodes built-in backend identifiers; user-named presets retain separate string-valued selection events.
+MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. `AudioEffectsCommandMapper` selects typed edits. Only `core:network` encodes API commands in `AudioEffectCommandApiMapper`. Named presets retain their own selection events.
 
 Platform-independent contracts used by the music information panel without introducing UI dependencies.
 

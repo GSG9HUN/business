@@ -2,6 +2,7 @@ package com.dc.melodiasmario.core.data.audioeffect
 
 import com.dc.melodiasmario.core.data.auth.AuthorizedSessionProvider
 import com.dc.melodiasmario.core.domain.audioeffect.AudioEffectRepository
+import com.dc.melodiasmario.core.model.audioeffect.AudioEffectCommand
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSnapshot
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.network.audioeffect.AudioEffectRemoteDataSource
@@ -21,7 +22,7 @@ class AudioEffectRepositoryImpl(
         }
     }
 
-    override suspend fun applyAudioEffects(guildId: String, commands: List<String>): BotControlCommand {
+    override suspend fun applyAudioEffects(guildId: String, commands: List<AudioEffectCommand>): BotControlCommand {
         val accessToken = authorizedSessionProvider.getValidSession()
         return audioEffectRemoteDataSource.applyAudioEffects(accessToken = accessToken, guildId = guildId, commands = commands)
     }
@@ -29,7 +30,7 @@ class AudioEffectRepositoryImpl(
     override suspend fun saveAudioEffectPreset(
         guildId: String,
         name: String,
-        commands: List<String>,
+        commands: List<AudioEffectCommand.Setting>,
         overwrite: Boolean
     ): BotControlCommand {
         val accessToken = authorizedSessionProvider.getValidSession()

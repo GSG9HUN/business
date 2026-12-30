@@ -14,7 +14,7 @@ Platform-independent server music settings contracts for Android and iOS.
 
 **Files:** `ServerSettingsDto.kt`, `ServerRoleDto.kt` and `ServerSettingsChangeDto.kt`.
 
-**Purpose:** Explicit serialization and domain mapping without manual JSON parsing.
+**Purpose:** `ServerSettingsChange.toDto()` maps the four typed changes to `persistent`, `autoplay`, `voteSkip` and `djRole`. The gateway receives only the applicable value for each change.
 
 ---
 

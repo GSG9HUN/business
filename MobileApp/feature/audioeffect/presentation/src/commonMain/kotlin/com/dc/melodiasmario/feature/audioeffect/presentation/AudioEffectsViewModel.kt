@@ -14,6 +14,7 @@ import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.ObserveCurrentPl
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.RefreshCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.domain.playbackmonitor.usecase.StartCurrentPlaybackMonitorUseCase
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSettings
+import com.dc.melodiasmario.core.model.audioeffect.EqualizerScale
 import com.dc.melodiasmario.core.model.audioeffect.curve.createBassEqualizerCurve
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
@@ -27,6 +28,7 @@ import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffect
 import com.dc.melodiasmario.feature.audioeffect.presentation.command.AudioEffectsReadHandler
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsJobKey
 import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsTab
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.DraftUpdate
 import com.dc.melodiasmario.feature.audioeffect.presentation.observer.AudioEffectsSnapshotObserver
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -104,9 +106,7 @@ class AudioEffectsViewModel(
         effects = _effect,
         currentGuildIdProvider = { guildId },
         ensureActive = { presentationJobHandler.ensureCurrent() },
-        refreshSnapshot = { replaceDraft ->
-            audioEffectsReadHandler.refreshSnapshot(replaceDraft = replaceDraft, forceRefresh = true)
-        },
+        refreshSnapshot = { draftUpdate -> audioEffectsReadHandler.refreshSnapshot(draftUpdate = draftUpdate, forceRefresh = true) },
         refreshPlayback = {
             val monitor = observeCurrentPlaybackMonitorUseCase().value
 
@@ -189,7 +189,7 @@ class AudioEffectsViewModel(
         presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Read) {
             try {
                 audioEffectsReadHandler.loadCurrentUser()
-                val refreshed = audioEffectsReadHandler.refreshSnapshot(replaceDraft = true)
+                val refreshed = audioEffectsReadHandler.refreshSnapshot(draftUpdate = DraftUpdate.ReplaceAll)
 
                 presentationJobHandler.ensureCurrent()
                 _uiState.update { currentUiState -> currentUiState.copy(synchronized = refreshed) }
@@ -283,10 +283,25 @@ class AudioEffectsViewModel(
                 settings.copy(equalizer = createBassEqualizerCurve(decibels = event.decibels))
             }
 
-            is AudioEffectsEvent.EqualizerChanged -> edit { settings ->
-                settings.copy(equalizer = settings.equalizer.mapIndexed { index, gain ->
-                    if (index == event.index) event.decibels.coerceIn(minimumValue = -12, maximumValue = 12) else gain
-                })
+            is AudioEffectsEvent.EqualizerBandSelected -> _uiState.update { state ->
+                when (event.index) {
+                    in state.draft.equalizer.indices -> state.copy(selectedBand = event.index)
+                    else -> state
+                }
+            }
+
+            is AudioEffectsEvent.EqualizerChanged -> editBand(index = event.index) { event.decibels }
+
+            is AudioEffectsEvent.EqualizerStepped -> editBand(index = event.index) { current ->
+               when{
+                   event.increase -> current + EqualizerScale.STEP_DB
+                   else -> current - EqualizerScale.STEP_DB
+               }
+            }
+
+            AudioEffectsEvent.DiscardEqualizer -> _uiState.update { state ->
+                val gains = state.snapshot?.settings?.equalizer ?: return@update state
+                state.copy(draft = state.draft.copy(equalizer = gains))
             }
 
             is AudioEffectsEvent.EffectToggled -> edit { settings ->
@@ -302,11 +317,15 @@ class AudioEffectsViewModel(
             is AudioEffectsEvent.EffectChanged -> edit { settings ->
                 val values = settings.effects[event.control.filterName] ?: event.control.defaults
                 settings.copy(effects = settings.effects + (event.control.filterName to values.mapIndexed { index, value ->
-                    if (index == event.control.primaryIndex) event.value else value
+                    when (index) {
+                        event.control.primaryIndex -> event.value
+                        else -> value
+                    }
                 }))
             }
 
-            AudioEffectsEvent.ResetEqualizer -> edit { settings -> settings.copy(equalizer = List(size = 15) { 0 }) }
+            AudioEffectsEvent.ResetEqualizer -> edit { settings -> settings.copy(equalizer = EqualizerScale.flat()) }
+            AudioEffectsEvent.ApplyEqualizer,
             AudioEffectsEvent.Apply,
             AudioEffectsEvent.Reset,
             is AudioEffectsEvent.ProfileSelected,
@@ -321,16 +340,15 @@ class AudioEffectsViewModel(
     }
 
     private fun refreshSettings(page: Int = _uiState.value.snapshot?.page ?: 1) {
-        if (guildId == null
-            || _uiState.value.isLoading
-            || _uiState.value.isCommandInFlight) {
+        if (guildId == null || _uiState.value.isLoading || _uiState.value.isCommandInFlight) {
             return
         }
 
         _uiState.update { currentUiState -> currentUiState.copy(isLoading = true, loadFailed = false) }
         presentationJobHandler.launchLatest(key = AudioEffectsJobKey.Read) {
             try {
-                val refreshed = audioEffectsReadHandler.refreshSnapshot(replaceDraft = false, page = page)
+                val refreshed = audioEffectsReadHandler.refreshSnapshot(draftUpdate = DraftUpdate.PreserveEdits, page = page)
+
                 presentationJobHandler.ensureCurrent()
                 _uiState.update { currentUiState -> currentUiState.copy(synchronized = refreshed) }
             } finally {
@@ -349,6 +367,24 @@ class AudioEffectsViewModel(
                     isConnected = playbackMonitorState.isConnected
                 )
             }
+        }
+    }
+
+    private fun editBand(index: Int, transform: (gain: Float) -> Float) {
+        edit { settings ->
+            val current = settings.equalizer.getOrNull(index = index) ?: return@edit settings
+            val requested = transform(current)
+
+            if (!requested.isFinite()) {
+                return@edit settings
+            }
+
+            val value = EqualizerScale.snap(decibels = requested.toDouble())
+            if (value == current) {
+                return@edit settings
+            }
+
+            settings.copy(equalizer = settings.equalizer.mapIndexed { band, gain -> if (index == band) value else gain })
         }
     }
 

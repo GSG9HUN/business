@@ -12,9 +12,16 @@ Uses commonMain for shared Android and iOS implementation and follows the player
 
 ### src/
 
-**Files:** `ServerSettingsRoute.kt`, `ServerSettingsScreen.kt` and `ServerSettingsEffectMessages.kt`.
+**Files:**
 
-**Purpose:** Binds presentation to shared M components, localized resources and colocated previews.
+- `navigation/ServerSettingsEntryProvider.kt`
+- `ServerSettingsRoute.kt`
+- `ServerSettingsScreen.kt`
+- `ServerSettingsEffectMessages.kt`
+- `components/ServerSettingsContent.kt`
+- `components/ServerDjRolePicker.kt`
+
+**Purpose:** Registers the Navigation3 entry and binds one `ServerSettingsUiState` to the screen. The content starts at the top on entry and keeps its position during playback updates. The DJ picker distinguishes a missing role from an unassigned role and emits a null role ID to clear the assignment.
 
 ---
 

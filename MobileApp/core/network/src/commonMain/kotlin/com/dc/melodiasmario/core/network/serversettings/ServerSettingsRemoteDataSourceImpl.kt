@@ -3,7 +3,7 @@ package com.dc.melodiasmario.core.network.serversettings
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.serversettings.ServerSettings
 import com.dc.melodiasmario.core.model.serversettings.ServerSettingsChange
-import com.dc.melodiasmario.core.network.serversettings.dto.ServerSettingsChangeDto
+import com.dc.melodiasmario.core.network.serversettings.dto.toDto
 import org.koin.core.annotation.Single
 
 /** Maps typed transport values without manual JSON parsing. */
@@ -19,7 +19,7 @@ class ServerSettingsRemoteDataSourceImpl(
         return serverSettingsApiService.update(
             accessToken = accessToken,
             guildId = guildId,
-            change = ServerSettingsChangeDto(setting = change.setting, enabled = change.enabled, roleId = change.roleId)
+            change = change.toDto()
         ).toDomain()
     }
 }

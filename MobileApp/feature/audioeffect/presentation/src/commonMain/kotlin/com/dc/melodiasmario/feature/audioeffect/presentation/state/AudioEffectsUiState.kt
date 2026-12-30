@@ -11,6 +11,7 @@ import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsT
 /** Keeps editable settings separate from confirmed server state and command completion.
  * @property snapshot Last confirmed settings and guild preset metadata.
  * @property draft Local settings pending application.
+ * @property selectedBand Index of the selected frequency across tab changes.
  * @property selectedProfile Recognized confirmed profile, with distinct Custom and Unknown states.
  * @property isLoading Whether the initial snapshot, manual refresh or preset page is being read.
  * @property isCommandInFlight Whether a mutation or playback command is awaiting completion.
@@ -36,6 +37,7 @@ data class AudioEffectsUiState(
     val showMusicStatus: Boolean = false,
     val musicStatus: MusicStatusUiState? = null,
     val isMusicStatusLoading: Boolean = false,
+    val selectedBand: Int = 2,
     val selectedProfile: MusicSoundProfile = MusicSoundProfile.Unknown
 ) : CommandUiState<AudioEffectsUiState> {
     override fun withCommandInFlight(isCommandInFlight: Boolean): AudioEffectsUiState {
@@ -44,6 +46,13 @@ data class AudioEffectsUiState(
 
     /** Whether edits can currently be submitted to the selected guild. */
     val canEdit: Boolean get() = synchronized && !isLoading && !isCommandInFlight
+
+    /** Number of EQ bands awaiting an explicit apply. */
+    val changedBandCount: Int
+        get() {
+            val confirmed = snapshot?.settings ?: return 0
+            return draft.equalizer.indices.count { index -> draft.equalizer[index] != confirmed.equalizer[index] }
+        }
 
     /** Whether applying would change the last confirmed sound configuration. */
     val dirty: Boolean get() = snapshot?.settings != null && draft != snapshot.settings

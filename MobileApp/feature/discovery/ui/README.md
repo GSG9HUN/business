@@ -10,7 +10,7 @@ The Route exhaustively separates DiscoveryEffect.Navigation and DiscoveryEffect.
 
 Text is rendered through MText. Discovery and the reorderable queue share MTrackRowContent through MTrackRow and MTrackItemRow. Refresh, favorite removal, autoplay presentation, loading and errors use their existing M components. DiscoveryEffectMessages exposes toastDataFor with success/error/warning helpers, and Screen previews live in DiscoveryScreen.kt.
 
-The recommendations list ends with an Autoplay row: a leading sparkle icon, central title and description, and a trailing chevron. This is a visual-only footer; navigation, settings reads and mutations are not connected yet.
+The Autoplay row opens server settings from Recommendations and Favorites. Each newly selected section starts at the top. Appending a page keeps the existing list position.
 
 The recommendations banner explains the captured playback source using its title and optional blurred artwork over theme colors. When provided, the response source URI must match the captured playback source. Older responses without source metadata use the captured source only while playback remains unchanged. Loading shows a placeholder; empty and failed results hide the card. Generation checks reject stale responses after navigation or source changes.
 
@@ -24,7 +24,7 @@ Contains discovery ui implemented in commonMain for Android and iOS.
 
 ### src/
 
-**Files:** `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `components/DiscoverySectionHeader.kt`, `MTrackRow (core:common-ui)`, `components/RecommendationBanner.kt`, `components/AutoplayNavigationRow.kt`, `DiscoveryEffectMessages.kt`, `strings.xml`.
+**Files:** `navigation/DiscoveryEntryProvider.kt`, `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `components/DiscoverySectionHeader.kt`, `MTrackRow (core:common-ui)`, `components/RecommendationBanner.kt`, `components/AutoplayNavigationRow.kt`, `DiscoveryEffectMessages.kt`, `strings.xml`.
 
 **Purpose:** Binds Koin ViewModels to stateless Compose screens, shared top-bar and toast hosts, artwork and mini-player components. Resources support Hungarian and English.
 
@@ -32,7 +32,7 @@ Contains discovery ui implemented in commonMain for Android and iOS.
 
 ### DiscoveryScreen
 
-**Purpose:** Displays independently retryable loading, empty, error and content states. The Route owns lifecycle and effects; the Screen accepts state and callbacks and requires no live service.
+**Purpose:** Displays independently retryable loading, empty, error and content states. The Route handles lifecycle and navigation effects. The Screen reads `DiscoveryUiState` and reports all actions, including back, through `onEvent`.
 
 ## Related Components
 

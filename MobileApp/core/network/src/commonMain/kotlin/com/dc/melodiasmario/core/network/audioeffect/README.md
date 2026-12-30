@@ -12,6 +12,14 @@ This package is in `commonMain` and depends on `core:model` and `core:common`; i
 
 ## Subfolders
 
+### mapper/
+
+**Files:** `mapper/AudioEffectCommandApiMapper.kt`, `mapper/AudioEqualizerMapper.kt`
+
+**Purpose:** Encodes typed commands for apply and save requests. On reads, the equalizer mapper expands sparse bands, validates explicit `gainDb` values and converts legacy `gain` values.
+
+---
+
 ### dto/
 
 Serializable request and response types.
@@ -19,10 +27,18 @@ Serializable request and response types.
 **Files:**
 
 - `dto/AudioEffectsDto.kt`
+- `dto/AudioFiltersDto.kt`
+- `dto/AudioTimescaleDto.kt`
+- `dto/AudioKaraokeDto.kt`
+- `dto/AudioRotationDto.kt`
+- `dto/AudioChannelMixDto.kt`
+- `dto/AudioLowPassDto.kt`
+- `dto/AudioModulationDto.kt`
+- `dto/AudioDistortionDto.kt`
 - `dto/AudioEffectsRequestDto.kt`
 - `dto/SaveAudioEffectPresetRequestDto.kt`
 
-**Purpose:** Transports server data without exposing HTTP details to the domain.
+**Purpose:** Maps built-in filter fields to ordered parameters. Tremolo and vibrato share `AudioModulationDto`. Absent filters represent an unavailable snapshot, while an empty filter object represents neutral sound.
 
 ---
 

@@ -4,9 +4,9 @@ Pure audio-effect transformations without Compose or network requests.
 
 ## Overview
 
-Profile application maps the shared enum to the existing backend commands. Custom and Unknown produce no built-in command; custom preset names use a separate customPresetCommand function.
+Profile selection produces `AudioEffectCommand.ApplyProfile` only for built-in profiles. Named presets use separate commands.
 
-Command mapping preserves backend operation order and whole-decibel EQ commands. Snapshot mapping keeps dirty drafts and their retained confirmed profile.
+Draft mapping preserves operation order and half-decibel precision. `core:network` owns the command syntax.
 
 ## Subfolders
 
@@ -18,7 +18,7 @@ This package has no subfolders.
 
 **Files:** `AudioEffectsCommandMapper.kt`
 
-**Purpose:** Command mapping preserves backend operation order and whole-decibel EQ commands. Snapshot mapping keeps dirty drafts and their retained confirmed profile.
+**Purpose:** Draft mapping preserves operation order and half-decibel precision. `core:network` owns the command syntax.
 
 ---
 
@@ -26,7 +26,7 @@ This package has no subfolders.
 
 **Files:** `AudioEffectsSnapshotMapper.kt`
 
-**Purpose:** Command mapping preserves backend operation order and whole-decibel EQ commands. Snapshot mapping keeps dirty drafts and their retained confirmed profile.
+**Purpose:** Reconciles snapshots with pending edits. An EQ-only readback preserves unrelated draft changes.
 
 ## Related Components
 

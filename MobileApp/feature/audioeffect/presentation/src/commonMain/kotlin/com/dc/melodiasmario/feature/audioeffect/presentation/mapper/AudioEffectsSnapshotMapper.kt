@@ -2,20 +2,35 @@ package com.dc.melodiasmario.feature.audioeffect.presentation.mapper
 
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectsSnapshot
 import com.dc.melodiasmario.core.model.audioeffect.mapper.recognizeSoundProfile
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.DraftUpdate
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 
-/** Commits confirmed metadata while preserving unapplied drafts and their original confirmed profile when requested. */
-internal fun AudioEffectsUiState.withSnapshot(snapshot: AudioEffectsSnapshot, replaceDraft: Boolean): AudioEffectsUiState {
-    val hasConfirmedSettings = snapshot.settings != null
-    val preserveConfirmedSettings = hasConfirmedSettings && !replaceDraft && dirty
-    val confirmedSnapshot = snapshot.takeUnless { preserveConfirmedSettings }
-        ?: snapshot.copy(settings = this.snapshot?.settings)
+/** Reconciles readback with the scope of the submitted command, preserving unrelated edits. */
+internal fun AudioEffectsUiState.withSnapshot(snapshot: AudioEffectsSnapshot, draftUpdate: DraftUpdate): AudioEffectsUiState {
+    val incoming = snapshot.settings
+    val previous = this.snapshot?.settings
+    val keepEdits = incoming != null && previous != null && when (draftUpdate) {
+        DraftUpdate.PreserveEdits -> dirty
+        DraftUpdate.EqualizerOnly -> draft.copy(equalizer = previous.equalizer) != previous
+        DraftUpdate.ReplaceAll -> false
+    }
+    val confirmed = when {
+        !keepEdits -> incoming
+        draftUpdate == DraftUpdate.EqualizerOnly -> previous.copy(equalizer = incoming.equalizer)
+        else -> previous
+    }
+    val nextDraft = when {
+        incoming == null -> draft
+        !keepEdits -> incoming
+        draftUpdate == DraftUpdate.EqualizerOnly -> draft.copy(equalizer = incoming.equalizer)
+        else -> draft
+    }
 
     return copy(
-        snapshot = confirmedSnapshot,
-        synchronized = hasConfirmedSettings,
-        selectedProfile = confirmedSnapshot.settings.recognizeSoundProfile(),
-        draft = snapshot.settings.takeIf { replaceDraft || !dirty } ?: draft,
-        loadFailed = !hasConfirmedSettings
+        snapshot = snapshot.copy(settings = confirmed),
+        synchronized = incoming != null,
+        selectedProfile = confirmed.recognizeSoundProfile(),
+        draft = nextDraft,
+        loadFailed = incoming == null
     )
 }

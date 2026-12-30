@@ -15,6 +15,7 @@ import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
+import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.realtime.screen.CommandRealtime
 import com.dc.melodiasmario.core.realtime.screen.ServerSettingsRealtime
@@ -50,8 +51,11 @@ class ServerSettingsViewModel(
     /** Read-only confirmed settings and interaction state. */
     val uiState: StateFlow<ServerSettingsUiState> = _uiState.asStateFlow()
 
-    /** Shared authoritative playback used only for the header and detailed status. */
-    val playbackState: StateFlow<CurrentPlaybackMonitorState> = observeCurrentPlaybackMonitorUseCase()
+    private val playbackMonitorObserver = PlaybackMonitorObserver(
+        coroutineScope = viewModelScope,
+        observePlayback = observeCurrentPlaybackMonitorUseCase::invoke,
+        onPlayback = ::updatePlayback
+    )
     private val _effect = MutableSharedFlow<ServerSettingsEffect>()
 
     /** One-time navigation and terminal feedback for the route. */
@@ -75,7 +79,7 @@ class ServerSettingsViewModel(
             botCommandCoordinator.handleCompletion(
                 command = command,
                 onSucceeded = {
-                    if (!playbackState.value.isConnected) {
+                    if (!_uiState.value.isConnected) {
                         loadSettings()
                     }
 
@@ -100,6 +104,26 @@ class ServerSettingsViewModel(
     /** Updates whether screen-specific synchronization is allowed. */
     fun setScreenVisible(visible: Boolean) {
         isScreenVisible.value = visible
+
+        if (visible && currentGuildId != null) {
+            playbackMonitorObserver.start()
+        } else {
+            playbackMonitorObserver.stop()
+        }
+    }
+
+    private fun updatePlayback(playbackState: CurrentPlaybackMonitorState) {
+        val matchesGuild = playbackState.guildId == currentGuildId
+        val isConnected = matchesGuild && playbackState.isConnected
+        val isPlaybackLive = isConnected && playbackState.errorMessage == null && playbackState.lastUpdatedAtMillis > 0L
+
+        _uiState.update { settingsState ->
+            settingsState.copy(
+                currentTrack = playbackState.currentTrack?.takeIf { playback -> matchesGuild && playback.guildId == currentGuildId },
+                isConnected = isConnected,
+                isPlaybackLive = isPlaybackLive
+            )
+        }
     }
 
     /** Submits UI intentions through the shared serialized event pattern. */
@@ -152,6 +176,7 @@ class ServerSettingsViewModel(
     private fun loadServerSettings(guildId: String) {
         if (currentGuildId != guildId) {
             presentationJobHandler.cancelAll()
+            playbackMonitorObserver.stop()
             botCommandCoordinator.clear()
 
             currentGuildId = guildId
@@ -161,6 +186,10 @@ class ServerSettingsViewModel(
 
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
+
+        if (isScreenVisible.value) {
+            playbackMonitorObserver.start()
+        }
 
         observeSettingsChanges(guildId = guildId)
         observeConnection(guildId = guildId)
@@ -206,6 +235,7 @@ class ServerSettingsViewModel(
 
     override fun onCleared() {
         presentationJobHandler.cancelAll()
+        playbackMonitorObserver.stop()
         botCommandCoordinator.clear()
         super.onCleared()
     }
@@ -227,7 +257,6 @@ class ServerSettingsViewModel(
                     },
                     onSuccessWithData = { currentUiState, musicStatus ->
                         currentUiState.copy(
-                            settings = musicStatus.serverSettings,
                             musicStatus = musicStatus.toMusicStatusUiState(),
                             isMusicStatusLoading = false
                         )

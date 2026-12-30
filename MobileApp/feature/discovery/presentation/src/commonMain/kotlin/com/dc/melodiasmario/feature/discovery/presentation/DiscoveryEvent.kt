@@ -6,6 +6,9 @@ import com.dc.melodiasmario.core.model.discovery.DiscoveryTrack
 /** User intent handled independently of Compose. */
 sealed interface DiscoveryEvent {
 
+    /** Requests navigation back from the discovery header. */
+    data object BackClicked : DiscoveryEvent
+
     /** Opens the read-only HTML-style music status panel. */
     data object MusicStatusClicked : DiscoveryEvent
 
@@ -15,8 +18,12 @@ sealed interface DiscoveryEvent {
     /** Opens the selected guild's independent music settings feature. */
     data object ServerSettingsClicked : DiscoveryEvent
 
-    /** Loads the destination for the selected guild through the serialized event pipeline. */
-    data class LoadDiscovery(val guildId: String,  val initialSection: DiscoverySection = DiscoverySection.Recommendations) : DiscoveryEvent
+    /** Opens the requested shortcut or restores the current section of an existing guild session. */
+    data class LoadDiscovery(
+        val guildId: String,
+        val initialSection: DiscoverySection = DiscoverySection.Recommendations,
+        val restoreSection: Boolean = false
+    ) : DiscoveryEvent
 
     /** Requests the next track through the existing server-authorized playback command. */
     data object Skip : DiscoveryEvent

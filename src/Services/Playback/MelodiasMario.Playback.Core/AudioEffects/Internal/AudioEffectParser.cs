@@ -8,16 +8,13 @@ internal static class AudioEffectParser
 {
     internal static Func<PlaybackFilterState, PlaybackFilterState>? Bass(string level)
     {
-        var gain = level.Trim().ToLowerInvariant() switch
+        var name = level.Trim().ToLowerInvariant();
+        return name switch
         {
-            "off" => 0f,
-            "low" => 0.10f,
-            "medium" => 0.18f,
-            "high" => 0.25f,
-            _ => -1f
+            "off" => current => current with { Equalizer = null },
+            "low" or "medium" or "high" => current => current with { Equalizer = BuiltInPresets.BassBands(name) },
+            _ => null
         };
-
-        return gain < 0 ? null : current => current with { Equalizer = BuiltInPresets.BassBands(gain) };
     }
 
     internal static Func<PlaybackFilterState, PlaybackFilterState>? Timescale(string operation, string multiplier)
@@ -187,7 +184,7 @@ internal static class AudioEffectParser
             "eq" => parsedValues.Length == 2 && InRange(parsedValues[0], 0, 14)
                 && parsedValues[0] == Math.Truncate(parsedValues[0])
                 && (decibelEqualizer
-                    ? InRange(parsedValues[1], -12, 12) && parsedValues[1] == Math.Truncate(parsedValues[1])
+                    ? EqualizerGainConverter.IsValidDecibelValue(parsedValues[1])
                     : InRange(parsedValues[1], -0.25, 1)),
             "rate" => parsedValues.Length == 1 && InRange(parsedValues[0], 0.5, 2),
             "karaoke" => parsedValues.Length == 4 && InRange(parsedValues[0], 0, 1) && InRange(parsedValues[1], 0, 1)
@@ -215,7 +212,7 @@ internal static class AudioEffectParser
 
         if (decibelEqualizer)
         {
-            values[1] = EqualizerGainConverter.ToLavalinkGain((int)parsedValues[1]);
+            values[1] = EqualizerGainConverter.ToLavalinkGain(parsedValues[1]);
         }
 
         mutation = current => effect switch

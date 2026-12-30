@@ -14,4 +14,9 @@ class AudioEffectsCommandMapperTest {
     fun displayOnlyProfilesDoNotProduceCommands() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun onlyChangedBandsUseInvariantHalfDecibelCommands() {
+        throw NotImplementedError()
+    }
 }

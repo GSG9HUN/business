@@ -7,11 +7,13 @@ used by the application data layer.
 
 Discovery sections remain typed from UI events through domain and data using the shared core:model DiscoverySection. DiscoverySectionApiMapper alone defines the three HTTP view paths in core:network. CurrentTrack reads current-favorite identity through GetCurrentFavoriteUseCase, independently of discovery tabs.
 
-Audio-effect snapshots carry integer gainDb bands. AudioEffectsDto maps those directly and converts legacy native-gain responses to bounded whole dB; invalid tagged values are rejected. Native JSON and logarithmic legacy conversion stay at this transport boundary.
+`AudioEffectCommandApiMapper` converts typed edits to API strings for both live changes and preset saves. The HTTP request DTOs retain their string lists.
+
+Audio-effect snapshots carry numeric gainDb bands in 0.5 dB increments. `AudioEffectsDto` delegates built-in filters to `AudioFiltersDto`. `AudioEqualizerMapper` validates `gainDb` values and converts legacy native gains to bounded half-decibel steps. Native JSON and logarithmic legacy conversion stay at this transport boundary.
 
 PlaybackStatusDto maps additive nullable skipVoteCount and skipVotesRequired fields from REST and realtime playback snapshots without inventing default counts.
 
-The serversettings transport uses explicit DTOs for confirmed preferences, Discord roles and durable one-setting commands. It does not parse JSON manually.
+The serversettings transport maps typed `ServerSettingsChange` values to `ServerSettingsChangeDto` and uses explicit DTOs for confirmed preferences and Discord roles. It does not parse JSON manually.
 
 Discovery transport follows the existing API-service/remote-data-source pattern. DiscoveryApiService deserializes Serializable DiscoveryPageDto and DiscoveryTrackDto contracts; DiscoveryRemoteDataSourceImpl calls their toDomain mappings. No discovery JsonObject parsing remains. Four DTO test cases are unimplemented commonTest scaffolds.
 
