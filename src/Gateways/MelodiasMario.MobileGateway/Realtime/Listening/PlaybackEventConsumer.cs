@@ -88,6 +88,7 @@ public sealed class PlaybackEventConsumer(IPlaybackCommandBridge bridge, IGuildR
         return false;
     }
 
+    /// <summary>Passes the persisted operation origin only on business events.</summary>
     private Task PublishAsync(ulong guildId, PlaybackEventEnvelope item, CancellationToken cancellationToken)
     {
         return item.Channel switch
@@ -95,15 +96,48 @@ public sealed class PlaybackEventConsumer(IPlaybackCommandBridge bridge, IGuildR
             "bot_control_command_updates" when item.Command is { } command && command.GuildId == guildId =>
                 commands.PublishCommandAsync(command, item.EventName, cancellationToken),
 
-            "playback_state_updates" => guilds.PublishPlaybackAsync(guildId: guildId, eventName: item.EventName, version: item.Version, cancellationToken: cancellationToken, payloadJson: item.PayloadJson, streamVersion: item.StreamVersion),
+            "playback_state_updates" => guilds.PublishPlaybackAsync(
+                guildId,
+                item.EventName,
+                item.Version,
+                item.PayloadJson,
+                item.StreamVersion,
+                item.OriginOperationId,
+                cancellationToken
+            ),
 
-            "queue_updates" => guilds.PublishQueueAsync(guildId, item.EventName, item.Version, item.StreamVersion, cancellationToken),
+            "queue_updates" => guilds.PublishQueueAsync(
+                guildId,
+                item.EventName,
+                item.Version,
+                item.StreamVersion,
+                item.OriginOperationId,
+                cancellationToken
+            ),
 
-            "guild_bot_status_updates" => guilds.PublishGuildBotStatusAsync(guildId, item.EventName, item.Version, cancellationToken),
+            "guild_bot_status_updates" => guilds.PublishGuildBotStatusAsync(
+                guildId,
+                item.EventName,
+                item.Version,
+                item.OriginOperationId,
+                cancellationToken
+            ),
 
-            "audio_effects_updates" => guilds.PublishAudioEffectsAsync(guildId, item.EventName, item.Version, cancellationToken),
+            "audio_effects_updates" => guilds.PublishAudioEffectsAsync(
+                guildId,
+                item.EventName,
+                item.Version,
+                item.OriginOperationId,
+                cancellationToken
+            ),
 
-            "server_settings_updates" => guilds.PublishServerSettingsAsync(guildId, item.EventName, item.Version, cancellationToken),
+            "server_settings_updates" => guilds.PublishServerSettingsAsync(
+                guildId,
+                item.EventName,
+                item.Version,
+                item.OriginOperationId,
+                cancellationToken
+            ),
 
             _ => throw new InvalidDataException("Unexpected playback event.")
         };

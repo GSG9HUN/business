@@ -1,9 +1,11 @@
 using System.Net;
 using System.Security.Claims;
 using Lavalink4NET.Tracks;
+using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Contracts.Owner.V1;
 using MelodiasMario.Playback.Core.AudioEffects.Internal;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
@@ -115,13 +117,21 @@ public static class PlaybackViewEndpoints
             return Wrap(request.GuildId, new QueueCaptureReply(result.ErrorCode, result.TrackNumber, result.Duration, result.ArtworkUri, items ?? []));
         });
 
-        views.MapPut("/repeat", async Task<IResult> (RepeatRequest request, ClaimsPrincipal user, IPlaybackView view, CancellationToken ct) =>
+        views.MapPut("/repeat", async Task<IResult> (
+            RepeatRequest request,
+            HttpContext http,
+            ClaimsPrincipal user,
+            IPlaybackView view,
+            CancellationToken ct
+        ) =>
         {
             if (!TryActor(user, request.GuildId, out var actor) || actor != request.UserId)
             {
                 return Results.StatusCode(403);
             }
 
+
+            using var origin = new CommandEventScope(request.GuildId, OperationHeader.Read(http));
             return Wrap(request.GuildId, await view.SetRepeatAsync(request.GuildId, actor, request.Mode, ct));
         });
     }

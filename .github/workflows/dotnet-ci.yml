@@ -1,0 +1,68 @@
+name: .NET builds and model checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Restore
+      run: dotnet restore MelodiasMario.sln
+
+    - name: Build ${{ matrix.configuration }}
+      run: dotnet build MelodiasMario.sln --configuration ${{ matrix.configuration }} --no-restore
+
+    - name: Test playback units (Debug only)
+      if: matrix.configuration == 'Debug'
+      run: dotnet test tests/Playback --no-build --filter "Category=Unit" --logger trx --results-directory TestResults
+
+    - name: Upload unit tests
+      if: always() && matrix.configuration == 'Debug'
+      uses: actions/upload-artifact@v4
+      with:
+        name: Unit-Test-Results-${{ matrix.configuration }}
+        path: TestResults
+        if-no-files-found: error
+
+  service-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore solution
+        run: dotnet restore MelodiasMario.sln
+      - name: Verify C# formatting
+        run: dotnet format whitespace MelodiasMario.sln --no-restore --verify-no-changes
+      - name: Verify required C# braces
+        run: dotnet format style MelodiasMario.sln --no-restore --verify-no-changes --diagnostics IDE0011 --severity warn
+      - name: Build solution Debug
+        run: dotnet build MelodiasMario.sln --configuration Debug --no-restore
+      - name: Build solution Release
+        run: dotnet build MelodiasMario.sln --configuration Release --no-restore
+      - name: Enforce service boundaries
+        run: dotnet test tests/Architecture/MelodiasMario.ArchitectureTests.csproj --configuration Debug --no-build --logger trx --results-directory TestResults/Architecture
+      - name: Check EF Core snapshots for pending model changes
+        run: dotnet run --project tools/ci/SchemaCheck --configuration Debug
+      - name: Upload architecture test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ms-architecture-test-results
+          path: TestResults/
+          if-no-files-found: warn

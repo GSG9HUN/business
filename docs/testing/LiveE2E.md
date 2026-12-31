@@ -2,6 +2,16 @@
 
 Use this checklist for a manual run in a dedicated test guild. An unchecked item means the behavior has not been verified in this run. The [automated stack test](../../tests/LocalStack/verify.sh) uses simulated Discord and audio providers, so a green CI run does not cover these steps.
 
+## Nightly automation
+
+[Live E2E](../../.github/workflows/dotnet-e2e.yml) runs at 02:00 UTC every night on the default branch (`main`). A maintainer can also dispatch it on `main`. Pull requests and normal builds cannot start it.
+
+Configure the repository secrets `E2E_DISCORD_TOKEN` and `DISCORD_TEST_GUILD_ID`. Use a separate bot installed only in the test guild, enable Server Members Intent and Message Content Intent, and keep every other instance of that bot offline. The job fails on missing secrets, an unexpected guild or a failed check. It never uses the production bot token.
+
+The [runner](../../tests/Live/verify.sh) starts the default Compose stack with fresh credentials. It registers a temporary mobile account for the test guild owner and waits for Discord membership to reach Identity through Playback. It checks the real Lavalink node, gateway authentication, queue, favorites and a playlist write/read round trip. Only disposable data is modified. The job uploads a status report without credentials and tears down its Compose project.
+
+The runner signs a short-lived test identity locally. OAuth login, audible playback, Discord chat commands and physical device behavior still require the manual checks below.
+
 ## Prepare a test session
 
 - [ ] Follow the [local setup guide](../../deploy/local/README.md) with a dedicated Discord application, a test guild and one bot process. Confirm that the bot can read and reply in the test text channel and connect and speak in the voice channel.

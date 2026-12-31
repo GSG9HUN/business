@@ -13,4 +13,7 @@ sealed interface RealtimeEvent: MobileRealtimeEvent {
      * Event name exposed by realtime event.
      */
     val eventName: String
+
+    /** Client operation that caused this change, absent for independent events and initial state. */
+    val originOperationId: String? get() = null
 }

@@ -9,6 +9,7 @@ using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Discovery.Infrastructure.Tracks;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.Discovery.Persistence.Search;
+using MelodiasMario.InternalHttp.Clients;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Npgsql;
 
@@ -29,7 +30,16 @@ database.SearchPath = "pg_catalog,public";
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
 builder.Services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
 builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
-builder.Services.AddSingleton<IFavoriteRepository, FavoriteRepository>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IFavoriteRepository>(provider =>
+{
+    var accessor = provider.GetRequiredService<IHttpContextAccessor>();
+
+    return new FavoriteRepository(
+        provider.GetRequiredService<NpgsqlDataSource>(),
+        () => OperationHeader.Read(accessor.HttpContext)
+    );
+});
 builder.Services.AddSingleton<FavoriteRevisionReader>();
 builder.Services.AddFavoriteOperations().AddTrackProviders();
 

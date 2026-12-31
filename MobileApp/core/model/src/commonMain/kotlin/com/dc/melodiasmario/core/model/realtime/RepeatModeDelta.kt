@@ -10,5 +10,6 @@ data class RepeatModeDelta(
     val streamVersion: Long,
     val isRepeating: Boolean,
     val isRepeatingList: Boolean,
-    override val reset: Boolean = false
+    override val reset: Boolean = false,
+    override val originOperationId: String? = null
 ) : VersionedRealtimeEvent

@@ -23,7 +23,7 @@ import com.dc.melodiasmario.core.commonui.feedback.FeedbackVibrator
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
-import com.dc.melodiasmario.core.commonui.feedback.state.pairConfirmations
+import com.dc.melodiasmario.core.commonui.feedback.state.pairOperationFeedback
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.buffer
@@ -40,7 +40,7 @@ fun MToastHost(
     feedbackVibrator: FeedbackVibrator,
     modifier: Modifier = Modifier,
     guildId: String? = null,
-    resolveMessage: suspend (MToastData) -> String = { it.message }
+    resolveMessage: suspend (toast: MToastData) -> String = { toast -> toast.message }
 ) {
     var currentToast by remember {
         mutableStateOf<MToastData?>(value = null)
@@ -58,9 +58,8 @@ fun MToastHost(
 
     LaunchedEffect(hostState, guildId, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            hostState.toasts
-                .filter { currentIsAppForeground() }
-                .pairConfirmations()
+            hostState.toasts.filter { currentIsAppForeground() }
+                .pairOperationFeedback()
                 .buffer(capacity = 16)
                 .collect { toast ->
                     if (!currentIsAppForeground()) {

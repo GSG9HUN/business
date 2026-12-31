@@ -5,6 +5,8 @@ used by the application data layer.
 
 ## Overview
 
+`OperationHeaders.kt` adds `X-Operation-Id` to POST, PUT, PATCH and DELETE requests. The Ktor client reuses the current `OperationContext` or creates a fresh UUID for a standalone write. Logging masks this header. Guild and user event DTOs map the optional `originOperationId`. Legacy events have a null origin.
+
 Discovery sections remain typed from UI events through domain and data using the shared core:model DiscoverySection. DiscoverySectionApiMapper alone defines the three HTTP view paths in core:network. CurrentTrack reads current-favorite identity through GetCurrentFavoriteUseCase, independently of discovery tabs.
 
 `AudioEffectCommandApiMapper` converts typed edits to API strings for both live changes and preset saves. The HTTP request DTOs retain their string lists.

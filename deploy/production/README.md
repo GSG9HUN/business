@@ -99,7 +99,9 @@ Choose one change at a time. A dated grant requires a future UTC timestamp. A gr
 
 ## 6. Enable automatic deployment
 
-[Main verification and production release](../../.github/workflows/production.yml) checks the selected main commit on Linux and Windows. The nightly merge dispatches the same checks after it pushes a change. Deployment stays disabled until explicitly enabled.
+[Main verification and production release](../../.github/workflows/production.yml) runs the shared CI on main. Direct pushes use the changed files. Manual runs and the dispatch after a nightly backend merge run the full suite. Only verified backend revisions are eligible for deployment. Deployment stays disabled until explicitly enabled.
+
+For the first transition from the legacy solution, follow the [one-time staging promotion](../../tools/ci/README.md#first-promotion) before the next scheduled merge. That promotion does not dispatch a release.
 
 1. Generate a dedicated SSH key pair. Install the reviewed receiver on the server with `sudo install -o root -g root -m 0755 deploy/production/receive.sh /usr/local/bin/melodias-receive`. Update that copy when the receiver changes.
 2. Restrict its public key in the `melodias` account's `authorized_keys` with the prefix `restrict,command="/usr/local/bin/melodias-receive"`. The key can deliver executable application code. Do not reuse it for interactive login.

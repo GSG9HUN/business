@@ -2,6 +2,7 @@ package com.dc.melodiasmario.core.domain.realtime.usecase
 
 import com.dc.melodiasmario.core.domain.realtime.RealtimeRepository
 import com.dc.melodiasmario.core.model.realtime.PlaylistRealtimeEvent
+import com.dc.melodiasmario.core.model.realtime.RealtimeNotice
 import com.dc.melodiasmario.core.model.realtime.RealtimeTopic
 import com.dc.melodiasmario.core.model.realtime.VersionedRealtimeEvent
 import kotlinx.coroutines.flow.Flow
@@ -14,20 +15,20 @@ import org.koin.core.annotation.Factory
 
 /** Observes accepted changes through the same authenticated session as the screens. */
 @Factory
-class ObserveRealtimeNoticesUseCase(private val repository: RealtimeRepository) {
+class ObserveRealtimeNoticesUseCase(private val realtimeRepository: RealtimeRepository) {
     /** A route without a guild only receives account notifications. */
-    operator fun invoke(guildId: String?): Flow<String> = merge(
+    operator fun invoke(guildId: String?): Flow<RealtimeNotice> = merge(
         guildChanges(guildId = guildId),
         userChanges(topic = RealtimeTopic.Favorites),
         userChanges(topic = RealtimeTopic.Guilds)
     )
 
-    private fun userChanges(topic: RealtimeTopic): Flow<String> =
-        repository.observeUserRealtime(topic = topic)
+    private fun userChanges(topic: RealtimeTopic): Flow<RealtimeNotice> =
+        realtimeRepository.observeUserRealtime(topic = topic)
             .filterNot { event -> event.reset }
-            .map { event -> event.eventName }
+            .map { event -> RealtimeNotice(eventName = event.eventName, originOperationId = event.originOperationId) }
 
-    private fun guildChanges(guildId: String?): Flow<String> {
+    private fun guildChanges(guildId: String?): Flow<RealtimeNotice> {
         if (guildId == null) {
             return emptyFlow()
         }
@@ -35,14 +36,16 @@ class ObserveRealtimeNoticesUseCase(private val repository: RealtimeRepository) 
         return flow {
             var playlistVersion: Long? = null
 
-            repository.observeGuildRealtime(guildId = guildId, topics = guildTopics).collect { event ->
+            realtimeRepository.observeGuildRealtime(guildId = guildId, topics = guildTopics).collect { event ->
                 if (event.guildId != guildId) {
                     return@collect
                 }
 
                 when (event) {
-                    is VersionedRealtimeEvent -> if (event.reset) {
-                        return@collect
+                    is VersionedRealtimeEvent -> {
+                        if (event.reset) {
+                            return@collect
+                        }
                     }
 
                     is PlaylistRealtimeEvent -> {
@@ -62,7 +65,7 @@ class ObserveRealtimeNoticesUseCase(private val repository: RealtimeRepository) 
                     else -> return@collect
                 }
 
-                emit(value = event.eventName)
+                emit(value = RealtimeNotice(eventName = event.eventName, originOperationId = event.originOperationId))
             }
         }
     }

@@ -14,9 +14,9 @@ def encode(data):
     return base64.urlsafe_b64encode(data).rstrip(b"=")
 
 
-def token(key, issuer, audience):
+def token(key, issuer, audience, subject):
     header = encode(b'{"alg":"HS256","typ":"JWT"}')
-    claims = {"iss": issuer, "aud": audience, "sub": "42", "exp": int(time.time()) + 90}
+    claims = {"iss": issuer, "aud": audience, "sub": subject, "exp": int(time.time()) + 90}
     signed = header + b"." + encode(json.dumps(claims).encode())
     return (signed + b"." + encode(hmac.digest(key.encode(), signed, hashlib.sha256))).decode()
 
@@ -38,13 +38,21 @@ def call(path, status=200, data=None, authenticated=True):
 
 
 env = dict(line.split("=", 1) for line in Path(sys.argv[1]).read_text().splitlines() if line.startswith("MS_"))
-bearer = token(env["MS_APP_AUTH_SIGNING_KEY"], env["MS_APP_AUTH_ISSUER"], env["MS_APP_AUTH_AUDIENCE"])
+live = sys.argv[3] == "live"
+subject, guild_id = sys.argv[4:6] if live else ("42", "123")
+bearer = token(env["MS_APP_AUTH_SIGNING_KEY"], env["MS_APP_AUTH_ISSUER"], env["MS_APP_AUTH_AUDIENCE"], subject)
 origin = "http://" + sys.argv[2]
-guild = "/api/guilds/123"
+guild = "/api/guilds/" + guild_id
 call("/api/guilds", 401, authenticated=False)
-assert call("/api/guilds")[0]["guildId"] == 123
+assert any(str(item["guildId"]) == guild_id for item in call("/api/guilds"))
 assert call(guild + "/queue")["trackCount"] == 0
 assert call(guild + "/discovery/favorites")["tracks"] == []
+if live:
+    created = call(guild + "/playlists", 201, {"playlistName": "Nightly"})
+    if created["name"] != "Nightly" or call("/api/playlists/" + str(created["id"]))["name"] != "Nightly":
+        raise RuntimeError("Playlist round trip failed")
+    sys.exit(0)
+
 assert call(guild + "/music-search?provider=ytsearch&kind=track&query=test")["results"][0]["title"] == "Sample"
 history = call("/api/commands/history")
 assert history["commandId"] == "history" and history["state"] == "done" and history["resultJson"] == "{}"

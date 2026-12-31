@@ -9,6 +9,7 @@ import com.dc.melodiasmario.core.domain.queue.usecase.AddToQueueUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEffect
@@ -70,6 +71,7 @@ internal class DiscoveryCommandHandler(
                 uiState = uiState,
                 effects = effects,
                 successEffect = DiscoveryEffect.Message.Removed,
+                successOperation = FeedbackOperation.Favorites,
                 failureEffect = DiscoveryEffect.Message.Failed,
                 afterSuccess = { onFavoritesChanged() }
             )

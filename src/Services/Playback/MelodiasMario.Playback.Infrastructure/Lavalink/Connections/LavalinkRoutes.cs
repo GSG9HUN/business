@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
+namespace MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 
 /// <summary>
 /// Coordinates the active Lavalink endpoint and session identity

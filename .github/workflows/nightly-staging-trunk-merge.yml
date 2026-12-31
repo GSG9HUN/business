@@ -18,7 +18,9 @@ concurrency:
 
 jobs:
   merge-staging-trunk:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/staging-trunk')
     outputs:
+      backend: ${{ steps.scope.outputs.backend }}
       published: ${{ steps.push.outputs.published }}
     runs-on: ubuntu-latest
 
@@ -90,30 +92,44 @@ jobs:
       - name: Merge staging-trunk into main
         if: steps.changes.outputs.has_changes == 'true'
         run: |
+          if [[ "$GITHUB_REF" == refs/heads/staging-trunk ]]; then
+            test "$GITHUB_SHA" = "$(git rev-parse origin/staging-trunk)"
+            if git cat-file -e origin/main:MelodiasMario.sln 2>/dev/null; then
+              echo "The first promotion has already completed. Run subsequent merges from main." >&2
+              exit 1
+            fi
+          fi
           git checkout main
           git merge --no-ff origin/staging-trunk -m "Nightly merge staging-trunk into main"
 
-      - name: Setup .NET
+      - name: Select checks for the merged tree
+        id: scope
         if: steps.changes.outputs.has_changes == 'true'
+        run: |
+          test -f MelodiasMario.sln
+          python3 tools/ci/changes.py HEAD^1 HEAD >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET
+        if: steps.scope.outputs.backend == 'true' || steps.scope.outputs.contracts == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore merged result
-        if: steps.changes.outputs.has_changes == 'true'
-        run: dotnet restore MelodiasMario.sln
+      - name: Verify the mobile realtime contract
+        if: steps.scope.outputs.contracts == 'true'
+        run: dotnet test tests/Architecture
 
-      - name: Build merged result
-        if: steps.changes.outputs.has_changes == 'true'
-        run: dotnet build MelodiasMario.sln --configuration Debug --no-restore
+      - name: Verify merged services and SQL migrations
+        if: steps.scope.outputs.backend == 'true'
+        run: |
+          dotnet build MelodiasMario.sln --configuration Debug
+          dotnet run --project tools/ci/SchemaCheck
+          dotnet test MelodiasMario.sln --configuration Debug --no-build --filter "Category!=E2E"
+          bash tests/LocalStack/verify.sh
 
-      - name: Test merged result
-        if: steps.changes.outputs.has_changes == 'true'
-        run: dotnet test MelodiasMario.sln --configuration Debug --no-build --filter "Category!=E2E"
-
-      - name: Verify the default stack with simulated providers
-        if: steps.changes.outputs.has_changes == 'true'
-        run: bash tests/LocalStack/verify.sh
+      - name: Verify merged Android client
+        if: steps.scope.outputs.mobile == 'true'
+        uses: ./.github/actions/build-android
 
       - name: Push main
         id: push
@@ -143,7 +159,7 @@ jobs:
 
   verify-main:
     needs: merge-staging-trunk
-    if: needs.merge-staging-trunk.outputs.published == 'true' && github.ref == 'refs/heads/main'
+    if: needs.merge-staging-trunk.outputs.published == 'true' && needs.merge-staging-trunk.outputs.backend == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: write

@@ -6,11 +6,11 @@ For a v2 Compose installation with the repository mounted as in docker-compose.y
 
 ```sh
 docker compose stop playback
-docker compose exec -T playback-db psql -X -U postgres -d playback_db -v ON_ERROR_STOP=1 -1 -f /migration/003_lavalink_owner.sql
+docker compose exec -T playback-db psql -X -U postgres -d playback_db -v ON_ERROR_STOP=1 -1 -f /migration/003_lavalink_owner.sql -f /migration/004_command_origin.sql -f /migration/005_operation_origin.sql
 docker compose up -d --build playback
 ```
 
-New database volumes apply the migration automatically. Do not mix v2 and v3 writers.
+New database volumes apply the migrations automatically. For a v3 database apply 004 and 005, or just 005 for v4, with Playback stopped. Do not mix writer versions.
 Keep a dedicated, stable origin per node and a single authoritative PostgreSQL primary.
 A node switch waits for positive confirmation that the old session no longer exists.
 If the old origin cannot answer, the standard single-host deployment can also prove JVM termination using a local lock.

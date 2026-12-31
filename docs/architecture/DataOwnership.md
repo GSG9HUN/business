@@ -8,10 +8,10 @@ The [initialization script](../../deploy/local/init.sh) selects the SQL files by
 
 | Service and SQL | Database | Runtime role | History table | Installed versions |
 | --- | --- | --- | --- | --- |
-| [Identity](../../deploy/migrations/identity) | `identity_db` | `identity_runtime` | `identity_schema_migrations` | 1 |
-| [Playback](../../deploy/migrations/playback) | `playback_db` | `playback_runtime` | `playback_schema_migrations` | 1 |
-| [Playlists](../../deploy/migrations/playlists) | `playlist_db` | `playlist_runtime` | `playlist_schema_migrations` | 1, 2 |
-| [Discovery](../../deploy/migrations/discovery) | `discovery_db` | `discovery_runtime` | `discovery_schema_migrations` | 1, 2, 3 |
+| [Identity](../../deploy/migrations/identity) | `identity_db` | `identity_runtime` | `identity_schema_migrations` | 1, 2, 3 |
+| [Playback](../../deploy/migrations/playback) | `playback_db` | `playback_runtime` | `playback_schema_migrations` | 1, 2, 3, 4, 5 |
+| [Playlists](../../deploy/migrations/playlists) | `playlist_db` | `playlist_runtime` | `playlist_schema_migrations` | 1, 2, 3, 4, 5 |
+| [Discovery](../../deploy/migrations/discovery) | `discovery_db` | `discovery_runtime` | `discovery_schema_migrations` | 1, 2, 3, 4, 5 |
 
 ### Identity
 

@@ -305,7 +305,9 @@ CurrentTrack, Queue, Discovery and the playback service share one monitor for th
 
 Android and iOS route SignalR messages by callback and use the payload's `eventName` for the business operation. For example, `QueueItemMoved` can arrive through either `QueueDelta` or `QueueSnapshotChanged`. Both projections preserve occurrence IDs. Playback and queue each advance their own `streamVersion`. A gap or a rejected change requests just that topic on the current socket. Network failures still reconnect. A durable gateway outbox gap restores the subscribed streams. Deploy the gateway and both clients together.
 
-The active account and guild share a connection. `UpdateSubscriptionsAsync` changes the topic set in place. A foreground player requests Playback and Volume. Screens additionally request Queue and BotStatus. Music summaries add AudioEffects and Settings. Playlists, Commands, Favorites and Guilds have dedicated consumers. Current Track, Queue, Discovery and Remove Song show localized messages for selected confirmed operations while the monitor is active. Initial and recovery snapshots are silent. No extra subscription is needed for these messages.
+The active account and guild share a connection. `UpdateSubscriptionsAsync` changes the topic set in place. The foreground notice collector observes account topics on authenticated routes and adds guild topics on guild routes. Initial and recovery snapshots are silent. See the [event and notification matrix](core/realtime/README.md#foreground-notifications) for delivery rules and exceptions.
+
+The app generates a UUID before a write and sends it as `X-Operation-Id`. Bot commands, repeat changes, playlist writes and favorites can return the same `originOperationId` on business events. The shared feedback handler suppresses one matching notice only after a local success. Missing origins, failures and changes from another device or Discord remain visible. See the [event matrix](core/realtime/README.md#foreground-notifications) and [service upgrade steps](../README.md#mobile-command-notifications).
 
 ### MobileRealtimeClient and PlaybackForegroundService
 

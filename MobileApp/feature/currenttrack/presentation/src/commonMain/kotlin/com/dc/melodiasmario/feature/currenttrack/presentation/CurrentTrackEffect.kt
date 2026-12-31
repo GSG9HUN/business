@@ -96,29 +96,14 @@ sealed interface CurrentTrackEffect : MviEffect {
         data class BotCommandFailed(val commandType: String, val errorKey: String?) : Message
 
         /**
-         * Describes the added to queue variant of [CurrentTrackEffect].
-         */
-        data object AddedToQueue : Message
-
-        /**
          * Describes the add to queue failed variant of [CurrentTrackEffect].
          */
         data object AddToQueueFailed : Message
 
         /**
-         * Describes the removed from queue variant of [CurrentTrackEffect].
-         */
-        data object RemovedFromQueue : Message
-
-        /**
          * Describes the remove from queue failed variant of [CurrentTrackEffect].
          */
         data object RemoveFromQueueFailed : Message
-
-        /**
-         * Describes the cleared queue variant of [CurrentTrackEffect].
-         */
-        data object ClearedQueue : Message
 
         /**
          * Describes the clear queue failed variant of [CurrentTrackEffect].
@@ -146,19 +131,9 @@ sealed interface CurrentTrackEffect : MviEffect {
         data object RepeatModeChangeFailed : Message
 
         /**
-         * Describes the queue shuffled variant of [CurrentTrackEffect].
-         */
-        data object QueueShuffled : Message
-
-        /**
          * Describes the shuffle queue failed variant of [CurrentTrackEffect].
          */
         data object ShuffleQueueFailed : Message
-
-        /**
-         * Describes the play pause toggled variant of [CurrentTrackEffect].
-         */
-        data object PlayPauseToggled : Message
 
         /**
          * Describes the play pause toggle failed variant of [CurrentTrackEffect].

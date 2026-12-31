@@ -73,6 +73,10 @@ Run `bash tests/LocalStack/verify.sh` from the repository root with Docker. It c
 
 For real voice playback, OAuth and device synchronization, follow the separate [live E2E checklist](../../docs/testing/LiveE2E.md).
 
+## Mobile operation origins
+
+For existing Playback, Playlists and Discovery volumes follow the [schema 5 upgrade steps](../../README.md#mobile-command-notifications). New volumes apply these migrations during initialization.
+
 ## Existing service volumes from PR 142
 
 Skip this section on new volumes and on databases that already have `playback_schema_migrations` and `discovery_status.installed_versions`. For the earlier five-service deployment, stop the application containers, keep the same keys, take verified backups and run each applicable transaction once as the database owner before starting the new images. These operations retire only setup metadata. They do not read a shared database or move application data. Stop on any error. Investigate a disabled owner before proceeding.

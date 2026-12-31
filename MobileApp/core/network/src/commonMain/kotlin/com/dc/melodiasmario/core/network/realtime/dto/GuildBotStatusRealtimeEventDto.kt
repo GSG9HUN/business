@@ -19,7 +19,8 @@ data class GuildBotStatusRealtimeEventDto(
     val updatedAtUtc: String,
     val snapshot: BotStatusDto,
     val version: Long = 0L,
-    val reset: Boolean = false
+    val reset: Boolean = false,
+    val originOperationId: String? = null
 ) {
     /**
      * Maps this value to domain.
@@ -27,6 +28,7 @@ data class GuildBotStatusRealtimeEventDto(
     fun toDomain(): GuildBotStatusRealtimeEvent = GuildBotStatusRealtimeEvent(
         guildId = guildId,
         eventName = eventName,
+        originOperationId = originOperationId,
         version = version,
         reset = reset,
         updatedAtUtc = updatedAtUtc,

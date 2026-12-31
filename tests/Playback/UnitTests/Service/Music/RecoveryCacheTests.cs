@@ -20,15 +20,20 @@ public sealed class RecoveryCacheTests
             .ReturnsAsync(new TwentyFourSevenSettingsRecord(true, 21, 22));
         var sessions = new Mock<ILifecycleSessions>();
         sessions.Setup(x => x.GetRecoveryChannels(7)).Returns((11UL, 12UL));
-        var useCase = new RecoverPersistentVoiceUseCase(gate, repository.Object, sessions.Object,
-            new Mock<IQueueRepository>(MockBehavior.Strict).Object, TimeProvider.System);
+        var useCase = new RecoverPersistentVoiceUseCase(
+            gate,
+            repository.Object,
+            sessions.Object,
+            new Mock<IQueueRepository>(MockBehavior.Strict).Object,
+            new VoiceRecoveryCache(TimeProvider.System)
+        );
         var destinations = new List<VoiceRecoveryDestination?>();
         Task Tick() => useCase.ExecuteAsync(7, _ => throw new InvalidOperationException(),
             (destination, _) =>
             {
                 destinations.Add(destination);
                 return Task.CompletedTask;
-            }, default, () => true);
+            }, () => true, default);
 
         await Tick();
         await Tick();
@@ -52,12 +57,30 @@ public sealed class RecoveryCacheTests
 
         Assert.False(After(5).IsDirty(last));
         Assert.True(After(15).IsDirty(last));
-        Assert.True((After(5) with { Seconds = 10 }).IsDirty(last));
-        Assert.True((After(5) with { Seconds = 180 }).IsDirty(last));
-        Assert.True((last with { Generation = 2 }).IsDirty(last));
-        Assert.True((last with { Attempt = Guid.NewGuid() }).IsDirty(last));
-        var paused = last with { Paused = true };
+        Assert.True((After(5) with
+        {
+            Seconds = 10
+        }).IsDirty(last));
+        Assert.True((After(5) with
+        {
+            Seconds = 180
+        }).IsDirty(last));
+        Assert.True((last with
+        {
+            Generation = 2
+        }).IsDirty(last));
+        Assert.True((last with
+        {
+            Attempt = Guid.NewGuid()
+        }).IsDirty(last));
+        var paused = last with
+        {
+            Paused = true
+        };
         Assert.True(paused.IsDirty(last));
-        Assert.False((paused with { Timestamp = After(120).Timestamp }).IsDirty(paused));
+        Assert.False((paused with
+        {
+            Timestamp = After(120).Timestamp
+        }).IsDirty(paused));
     }
 }

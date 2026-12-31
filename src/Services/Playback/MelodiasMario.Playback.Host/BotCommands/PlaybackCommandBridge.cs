@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Host.BotCommands;
 
+/// <summary>Maps durable command results and outbox changes to the internal playback contract.</summary>
 internal sealed class PlaybackCommandBridge<TContext>(
     SubmitBotCommandUseCase submit,
     GetBotCommandStatusUseCase status,
@@ -41,6 +42,7 @@ internal sealed class PlaybackCommandBridge<TContext>(
         );
     }
 
+    /// <summary>Preserves the origin separately from private command lifecycle data.</summary>
     private static PlaybackEventEnvelope MapEvent(OutboxEntry entry)
     {
         BotCommandContract? command = null;
@@ -62,7 +64,8 @@ internal sealed class PlaybackCommandBridge<TContext>(
             EventName: entry.EventName,
             Command: command,
             PayloadJson: entry.PayloadJson,
-            StreamVersion: entry.StreamVersion
+            StreamVersion: entry.StreamVersion,
+            OriginOperationId: entry.OriginOperationId
         );
     }
 

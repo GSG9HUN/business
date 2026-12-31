@@ -25,7 +25,9 @@ public sealed class RecoveryReplayTests
         Parallel.For(0, 32, _ =>
         {
             if (fx.Sessions.TryEndAttempt(session, replacement, "track", Callback))
+            {
                 Interlocked.Increment(ref accepted);
+            }
         });
         Assert.Equal(1, accepted);
         Assert.Equal(replacement, await dispatched.Task.WaitAsync(TimeSpan.FromSeconds(3)));

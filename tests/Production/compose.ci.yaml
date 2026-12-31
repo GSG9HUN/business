@@ -1,5 +1,10 @@
 # Last overlay in the disposable test only. Caddy uses its local CA for localhost.
 services:
+  # The production overlay assigns release image names after the local test overlay.
+  lavalink:
+    image: python:3.13-alpine
+  lavalink-backup:
+    image: python:3.13-alpine
   caddy:
     environment:
       MS_PUBLIC_HOST: localhost

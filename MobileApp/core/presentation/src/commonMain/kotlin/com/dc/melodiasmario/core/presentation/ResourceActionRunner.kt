@@ -1,6 +1,9 @@
 package com.dc.melodiasmario.core.presentation
 
 import com.dc.melodiasmario.core.common.Resource
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
+import com.dc.melodiasmario.core.presentation.feedback.OperationFeedback
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,6 +12,7 @@ import kotlinx.coroutines.flow.update
 /**
  * Applies resource loading, success, and failure updates to presentation state and effects.
  * A null failure effect supports inline read errors without showing a toast.
+ * [successOperation] enables feedback correlation for a write. Read-only actions skip the operation registry.
  * The data callback runs once after successful state reduction, outside StateFlow's retryable reducer.
  */
 suspend fun <State, Effect : MviEffect, Data> Flow<Resource<Data>>.runAction(
@@ -21,8 +25,9 @@ suspend fun <State, Effect : MviEffect, Data> Flow<Resource<Data>>.runAction(
     onSuccessWithData: ((uiState: State, data: Data) -> State)? = null,
     onError: ((uiState: State, error: Throwable) -> State)? = null,
     afterSuccess: (suspend () -> Unit)? = null,
-    afterSuccessWithData: (suspend (data: Data) -> Unit)? = null
-) {
+    afterSuccessWithData: (suspend (data: Data) -> Unit)? = null,
+    successOperation: FeedbackOperation? = null
+) = OperationFeedback.track(enabled = successOperation != null) {
     collect { result ->
         when (result) {
             Resource.Loading -> {
@@ -38,7 +43,7 @@ suspend fun <State, Effect : MviEffect, Data> Flow<Resource<Data>>.runAction(
                 onSuccessWithData?.let { reducer ->
                     uiState.update { currentUiState -> reducer(currentUiState, result.data) }
                 }
-                successEffect?.let { successEffect -> effects.emit(value = successEffect) }
+                successEffect?.let { message -> effects.emitSuccess(value = message, operation = successOperation) }
                 afterSuccessWithData?.invoke(result.data)
                 afterSuccess?.invoke()
             }

@@ -1,4 +1,4 @@
-﻿using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 

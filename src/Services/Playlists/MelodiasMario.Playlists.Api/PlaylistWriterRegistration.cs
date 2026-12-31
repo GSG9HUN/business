@@ -54,6 +54,9 @@ internal static class PlaylistWriterRegistration
             configuration.GetValue<int>("PlaylistOptions:MaxPlaylistsPerGuild", 5),
             configuration.GetValue<int>("PlaylistOptions:MaxTracksPerPlaylist", 100),
             configuration.GetValue<int>("PlaylistOptions:MaxImportedTracks", 100)));
+        services.AddScoped(provider => new PlaylistWriteOrigin(
+            OperationHeader.Read(provider.GetRequiredService<IHttpContextAccessor>().HttpContext)
+        ));
         services.AddPlaylistWriter(configuration.GetConnectionString("Playlists"));
         services.AddScoped<CreatePlaylistUseCase>();
         services.AddScoped<GetPlaylistsUseCase>();

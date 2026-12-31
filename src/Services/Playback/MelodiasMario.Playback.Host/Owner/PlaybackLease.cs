@@ -12,8 +12,8 @@ public sealed class PlaybackLease : IAsyncDisposable
                                           AND (
                                               SELECT array_agg(version ORDER BY version)
                                               FROM public.playback_schema_migrations
-                                          ) = ARRAY[1, 2, 3]
-                                          AND has_table_privilege('public.lavalink_owner', 'UPDATE')
+                                          ) = ARRAY[1, 2, 3, 4, 5]
+                                          AND has_table_privilege(to_regclass('public.lavalink_owner'), 'UPDATE')
                                           AND NOT has_table_privilege(
                                               'public.playback_schema_migrations',
                                               'INSERT,UPDATE,DELETE,TRUNCATE'

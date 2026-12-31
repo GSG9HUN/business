@@ -25,9 +25,18 @@ public interface IGuildRealtimePublisher
     /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="payloadJson">The JSON payload for the playback event.</param>
     /// <param name="streamVersion">The version of the stream for the playback event.</param>
+    /// <param name="originOperationId">ID of the operation that caused this change, if any.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishPlaybackAsync(ulong guildId, string eventName, long version, string? payloadJson, long? streamVersion, CancellationToken cancellationToken = default);
+    Task PublishPlaybackAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? payloadJson,
+        long? streamVersion,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Publishes an authoritative queue snapshot or a smaller, contiguous change.
@@ -36,9 +45,17 @@ public interface IGuildRealtimePublisher
     /// <param name="eventName">The event name value for this operation.</param>
     /// <param name="version">Guild outbox position for the published state.</param>
     /// <param name="streamVersion">The revision of the queue projection.</param>
+    /// <param name="originOperationId">ID of the operation that caused this change, if any.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishQueueAsync(ulong guildId, string eventName, long version, long? streamVersion, CancellationToken cancellationToken = default);
+    Task PublishQueueAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        long? streamVersion,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Reads and publishes the current bot presence snapshot to authorized guild subscribers.
@@ -46,9 +63,16 @@ public interface IGuildRealtimePublisher
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
     /// <param name="version">Guild outbox position for the published state.</param>
+    /// <param name="originOperationId">ID of the operation that caused this change, if any.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishGuildBotStatusAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
+    Task PublishGuildBotStatusAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Publishes an audio effects change notification to authorized guild subscribers.
@@ -56,9 +80,16 @@ public interface IGuildRealtimePublisher
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="eventName">The event name value for this operation.</param>
     /// <param name="version">Guild outbox position for the published state.</param>
+    /// <param name="originOperationId">ID of the operation that caused this change, if any.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishAudioEffectsAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default);
+    Task PublishAudioEffectsAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Publishes a server settings change notification to authorized guild subscribers.
@@ -66,7 +97,14 @@ public interface IGuildRealtimePublisher
     /// <param name="guildId">The guild id value for this operation.</param>
     /// <param name="itemEventName">The event name value for this operation.</param>
     /// <param name="version">Guild outbox position for the published state.</param>
+    /// <param name="originOperationId">ID of the operation that caused this change, if any.</param>
     /// <param name="cancellationToken">Cancels the underlying I/O and waiting operations.</param>
     /// <returns>A task that completes when the operation and its required side effects finish.</returns>
-    Task PublishServerSettingsAsync(ulong guildId, string itemEventName, long version, CancellationToken cancellationToken);
+    Task PublishServerSettingsAsync(
+        ulong guildId,
+        string itemEventName,
+        long version,
+        string? originOperationId,
+        CancellationToken cancellationToken
+    );
 }

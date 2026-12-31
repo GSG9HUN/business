@@ -1,0 +1,35 @@
+name: Nightly live Discord E2E
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-e2e
+  cancel-in-progress: false
+
+jobs:
+  live:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check real Discord membership, Lavalink and mobile API
+        env:
+          E2E_DISCORD_TOKEN: ${{ secrets.E2E_DISCORD_TOKEN }}
+          DISCORD_TEST_GUILD_ID: ${{ secrets.DISCORD_TEST_GUILD_ID }}
+        run: bash tests/Live/verify.sh
+      - name: Upload sanitized test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-e2e
+          path: TestResults/live-e2e.txt
+          if-no-files-found: warn

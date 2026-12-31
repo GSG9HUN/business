@@ -3,7 +3,7 @@ package com.dc.melodiasmario.feature.audioeffect.ui
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
-import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.Res
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_applied
 import com.dc.melodiasmario.feature.audioeffect.generated.resources.audio_effects_failed
@@ -24,14 +24,14 @@ internal data class AudioEffectsEffectMessages(
 
     /** Returns feedback for a terminal outcome for a message effect. */
     fun toastDataFor(effect: AudioEffectsEffect.Message): MToastData = when (effect) {
-        AudioEffectsEffect.Message.Applied -> success(message = applied, operation = ToastOperation.Effects)
-        AudioEffectsEffect.Message.PresetSaved -> success(message = presetSaved, operation = ToastOperation.Presets)
-        AudioEffectsEffect.Message.PresetDeleted -> success(message = presetDeleted, operation = ToastOperation.Presets)
+        AudioEffectsEffect.Message.Applied -> success(message = applied, operation = FeedbackOperation.Effects)
+        AudioEffectsEffect.Message.PresetSaved -> success(message = presetSaved, operation = FeedbackOperation.Presets)
+        AudioEffectsEffect.Message.PresetDeleted -> success(message = presetDeleted, operation = FeedbackOperation.Presets)
         AudioEffectsEffect.Message.Failed -> error(message = failed)
         AudioEffectsEffect.Message.TimedOut -> warning(message = timedOut)
     }
 
-    private fun success(message: String, operation: ToastOperation?): MToastData = MToastData(
+    private fun success(message: String, operation: FeedbackOperation?): MToastData = MToastData(
         message = message,
         type = MToastType.Success,
         operation = operation

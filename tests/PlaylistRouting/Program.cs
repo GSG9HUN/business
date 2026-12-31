@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using MelodiasMario.MobileGateway.Clients;
+using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Contracts.Owner.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.PlaylistIntegration;

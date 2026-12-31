@@ -17,6 +17,10 @@ public class BotControlCommandsConfiguration : IEntityTypeConfiguration<BotContr
         builder.Property(entity => entity.CommandId)
             .HasColumnName("command_id")
             .IsRequired();
+
+        builder.Property(entity => entity.OriginOperationId)
+            .HasColumnName("origin_operation_id");
+
         builder.Property(entity => entity.Type)
             .HasColumnName("type")
             .IsRequired();

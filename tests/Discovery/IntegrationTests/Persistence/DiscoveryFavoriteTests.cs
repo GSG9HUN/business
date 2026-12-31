@@ -25,6 +25,14 @@ public sealed class DiscoveryFavoriteTests
         await using var install = owner.CreateCommand(favorites);
         await install.ExecuteNonQueryAsync();
 
+        foreach (var migration in new[] { "003_readiness.sql", "004_favorite_realtime.sql", "005_operation_origin.sql" })
+        {
+            var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, migration));
+            await using var apply = owner.CreateCommand(script);
+
+            await apply.ExecuteNonQueryAsync();
+        }
+
         var connection = new NpgsqlConnectionStringBuilder(container.GetConnectionString())
         {
             Username = "discovery_runtime",

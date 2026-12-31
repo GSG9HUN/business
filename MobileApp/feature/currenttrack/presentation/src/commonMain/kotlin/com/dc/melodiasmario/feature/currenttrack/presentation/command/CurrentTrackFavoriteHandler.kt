@@ -3,6 +3,8 @@ package com.dc.melodiasmario.feature.currenttrack.presentation.command
 import com.dc.melodiasmario.core.domain.discovery.usecase.GetCurrentFavoriteUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.SaveCurrentFavoriteUseCase
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.currenttrack.presentation.CurrentTrackEffect
@@ -113,6 +115,7 @@ internal class CurrentTrackFavoriteHandler(
                 uiState = uiState,
                 effects = effects,
                 failureEffect = CurrentTrackEffect.Message.FavoriteFailed,
+                successOperation = FeedbackOperation.Favorites,
                 onSuccessWithData = { currentUiState, savedFavorite ->
                     currentUiState.copy(
                         favorite = savedFavorite.takeIf { savedTrackFavorite ->
@@ -127,14 +130,15 @@ internal class CurrentTrackFavoriteHandler(
                 },
                 onError = { currentUiState, _ -> currentUiState.copy(favorite = favorite.copy(hasError = true)) },
                 afterSuccessWithData = { savedFavorite ->
-                    effects.emit(
-                        value = savedFavorite.takeIf { favorite ->
-                            favorite.trackUri == trackUri
-                                && favorite.favoriteId != null
-                        }
-                            ?.let { CurrentTrackEffect.Message.FavoriteSaved }
-                            ?: CurrentTrackEffect.Message.FavoriteFailed
-                    )
+                    if (savedFavorite.trackUri == trackUri
+                        && savedFavorite.favoriteId != null) {
+                        effects.emitSuccess(
+                            value = CurrentTrackEffect.Message.FavoriteSaved,
+                            operation = FeedbackOperation.Favorites
+                        )
+                    } else {
+                        effects.emit(value = CurrentTrackEffect.Message.FavoriteFailed)
+                    }
                 }
             )
     }
@@ -152,6 +156,7 @@ internal class CurrentTrackFavoriteHandler(
                 uiState = uiState,
                 effects = effects,
                 successEffect = CurrentTrackEffect.Message.FavoriteRemoved,
+                successOperation = FeedbackOperation.Favorites,
                 failureEffect = CurrentTrackEffect.Message.FavoriteFailed,
                 onSuccess = { currentUiState ->
                     currentUiState.copy(favorite = CurrentTrackFavoriteUiState(trackUri = trackUri))

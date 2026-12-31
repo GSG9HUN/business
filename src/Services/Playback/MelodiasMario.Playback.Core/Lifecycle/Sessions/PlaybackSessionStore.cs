@@ -143,14 +143,25 @@ public sealed class PlaybackSessionStore<TFilters> : IPlaybackStartSessions, ILi
         bool IsOwner() => state.Joining && !state.Closing && ReferenceEquals(state.Player, handle);
         lock (state.Sync)
         {
-            if (!IsOwner()) throw new PlaybackSessionExpiredException();
-            if (state.AudioLoaded) return;
+            if (!IsOwner())
+            {
+                throw new PlaybackSessionExpiredException();
+            }
+
+            if (state.AudioLoaded)
+            {
+                return;
+            }
         }
 
         var saved = await read();
         lock (state.Sync)
         {
-            if (!IsOwner()) throw new PlaybackSessionExpiredException();
+            if (!IsOwner())
+            {
+                throw new PlaybackSessionExpiredException();
+            }
+
             state.ConfirmedVolume ??= saved.Volume;
             state.ConfirmedFilters ??= saved.Filters;
             state.AudioLoaded = true;

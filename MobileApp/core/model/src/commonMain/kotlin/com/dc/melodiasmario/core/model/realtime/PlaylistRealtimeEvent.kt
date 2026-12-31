@@ -5,5 +5,6 @@ data class PlaylistRealtimeEvent(
     override val guildId: String,
     override val eventName: String,
     val playlistId: String,
-    val version: Long
+    val version: Long,
+    override val originOperationId: String? = null
 ) : RealtimeEvent

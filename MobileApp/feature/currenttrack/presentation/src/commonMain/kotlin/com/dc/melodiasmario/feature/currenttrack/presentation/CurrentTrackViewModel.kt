@@ -32,8 +32,10 @@ import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
@@ -170,7 +172,7 @@ class CurrentTrackViewModel(
                         BotControlCommandTypes.SET_VOLUME -> CurrentTrackEffect.Message.VolumeSucceeded
                         else -> CurrentTrackEffect.Message.BotCommandSucceeded(commandType = command.type)
                     }
-                    _effect.emit(value = completionEffect)
+                    _effect.emitSuccess(value = completionEffect, operation = FeedbackOperation.fromCommand(commandType = command.type))
                 },
                 onFailed = { errorKey ->
                     if (command.type == BotControlCommandTypes.MOVE_TO_INDEX && observeCurrentPlaybackMonitorUseCase().value.isConnected) {

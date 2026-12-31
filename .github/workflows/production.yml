@@ -9,16 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  services:
+  checks:
     if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/dotnet-microservices.yml
-  windows:
-    if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/dotnet-desktop.yml
+    uses: ./.github/workflows/ci.yml
 
   deploy:
-    needs: [services, windows]
-    if: github.ref == 'refs/heads/main' && vars.MS_DEPLOY_ENABLED == 'true'
+    needs: checks
+    if: github.ref == 'refs/heads/main' && needs.checks.outputs.backend == 'true' && vars.MS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 45

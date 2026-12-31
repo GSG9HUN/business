@@ -1,0 +1,24 @@
+name: Production configuration and rollback
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  production-operations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release workflows and production shell syntax
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck="" .github/workflows/*.yml
+          python3 -m py_compile tools/ci/changes.py tests/Live/discord.py tests/LocalStack/check.py
+          for script in deploy/production/*.sh tests/Production/*.sh tests/Live/*.sh; do bash -n "$script"; done
+          systemd-analyze verify deploy/production/melodias-backup.{service,timer}
+      - name: Exercise the release archive and simulate rollback without deployment
+        run: bash tests/Production/release.sh
+      - name: Verify the production overlay with simulated Discord and Lavalink
+        run: bash tests/Production/verify.sh

@@ -15,7 +15,8 @@ data class QueueRealtimeEventDto(
     val snapshot: QueueDto,
     val version: Long = 0L,
     val reset: Boolean = false,
-    val streamVersion: Long? = null
+    val streamVersion: Long? = null,
+    val originOperationId: String? = null
 ) {
 
     /** Maps the transport payload to the shared queue model. */
@@ -23,6 +24,7 @@ data class QueueRealtimeEventDto(
         return QueueRealtimeEvent(
             guildId = guildId,
             eventName = eventName,
+            originOperationId = originOperationId,
             updatedAtUtc = updatedAtUtc,
             snapshot = snapshot.toDomain(),
             version = version,

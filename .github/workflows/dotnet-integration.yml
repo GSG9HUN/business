@@ -1,0 +1,56 @@
+name: Integration and storage
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  owner-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        owner: [InternalHttp, Identity, Playback, Playlists, Discovery]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Run standalone service tests against disposable storage
+        run: dotnet test "tests/${{ matrix.owner }}" --filter "Category!=E2E" --logger trx --results-directory TestResults
+      - name: Run the Linux JVM ownership test with the real process guard
+        if: matrix.owner == 'Playback'
+        run: bash deploy/local/test-lavalink-fence.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests-${{ matrix.owner }}
+          path: TestResults/*.trx
+          if-no-files-found: error
+
+  playlist-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify playlist writes, restart and Identity outage
+        run: bash tests/PlaylistRouting/verify.sh
+
+  discovery-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Discovery routing, restart and provider outage
+        run: bash tests/DiscoveryRouting/verify.sh
+
+  local-microservices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify fresh databases, isolated stack, restart and backup restore
+        run: bash tests/LocalStack/verify.sh

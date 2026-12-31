@@ -24,6 +24,30 @@ A single `RealtimeSession` belongs to the singleton `RealtimeRepositoryImpl`. Us
 
 Current Track, Discovery, Audio Effects and Server Settings also consume the shared playback monitor. Current Track, Discovery, Queue, Audio Effects, Playlist Tracks and Server Settings supply `CommandRealtime.events` to the command coordinator. Command results must survive a pending screen refresh. They are collected separately without conflation.
 
+### Foreground notifications
+
+**Purpose:** `ObserveRealtimeNoticesUseCase` observes accepted events through the active session. `RealtimeNotices.kt` maps the business name to Hungarian and English resources. The following 34 names have foreground feedback. The mobile app uses 24 SignalR targets to transport 38 business and command names. Snapshot and delta targets can carry different operations in `eventName`.
+
+| Topic | Business events | Delivery |
+| --- | --- | --- |
+| Playback | `PlaybackSnapshotChanged`, `CurrentTrackChanged`, `PlaybackStarted`, `PlaybackPaused`, `PlaybackResumed`, `PlaybackRestarted`, `PlaybackStopped`, `PlaybackPreviousStarted`, `RepeatModeChanged`, `PlaybackPositionChanged`, `PlaybackLoadFailed` | Snapshot or validated delta. Load failures use error feedback. |
+| Volume | `VolumeChanged` | Confirmed volume update |
+| Queue | `QueueSnapshotChanged`, `QueueItemsAdded`, `QueueItemRemoved`, `QueueCleared`, `QueueShuffled`, `QueueItemMoved`, `QueueItemClaimed` | Snapshot or validated queue change |
+| BotStatus | `GuildBotStatusChanged`, `BotJoinedVoiceChannel`, `BotLeftVoiceChannel`, `BotVoiceUserCountChanged` | Guild status update |
+| AudioEffects | `AudioEffectsChanged`, `AudioEffectPresetsChanged` | Sound or preset invalidation |
+| Settings | `ServerSettingsChanged` | Guild preferences invalidation |
+| Playlists | `PlaylistCreated`, `PlaylistUpdated`, `PlaylistDeleted`, `PlaylistTracksChanged` | Independent playlist revisions. The wildcard baseline is silent. |
+| Favorites | `FavoritesChanged` | Per-revision account change |
+| Guilds | `GuildListChanged`, `GuildMembershipChanged`, `GuildAccessChanged` | One account notification per observed revision batch |
+
+**Validation Checks:**
+
+- `BotControlCommandCreated`, `BotControlCommandStarted`, `BotControlCommandSucceeded` and `BotControlCommandFailed` belong to the initiating feature. They do not create a second generic notification.
+- Playback and Playlists store `originOperationId` with each mobile change. The gateway forwards it on snapshots and deltas. The mobile reducers replace the previous origin even when the new value is null. Stream versions still validate state independently.
+- Discovery keeps the most recent 32 favorite origins per user, including null entries for unrelated changes. The gateway publishes them in revision order. A gap beyond the retained history generates one additional uncorrelated invalidation. An initial baseline or a revision rollback resets state silently.
+- A later command or queue update can advance the guild head without superseding a playback snapshot. A newer playback revision still requires recovery. Initial captures, reset snapshots and rejected deltas do not create notices. Recovery restores current state without replaying every missed change.
+- Notifications here are in-app toasts. A local success can suppress one equivalent event with the same operation ID. Other clients, Discord, failed operations and events without an origin remain visible. The Android media notification has a separate lifecycle.
+
 ## Subfolders
 
 ### session/

@@ -32,11 +32,14 @@ public sealed class PlaybackCommandClient(HttpClient client, InternalClientSetti
             client.BaseAddress = settings.BaseAddress;
             client.Timeout = TimeSpan.FromSeconds(10);
             client.MaxResponseContentBufferSize = 16 * 1024 * 1024;
-        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false
-        }).RedactLoggedHeaders(_ => true);
+        })
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false
+            })
+            .AddHttpMessageHandler<OperationHeaderHandler>()
+            .RedactLoggedHeaders(_ => true);
 
         services.AddSingleton(provider => new PlaybackOwnerTransport(provider.GetRequiredService<IHttpClientFactory>(), settings));
         services.AddScoped<IPlaybackCommandBridge>(provider => new PlaybackCommandClient(

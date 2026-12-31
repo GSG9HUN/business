@@ -99,15 +99,21 @@ public sealed class AudioLeaveLifecycleTests
         Assert.Equal(new TwentyFourSevenSettingsRecord(true, 33, 44), result);
         _voice.Verify(v => v.SetTwentyFourSevenSettingsAsync(123, true, 33, 44, default), Times.Once);
 
-        var recover = new RecoverPersistentVoiceUseCase(_gate, _voice.Object, _sessions, _queue.Object, TimeProvider.System);
+        var recover = new RecoverPersistentVoiceUseCase(
+            _gate,
+            _voice.Object,
+            _sessions,
+            _queue.Object,
+            new VoiceRecoveryCache(TimeProvider.System)
+        );
         var calls = 0;
         await recover.ExecuteAsync(123, _ => throw new InvalidOperationException(), async (target, token) =>
         {
             Assert.Equal(new VoiceRecoveryDestination(33, 44, true), target);
             calls++;
             await recover.ExecuteAsync(123, _ => throw new InvalidOperationException(),
-                (_, _) => throw new InvalidOperationException("Duplicate recovery"), token);
-        }, default);
+                (_, _) => throw new InvalidOperationException("Duplicate recovery"), null, token);
+        }, null, default);
         Assert.Equal(1, calls);
         _queue.VerifyNoOtherCalls();
     }
@@ -116,12 +122,18 @@ public sealed class AudioLeaveLifecycleTests
     public async Task NoRecoveryWithoutPersistentModeOrRememberedMusic()
     {
         _voice.Setup(v => v.GetTwentyFourSevenSettingsAsync(123, default)).ReturnsAsync(new TwentyFourSevenSettingsRecord(false, 33, 44));
-        var recover = new RecoverPersistentVoiceUseCase(_gate, _voice.Object, _sessions, _queue.Object, TimeProvider.System);
+        var recover = new RecoverPersistentVoiceUseCase(
+            _gate,
+            _voice.Object,
+            _sessions,
+            _queue.Object,
+            new VoiceRecoveryCache(TimeProvider.System)
+        );
         await recover.ExecuteAsync(123, _ => throw new InvalidOperationException(), (target, _) =>
         {
             Assert.Null(target);
             return Task.CompletedTask;
-        }, default);
+        }, null, default);
         _queue.VerifyNoOtherCalls();
     }
 

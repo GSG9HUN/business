@@ -4,5 +4,6 @@ package com.dc.melodiasmario.core.model.realtime
 data class UserRealtimeEvent(
     val eventName: String,
     val updatedAtUtc: String,
-    val reset: Boolean = false
+    val reset: Boolean = false,
+    val originOperationId: String? = null
 ): MobileRealtimeEvent

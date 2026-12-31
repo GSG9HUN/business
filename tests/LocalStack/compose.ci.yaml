@@ -7,7 +7,8 @@ services:
   yt-cipher:
     image: python:3.13-alpine
     command: ["sleep", "infinity"]
-  lavalink:
+  lavalink: &simulated-lavalink
+    build: !reset null
     image: python:3.13-alpine
     volumes:
       - ./tests/DiscoveryRouting/provider.py:/provider.py:ro
@@ -17,5 +18,8 @@ services:
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',2333),2).close()"]
       interval: 3s
+  lavalink-backup:
+    <<: *simulated-lavalink
+    build: !reset null
   mobile-gateway:
     ports: !override ["127.0.0.1::8080"]

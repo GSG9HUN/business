@@ -7,6 +7,8 @@ import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
 import com.dc.melodiasmario.core.model.audioeffect.AudioEffectCommand
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEffect
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
@@ -135,7 +137,13 @@ internal class AudioEffectsCommandHandler(
                         uiState.update { currentUiState -> currentUiState.copy(synchronized = refreshed) }
 
                         if (refreshed) {
-                            effects.emit(value = completionEffect)
+                            val operation = if (completionEffect == AudioEffectsEffect.Message.Applied) {
+                                FeedbackOperation.Effects
+                            } else {
+                                FeedbackOperation.Presets
+                            }
+
+                            effects.emitSuccess(value = completionEffect, operation = operation)
                         }
                     }
                 }

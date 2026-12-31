@@ -9,6 +9,7 @@ namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 /// </summary>
 internal static class QueueDeltaBuilder
 {
+    /// <summary>Compares equivalent wire payloads, including the origin of the current revision.</summary>
     internal static QueueDeltaEvent? Select(QueueSnapshotEvent previous, QueueSnapshotEvent current)
     {
         if (current.Reset || previous.StreamVersion is not { } last || current.StreamVersion is not { } next
@@ -20,7 +21,18 @@ internal static class QueueDeltaBuilder
         }
 
         var delta = Create(previous.Snapshot, current.Snapshot, current.EventName, current.Version, next, current.UpdatedAtUtc);
-        return delta is not null && RealtimeMetrics.IsSmaller(current, delta) ? delta : null;
+
+        if (delta is null)
+        {
+            return null;
+        }
+
+        delta = delta with
+        {
+            OriginOperationId = current.OriginOperationId
+        };
+
+        return RealtimeMetrics.IsSmaller(current, delta) ? delta : null;
     }
 
     private static QueueDeltaEvent? Create(QueueResponse previous, QueueResponse current, string eventName, long version, long streamVersion, DateTimeOffset updatedAtUtc)

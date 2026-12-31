@@ -19,7 +19,10 @@ public sealed class ProcessFenceTests
     {
         var fence = new LavalinkProcessFence(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
         Assert.False(await fence.RevokeAsync(Primary, Backup, 1, default));
-        Assert.False(await fence.RevokeAsync(Primary, Primary with { Id = "different" }, 1, default));
+        Assert.False(await fence.RevokeAsync(Primary, Primary with
+        {
+            Id = "different"
+        }, 1, default));
         Assert.False(await fence.RevokeAsync(Primary, new NodeSession(new Uri("http://elsewhere"), "three"), 1, default));
         Assert.False(await new LavalinkProcessFence(null).RevokeAsync(Primary, Backup, 1, default));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>

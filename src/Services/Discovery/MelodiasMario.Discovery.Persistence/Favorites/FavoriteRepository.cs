@@ -5,7 +5,7 @@ using Npgsql;
 namespace MelodiasMario.Discovery.Persistence.Favorites;
 
 /// <summary>Owner-scoped SQL. Concurrent duplicate saves return the original row and preserve its metadata.</summary>
-public sealed class FavoriteRepository(NpgsqlDataSource dataSource) : IFavoriteRepository
+public sealed class FavoriteRepository(NpgsqlDataSource dataSource, Func<string?>? currentOperation = null) : IFavoriteRepository
 {
     private const string Columns = "id, track_identifier, title, author";
 
@@ -15,15 +15,23 @@ public sealed class FavoriteRepository(NpgsqlDataSource dataSource) : IFavoriteR
         return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
     }
 
-    public async Task<FavoriteTrackRecord> AddAsync(ulong userId, string trackKey, string trackIdentifier, string title,
-        string author, CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<FavoriteTrackRecord> AddAsync(
+        ulong userId,
+        string trackKey,
+        string trackIdentifier,
+        string title,
+        string author,
+        CancellationToken cancellationToken
+    )
     {
         await using var command = Command($"""
+            WITH origin AS MATERIALIZED (SELECT set_config('melodias.origin_operation_id', $6, true))
             INSERT INTO public.favorite_track(user_id, track_key, track_identifier, title, author)
-            VALUES ($1, $2, $3, $4, $5)
+            SELECT $1, $2, $3, $4, $5 FROM origin
             ON CONFLICT (user_id, track_key) DO UPDATE SET track_key = EXCLUDED.track_key
             RETURNING {Columns}
-            """, userId, trackKey, trackIdentifier, title, author);
+            """, userId, trackKey, trackIdentifier, title, author, currentOperation?.Invoke() ?? string.Empty);
         return (await ReadAsync(command, cancellationToken)).Single();
     }
 
@@ -47,9 +55,19 @@ public sealed class FavoriteRepository(NpgsqlDataSource dataSource) : IFavoriteR
         return (await ReadAsync(command, cancellationToken)).SingleOrDefault();
     }
 
+    /// <inheritdoc />
     public async Task<bool> RemoveAsync(ulong userId, long id, CancellationToken cancellationToken)
     {
-        await using var command = Command("DELETE FROM public.favorite_track WHERE user_id = $1 AND id = $2", userId, id);
+        await using var command = Command(
+            """
+            WITH origin AS MATERIALIZED (SELECT set_config('melodias.origin_operation_id', $3, true))
+            DELETE FROM public.favorite_track USING origin WHERE user_id = $1 AND id = $2
+            """,
+            userId,
+            id,
+            currentOperation?.Invoke() ?? string.Empty
+        );
+
         return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 

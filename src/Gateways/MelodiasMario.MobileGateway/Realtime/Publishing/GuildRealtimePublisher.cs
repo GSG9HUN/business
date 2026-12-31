@@ -137,7 +137,15 @@ public sealed class GuildRealtimePublisher(
     }
 
     /// <inheritdoc/>
-    public async Task PublishPlaybackAsync(ulong guildId, string eventName, long version, string? payloadJson, long? streamVersion, CancellationToken cancellationToken = default)
+    public async Task PublishPlaybackAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? payloadJson,
+        long? streamVersion,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    )
     {
         if (eventName == RealtimeCallbackNames.VolumeChanged)
         {
@@ -154,7 +162,14 @@ public sealed class GuildRealtimePublisher(
                 return;
             }
 
-            var update = new VolumeChangedEvent(guildId.ToString(), eventName, DateTimeOffset.UtcNow, volume, version);
+            var update = new VolumeChangedEvent(
+                GuildId: guildId.ToString(),
+                EventName: eventName,
+                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                VolumePercent: volume,
+                Version: version,
+                OriginOperationId: originOperationId
+            );
             await PublishGuildEventAsync(guildId, eventName, eventName, update, cancellationToken);
             return;
         }
@@ -179,7 +194,16 @@ public sealed class GuildRealtimePublisher(
                     return;
                 }
 
-                await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.PlaybackStateDelta, state, cancellationToken);
+                await PublishGuildEventAsync(
+                    guildId,
+                    eventName,
+                    RealtimeCallbackNames.PlaybackStateDelta,
+                    state with
+                    {
+                        OriginOperationId = originOperationId
+                    },
+                    cancellationToken
+                );
                 return;
 
             case PlaybackDeltaSources.RepeatModeChanged:
@@ -191,25 +215,61 @@ public sealed class GuildRealtimePublisher(
                     return;
                 }
 
-                await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.RepeatModeDelta, repeat, cancellationToken);
+                await PublishGuildEventAsync(
+                    guildId,
+                    eventName,
+                    RealtimeCallbackNames.RepeatModeDelta,
+                    repeat with
+                    {
+                        OriginOperationId = originOperationId
+                    },
+                    cancellationToken
+                );
                 return;
         }
 
         var snapshot = await snapshotProvider.GetPlaybackSnapshotAsync(guildId, cancellationToken);
         var fence = await bridge.PollAsync(guildId, null, cancellationToken);
 
-        if (fence.GuildId != guildId || fence.Head != version || streamVersion is null || fence.PlaybackVersion != streamVersion)
+        // A terminal command or a queue change advances the guild head without changing playback.
+        if (snapshot.GuildId != guildId.ToString()
+            || fence.GuildId != guildId
+            || fence.Head < version
+            || streamVersion is null
+            || fence.PlaybackVersion != streamVersion)
         {
             subscriptions.RequestSnapshot(guildId, RealtimeTopic.Playback);
             return;
         }
 
-        var updateSnapshot = new PlaybackSnapshotEvent(guildId.ToString(), eventName, DateTimeOffset.UtcNow, snapshot, version, StreamVersion: streamVersion);
-        await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.PlaybackSnapshotChanged, updateSnapshot, cancellationToken);
+        var updateSnapshot = new PlaybackSnapshotEvent(
+            GuildId: snapshot.GuildId,
+            EventName: eventName,
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Snapshot: snapshot,
+            Version: version,
+            StreamVersion: streamVersion,
+            OriginOperationId: originOperationId
+        );
+
+        await PublishGuildEventAsync(
+            guildId,
+            eventName,
+            RealtimeCallbackNames.PlaybackSnapshotChanged,
+            updateSnapshot,
+            cancellationToken
+        );
     }
 
     /// <inheritdoc/>
-    public async Task PublishQueueAsync(ulong guildId, string eventName, long version, long? streamVersion, CancellationToken cancellationToken = default)
+    public async Task PublishQueueAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        long? streamVersion,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    )
     {
         var recipients = subscriptions.QueueRecipients(guildId);
 
@@ -233,7 +293,8 @@ public sealed class GuildRealtimePublisher(
             UpdatedAtUtc: DateTimeOffset.UtcNow,
             Snapshot: snapshot,
             Version: version,
-            StreamVersion: streamVersion
+            StreamVersion: streamVersion,
+            OriginOperationId: originOperationId
         );
 
         var choices = new Dictionary<QueueSnapshotEvent, QueueDeltaEvent?>(ReferenceEqualityComparer.Instance);
@@ -328,7 +389,13 @@ public sealed class GuildRealtimePublisher(
     }
 
     /// <inheritdoc/>
-    public async Task PublishGuildBotStatusAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
+    public async Task PublishGuildBotStatusAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    )
     {
         if (!subscriptions.HasSubscribers(guildId, RealtimeTopic.BotStatus))
         {
@@ -336,32 +403,53 @@ public sealed class GuildRealtimePublisher(
         }
 
         var snapshot = await snapshotProvider.GetGuildBotStatusSnapshotAsync(guildId, cancellationToken);
-        var payload = new GuildBotStatusEvent(GuildId: guildId.ToString(), EventName: eventName, UpdatedAtUtc: DateTimeOffset.UtcNow, Snapshot: snapshot, Version: version);
+        var payload = new GuildBotStatusEvent(
+            GuildId: guildId.ToString(),
+            EventName: eventName,
+            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            Snapshot: snapshot,
+            Version: version,
+            OriginOperationId: originOperationId
+        );
 
         await PublishGuildEventAsync(guildId, eventName, RealtimeCallbackNames.GuildBotStatusChanged, payload, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task PublishAudioEffectsAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken = default)
+    public async Task PublishAudioEffectsAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? originOperationId,
+        CancellationToken cancellationToken = default
+    )
     {
         var payload = new AudioEffectsRealtimeEvent(
             GuildId: guildId.ToString(),
             EventName: eventName,
             UpdatedAtUtc: DateTimeOffset.UtcNow,
-            Version: version
+            Version: version,
+            OriginOperationId: originOperationId
         );
 
         await PublishGuildEventAsync(guildId, eventName, eventName, payload, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task PublishServerSettingsAsync(ulong guildId, string eventName, long version, CancellationToken cancellationToken)
+    public Task PublishServerSettingsAsync(
+        ulong guildId,
+        string eventName,
+        long version,
+        string? originOperationId,
+        CancellationToken cancellationToken
+    )
     {
         var payload = new ServerSettingsRealtimeEvent(
             GuildId: guildId.ToString(),
             EventName: eventName,
             UpdatedAtUtc: DateTimeOffset.UtcNow,
-            Version: version
+            Version: version,
+            OriginOperationId: originOperationId
         );
 
         return PublishGuildEventAsync(guildId, eventName, eventName, payload, cancellationToken);

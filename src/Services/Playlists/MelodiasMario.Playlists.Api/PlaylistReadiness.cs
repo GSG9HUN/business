@@ -16,7 +16,7 @@ internal sealed class PlaylistReadiness(PlaylistDbContext db, IHttpClientFactory
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.CommandText = """
             SELECT current_database() = 'playlist_db' AND current_user = 'playlist_runtime'
-            AND (SELECT array_agg(version ORDER BY version) FROM playlist_schema_migrations) = ARRAY[1,2,3]
+            AND (SELECT array_agg(version ORDER BY version) FROM playlist_schema_migrations) = ARRAY[1,2,3,4,5]
             AND has_table_privilege(current_user, 'playlist_event_heads', 'SELECT')
             AND has_table_privilege(current_user, 'playlist_outbox', 'SELECT')
             AND NOT has_table_privilege(current_user, 'playlist_outbox', 'INSERT,UPDATE,DELETE,TRUNCATE')

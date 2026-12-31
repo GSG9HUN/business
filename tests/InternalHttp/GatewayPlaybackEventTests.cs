@@ -76,7 +76,7 @@ public sealed class GatewayPlaybackEventTests
             Version = 7
         });
         Page(null, 7);
-        _guilds.SetupSequence(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), default))
+        _guilds.SetupSequence(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), null, default))
             .ThrowsAsync(new IOException()).Returns(Task.CompletedTask);
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
@@ -87,7 +87,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.Equal(5, _cursor.Version);
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", 6, It.IsAny<long?>(), default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", 6, It.IsAny<long?>(), null, default), Times.Exactly(2));
         _feed.Verify(x => x.PollAsync(123, 5, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
@@ -97,7 +97,7 @@ public sealed class GatewayPlaybackEventTests
         Page(5, 7, QueueEvent(6));
         Page(6, 7, QueueEvent(7));
         Page(null, 7);
-        _guilds.Setup(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), default)).Returns(Task.CompletedTask);
+        _guilds.Setup(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), null, default)).Returns(Task.CompletedTask);
         await using var playback = await StartFeedAsync();
         await using var gateway = await StartGatewayAsync(playback);
         await using var scope = gateway.Services.CreateAsyncScope();
@@ -109,7 +109,7 @@ public sealed class GatewayPlaybackEventTests
         Assert.False(await consumer.DrainAsync(_cursor, default));
         Assert.Equal(7, _cursor.Version);
         Assert.Equal(1, _snapshots);
-        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), default), Times.Exactly(2));
+        _guilds.Verify(x => x.PublishQueueAsync(123, "QueueCleared", It.IsAny<long>(), It.IsAny<long?>(), null, default), Times.Exactly(2));
     }
 
     [Theory]
