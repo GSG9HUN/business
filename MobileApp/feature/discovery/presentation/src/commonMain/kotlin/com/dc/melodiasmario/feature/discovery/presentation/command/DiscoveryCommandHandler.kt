@@ -3,15 +3,18 @@ package com.dc.melodiasmario.feature.discovery.presentation.command
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
+import com.dc.melodiasmario.core.domain.currenttrack.usecase.SeekTrackUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.AddToQueueUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
+import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEffect
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryEvent
 import com.dc.melodiasmario.feature.discovery.presentation.DiscoveryUiState
+import com.dc.melodiasmario.feature.discovery.presentation.LyricsPlayback
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onEach
@@ -22,6 +25,7 @@ internal class DiscoveryCommandHandler(
     private val nextTrackUseCase: NextTrackUseCase,
     private val pauseUseCase: PauseUseCase,
     private val playUseCase: PlayUseCase,
+    private val seekTrackUseCase: SeekTrackUseCase,
     private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val uiState: MutableStateFlow<DiscoveryUiState>,
     private val effects: MutableSharedFlow<DiscoveryEffect>,
@@ -37,6 +41,7 @@ internal class DiscoveryCommandHandler(
         when (event) {
             is DiscoveryEvent.AddToQueue -> addToQueue(event = event)
             is DiscoveryEvent.RemoveFavorite -> removeFavorite(event = event)
+            is DiscoveryEvent.SeekToLyric -> seekToLyric(event = event)
             DiscoveryEvent.Skip -> nextTrack()
             DiscoveryEvent.PlayPause -> playPause()
             else -> Unit
@@ -67,6 +72,42 @@ internal class DiscoveryCommandHandler(
                 successEffect = DiscoveryEffect.Message.Removed,
                 failureEffect = DiscoveryEffect.Message.Failed,
                 afterSuccess = { onFavoritesChanged() }
+            )
+    }
+
+    private suspend fun seekToLyric(event: DiscoveryEvent.SeekToLyric) {
+        val guildId = currentGuildIdProvider() ?: return
+        val playback = currentPlaybackProvider()
+        val track = playback.currentTrack?.currentTrack
+        val discoveryState = uiState.value
+        val targetSeconds = event.timestampMillis / LyricsPlayback.MILLIS_PER_SECOND
+        val knownLine = discoveryState.content.lines.any { line -> line.timestampMillis == event.timestampMillis }
+
+        if (playback.guildId != guildId
+            || playback.currentTrack?.guildId != guildId
+            || !playback.isConnected
+            || track?.isSeekable != true
+            || event.expectedPlaybackOperationId.isBlank()
+            || track.playbackOperationId != event.expectedPlaybackOperationId
+            || targetSeconds !in 0L until track.durationSeconds.toLong()
+            || discoveryState.section != DiscoverySection.Lyrics
+            || !knownLine) {
+            effects.emit(value = DiscoveryEffect.Message.Failed)
+            return
+        }
+
+        seekTrackUseCase(
+            guildId = guildId,
+            positionSeconds = targetSeconds.toInt(),
+            expectedPlaybackOperationId = event.expectedPlaybackOperationId
+        ).onEach { ensureCommandActive() }
+            .runBotCommand(
+                uiState = uiState,
+                effects = effects,
+                failureEffect = DiscoveryEffect.Message.Failed,
+                afterAccepted = { command ->
+                    onTrackPendingCommand(command, DiscoveryEffect.Message.PlaybackChanged(commandType = command.type))
+                }
             )
     }
 

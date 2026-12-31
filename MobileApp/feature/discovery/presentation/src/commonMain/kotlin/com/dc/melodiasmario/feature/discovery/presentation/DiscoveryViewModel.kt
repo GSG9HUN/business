@@ -6,6 +6,7 @@ import com.dc.melodiasmario.core.domain.botcontrol.usecase.ObserveBotCommandStat
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
+import com.dc.melodiasmario.core.domain.currenttrack.usecase.SeekTrackUseCase
 import com.dc.melodiasmario.core.domain.currentuser.usecase.GetCurrentUserUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.GetDiscoveryUseCase
 import com.dc.melodiasmario.core.domain.discovery.usecase.RemoveFavoriteUseCase
@@ -41,7 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
-/** Coordinates discovery events, Resource flows, command locking and one-time effects. */
+/** Coordinates source-bound discovery reads, lyrics timing, command locking and one-time effects. */
 @KoinViewModel
 class DiscoveryViewModel(
     private val getMusicStatusUseCase: GetMusicStatusUseCase,
@@ -51,6 +52,7 @@ class DiscoveryViewModel(
     private val nextTrackUseCase: NextTrackUseCase,
     private val pauseUseCase: PauseUseCase,
     private val playUseCase: PlayUseCase,
+    private val seekTrackUseCase: SeekTrackUseCase,
     private val removeFavoriteUseCase: RemoveFavoriteUseCase,
     private val startCurrentPlaybackMonitorUseCase: StartCurrentPlaybackMonitorUseCase,
     private val refreshCurrentPlaybackMonitorUseCase: RefreshCurrentPlaybackMonitorUseCase,
@@ -94,6 +96,7 @@ class DiscoveryViewModel(
         nextTrackUseCase = nextTrackUseCase,
         pauseUseCase = pauseUseCase,
         playUseCase = playUseCase,
+        seekTrackUseCase = seekTrackUseCase,
         removeFavoriteUseCase = removeFavoriteUseCase,
         uiState = _uiState,
         effects = _effect,
@@ -283,9 +286,26 @@ class DiscoveryViewModel(
             return
         }
 
+        val playback = playbackState.currentTrack?.takeIf { snapshot -> snapshot.guildId == currentGuildId }
         _uiState.update { discoveryState ->
+            val previous = discoveryState.currentTrack
+            val samePosition = previous?.currentTrack?.playbackOperationId == playback?.currentTrack?.playbackOperationId
+                && previous?.currentTrack?.id == playback?.currentTrack?.id
+                && previous?.positionSeconds == playback?.positionSeconds
+                && previous?.updatedAtUtc == playback?.updatedAtUtc
+                && previous?.isPlaying == playback?.isPlaying
+                && previous?.isPaused == playback?.isPaused
             discoveryState.copy(
-                currentTrack = playbackState.currentTrack?.takeIf { playback -> playback.guildId == currentGuildId },
+                currentTrack = playback,
+                lyricsPlayback = when {
+                    playback?.currentTrack == null -> null
+                    samePosition -> discoveryState.lyricsPlayback
+                    else -> LyricsPlayback(
+                        positionSeconds = playback.positionSeconds,
+                        receivedAtMillis = playbackState.lastUpdatedAtMillis,
+                        advancing = playback.isPlaying && !playback.isPaused
+                    )
+                },
                 isConnected = playbackState.isConnected
             )
         }
@@ -294,7 +314,7 @@ class DiscoveryViewModel(
             return
         }
 
-        val sourceUri = playbackState.currentTrack?.currentTrack?.id
+        val sourceUri = playback?.currentTrack?.id
 
         if (hasPlaybackSource && sourceUri == currentSourceUri) {
             return
@@ -327,7 +347,7 @@ class DiscoveryViewModel(
                 isLoading = true,
                 hasError = false,
                 content = currentUiState.content.takeIf { append }
-                    ?: currentUiState.content.copy(tracks = emptyList(), text = null, hasMore = false),
+                    ?: DiscoveryPage(),
                 recommendationBanner = recommendationBannerUiState
             )
         }
@@ -341,10 +361,10 @@ class DiscoveryViewModel(
                     onError = { currentUiState, _ -> pageFailed(uiState = currentUiState) },
                     onSuccessWithData = { currentUiState, content ->
                         when {
-                            section == DiscoverySection.Recommendations
-                                && !matchesRecommendationSource(
+                            !matchesSource(
+                                section = section,
                                 content = content,
-                                recommendationBannerUiState = recommendationBannerUiState,
+                                requestedUri = sourceTrack?.id,
                                 guildId = requestedGuildId
                             ) -> pageFailed(uiState = currentUiState)
 
@@ -372,20 +392,21 @@ class DiscoveryViewModel(
         }
     }
 
-    private fun matchesRecommendationSource(
-        content: DiscoveryPage,
-        recommendationBannerUiState: RecommendationBannerUiState?,
-        guildId: String
-    ): Boolean {
-        if (content.tracks.isEmpty()) {
+    private fun matchesSource(section: DiscoverySection, content: DiscoveryPage, requestedUri: String?, guildId: String): Boolean {
+        val needsSource = when (section) {
+            DiscoverySection.Favorites -> false
+            DiscoverySection.Recommendations -> content.tracks.isNotEmpty()
+            DiscoverySection.Lyrics -> !content.text.isNullOrBlank() || content.lines.isNotEmpty()
+        }
+
+        if (!needsSource) {
             return true
         }
 
-        val banner = recommendationBannerUiState ?: return false
         val sourceUri = playbackState.value.takeIf { playback -> playback.guildId == guildId }
             ?.currentTrack?.currentTrack?.id
-        return sourceUri == banner.sourceTrackUri
-            && (content.trackUri == null || content.trackUri == banner.sourceTrackUri)
+        return requestedUri != null && sourceUri == requestedUri
+            && (content.trackUri == null || content.trackUri == requestedUri)
     }
 
     private fun pageFailed(uiState: DiscoveryUiState): DiscoveryUiState {
@@ -393,7 +414,11 @@ class DiscoveryViewModel(
     }
 
     private fun DiscoveryEvent.isCommandEvent(): Boolean = when (this) {
-        is DiscoveryEvent.AddToQueue, is DiscoveryEvent.RemoveFavorite, DiscoveryEvent.Skip, DiscoveryEvent.PlayPause -> true
+        is DiscoveryEvent.AddToQueue,
+        is DiscoveryEvent.RemoveFavorite,
+        is DiscoveryEvent.SeekToLyric,
+        DiscoveryEvent.Skip,
+        DiscoveryEvent.PlayPause -> true
 
         else -> false
     }

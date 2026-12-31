@@ -19,6 +19,7 @@ import com.dc.melodiasmario.core.presentation.music.state.MusicStatusUiState
  * @property musicStatus Confirmed server and sound details for the info panel.
  * @property isMusicStatusLoading Whether read-only status details are being refreshed.
  * @property currentTrack Playback for the active guild, including its mini-player metadata.
+ * @property lyricsPlayback Last local playback position anchor for the lyrics timeline.
  * @property isConnected Whether the active guild's player is connected.
  */
 data class DiscoveryUiState(
@@ -32,6 +33,7 @@ data class DiscoveryUiState(
     val musicStatus: MusicStatusUiState? = null,
     val isMusicStatusLoading: Boolean = false,
     val currentTrack: CurrentTrack? = null,
+    val lyricsPlayback: LyricsPlayback? = null,
     val isConnected: Boolean = false
 ) : CommandUiState<DiscoveryUiState> {
 

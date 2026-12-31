@@ -22,9 +22,9 @@ This package has no subfolders.
 
 ### DiscoveryPage
 
-**Files:** `DiscoveryPage.kt`
+**Files:** `DiscoveryPage.kt`, `TimedLyricLine.kt`
 
-**Purpose:** Defines semantic recommendations, favorites and lyrics views without HTTP spelling, Compose or presentation dependencies. Result models are shared across Android and iOS.
+**Purpose:** Holds a single discovery result. Lyrics keep the complete `text`, the source `trackUri` when available and chronological `lines` with millisecond offsets. An empty list selects plain text.
 
 ---
 

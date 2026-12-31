@@ -9,13 +9,15 @@ using MelodiasMario.InternalHttp.Clients;
 
 namespace MelodiasMario.MobileGateway.Clients;
 
+/// <summary>Calls Discovery on behalf of the authenticated mobile user.</summary>
 public sealed class TrackDiscoveryClient(IHttpClientFactory httpClientFactory, IConfiguration configuration)
 {
     private readonly InternalClientSettings settings = InternalClientSettings.Read(configuration, "mobile-gateway", "discovery");
     private const string Favorites = "me/favorites";
 
-    public async Task<string?> GetLyricsAsync(ulong userId, string encoded, CancellationToken cancellationToken) =>
-        (await SendAsync<LyricsResponse>(userId, HttpMethod.Post, "lyrics", new LyricsRequest(encoded), cancellationToken)).Text;
+    /// <summary>Retrieves the full response, including timing when available.</summary>
+    public Task<LyricsResponse> GetLyricsAsync(ulong userId, string encoded, CancellationToken cancellationToken) =>
+        SendAsync<LyricsResponse>(userId, HttpMethod.Post, "lyrics", new LyricsRequest(encoded), cancellationToken);
 
     public async Task<IReadOnlyList<string>> RecommendAsync(ulong? userId, string source, string identifier, CancellationToken cancellationToken) =>
         (await SendAsync<RadioResponse>(userId, HttpMethod.Post, "recommendations", new RadioRequest(source, identifier), cancellationToken)).Tracks;

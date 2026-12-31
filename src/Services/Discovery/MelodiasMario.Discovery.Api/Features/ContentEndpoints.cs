@@ -18,6 +18,7 @@ namespace MelodiasMario.Discovery.Api.Features;
 /// <summary>Only signed, user-scoped requests can touch favorites. Autoplay may request radio as Playback alone.</summary>
 public static class ContentEndpoints
 {
+    /// <summary>Registers authorized discovery routes, including plain and timed lyrics.</summary>
     public static void MapDiscoveryContent(this WebApplication app)
     {
         var content = app.MapGroup("/internal/v1").RequireAuthorization(InternalAuthentication.Policy)
@@ -34,7 +35,13 @@ public static class ContentEndpoints
             return Results.Ok(new PlaybackLoadResponse(result.IsPlaylist, result.Tracks));
         });
         content.MapPost("/lyrics", async (LyricsRequest request, GetLyricsUseCase getLyricsUseCase, CancellationToken ct) =>
-            new LyricsResponse(await getLyricsUseCase.ExecuteAsync(request.Encoded, ct)));
+        {
+            var lyrics = await getLyricsUseCase.ExecuteAsync(request.Encoded, ct);
+            var lines = lyrics?.Lines.Select(line => new LyricLineResponse(line.TimestampMillis, line.Text))
+                .ToArray();
+            return new LyricsResponse(lyrics?.Text, lines ?? []);
+        });
+
         content.MapPost("/recommendations", async (RadioRequest request, GetRecommendationsUseCase getRecommendationsUseCase, CancellationToken ct) =>
             new RadioResponse(await getRecommendationsUseCase.ExecuteAsync(request.Source, request.Identifier, ct)))
             .WithMetadata(new AllowAutomaticRadio());

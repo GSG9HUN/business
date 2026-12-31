@@ -6,6 +6,8 @@
     <string name="discovery_recommendations">Recommendations</string>
     <string name="discovery_favorites">Favorites</string>
     <string name="discovery_lyrics">Lyrics</string>
+    <string name="discovery_follow_lyrics">Back to current line</string>
+    <string name="discovery_seek_to_lyric">Play from this line</string>
     <string name="discovery_collection">Your collection · Only yours</string>
     <string name="discovery_empty_recommendations">No recommendations available. Play a track from a supported source.</string>
     <string name="discovery_empty_favorites">Save personal favorites using the heart on the player.</string>

@@ -20,7 +20,7 @@ Contains discovery presentation implemented in commonMain for Android and iOS.
 
 ### src/
 
-**Files:** `DiscoveryViewModel.kt`, `command/DiscoveryCommandHandler.kt`, `DiscoveryUiState.kt`, `RecommendationBannerUiState.kt`, `DiscoveryEvent.kt`, `DiscoveryEffect.kt`, `DiscoveryModule.kt`.
+**Files:** `DiscoveryViewModel.kt`, `command/DiscoveryCommandHandler.kt`, `DiscoveryUiState.kt`, `LyricsPlayback.kt`, `RecommendationBannerUiState.kt`, `DiscoveryEvent.kt`, `DiscoveryEffect.kt`, `DiscoveryModule.kt`, `DiscoveryViewModelTest.kt`, `LyricsPlaybackTest.kt`.
 
 **Purpose:** Defines Compose-independent state and lifecycle-bound operations; `commonTest` contains intentionally unimplemented cases.
 
@@ -29,6 +29,12 @@ Contains discovery presentation implemented in commonMain for Android and iOS.
 ### DiscoveryViewModel
 
 **Purpose:** Keeps personal reads separate from guild playback commands and preserves coroutine cancellation. Dependencies point to core domain/model/presentation; there is no UI dependency.
+
+---
+
+### LyricsPlayback
+
+**Purpose:** Computes active line indices from the local receipt time of the playback position. A paused track keeps its reported position. While playing, the timeline waits for the next timestamp without polling the gateway. A new monitor position replaces the previous timeline. `DiscoveryCommandHandler` validates the guild, playback attempt, line and seek range before calling `SeekTrackUseCase`.
 
 ## Related Components
 

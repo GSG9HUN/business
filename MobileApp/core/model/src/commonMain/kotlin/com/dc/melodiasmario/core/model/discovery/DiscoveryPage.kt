@@ -9,7 +9,8 @@ package com.dc.melodiasmario.core.model.discovery
  * @property title Lyrics source title.
  * @property artist Lyrics source artist.
  * @property favoriteId Confirmed personal identity for the current source, or null.
- * @property trackUri Source URI bound to recommendations or confirmed current-favorite state.
+ * @property trackUri Source URI for lyrics, recommendations or current-favorite state.
+ * @property lines Chronological lyric lines, empty for plain text and other sections.
  */
 data class DiscoveryPage(
     val tracks: List<DiscoveryTrack> = emptyList(),
@@ -18,5 +19,6 @@ data class DiscoveryPage(
     val title: String = "",
     val artist: String = "",
     val favoriteId: String? = null,
-    val trackUri: String? = null
+    val trackUri: String? = null,
+    val lines: List<TimedLyricLine> = emptyList()
 )
