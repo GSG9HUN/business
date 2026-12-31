@@ -13,10 +13,10 @@
     <string name="queue_action_move_up_content_description">Szám feljebb mozgatása</string>
     <string name="queue_action_move_down_content_description">Szám lejjebb mozgatása</string>
     <string name="queue_action_remove_content_description">Szám eltávolítása a sorból</string>
-    <string name="guild_status_online">Bot online</string>
-    <string name="guild_status_offline">Bot offline</string>
+    <string name="guild_status_connected">Csatlakoztatva</string>
+    <string name="guild_status_disconnected">Nincs csatlakoztatva</string>
     <string name="guild_status_unknown">Bot státusz ismeretlen</string>
-    <string name="guild_status_in_voice_channel">voice csatornában</string>
+    <string name="guild_status_in_voice_channel">fő</string>
     <string name="m_add_music_title">Zene hozzáadása</string>
     <string name="m_add_music_search_mode">Keresés</string>
     <string name="m_add_music_manual_mode">Manuális</string>

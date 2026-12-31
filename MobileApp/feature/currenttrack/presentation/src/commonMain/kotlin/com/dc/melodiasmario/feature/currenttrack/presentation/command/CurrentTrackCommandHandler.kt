@@ -1,5 +1,6 @@
 package com.dc.melodiasmario.feature.currenttrack.presentation.command
 
+import com.dc.melodiasmario.core.domain.currenttrack.usecase.JoinVoiceChannelUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.NextTrackUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
@@ -13,6 +14,7 @@ import com.dc.melodiasmario.core.domain.queue.usecase.MoveTrackToIndexUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.RemoveFromQueueUseCase
 import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
+import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.currenttrack.RepeatMode
 import com.dc.melodiasmario.core.presentation.TrackQueueCommandHandler
 import com.dc.melodiasmario.core.presentation.runAction
@@ -20,6 +22,7 @@ import com.dc.melodiasmario.core.presentation.runBotCommand
 import com.dc.melodiasmario.feature.currenttrack.presentation.CurrentTrackEffect
 import com.dc.melodiasmario.feature.currenttrack.presentation.CurrentTrackEvent
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackUiState
+import com.dc.melodiasmario.feature.currenttrack.presentation.state.NowPlayingState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -33,6 +36,7 @@ internal class CurrentTrackCommandHandler(
     private val nextTrackUseCase: NextTrackUseCase,
     private val previousTrackUseCase: PreviousTrackUseCase,
     private val playUseCase: PlayUseCase,
+    private val joinVoiceChannelUseCase: JoinVoiceChannelUseCase,
     private val pauseUseCase: PauseUseCase,
     private val setRepeatModeUseCase: SetRepeatModeUseCase,
     private val seekTrackUseCase: SeekTrackUseCase,
@@ -79,6 +83,7 @@ internal class CurrentTrackCommandHandler(
                 index = event.index,
                 trackId = event.trackId
             )
+            CurrentTrackEvent.JoinClicked -> join()
             CurrentTrackEvent.ClearQueueClicked -> trackQueueCommandHandler.clearQueue()
             is CurrentTrackEvent.VolumeRequested -> setVolume(event = event)
             is CurrentTrackEvent.SeekRequested -> seek(event = event)
@@ -200,6 +205,29 @@ internal class CurrentTrackCommandHandler(
             successEffect = CurrentTrackEffect.Message.RepeatModeChanged,
             failureEffect = CurrentTrackEffect.Message.RepeatModeChangeFailed
         )
+    }
+
+    /**
+     * Submits a join command while the bot is disconnected.
+     */
+    private suspend fun join() {
+        val guildId = currentGuildIdProvider() ?: return
+
+        if (uiState.value.nowPlayingState != NowPlayingState.Disconnected) {
+            return
+        }
+
+        joinVoiceChannelUseCase(guildId = guildId)
+            .runBotCommand(
+                uiState = uiState,
+                effects = effects,
+                failureEffect = CurrentTrackEffect.Message.BotCommandFailed(
+                    commandType = BotControlCommandTypes.JOIN,
+                    errorKey = "JoinFailed"
+                ),
+                onLoading = { state -> state.copy(actions = state.actions.copy(isJoining = true)) },
+                afterAccepted = onTrackPendingCommand
+            )
     }
 
     private suspend fun playPause() {

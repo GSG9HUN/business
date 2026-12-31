@@ -11,6 +11,7 @@ package com.dc.melodiasmario.feature.currenttrack.presentation.state
  * @property isSeekLoading Whether a seek request is awaiting acceptance or terminal completion.
  */
 data class CurrentTrackActionsUiState(
+    val isJoining: Boolean = false,
     val isCommandInFlight: Boolean = false,
     val isClearQueueLoading: Boolean = false,
     val isShuffleQueueLoading: Boolean = false,

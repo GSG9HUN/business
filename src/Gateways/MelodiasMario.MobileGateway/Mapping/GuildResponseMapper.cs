@@ -19,15 +19,10 @@ internal static class GuildResponseMapper
 
     public static GuildBotStatusResponse MapBotStatus(GuildBotStatusRecord? botStatus)
     {
-        if (botStatus is null)
-        {
-            return new GuildBotStatusResponse(false, null, 0);
-        }
-
         return new GuildBotStatusResponse(
-            botStatus.IsConnectedToVoice,
-            botStatus.ConnectedVoiceChannelName,
-            botStatus.ConnectedVoiceUserCount);
+            IsConnectedToVoice: botStatus?.IsConnectedToVoice ?? false,
+            ConnectedVoiceChannelName: botStatus?.ConnectedVoiceChannelName,
+            ConnectedVoiceUserCount: botStatus?.ConnectedVoiceUserCount ?? 0);
     }
 
     public static string? MapGuildIconUrl(GuildMembership guild)

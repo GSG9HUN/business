@@ -60,7 +60,7 @@ public sealed class TrackStartRecovery(
         // Same-track replacement cannot be disambiguated by a snapshot.
 
         if (encodedTrack == previousEncodedTrack
-            || session.Player.SessionId != nodeSessionId
+            || probe.LiveId(session.Player.SessionId) != nodeSessionId
             || !sessions.IsAttemptCurrent(session, reservation, operationId, queueItemId, encodedTrack))
         {
             return false;
@@ -71,7 +71,7 @@ public sealed class TrackStartRecovery(
         {
             var matches = await probe.IsPlayingAsync(nodeSessionId, session.GuildId, encodedTrack, deadline.Token);
             return matches
-                && session.Player.SessionId == nodeSessionId
+                && probe.LiveId(session.Player.SessionId) == nodeSessionId
                 && sessions.IsAttemptCurrent(session, reservation, operationId, queueItemId, encodedTrack);
         }
         catch (Exception ex)

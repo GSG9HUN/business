@@ -45,12 +45,16 @@ services:
     environment:
       Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics: Warning
 
-  lavalink:
+  lavalink: &managed-lavalink
+    image: "melodias-lavalink-primary:${MS_RELEASE:-local}"
     <<: *managed
     cpus: "${MS_LAVALINK_CPUS:-2.0}"
     mem_limit: "${MS_LAVALINK_MEMORY:-2g}"
     environment:
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=55.0"
+  lavalink-backup:
+    <<: *managed-lavalink
+    image: "melodias-lavalink-backup:${MS_RELEASE:-local}"
   yt-cipher:
     <<: *managed
     cpus: "${MS_CIPHER_CPUS:-1.0}"

@@ -49,7 +49,7 @@ public sealed class GatewayGuildSettingsTests
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.Equal("/api/commands/id", response.Headers.Location!.OriginalString);
-        Assert.Equal("""{"commandId":"id","type":"guild_settings","state":"pending"}""", await response.Content.ReadAsStringAsync());
+        Assert.Equal("""{"commandId":"id","type":"guildSettings","state":"pending"}""", await response.Content.ReadAsStringAsync());
         fixture.Commands.VerifyAll();
         fixture.Premium.VerifyNoOtherCalls();
         VerifyOnlySettingsReads(fixture);

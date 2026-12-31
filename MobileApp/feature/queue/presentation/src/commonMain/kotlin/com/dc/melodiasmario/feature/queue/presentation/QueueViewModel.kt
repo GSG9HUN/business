@@ -117,7 +117,7 @@ class QueueViewModel(
                 command = command,
                 onSucceeded = { _effect.emit(value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type)) },
                 onFailed = { errorKey ->
-                    if (command.type == BotControlCommandTypes.MoveToIndex && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
+                    if (command.type == BotControlCommandTypes.MOVE_TO_INDEX && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
                         refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue))
                     }
 

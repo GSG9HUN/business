@@ -13,7 +13,6 @@ public sealed class RestoreAudioEffectsUseCase(
 {
     public async Task ExecuteAsync(PlayerHandle player, CancellationToken cancellationToken)
     {
-        await persistence.SaveAudioEffectsAsync(player.GuildId, null, cancellationToken);
         var confirmed = sessions.GetConfirmedFilters(player.GuildId);
         if (confirmed is null)
         {

@@ -75,8 +75,9 @@ services:
       OVERRIDE_PLAYER_VARIANT: IAS
     networks: [media]
 
-  lavalink:
-    image: ghcr.io/lavalink-devs/lavalink:4.2.1
+  lavalink: &guarded-node
+    build: ./deploy/lavalink-fence
+    restart: unless-stopped
     depends_on: [yt-cipher]
     environment:
       LAVALINK_SERVER_PASSWORD: ${MS_NODE_KEY:?}
@@ -89,6 +90,7 @@ services:
       YANDEX_MUSIC_ACCESS_TOKEN: ${MS_YANDEX_MUSIC_ACCESS_TOKEN:-}
     volumes:
       - ./lavalink-server/application.yaml:/opt/Lavalink/application.yaml:ro
+      - lavalink-primary-fence:/mm-fence
     healthcheck:
       test: ["CMD-SHELL", 'wget -qO- --header="Authorization: $$LAVALINK_SERVER_PASSWORD" http://127.0.0.1:2333/version >/dev/null']
       interval: 10s
@@ -97,10 +99,17 @@ services:
       start_period: 40s
     networks: [voice, media]
 
+  lavalink-backup:
+    <<: *guarded-node
+    volumes:
+      - ./lavalink-server/application.yaml:/opt/Lavalink/application.yaml:ro
+      - lavalink-backup-fence:/mm-fence
+
   discovery-rest:
     image: nginx:1.28-alpine
     depends_on:
-      lavalink: {condition: service_healthy}
+      lavalink: {condition: service_started}
+      lavalink-backup: {condition: service_started}
     environment:
       NGINX_ENVSUBST_FILTER: '^(NODE_KEY|DISCOVERY_KEY)$$'
       NODE_KEY: ${MS_NODE_KEY:?}
@@ -189,7 +198,10 @@ services:
       identity: {condition: service_healthy}
       playlists: {condition: service_healthy}
       discovery: {condition: service_healthy}
-      lavalink: {condition: service_healthy}
+    volumes:
+      - ./deploy/local/ready.sh:/ready.sh:ro
+      - lavalink-primary-fence:/mm-fence/primary
+      - lavalink-backup-fence:/mm-fence/backup
     networks: [owners, playback-storage, voice, discord]
     stop_grace_period: 60s
     deploy:
@@ -212,7 +224,9 @@ services:
       BOT_PREFIX: "${MS_BOT_PREFIX:-!}"
       MUSIC_JOIN_DEADLINE: "${MS_MUSIC_JOIN_DEADLINE:-00:00:30}"
       MUSIC_LEAVE_DEADLINE: "${MS_MUSIC_LEAVE_DEADLINE:-00:00:15}"
+      MM_LAVALINK_FENCE_ROOT: /mm-fence
       LAVALINK_HOSTNAME: "lavalink"
+      LAVALINK_BACKUP_HOSTNAME: "lavalink-backup"
       LAVALINK_PASSWORD: "${MS_NODE_KEY:?}"
       LAVALINK_PORT: "2333"
       LAVALINK_SECURED: "false"
@@ -251,6 +265,8 @@ volumes:
   playlist-data:
   discovery-data:
   playback-data:
+  lavalink-primary-fence:
+  lavalink-backup-fence:
 
 networks:
   identity-storage: {internal: true}

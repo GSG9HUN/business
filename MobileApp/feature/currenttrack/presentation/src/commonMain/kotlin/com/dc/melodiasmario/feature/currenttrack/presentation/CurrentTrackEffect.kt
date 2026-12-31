@@ -12,7 +12,10 @@ sealed interface CurrentTrackEffect : MviEffect {
         data class ServerSettings(val guildId: String) : Navigation
 
         /** Opens discovery in the captured guild context. */
-        data class Discovery(val guildId: String) : Navigation
+        data class Discovery(
+            val guildId: String,
+            val favorites: Boolean = false
+        ) : Navigation
 
         /**
          * Navigates to the separate audio-effect feature for the currently selected guild.

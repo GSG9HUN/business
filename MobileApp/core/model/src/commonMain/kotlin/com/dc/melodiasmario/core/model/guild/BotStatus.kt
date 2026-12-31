@@ -1,14 +1,14 @@
 package com.dc.melodiasmario.core.model.guild
 
 /**
- * Represents bot status shared between application layers.
+ * Represents the bot's voice connection within a guild.
  *
- * @property isOnline Is online.
- * @property connectedVoiceChannelName Connected voice channel name.
- * @property connectedVoiceUserCount Connected voice user count.
+ * @property isConnectedToVoice Whether the bot is in a voice channel.
+ * @property connectedVoiceChannelName Name of the connected channel.
+ * @property connectedVoiceUserCount Number of connected users.
  */
 data class BotStatus(
-    val isOnline: Boolean,
+    val isConnectedToVoice: Boolean,
     val connectedVoiceChannelName: String? = null,
     val connectedVoiceUserCount: Int = 0
 )

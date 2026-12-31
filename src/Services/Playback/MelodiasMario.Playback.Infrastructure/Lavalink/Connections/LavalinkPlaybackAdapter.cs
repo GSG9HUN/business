@@ -58,8 +58,7 @@ public sealed class LavalinkPlaybackAdapter(
         cleanup(guildId, handle is null ? null : players.Resolve(handle), !joinInvoked);
 
     /// <summary>Falls back to remote evidence only for a complete, unchanged voice identity.</summary>
-    public static async Task<bool> IsVoiceConnectedAsync(ILavalinkPlayer connection, IPlaybackRecoveryProbe remoteProbe,
-        ILogger logger, CancellationToken cancellationToken)
+    public static async Task<bool> IsVoiceConnectedAsync(ILavalinkPlayer connection, IPlaybackRecoveryProbe remoteProbe, ILogger logger, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

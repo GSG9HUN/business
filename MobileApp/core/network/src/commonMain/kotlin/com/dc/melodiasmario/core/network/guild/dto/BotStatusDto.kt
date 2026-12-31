@@ -4,23 +4,19 @@ import com.dc.melodiasmario.core.model.guild.BotStatus
 import kotlinx.serialization.Serializable
 
 /**
- * Represents bot status dto in the API transport contract.
- *
- * @property isOnline Is online.
- * @property connectedVoiceChannelName Connected voice channel name.
- * @property connectedVoiceUserCount Connected voice user count.
+ * Represents the guild voice status returned by the gateway.
  */
 @Serializable
 data class BotStatusDto(
-    val isOnline: Boolean,
+    val isConnectedToVoice: Boolean,
     val connectedVoiceChannelName: String? = null,
     val connectedVoiceUserCount: Int
 ) {
     /**
-     * Maps this value to domain.
+     * Maps the network response to the domain model.
      */
     fun toDomain(): BotStatus = BotStatus(
-        isOnline = isOnline,
+        isConnectedToVoice = isConnectedToVoice,
         connectedVoiceChannelName = connectedVoiceChannelName,
         connectedVoiceUserCount = connectedVoiceUserCount
     )

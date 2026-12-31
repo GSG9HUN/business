@@ -21,7 +21,10 @@ sealed interface CurrentTrackEvent {
     data object FavoriteClicked : CurrentTrackEvent
 
     /** Opens the separate three-view discovery feature. */
-    data object DiscoveryClicked : CurrentTrackEvent
+    /**
+     * Opens discovery with the requested initial section.
+     */
+    data class DiscoveryClicked(val favorites: Boolean = false) : CurrentTrackEvent
 
     /** Opens the guild audio-effect destination from the shortcut below the player card. */
     data object AudioEffectsClicked : CurrentTrackEvent
@@ -132,6 +135,9 @@ sealed interface CurrentTrackEvent {
      */
     data object ShuffleClicked : CurrentTrackEvent
 
+    /** Requests joining the user's current voice channel. */
+    data object JoinClicked : CurrentTrackEvent
+
     /**
      * Describes the play pause clicked variant of [CurrentTrackEvent].
      */
@@ -225,6 +231,7 @@ fun CurrentTrackEvent.isCommandEvent(): Boolean {
         CurrentTrackEvent.PreviousClicked,
         CurrentTrackEvent.RepeatClicked,
         CurrentTrackEvent.ShuffleClicked,
+        CurrentTrackEvent.JoinClicked,
         CurrentTrackEvent.PlayPauseClicked,
         is CurrentTrackEvent.MoveToIndexClicked,
         CurrentTrackEvent.SelectedSearchResultAddClicked -> true

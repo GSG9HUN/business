@@ -27,7 +27,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Opens sound settings from the sound-settings shortcut, below the player card and above the upcoming queue. */
 @Composable
-internal fun AudioEffectsNavigationButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AudioEffectsNavigationButton(
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,
@@ -36,6 +40,7 @@ internal fun AudioEffectsNavigationButton(onClick: () -> Unit, modifier: Modifie
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
+        enabled = enabled,
         border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant),
         contentPadding = PaddingValues(all = 12.dp)
     ) {
@@ -48,7 +53,11 @@ internal fun AudioEffectsNavigationButton(onClick: () -> Unit, modifier: Modifie
                 painter = painterResource(resource = Res.drawable.ic_audio_effects),
                 contentDescription = null,
                 modifier = Modifier.size(size = 18.dp),
-                tint = MaterialTheme.colorScheme.secondary
+                tint = if (enabled) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                }
             )
             MText(
                 text = stringResource(resource = Res.string.currenttrack_audio_effects),

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
+using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Core.BotCommands.UseCases;
@@ -29,7 +30,7 @@ public sealed class BotControlWorker(
     private readonly ClaimBotCommandUseCase _claim = new(commandsRepository);
     private readonly CompleteBotCommandUseCase _complete = new(commandsRepository);
     private readonly FailBotCommandUseCase _fail = new(commandsRepository);
-    private readonly RecoverInterruptedCommandsUseCase _recover = new(commandsRepository);
+    private readonly RecoverInterruptedCommandsUseCase _recover = new(commandsRepository, IsPlaylistWrite);
 
     private sealed record Pending(BotControlCommandRecord Command, string Message, string Json);
     private readonly Channel<Pending> _settlements = Channel.CreateUnbounded<Pending>();
@@ -136,11 +137,18 @@ public sealed class BotControlWorker(
         return _complete.ExecuteAsync(command.CommandId, result.ResultJson, ct);
     }
 
+    /// <summary>
+    /// Identifies playlist writes requiring durable receipt recovery.
+    /// </summary>
+    private static bool IsPlaylistWrite(
+        BotControlCommandRecord command) =>
+        command.Type is BotControlCommandTypes.AddSong
+            or BotControlCommandTypes.ImportPlaylist;
+
     private Task FailOrSettleAsync(BotControlCommandRecord command, string message, string json, CancellationToken ct)
     {
-        if (playlistRecovery is not null && command.Type is BotControlCommandTypes.AddSong or BotControlCommandTypes.ImportPlaylist)
+        if (playlistRecovery is not null && IsPlaylistWrite(command))
         {
-            // The durable row remains Started until settlement succeeds, including across another restart.
             return _settlements.Writer.WriteAsync(new Pending(command, message, json), ct).AsTask();
         }
 

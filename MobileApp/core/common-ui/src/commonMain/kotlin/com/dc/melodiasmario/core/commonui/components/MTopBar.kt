@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -23,6 +26,7 @@ fun MTopBar(
     modifier: Modifier = Modifier,
     title: String,
     subTitle: String? = null,
+    isSubtitleLoading: Boolean = false,
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
@@ -48,11 +52,24 @@ fun MTopBar(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                if (!subTitle.isNullOrBlank()) {
-                    MText(
-                        text = subTitle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                when {
+                    isSubtitleLoading -> {
+                        Spacer(modifier = Modifier.height(height = 4.dp))
+
+                        MSkeleton(
+                            progress = rememberSkeletonProgress(),
+                            modifier = Modifier
+                                .width(width = 110.dp)
+                                .height(height = 11.dp)
+                        )
+                    }
+
+                    !subTitle.isNullOrBlank() -> {
+                        MText(
+                            text = subTitle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
@@ -21,16 +23,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dc.melodiasmario.core.commonui.components.MErrorScreen
-import com.dc.melodiasmario.core.commonui.components.MLoadingScreen
 import com.dc.melodiasmario.core.commonui.components.MTrackItemRow
 import com.dc.melodiasmario.core.commonui.components.queueBatchItems
 import com.dc.melodiasmario.core.commonui.designsystem.components.dialog.MMoreAction
 import com.dc.melodiasmario.core.commonui.designsystem.components.dialog.MMoreActionsDialog
 import com.dc.melodiasmario.core.commonui.designsystem.components.display.MText
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_connected
+import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_disconnected
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.Res as CommonUiRes
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_in_voice_channel
-import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_offline
-import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_online
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.guild_status_unknown
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.music_status_title
 import com.dc.melodiasmario.core.commonui.designsystem.generated.resources.queue_action_remove_content_description
@@ -47,6 +48,7 @@ import com.dc.melodiasmario.core.commonui.music.components.rememberMAddMusicLabe
 import com.dc.melodiasmario.core.commonui.music.mapper.musicStatusSheetState
 import com.dc.melodiasmario.core.commonui.reorder.ReorderDragContainer
 import com.dc.melodiasmario.core.commonui.reorder.ReorderableListDefaults
+import com.dc.melodiasmario.core.commonui.reorder.queueItemKey
 import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
@@ -54,12 +56,11 @@ import com.dc.melodiasmario.core.commonui.topbar.TopBarNavigationIcon
 import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.currenttrack.RepeatMode
 import com.dc.melodiasmario.core.model.currenttrack.Track
+import com.dc.melodiasmario.core.model.guild.BotStatus
 import com.dc.melodiasmario.core.presentation.music.state.MAddMusicSheetState
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.Res
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_add_content_description
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_clear_queue_action
-import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_empty_message
-import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_empty_title
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_more_content_description
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_more_message
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_more_title
@@ -74,7 +75,9 @@ import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrac
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_queue_move_down_action
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_queue_move_up_action
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_repeat_content_description
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_retry
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_shuffle_action
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_status_unknown
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_topbar_title
 import com.dc.melodiasmario.feature.currenttrack.presentation.CurrentTrackEvent
 import com.dc.melodiasmario.feature.currenttrack.presentation.dialog.CurrentTrackDialog
@@ -82,9 +85,11 @@ import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrack
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackPlaybackUiState
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackQueueUiState
 import com.dc.melodiasmario.feature.currenttrack.presentation.state.CurrentTrackUiState
+import com.dc.melodiasmario.feature.currenttrack.presentation.state.NowPlayingState
 import com.dc.melodiasmario.feature.currenttrack.ui.components.AudioEffectsNavigationButton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.CurrentTrackPlaceholder
 import com.dc.melodiasmario.feature.currenttrack.ui.components.CurrentTrackSettingsSummary
+import com.dc.melodiasmario.feature.currenttrack.ui.components.CurrentTrackSkeleton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.DiscoveryNavigationButton
 import com.dc.melodiasmario.feature.currenttrack.ui.components.NowPlayingCard
 import com.dc.melodiasmario.feature.currenttrack.ui.components.QueueEmptyCard
@@ -102,17 +107,21 @@ fun CurrentTrackScreen(
     val topBarTitleFallback = stringResource(resource = Res.string.currenttrack_topbar_title)
     val topBarTitle = uiState.header.guildName.ifBlank { topBarTitleFallback }
     val topBarSubtitle = botStatusText(
-        isOnline = uiState.header.guildBotStatus?.isOnline,
+        isConnectedToVoice = uiState.header.guildBotStatus?.isConnectedToVoice,
         connectedVoiceChannelName = uiState.header.guildBotStatus?.connectedVoiceChannelName,
         connectedVoiceUserCount = uiState.header.guildBotStatus?.connectedVoiceUserCount ?: 0,
-        isOnlineText = stringResource(resource = CommonUiRes.string.guild_status_online),
-        isOfflineText = stringResource(resource = CommonUiRes.string.guild_status_offline),
+        connectedText = stringResource(resource = CommonUiRes.string.guild_status_connected),
+        disconnectedText = stringResource(resource = CommonUiRes.string.guild_status_disconnected),
         unknownText = stringResource(resource = CommonUiRes.string.guild_status_unknown),
         connectedInVoiceSuffix = stringResource(resource = CommonUiRes.string.guild_status_in_voice_channel)
     )
+
+    val nowPlayingState = uiState.nowPlayingState
+    val hasActiveTrack = nowPlayingState == NowPlayingState.Active
+    val isConnectedToVoice = uiState.header.guildBotStatus?.isConnectedToVoice == true
+    val showFavoritesShortcut = !hasActiveTrack
+
     val addContentDescription = stringResource(resource = Res.string.currenttrack_add_content_description)
-    val emptyTitle = stringResource(resource = Res.string.currenttrack_empty_title)
-    val emptyMessage = stringResource(resource = Res.string.currenttrack_empty_message)
     val nextSectionTitle = stringResource(resource = Res.string.currenttrack_next_section_title)
     val profileContentDescription =
         stringResource(resource = Res.string.currenttrack_profile_content_description)
@@ -136,6 +145,7 @@ fun CurrentTrackScreen(
         config = TopBarConfig(
             title = topBarTitle,
             subTitle = topBarSubtitle,
+            isSubtitleLoading = nowPlayingState == NowPlayingState.Loading,
             navigationIcon = TopBarNavigationIcon.Avatar(
                 name = uiState.header.guildName,
                 imageUrl = uiState.header.guildIconUrl,
@@ -161,7 +171,8 @@ fun CurrentTrackScreen(
     )
 
     SetFloatingActionButtonConfig(
-        config = uiState.takeIf { screenState -> !screenState.isLoading && screenState.errorMessage == null }
+        config = uiState
+            .takeIf { screenState -> hasActiveTrack && screenState.errorMessage == null }
             ?.let {
                 FloatingActionButtonConfig(
                     icon = FloatingActionButtonIcon.Add,
@@ -177,10 +188,14 @@ fun CurrentTrackScreen(
         HorizontalDivider()
 
         when {
-            uiState.isLoading -> MLoadingScreen(
-                modifier = Modifier.fillMaxWidth()
-                    .weight(weight = 1f)
-            )
+            nowPlayingState == NowPlayingState.Loading -> {
+                CurrentTrackSkeleton(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(weight = 1f)
+                        .padding(all = 12.dp)
+                )
+            }
 
             uiState.errorMessage != null -> MErrorScreen(
                 modifier = Modifier.fillMaxWidth()
@@ -189,34 +204,14 @@ fun CurrentTrackScreen(
                 onClick = { onEvent(CurrentTrackEvent.RefreshClicked) }
             )
 
-            uiState.playback.currentTrack?.currentTrack == null && uiState.queue.tracks.isEmpty() -> {
-
-                if (uiState.queue.displayTracks.isEmpty()) {
-                    CurrentTrackPlaceholder(title = emptyTitle, contentText = emptyMessage)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth()
-                            .weight(weight = 1f),
-                        contentPadding = PaddingValues(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(space = queueItemSpacing)
-                    ) {
-                        queueBatchItems(
-                            items = emptyList(),
-                            displayTracks = uiState.queue.displayTracks,
-                            key = { index, track -> track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index" }
-                        ) { _, _ -> }
-                    }
-                }
-            }
-
             else -> ReorderDragContainer(
                 modifier = Modifier.fillMaxWidth()
                     .weight(weight = 1f),
                 listState = listState,
                 itemKeys = uiState.queue.tracks.mapIndexed { index, track ->
-                    track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index"
+                    track.queueItemKey(index = index)
                 },
-                enabled = !uiState.actions.isCommandInFlight,
+                enabled = uiState.queue.tracks.isNotEmpty() && !uiState.actions.isCommandInFlight,
                 onMove = { fromIndex, toIndex ->
                     val track = uiState.queue.tracks[fromIndex]
 
@@ -303,15 +298,57 @@ fun CurrentTrackScreen(
                                 }
                             )
                         }
+                    } else {
+                        item {
+                            when (nowPlayingState) {
+                                NowPlayingState.Disconnected,
+                                NowPlayingState.Idle -> {
+                                    CurrentTrackPlaceholder(
+                                        isConnectedToVoice = isConnectedToVoice,
+                                        isJoining = uiState.actions.isJoining,
+                                        enabled = !uiState.actions.isCommandInFlight,
+                                        onJoinClick = { onEvent(CurrentTrackEvent.JoinClicked) },
+                                        onAddMusicClick = { onEvent(CurrentTrackEvent.AddToQueueClicked) }
+                                    )
+                                }
+
+                                NowPlayingState.Unknown -> {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(all = 24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(space = 12.dp)
+                                    ) {
+                                        MText(
+                                            text = stringResource(
+                                                resource = Res.string.currenttrack_status_unknown
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+
+                                        Button(onClick = { onEvent(CurrentTrackEvent.RefreshClicked) }) {
+                                            MText(text = stringResource(resource = Res.string.currenttrack_retry))
+                                        }
+                                    }
+                                }
+
+                                NowPlayingState.Active,
+                                NowPlayingState.Loading -> Unit
+                            }
+                        }
                     }
 
-                    item {
-                        CurrentTrackSettingsSummary(
-                            musicStatus = uiState.musicStatus,
-                            isLoading = uiState.isMusicStatusLoading,
-                            currentTrack = uiState.playback.currentTrack,
-                            onVotingClick = { onEvent(CurrentTrackEvent.MusicStatusClicked) }
-                        )
+                    if (hasActiveTrack) {
+                        item {
+                            CurrentTrackSettingsSummary(
+                                musicStatus = uiState.musicStatus,
+                                isLoading = uiState.isMusicStatusLoading,
+                                currentTrack = uiState.playback.currentTrack,
+                                onVotingClick = { onEvent(CurrentTrackEvent.MusicStatusClicked) }
+                            )
+                        }
                     }
 
                     item {
@@ -320,12 +357,17 @@ fun CurrentTrackScreen(
                             horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
                         ) {
                             AudioEffectsNavigationButton(
-                                onClick = { onEvent(CurrentTrackEvent.AudioEffectsClicked) },
-                                modifier = Modifier.weight(weight = 1f)
+                                modifier = Modifier.weight(weight = 1f),
+                                enabled = isConnectedToVoice,
+                                onClick = { onEvent(CurrentTrackEvent.AudioEffectsClicked) }
                             )
+
                             DiscoveryNavigationButton(
-                                onClick = { onEvent(CurrentTrackEvent.DiscoveryClicked) },
-                                modifier = Modifier.weight(weight = 1f)
+                                modifier = Modifier.weight(weight = 1f),
+                                favorites = showFavoritesShortcut,
+                                onClick = {
+                                    onEvent(CurrentTrackEvent.DiscoveryClicked(favorites = showFavoritesShortcut))
+                                }
                             )
                         }
                     }
@@ -350,7 +392,7 @@ fun CurrentTrackScreen(
                         queueBatchItems(
                             items = uiState.queue.tracks,
                             displayTracks = uiState.queue.displayTracks,
-                            key = { index, track -> track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index" }
+                            key = { index, track -> track.queueItemKey(index = index) }
                         ) { index, track ->
                             MTrackItemRow(
                                 modifier = Modifier.animateItem()
@@ -579,6 +621,50 @@ private fun CurrentTrackScreenLoadingPreview() {
             modifier = Modifier,
             uiState = CurrentTrackUiState(
                 isLoading = true
+            ),
+            onEvent = {}
+        )
+    }
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun CurrentTrackDisconnectedPreview() {
+    MelodiasMarioTheme(
+        themeMode = MelodiasMarioThemeMode.Dark
+    ) {
+        CurrentTrackScreen(
+            modifier = Modifier,
+            uiState = CurrentTrackUiState(
+                header = CurrentTrackHeaderUiState(
+                    guildName = "Business business",
+                    guildBotStatus = BotStatus(
+                        isConnectedToVoice = false
+                    )
+                )
+            ),
+            onEvent = {}
+        )
+    }
+}
+
+@Composable
+@Preview(showBackground = true)
+private fun CurrentTrackIdlePreview() {
+    MelodiasMarioTheme(
+        themeMode = MelodiasMarioThemeMode.Dark
+    ) {
+        CurrentTrackScreen(
+            modifier = Modifier,
+            uiState = CurrentTrackUiState(
+                header = CurrentTrackHeaderUiState(
+                    guildName = "Business business",
+                    guildBotStatus = BotStatus(
+                        isConnectedToVoice = true,
+                        connectedVoiceChannelName = "Zene",
+                        connectedVoiceUserCount = 4
+                    )
+                )
             ),
             onEvent = {}
         )

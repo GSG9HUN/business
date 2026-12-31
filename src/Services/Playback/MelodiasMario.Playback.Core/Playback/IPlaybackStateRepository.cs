@@ -100,8 +100,4 @@ public interface IPlaybackStateRepository
         string? realtimeEventName = null,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Invalidates filter snapshots after the process-local player checkpoints have been lost.</summary>
-    /// <param name="cancellationToken">Cancels the database operation.</param>
-    /// <returns>Completion of snapshot invalidation.</returns>
-    Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default);
 }

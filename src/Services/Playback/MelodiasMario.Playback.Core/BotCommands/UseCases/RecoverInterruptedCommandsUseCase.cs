@@ -1,18 +1,26 @@
 namespace MelodiasMario.Playback.Core.BotCommands.UseCases;
 
-public sealed class RecoverInterruptedCommandsUseCase(IBotControlCommandsRepository commands)
+/// <summary>
+/// Recovers interrupted commands without repeating completed operations.
+/// </summary>
+public sealed class RecoverInterruptedCommandsUseCase(
+    IBotControlCommandsRepository commands,
+    Func<BotControlCommandRecord, bool> isPlaylistWrite)
 {
-    // Do not dispatch Started commands again. Only a committed playlist receipt proves success.
+    /// <summary>
+    /// Completes confirmed playlist writes and interrupts remaining commands.
+    /// </summary>
     public async Task<int> ExecuteAsync(
         Func<BotControlCommandRecord, CancellationToken, Task> completeReceipt,
         Func<BotControlCommandRecord, CancellationToken, Task> interrupt,
         CancellationToken cancellationToken)
     {
         var started = await commands.GetStartedAsync(cancellationToken);
+
         foreach (var command in started)
         {
-            var committed = command.PlaylistSavedCount.HasValue
-                && command.Type is BotControlCommandTypes.AddSong or BotControlCommandTypes.ImportPlaylist;
+            var committed = command.PlaylistSavedCount.HasValue && isPlaylistWrite(command);
+
             await (committed ? completeReceipt : interrupt)(command, cancellationToken);
         }
 

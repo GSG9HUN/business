@@ -38,6 +38,22 @@ data class CurrentTrackUiState(
     val isMusicStatusLoading: Boolean = false
 ) : MusicSearchUiState<CurrentTrackUiState>, TrackQueueUiState<Track, CurrentTrackUiState> {
 
+    /**
+     * Resolves the player content from the latest playback and voice state.
+     */
+    val nowPlayingState: NowPlayingState
+        get() = when {
+            playback.currentTrack?.currentTrack != null -> NowPlayingState.Active
+
+            isLoading -> NowPlayingState.Loading
+
+            header.guildBotStatus == null -> NowPlayingState.Unknown
+
+            header.guildBotStatus.isConnectedToVoice -> NowPlayingState.Idle
+
+            else -> NowPlayingState.Disconnected
+        }
+
     override val isCommandInFlight: Boolean
         get() = actions.isCommandInFlight
 
@@ -46,7 +62,10 @@ data class CurrentTrackUiState(
 
     override fun withCommandInFlight(isCommandInFlight: Boolean): CurrentTrackUiState {
         return copy(
-            actions = actions.copy(isCommandInFlight = isCommandInFlight),
+            actions = actions.copy(
+                isCommandInFlight = isCommandInFlight,
+                isJoining = isCommandInFlight && actions.isJoining
+            ),
             addMusic = addMusic.copy(commandInFlight = isCommandInFlight)
         )
     }

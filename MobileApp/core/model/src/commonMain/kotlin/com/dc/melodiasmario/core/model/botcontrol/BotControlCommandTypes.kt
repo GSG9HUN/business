@@ -1,67 +1,25 @@
 package com.dc.melodiasmario.core.model.botcontrol
 
 /**
- * Represents bot control command types shared between application layers.
+ * Defines command types recognized by the mobile application.
  */
 object BotControlCommandTypes {
 
-    /** Changes the guild server output volume. */
-    const val SetVolume: String = "set_volume"
-    /**
-     * Play exposed by bot control command types.
-     */
-    const val Play: String = "play"
+    const val JOIN: String = "join"
 
-    /**
-     * Pause exposed by bot control command types.
-     */
-    const val Pause: String = "pause"
+    const val PLAY: String = "play"
+    const val PAUSE: String = "pause"
+    const val RESUME: String = "resume"
+    const val SKIP: String = "skip"
+    const val PREVIOUS: String = "previous"
+    const val SEEK: String = "seek"
+    const val SET_VOLUME: String = "setVolume"
 
-    /**
-     * Resume exposed by bot control command types.
-     */
-    const val Resume: String = "resume"
+    const val REPEAT: String = "repeat"
+    const val REPEAT_LIST: String = "repeatList"
 
-    /**
-     * Skip exposed by bot control command types.
-     */
-    const val Skip: String = "skip"
-
-    /**
-     * Previous exposed by bot control command types.
-     */
-    const val Previous: String = "previous"
-
-    /** Seeks the playback attempt captured by a completed gesture. */
-    const val Seek: String = "seek"
-
-    /**
-     * Clear exposed by bot control command types.
-     */
-    const val Clear: String = "clear"
-
-    /**
-     * Remove exposed by bot control command types.
-     */
-    const val Remove: String = "remove"
-
-    /**
-     * Shuffle exposed by bot control command types.
-     */
-    const val Shuffle: String = "shuffle"
-
-    /**
-     * Move to index exposed by bot control command types.
-     */
-    const val MoveToIndex: String = "moveToIndex"
-
-    /**
-     * Repeat exposed by bot control command types.
-     */
-    const val Repeat: String = "repeat"
-
-    /**
-     * Repeat list exposed by bot control command types.
-     */
-    const val RepeatList: String = "repeatList"
+    const val CLEAR: String = "clear"
+    const val REMOVE: String = "remove"
+    const val SHUFFLE: String = "shuffle"
+    const val MOVE_TO_INDEX: String = "moveToIndex"
 }

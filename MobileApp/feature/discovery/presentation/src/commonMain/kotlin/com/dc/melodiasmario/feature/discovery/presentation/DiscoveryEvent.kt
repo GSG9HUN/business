@@ -16,7 +16,7 @@ sealed interface DiscoveryEvent {
     data object ServerSettingsClicked : DiscoveryEvent
 
     /** Loads the destination for the selected guild through the serialized event pipeline. */
-    data class LoadDiscovery(val guildId: String) : DiscoveryEvent
+    data class LoadDiscovery(val guildId: String,  val initialSection: DiscoverySection = DiscoverySection.Recommendations) : DiscoveryEvent
 
     /** Requests the next track through the existing server-authorized playback command. */
     data object Skip : DiscoveryEvent

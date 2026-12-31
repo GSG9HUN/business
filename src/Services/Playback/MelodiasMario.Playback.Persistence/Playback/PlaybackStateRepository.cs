@@ -120,6 +120,12 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
                 dbContext.GuildPlaybackStates.Add(state);
             }
 
+            if (state.VolumePercent == volumePercent)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
             state.VolumePercent = volumePercent;
             state.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
@@ -313,20 +319,6 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
             _ => throw new ArgumentException("Unexpected playback position event.", nameof(eventName))
         };
-    }
-    /// <inheritdoc />
-    public async Task InvalidateAllAudioEffectsAsync(CancellationToken cancellationToken = default)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-
-        var updatedAtUtc = DateTimeOffset.UtcNow;
-
-        await dbContext.GuildPlaybackStates.Where(state => state.AudioEffectsJson != null)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(state => state.AudioEffectsJson, (string?)null)
-                    .SetProperty(state => state.UpdatedAtUtc, updatedAtUtc),
-                cancellationToken);
     }
 
     /// <summary>

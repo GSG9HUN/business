@@ -94,4 +94,22 @@
     <string name="currenttrack_favorite_removed">Track removed from your favorites.</string>
     <string name="currenttrack_favorite_failed">The favorite change could not be confirmed. Tap the heart to refresh its status.</string>
     <string name="currenttrack_skip_votes_progress">Skip voting · %1$d/%2$d</string>
+
+    <string name="currenttrack_join_title">Nothing playing</string>
+    <string name="currenttrack_join_description">Join a Discord voice channel, then invite Mario.</string>
+    <string name="currenttrack_join_action">Invite bot</string>
+    <string name="currenttrack_join_loading">Connecting…</string>
+
+    <string name="currenttrack_join_success">Mario joined the voice channel.</string>
+    <string name="currenttrack_join_failed">Could not join the voice channel.</string>
+    <string name="currenttrack_join_unconfirmed">The connection result is still unknown.</string>
+
+    <string name="currenttrack_idle_title">What shall we listen to?</string>
+    <string name="currenttrack_idle_description">Mario is already connected. Add music or adjust your sound.</string>
+    <string name="currenttrack_idle_action">Add music</string>
+
+    <string name="currenttrack_favorites">Favorites</string>
+    <string name="currenttrack_status_unknown">Bot status is unavailable.</string>
+    <string name="currenttrack_retry">Try again</string>
+    <string name="currenttrack_loading">Loading playback data</string>
 </resources>

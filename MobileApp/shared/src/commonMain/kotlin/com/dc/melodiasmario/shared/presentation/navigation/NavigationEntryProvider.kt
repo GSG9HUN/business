@@ -85,8 +85,11 @@ fun navigationEntryProvider(
     entry<AppRoute.Discovery> { route ->
         DiscoveryRoute(
             guildId = route.guildId,
+            favorites = route.favorites,
             onBack = { backStack.goBack() },
-            onServerSettingsClicked = { guildId -> backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId)) },
+            onServerSettingsClicked = { guildId ->
+                backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId))
+            },
             toastHostState = toastHostState
         )
     }
@@ -99,7 +102,7 @@ fun navigationEntryProvider(
             backStack.navigate(route = AppRoute.MyProfile)
         },
         onServerSettingsClicked = { guildId -> backStack.navigate(route = AppRoute.ServerSettings(guildId = guildId)) },
-        onDiscoveryClicked = { guildId -> backStack.navigate(route = AppRoute.Discovery(guildId = guildId)) },
+        onDiscoveryClicked = { guildId, favorites -> backStack.navigate(route = AppRoute.Discovery(guildId = guildId, favorites = favorites)) },
         onAudioEffectClicked = { guildId ->
             backStack.navigate(route = AppRoute.AudioEffect(guildId = guildId))
         },

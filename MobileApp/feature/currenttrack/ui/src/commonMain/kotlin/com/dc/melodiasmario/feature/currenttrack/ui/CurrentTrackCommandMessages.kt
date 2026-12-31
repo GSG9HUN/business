@@ -22,6 +22,9 @@ import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrac
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_bot_command_error_user_not_in_voice_channel
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_clear_queue_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_cleared_queue
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_join_failed
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_join_success
+import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_join_unconfirmed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_move_to_index_failed
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_moved_in_queue
 import com.dc.melodiasmario.feature.currenttrack.generated.resources.currenttrack_next_track_failed
@@ -75,6 +78,9 @@ internal data class CurrentTrackCommandMessages(
     private val invalidTrackNumber: String,
     private val invalidTrackIndex: String,
     private val repeatListAlreadyEnabled: String,
+    private val joined: String,
+    private val joinFailed: String,
+    private val joinUnconfirmed: String,
     private val repeatAlreadyEnabled: String,
     private val playNotImplemented: String,
     private val discordContextNotFound: String,
@@ -84,18 +90,19 @@ internal data class CurrentTrackCommandMessages(
      * Maps the supplied outcome to its presentation feedback.
      */
     fun successMessageFor(commandType: String): String = when (commandType) {
-        BotControlCommandTypes.Play -> addedToQueue
-        BotControlCommandTypes.Pause -> trackPaused
-        BotControlCommandTypes.Resume -> trackResumed
-        BotControlCommandTypes.Skip -> trackSkipped
-        BotControlCommandTypes.Previous -> playbackUpdated
+        BotControlCommandTypes.PLAY -> addedToQueue
+        BotControlCommandTypes.PAUSE -> trackPaused
+        BotControlCommandTypes.RESUME -> trackResumed
+        BotControlCommandTypes.SKIP -> trackSkipped
+        BotControlCommandTypes.PREVIOUS -> playbackUpdated
+        BotControlCommandTypes.JOIN -> joined
 
-        BotControlCommandTypes.Clear -> clearedQueue
-        BotControlCommandTypes.Remove -> removedFromQueue
-        BotControlCommandTypes.Shuffle -> queueShuffled
-        BotControlCommandTypes.MoveToIndex -> movedInQueue
-        BotControlCommandTypes.Repeat,
-        BotControlCommandTypes.RepeatList -> repeatModeChanged
+        BotControlCommandTypes.CLEAR -> clearedQueue
+        BotControlCommandTypes.REMOVE -> removedFromQueue
+        BotControlCommandTypes.SHUFFLE -> queueShuffled
+        BotControlCommandTypes.MOVE_TO_INDEX -> movedInQueue
+        BotControlCommandTypes.REPEAT,
+        BotControlCommandTypes.REPEAT_LIST -> repeatModeChanged
 
         else -> playbackUpdated
     }
@@ -119,23 +126,27 @@ internal data class CurrentTrackCommandMessages(
         "DiscordContextNotFound" -> discordContextNotFound
         "Interrupted" -> interrupted
         "UnexpectedError" -> unknownError
+        "JoinFailed" -> joinFailed
+        "JoinUnconfirmed" -> joinUnconfirmed
+
         null -> fallbackFailureMessageFor(commandType = commandType)
         else -> unknownError
     }
 
     private fun fallbackFailureMessageFor(commandType: String): String = when (commandType) {
-        BotControlCommandTypes.Play,
-        BotControlCommandTypes.Pause,
-        BotControlCommandTypes.Resume -> playPauseToggleFailed
+        BotControlCommandTypes.PLAY,
+        BotControlCommandTypes.PAUSE,
+        BotControlCommandTypes.RESUME -> playPauseToggleFailed
+        BotControlCommandTypes.JOIN -> joinFailed
 
-        BotControlCommandTypes.Skip -> nextTrackFailed
-        BotControlCommandTypes.Previous -> previousTrackFailed
-        BotControlCommandTypes.Clear -> clearQueueFailed
-        BotControlCommandTypes.Remove -> removeFromQueueFailed
-        BotControlCommandTypes.Shuffle -> shuffleQueueFailed
-        BotControlCommandTypes.MoveToIndex -> moveToIndexFailed
-        BotControlCommandTypes.Repeat,
-        BotControlCommandTypes.RepeatList -> repeatModeChangeFailed
+        BotControlCommandTypes.SKIP -> nextTrackFailed
+        BotControlCommandTypes.PREVIOUS -> previousTrackFailed
+        BotControlCommandTypes.CLEAR -> clearQueueFailed
+        BotControlCommandTypes.REMOVE -> removeFromQueueFailed
+        BotControlCommandTypes.SHUFFLE -> shuffleQueueFailed
+        BotControlCommandTypes.MOVE_TO_INDEX -> moveToIndexFailed
+        BotControlCommandTypes.REPEAT,
+        BotControlCommandTypes.REPEAT_LIST -> repeatModeChangeFailed
 
         else -> unknownError
     }
@@ -179,5 +190,8 @@ internal fun currentTrackCommandMessages(): CurrentTrackCommandMessages = Curren
     repeatAlreadyEnabled = stringResource(resource = Res.string.currenttrack_bot_command_error_repeat_already_enabled),
     playNotImplemented = stringResource(resource = Res.string.currenttrack_bot_command_error_play_not_implemented),
     discordContextNotFound = stringResource(resource = Res.string.currenttrack_bot_command_error_discord_context_not_found),
-    interrupted = stringResource(resource = Res.string.currenttrack_bot_command_error_interrupted)
+    interrupted = stringResource(resource = Res.string.currenttrack_bot_command_error_interrupted),
+    joined = stringResource(resource = Res.string.currenttrack_join_success),
+    joinFailed = stringResource(resource = Res.string.currenttrack_join_failed),
+    joinUnconfirmed = stringResource(resource = Res.string.currenttrack_join_unconfirmed),
 )

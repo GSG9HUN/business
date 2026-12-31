@@ -44,6 +44,11 @@ class CurrentTrackRepositoryImpl(
         )
     }
 
+    override suspend fun join(guildId: String): BotControlCommand {
+        val accessToken = authorizedSessionProvider.getValidSession()
+        return currentTrackRemoteDataSource.join(accessToken = accessToken, guildId = guildId)
+    }
+
     override suspend fun getPlaybackStatus(guildId: String): PlaybackStatus {
         val accessToken = authorizedSessionProvider.getValidSession()
         return currentTrackRemoteDataSource.getPlaybackStatus(

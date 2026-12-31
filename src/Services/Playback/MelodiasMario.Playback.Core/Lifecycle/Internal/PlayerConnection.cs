@@ -4,7 +4,8 @@ using MelodiasMario.Playback.Core.Lifecycle.Sessions;
 namespace MelodiasMario.Playback.Core.Lifecycle.Internal;
 
 /// <summary>Publishes a player only after readiness, audio restoration and a final registration check.</summary>
-public sealed class PlayerConnection<TFilters>(PlaybackSessionStore<TFilters> sessions, IPlayerConnection connection)
+public sealed class PlayerConnection<TFilters>(PlaybackSessionStore<TFilters> sessions, IPlayerConnection connection,
+    Func<ulong, CancellationToken, Task<(float? Volume, TFilters? Filters)>>? loadAudio = null)
     : IPlaybackSessionValidator
     where TFilters : class
 {
@@ -16,6 +17,12 @@ public sealed class PlayerConnection<TFilters>(PlaybackSessionStore<TFilters> se
             async handle =>
             {
                 await connection.WaitUntilReadyAsync(handle, cancellationToken).ConfigureAwait(false);
+
+                if (loadAudio is not null)
+                {
+                    await sessions.LoadAudioOnceAsync(handle, () => loadAudio(guildId, cancellationToken));
+                }
+
                 await connection.RestoreAsync(handle, sessions.GetConfirmedVolume(guildId), cancellationToken)
                     .ConfigureAwait(false);
                 if (!await connection.IsRegisteredAsync(handle, cancellationToken).ConfigureAwait(false))

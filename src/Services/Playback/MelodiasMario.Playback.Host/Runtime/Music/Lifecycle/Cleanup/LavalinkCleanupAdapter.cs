@@ -44,16 +44,16 @@ public sealed class LavalinkCleanupAdapter(
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
     /// <param name="player">The lavalink player? dependency used by this boundary.</param>
     /// <param name="joinWasNeverInvoked">Whether the SDK join was never called, proving this attempt created no remote player.</param>
+    /// <param name="recovery">Whether the cleanup is part of a recovery process.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
-    public async Task<LeaveResult> CleanupAsync(ulong guildId, ILavalinkPlayer? player, bool joinWasNeverInvoked)
+    public async Task<LeaveResult> CleanupAsync(ulong guildId, ILavalinkPlayer? player, bool joinWasNeverInvoked, bool recovery)
     {
         var subscription = await PhaseAsync(guildId, "Subscription", async _ => await eventHandlers.CleanupGuildAsync(guildId));
         var stop = LeavePhaseState.NotApplicable;
         var remote = LeavePhaseState.Unknown;
-        var audioEffects = await PhaseAsync(
-            guildId,
-            "AudioEffectsPersistence",
-            ct => playbackStateRepository.SetAudioEffectsAsync(guildId, null, ct));
+        var audioEffects = recovery
+            ? LeavePhaseState.NotApplicable
+            : await PhaseAsync(guildId, "AudioEffectsPersistence", ct => playbackStateRepository.SetAudioEffectsAsync(guildId, null, ct));
 
         if (player is null)
         {
@@ -108,15 +108,10 @@ public sealed class LavalinkCleanupAdapter(
             current = await PhaseAsync(guildId, "CurrentAndPendingPersistence", async ct =>
             {
                 var confirmedSession = player?.SessionId == disconnectedSessionId ? disconnectedSessionId : null;
-                if (await cleanup.SettleAndShouldClearAsync(guildId, remote, confirmedSession,
+                if (!recovery && await cleanup.SettleAndShouldClearAsync(guildId, remote, confirmedSession,
                     async token => (await playbackStateRepository.GetOrCreateAsync(guildId, token)).QueueItemId, ct))
                 {
-                    await playbackStateRepository.SetCurrentTrackAsync(
-                        guildId,
-                        null,
-                        null,
-                        PlaybackEventNames.PlaybackStopped,
-                        ct);
+                    await playbackStateRepository.SetCurrentTrackAsync(guildId, null, null, PlaybackEventNames.PlaybackStopped, ct);
                 }
 
             });
@@ -126,6 +121,10 @@ public sealed class LavalinkCleanupAdapter(
         logger.LogInformation("Playback cleanup finished. Guild={GuildId} Result={@Result}", guildId, result);
         return result;
     }
+
+
+    public Task<LeaveResult> CleanupAsync(ulong guildId, ILavalinkPlayer? player, bool joinWasNeverInvoked) =>
+        CleanupAsync(guildId, player, joinWasNeverInvoked, recovery: false);
 
     /// <summary>
     /// Runs one cleanup phase with its own deadline and translates its outcome into a phase state.

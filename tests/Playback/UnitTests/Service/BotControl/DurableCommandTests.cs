@@ -15,7 +15,9 @@ public sealed class DurableCommandTests
 
     [Theory]
     [InlineData("unknown")]
-    [InlineData(BotControlCommandTypes.Help)]
+    [InlineData("help")]
+    [InlineData("stop")]
+    [InlineData("leave")]
     public async Task UndispatchedTypesReturnStableFailure(string type)
     {
         var dispatcher = new BotControlCommandDispatcher(null!, new BotControlResultFactory(), null!, null!,

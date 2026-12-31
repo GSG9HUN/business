@@ -47,6 +47,7 @@ public sealed class PlaybackDatabaseFixture : IAsyncLifetime
         await ExecuteAdminAsync(Script("001_initial_schema"));
         await ExecuteAdminAsync(Script("grant_runtime"));
         await ExecuteAdminAsync(Script("002_realtime_payload"));
+        await ExecuteAdminAsync(Script("003_lavalink_owner"));
 
         _services = new ServiceCollection()
             .AddLogging()
@@ -64,10 +65,7 @@ public sealed class PlaybackDatabaseFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        if (_services is not null)
-        {
-            await _services.DisposeAsync();
-        }
+        await _services.DisposeAsync();
         await _container.DisposeAsync();
     }
 }

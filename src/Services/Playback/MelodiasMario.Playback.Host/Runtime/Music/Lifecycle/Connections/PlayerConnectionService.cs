@@ -1,5 +1,7 @@
 using Lavalink4NET;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.AudioEffects;
+using MelodiasMario.Playback.Core.AudioEffects.Internal;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
@@ -18,7 +20,6 @@ using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Cleanup;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Connections;
@@ -57,14 +58,25 @@ public sealed class PlayerConnectionService(
     IOptions<PlaybackLifecycleOptions> options,
     PlayerConnectionRetryPolicy retryPolicy,
     IPlaybackFilterService filterService,
+    IAudioEffectCodec audioCodec,
     IPlaybackStateRepository playbackStateRepository) : IPlayerConnectionService
 {
     private readonly LavalinkPlaybackAdapter _adapter = new(
         audioService, sessions.Players, retryPolicy, lavalinkNodeConnectionService.ConnectAsync,
         async (player, token) => (await validationService.ValidateConnectionAsync(player, token)).IsValid,
-        filterService.RestoreAsync, playbackCleanupService.CleanupAsync);
+        filterService.RestoreAsync, (guild, candidate, neverJoined) =>
+            playbackCleanupService.CleanupAsync(guild, candidate, neverJoined, recovery: true));
 
-    internal PlayerConnection<PlaybackFilterState> Connection => new(sessions.Store, _adapter);
+    internal PlayerConnection<PlaybackFilterState> Connection => new(sessions.Store, _adapter, LoadAudioAsync);
+
+    private async Task<(float? Volume, PlaybackFilterState? Filters)> LoadAudioAsync(ulong guild, CancellationToken ct)
+    {
+        var state = await playbackStateRepository.GetOrCreateAsync(guild, ct);
+        var filters = string.IsNullOrWhiteSpace(state.AudioEffectsJson) ? null :
+            audioCodec.Deserialize(AudioEffectsStorageCodec.ToLavalinkFilters(
+                AudioEffectsStorageCodec.NormalizeDecibels(state.AudioEffectsJson)));
+        return (state.VolumePercent is >= 0 and <= 200 ? state.VolumePercent.Value / 100f : null, filters);
+    }
 
     /// <summary>
     /// Joins or resolves the voice player and waits for readiness within the caller&apos;s join deadline.
@@ -75,10 +87,7 @@ public sealed class PlayerConnectionService(
     /// <param name="cancellationToken">Cancels waiting and supported downstream I/O; owned cleanup completes independently.</param>
     /// <returns>The asynchronous operation result, including its status or value when completed.</returns>
     public async Task<(ILavalinkPlayer? connection, IDiscordChannel? channel, ulong guildId, bool isValid)>
-        TryJoinAndValidateAsync(
-            IDiscordMessage message,
-            IDiscordChannel? channel,
-            CancellationToken cancellationToken = default)
+        TryJoinAndValidateAsync(IDiscordMessage message, IDiscordChannel? channel, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -92,7 +101,9 @@ public sealed class PlayerConnectionService(
 
         var guildId = channel.Guild.Id;
         var operationId = Guid.NewGuid();
+
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
         deadline.CancelAfter(options.Value.JoinDeadline);
         try
         {
@@ -107,8 +118,7 @@ public sealed class PlayerConnectionService(
                     guildId,
                     sessions.DescribeLifecycleState(guildId));
 
-                await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackBusy,
-                    cancellationToken);
+                await responseBuilder.SendValidationErrorAsync(message, ValidationErrorKeys.PlaybackBusy, cancellationToken);
                 return (null, channel, guildId, false);
             }
 
@@ -120,6 +130,14 @@ public sealed class PlayerConnectionService(
 
                 if (captured is not null)
                 {
+
+                    if (existing.VoiceChannelId != channel.Id)
+                    {
+                        await responseBuilder.SendValidationErrorAsync(message, LocalizationKeys.PlaybackWrongVoiceChannel, deadline.Token);
+
+                        return (null, channel, guildId, false);
+                    }
+
                     try
                     {
                         if (await Connection.ValidateExistingAsync(sessions.ToCore(captured), deadline.Token))

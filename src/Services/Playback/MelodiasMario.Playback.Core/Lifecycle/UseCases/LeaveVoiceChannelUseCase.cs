@@ -45,6 +45,7 @@ public sealed class LeaveVoiceChannelUseCase(
         }
         finally
         {
+            gate.Invalidate(guildId);
             mutex.Release();
         }
     }

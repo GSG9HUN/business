@@ -135,7 +135,7 @@ fun PlaylistTrackScreen(
                     userScrollEnabled = draggedIndex == null,
                     verticalArrangement = Arrangement.spacedBy(space = ReorderableListDefaults.ItemSpacing)
                 ) {
-                    item(key = "header") {
+                    item {
                         PlaylistTrackHeader(
                             artworkUri = playlist.artworkUri,
                             name = playlist.name,
@@ -149,7 +149,7 @@ fun PlaylistTrackScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                     if (uiState.tracks.isEmpty()) {
-                        item(key = "empty") {
+                        item {
                             Column(
                                 modifier = Modifier.fillMaxWidth()
                                     .padding(vertical = 32.dp),
@@ -191,7 +191,7 @@ fun PlaylistTrackScreen(
                             onMoveDown = { onEvent(PlaylistTrackEvent.Move(fromIndex = index, toIndex = index + 1)) }
                         )
                     }
-                    item(key = "add") {
+                    item {
                         OutlinedButton(
                             modifier = Modifier.fillMaxWidth()
                                 .padding(top = 16.dp),

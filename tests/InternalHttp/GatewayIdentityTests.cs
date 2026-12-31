@@ -136,7 +136,7 @@ public sealed class GatewayIdentityTests
         Assert.Equal("https://cdn.discordapp.com/icons/123/a_icon.gif?size=128", guilds[0].GetProperty("iconUrl").GetString());
         Assert.Null(guilds[1].GetProperty("iconUrl").GetString());
         var presence = guilds[0].GetProperty("botStatus");
-        Assert.False(presence.GetProperty("isOnline").GetBoolean());
+        Assert.False(presence.GetProperty("isConnectedToVoice").GetBoolean());
         Assert.Null(presence.GetProperty("connectedVoiceChannelName").GetString());
         Assert.Equal(0, presence.GetProperty("connectedVoiceUserCount").GetInt32());
     }

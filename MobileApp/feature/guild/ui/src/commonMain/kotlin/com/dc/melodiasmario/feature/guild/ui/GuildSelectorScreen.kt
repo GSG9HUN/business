@@ -171,7 +171,7 @@ private val guild = Guild(
     iconUrl = "https://cdn.discordapp.com/icons/1309813939563003966/6efd05e8cd412d4defb7d59941a3a512.webp?size=128",
     accessLevel = GuildAccessLevel.Admin,
     botStatus = BotStatus(
-        isOnline = false,
+        isConnectedToVoice = false,
         connectedVoiceChannelName = null,
         connectedVoiceUserCount = 0
     )

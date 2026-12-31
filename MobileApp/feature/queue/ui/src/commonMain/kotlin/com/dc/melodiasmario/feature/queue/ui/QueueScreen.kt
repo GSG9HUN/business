@@ -41,6 +41,7 @@ import com.dc.melodiasmario.core.commonui.music.components.MAddMusicSheet
 import com.dc.melodiasmario.core.commonui.music.components.rememberMAddMusicLabels
 import com.dc.melodiasmario.core.commonui.reorder.ReorderDragContainer
 import com.dc.melodiasmario.core.commonui.reorder.ReorderableListDefaults
+import com.dc.melodiasmario.core.commonui.reorder.queueItemKey
 import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
@@ -240,7 +241,7 @@ fun QueueScreen(
                     .weight(weight = 1f),
                 listState = listState,
                 itemKeys = uiState.tracks.mapIndexed { index, track ->
-                    track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index"
+                    track.queueItemKey(index = index)
                 },
                 enabled = !uiState.isCommandInFlight,
                 onMove = { fromIndex, toIndex ->
@@ -293,7 +294,7 @@ fun QueueScreen(
                     queueBatchItems(
                         items = uiState.tracks,
                         displayTracks = uiState.displayTracks,
-                        key = { index, track -> track.queueItemId?.let { queueItemId -> "queued:$queueItemId" } ?: "${track.id}:$index" }
+                        key = { index, track -> track.queueItemKey(index = index) }
                     ) { index, track ->
                         MTrackItemRow(
                             modifier = Modifier.animateItem()

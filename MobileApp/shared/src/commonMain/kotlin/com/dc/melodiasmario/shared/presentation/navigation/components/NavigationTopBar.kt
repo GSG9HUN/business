@@ -26,6 +26,7 @@ fun NavigationTopBar(modifier: Modifier = Modifier, config: TopBarConfig) {
         modifier = modifier,
         title = config.title,
         subTitle = config.subTitle,
+        isSubtitleLoading = config.isSubtitleLoading,
         navigationIcon = {
             when (val icon = config.navigationIcon) {
                 null -> Unit

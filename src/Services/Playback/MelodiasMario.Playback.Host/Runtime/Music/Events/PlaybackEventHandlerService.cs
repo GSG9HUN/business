@@ -9,7 +9,7 @@ using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Host.Discord.Common.Adapters;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Events;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
-using Microsoft.Extensions.Logging;
+using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Events;
 
@@ -26,7 +26,8 @@ public sealed class PlaybackEventHandlerService(
     ILogger<PlaybackEventHandlerService> logger,
     HandleTrackEndedUseCase handleTrackEndedUseCase,
     PlaybackContinuationContextFactory continuationFactory,
-    GuildPlaybackSessions sessions) : IPlaybackEventHandlerService
+    GuildPlaybackSessions sessions,
+    PlaybackRemoteProbe probe) : IPlaybackEventHandlerService
 {
 
     /// <summary>
@@ -34,10 +35,11 @@ public sealed class PlaybackEventHandlerService(
     /// </summary>
     /// <param name="player">The lavalink player dependency used by this boundary.</param>
     /// <param name="handler">The handler supplied for this operation.</param>
-    private sealed class Registration(ILavalinkPlayer player, AsyncEventHandler<TrackEndedEventArgs> handler)
+    private sealed class Registration(ILavalinkPlayer player, AsyncEventHandler<TrackEndedEventArgs> handler, Action<Guid> reconcile)
     {
         public ILavalinkPlayer Player { get; } = player;
         public AsyncEventHandler<TrackEndedEventArgs> Handler { get; } = handler;
+        public Action<Guid> Reconcile { get; } = reconcile;
         public bool Enabled { get; set; } = true;
     }
 
@@ -133,32 +135,9 @@ public sealed class PlaybackEventHandlerService(
                 }
             }
 
-            Registration? registration = null;
-            AsyncEventHandler<TrackEndedEventArgs> handler = (_, args) =>
+            void End(Guid expected, string encoded, PlaybackEndReason reason)
             {
-                lock (_handlerLock)
-                {
-                    if (registration is null
-                        || !registration.Enabled
-                        || !_trackEndedHandlers.TryGetValue(guildId, out var current)
-                        || !ReferenceEquals(current, registration)
-                        || !ReferenceEquals(args.Player, connection))
-                    {
-                        return Task.CompletedTask;
-                    }
-                }
-
-                // Skip dispatches its own end after StopAsync succeeds. A delayed
-                // Stopped/Replaced/Cleanup event must not consume the next attempt.
-
-                if (
-                    args.Reason is
-                    not (TrackEndReason.Finished or TrackEndReason.LoadFailed))
-                {
-                    return Task.CompletedTask;
-                }
-
-                sessions.OnTrackEnded(session, args.Track.ToString(), async (operationId, queueItemId) =>
+                sessions.Store.TryEndAttempt(sessions.ToCore(session), expected, encoded, async (operationId, queueItemId) =>
                 {
                     try
                     {
@@ -167,7 +146,6 @@ public sealed class PlaybackEventHandlerService(
                             return;
                         }
 
-                        var reason = args.Reason == TrackEndReason.Finished ? PlaybackEndReason.Finished : PlaybackEndReason.LoadFailed;
                         var result = await handleTrackEndedUseCase.ExecuteAsync(sessions.ToCore(session), new(operationId, queueItemId),
                             reason, continuationFactory.Create(session, textChannel), CancellationToken.None);
                         if (result is { Status: not (PlaybackStartStatus.Started or PlaybackStartStatus.Empty) })
@@ -184,9 +162,63 @@ public sealed class PlaybackEventHandlerService(
                         logger.LogError(ex, "Track-end processing failed. OperationId: {OperationId}, Guild: {GuildId}, Phase: {Phase}, Category: {Category}", operationId, guildId, "TrackEnded", "Orchestration");
                     }
                 });
-                return Task.CompletedTask;
+            }
+
+            void Reconcile(Guid expected)
+            {
+                if (sessions.Store.BoundAttempt(sessions.ToCore(session)) is { } bound && bound.Id == expected)
+                {
+                    End(expected, bound.Encoded, PlaybackEndReason.Finished);
+                }
+            }
+
+            Registration? registration = null;
+            AsyncEventHandler<TrackEndedEventArgs> handler = async (_, args) =>
+            {
+                lock (_handlerLock)
+                {
+                    if (registration is null
+                        || !registration.Enabled
+                        || !_trackEndedHandlers.TryGetValue(guildId, out var current)
+                        || !ReferenceEquals(current, registration)
+                        || !ReferenceEquals(args.Player, connection))
+                    {
+                        return;
+                    }
+                }
+
+                // Skip dispatches its own end after StopAsync succeeds. A delayed
+                // Stopped/Replaced/Cleanup event must not consume the next attempt.
+
+                if (
+                    args.Reason is
+                    not (TrackEndReason.Finished or TrackEndReason.LoadFailed))
+                {
+                    return;
+                }
+
+                if (sessions.Store.BoundAttempt(sessions.ToCore(session)) is not { } observed)
+                {
+                    return;
+                }
+
+                using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+
+                try
+                {
+                    // A replay of A must not complete B, even when both share one encoded song.
+                    if (await probe.IsIdleAsync(guildId, deadline.Token))
+                    {
+                        End(observed.Id, args.Track.ToString(), args.Reason == TrackEndReason.Finished
+                            ? PlaybackEndReason.Finished : PlaybackEndReason.LoadFailed);
+                    }
+                }
+                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+                {
+                    logger.LogWarning("Deferred end reconciliation for guild {GuildId}", guildId);
+                }
             };
-            registration = new Registration(connection, handler);
+            registration = new Registration(connection, handler, Reconcile);
             _trackEndedHandlers[guildId] = registration;
             try
             {
@@ -204,6 +236,18 @@ public sealed class PlaybackEventHandlerService(
 
                 retired.Add(registration);
                 throw;
+            }
+        }
+    }
+
+    public void ReconcileIdle(ulong guildId, ILavalinkPlayer player, Guid expected)
+    {
+        lock (_handlerLock)
+        {
+            if (_trackEndedHandlers.TryGetValue(guildId, out var registration)
+                && registration.Enabled && ReferenceEquals(registration.Player, player))
+            {
+                registration.Reconcile(expected);
             }
         }
     }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
+using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.BotCommands.Models;
 using MelodiasMario.Playback.Core.Playback.Models;
@@ -71,6 +72,7 @@ public sealed class BotControlCommandDispatcher(
             BotControlCommandTypes.Remove => HandleRemoveAsync(command, cancellationToken),
             BotControlCommandTypes.MoveToIndex => HandleMoveToIndexAsync(command, cancellationToken),
             BotControlCommandTypes.Pause => HandlePlaybackControlAsync(command, (service, message, member) => service.PauseAsync(message, member, cancellationToken), cancellationToken),
+            BotControlCommandTypes.Join => HandlePlaybackControlAsync(command, (service, message, member) => JoinAsync(service, message, member, cancellationToken), cancellationToken),
             BotControlCommandTypes.Resume => HandlePlaybackControlAsync(command, (service, message, member) => service.ResumeAsync(message, member, cancellationToken), cancellationToken),
             BotControlCommandTypes.Skip => HandlePlaybackControlAsync(command, (service, message, member) => service.SkipAsync(message, member, cancellationToken), cancellationToken),
             BotControlCommandTypes.Previous => HandlePlaybackControlAsync(command, (service, message, member) => service.PreviousAsync(message, member, cancellationToken), cancellationToken),
@@ -398,6 +400,31 @@ public sealed class BotControlCommandDispatcher(
             from = moveResult.From,
             to = moveResult.To
         }, context.VoiceChannelId, context.TextChannelId, context.CanSendDiscordResponse);
+    }
+
+    /// <summary>
+    /// Connects the bot to the requesting member's voice channel
+    /// and continues the queue when tracks are available.
+    /// </summary>
+    private static async Task<PlaybackControlResult> JoinAsync(ILavaLinkService service, IDiscordMessage message, IDiscordMember? member, CancellationToken cancellationToken)
+    {
+        if (member?.VoiceState?.Channel is null)
+        {
+            return PlaybackControlResult.Failed("Join a voice channel first.", "UserNotInVoiceChannel");
+        }
+
+        var result = await service.StartPlayingQueue(message, message.Channel, member, cancellationToken);
+
+        return result.Status switch
+        {
+            PlaybackStartStatus.Empty or PlaybackStartStatus.Started or PlaybackStartStatus.StartedStatePending =>
+                PlaybackControlResult.Succeeded("Connected to voice."),
+
+            PlaybackStartStatus.Busy or PlaybackStartStatus.Superseded or PlaybackStartStatus.Unknown =>
+                PlaybackControlResult.Failed("Check the current voice state.", "JoinUnconfirmed"),
+
+            _ => PlaybackControlResult.Failed("Could not join voice.", "JoinFailed")
+        };
     }
 
     /// <summary>

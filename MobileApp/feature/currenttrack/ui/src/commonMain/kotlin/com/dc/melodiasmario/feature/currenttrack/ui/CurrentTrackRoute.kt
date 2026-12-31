@@ -23,7 +23,7 @@ fun CurrentTrackRoute(
     onGuildClicked: () -> Unit,
     onProfileClicked: () -> Unit,
     onAudioEffectClicked: (guildId: String) -> Unit,
-    onDiscoveryClicked: (guildId: String) -> Unit,
+    onDiscoveryClicked: (guildId: String, favorites: Boolean) -> Unit,
     onServerSettingsClicked: (guildId: String) -> Unit,
     toastHostState: MToastHostState
 ) {
@@ -46,7 +46,7 @@ fun CurrentTrackRoute(
                 is CurrentTrackEffect.Navigation -> {
                     when (effect) {
                         is CurrentTrackEffect.Navigation.ServerSettings -> onServerSettingsClicked(effect.guildId)
-                        is CurrentTrackEffect.Navigation.Discovery -> onDiscoveryClicked(effect.guildId)
+                        is CurrentTrackEffect.Navigation.Discovery -> onDiscoveryClicked(effect.guildId, effect.favorites)
                         is CurrentTrackEffect.Navigation.AudioEffect -> onAudioEffectClicked(effect.guildId)
                         CurrentTrackEffect.Navigation.GuildSelector -> onGuildClicked()
                         CurrentTrackEffect.Navigation.Profile -> onProfileClicked()

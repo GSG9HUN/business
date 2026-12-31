@@ -4,6 +4,7 @@ using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Security;
 
 namespace MelodiasMario.Playback.Host.Owner;
@@ -20,34 +21,49 @@ public static class PlaybackOwnerHost
         InternalRequestAuthentication.Register(builder.Services, config);
         PlaybackCommandEndpoints.Register(builder.Services, config);
         var connection = config.GetConnectionString("Playback")!;
+
         await using var lease = await PlaybackLease.AcquireAsync(connection, ct);
         await using var runtime = createRuntime(connection);
+
         var services = runtime.Services;
+
+        if (services.GetService<NodeOwnership>() is { } ownership)
+        {
+            ownership.Lease = lease;
+        }
+
         builder.Services.AddSingleton(services.GetRequiredService<IPlaybackView>());
         builder.Services.AddSingleton<IQueueView>(services.GetRequiredService<IQueueRepository>());
         builder.Services.AddSingleton<IGuildStatusReader>(services.GetRequiredService<IGuildBotStatusRepository>());
         builder.Services.AddSingleton<IGuildSettingsReader>(services.GetRequiredService<GetGuildSettingsUseCase>());
         builder.Services.AddHealthChecks();
+
         await using var app = builder.Build();
+
         InternalRequestAuthentication.Map(app);
         PlaybackCommandEndpoints.Map(app);
         PlaybackViewEndpoints.Map(app);
+
         app.MapHealthChecks("/health/live");
         app.MapHealthChecks("/health/ready");
 
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, app.Lifetime.ApplicationStopping);
         var token = lifetime.Token;
         using var projection = new PremiumProjection(connection, config, app.Logger);
+
         var monitor = WatchLeaseAsync(lease, lifetime);
         var workers = Task.CompletedTask;
         var refresh = Task.CompletedTask;
+
         try
         {
             await projection.RefreshAsync(token);
             await runtime.ConnectAsync(token).WaitAsync(TimeSpan.FromSeconds(90), token);
+
             token.ThrowIfCancellationRequested();
             workers = runtime.RunWorkersAsync(token);
             refresh = projection.RunAsync(token);
+
             await app.StartAsync(token);
             await Task.WhenAny(workers, monitor, refresh);
         }

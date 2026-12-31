@@ -23,4 +23,7 @@ public interface IPlaybackEventHandlerService
     /// <param name="guildId">The Discord guild whose state or operation is addressed.</param>
     /// <returns>A task representing completion of this operation.</returns>
     Task CleanupGuildAsync(ulong guildId);
+
+    /// <summary>Reconcile a confirmed idle player against one captured attempt.</summary>
+    void ReconcileIdle(ulong guildId, ILavalinkPlayer player, Guid expected);
 }
