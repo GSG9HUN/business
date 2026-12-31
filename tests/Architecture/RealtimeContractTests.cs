@@ -26,7 +26,7 @@ public sealed partial class ProjectDependencyTests
 
         var targets = ReadConstants(GatewayTargets);
         var accountAndPlaylist = targets.Where(name => name.StartsWith("Playlist", StringComparison.Ordinal)
-            || name is "FavoritesChanged" or "GuildListChanged" or "GuildAccessChanged");
+            || name is "FavoritesChanged" or "GuildListChanged" or "GuildMembershipChanged" or "GuildAccessChanged");
         var events = ReadMobileEvents();
         Assert.Equal(outbox.Concat(accountAndPlaylist).Order(), events.Values.Order());
 

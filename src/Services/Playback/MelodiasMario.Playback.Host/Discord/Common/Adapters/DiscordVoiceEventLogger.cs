@@ -25,7 +25,7 @@ internal sealed class DiscordVoiceEventLogger(ILogger logger)
 
         var beforeChannelId = e.Before?.ChannelId;
         var afterChannelId = e.After?.ChannelId ?? e.ChannelId;
-        logger.LogInformation("Bot voice state changed. Guild: {GuildId}, User: {UserId}, BeforeChannel: {BeforeChannelId}, AfterChannel: {AfterChannelId}, SessionId: {SessionId}", e.GuildId, e.UserId, beforeChannelId, afterChannelId, e.SessionId);
+        logger.LogInformation("Bot voice state changed. Guild: {GuildId}, User: {UserId}, BeforeChannel: {BeforeChannelId}, AfterChannel: {AfterChannelId}, HasSession: {HasSession}", e.GuildId, e.UserId, beforeChannelId, afterChannelId, !string.IsNullOrWhiteSpace(e.SessionId));
 
         if (beforeChannelId is not null && afterChannelId is null)
         {

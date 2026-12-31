@@ -17,4 +17,9 @@ sealed interface GuildSelectorEffect : MviEffect {
      * Describes the navigate to profile variant of [GuildSelectorEffect].
      */
     data object NavigateToProfile : GuildSelectorEffect
+
+    /**
+     * Requests opening the Discord bot installation page.
+     */
+    data object OpenBotInvite : GuildSelectorEffect
 }

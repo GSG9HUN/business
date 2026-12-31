@@ -6,7 +6,7 @@ namespace MelodiasMario.Identity.Persistence.Guilds;
 
 public sealed class GuildRealtimeRevisionReader(IDbContextFactory<IdentityDbContext> identityDbContextFactory)
 {
-    public async Task<Dictionary<ulong, (long Version, string PremiumGuilds)>> ReadAsync(
+    public async Task<Dictionary<ulong, (long Version, string PremiumGuilds, long MembershipVersion)>> ReadAsync(
         ulong[] userIds,
         CancellationToken cancellationToken)
     {
@@ -34,7 +34,8 @@ public sealed class GuildRealtimeRevisionReader(IDbContextFactory<IdentityDbCont
                             )
                     ),
                     ''
-                )
+                ),
+                COALESCE(revision.membership_version, 0)
             FROM unnest(@user_ids::numeric[]) AS requested(user_id)
             LEFT JOIN public.guild_list_revisions revision
                 ON revision.user_id = requested.user_id
@@ -42,18 +43,18 @@ public sealed class GuildRealtimeRevisionReader(IDbContextFactory<IdentityDbCont
                 ON membership.discord_user_id = requested.user_id
             LEFT JOIN public.guild_data guild
                 ON guild.guild_id = membership.guild_id
-            GROUP BY requested.user_id, revision.version
+            GROUP BY requested.user_id, revision.version, revision.membership_version
             """;
 
         command.Parameters.Add(new NpgsqlParameter("user_ids", userIds.Select(id => (decimal)id).ToArray()));
 
-        var result = new Dictionary<ulong, (long Version, string PremiumGuilds)>();
+        var result = new Dictionary<ulong, (long Version, string PremiumGuilds, long MembershipVersion)>();
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))
         {
-            result[(ulong)reader.GetDecimal(0)] = (reader.GetInt64(1), reader.GetString(2));
+            result[(ulong)reader.GetDecimal(0)] = (reader.GetInt64(1), reader.GetString(2), reader.GetInt64(3));
         }
 
         return result;

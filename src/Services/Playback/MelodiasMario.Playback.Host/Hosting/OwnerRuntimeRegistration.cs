@@ -1,6 +1,7 @@
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.PlaylistIntegration.UseCases;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.Membership;
 using MelodiasMario.Playback.Host.Hosting.Configuration;
 using MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 using MelodiasMario.Playback.Host.Owner;
@@ -23,6 +24,8 @@ internal static class OwnerRuntimeRegistration
             .AddBotLogging()
             .AddPlaybackIdentityClient(configuration)
             .AddSingleton<IdentityLanguageClient>()
+            .AddSingleton<IdentityMembershipClient>()
+            .AddSingleton<GuildMembershipWorker>()
             .AddDiscordRuntimeServices(bot)
             .AddSingleton<IGuildSettingsAccess>(provider => new DiscordGuildSettingsClient(
                 provider.GetRequiredService<IHttpClientFactory>().CreateClient("GuildSettings"), token))

@@ -3,6 +3,7 @@ using MelodiasMario.Playback.Core.Lifecycle;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Sessions;
 using MelodiasMario.Playback.Host.Runtime.Configuration;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using Microsoft.Extensions.Logging;
@@ -14,14 +15,38 @@ internal sealed class VoiceLifecycleTransport(
     IAudioService audioService,
     GuildPlaybackSessions sessions,
     PlaybackRemoteProbe probe,
+    PlayerRecovery recovery,
     LavalinkCleanupAdapter playbackCleanupService,
     IOptions<PlaybackLifecycleOptions> options,
     ILogger<VoiceLifecycleTransport> logger) : IVoiceLifecycleTransport
 {
     public TimeSpan LeaveDeadline => options.Value.LeaveDeadline;
 
-    public async Task<bool> HasPlayerAsync(ulong guildId, CancellationToken cancellationToken) =>
-        await audioService.Players.GetPlayerAsync(guildId, cancellationToken) is not null;
+    public async Task<bool> HasPlayerAsync(ulong guildId, CancellationToken cancellationToken)
+    {
+        if (await audioService.Players.GetPlayerAsync(guildId, cancellationToken) is not null)
+        {
+            return true;
+        }
+
+        // A pending-start scan without an owned generation uses durable node evidence.
+        if (sessions.CaptureCurrent(guildId) is not { } current)
+        {
+            return false;
+        }
+
+        var remote = await recovery.ProbeAsync(guildId, cancellationToken);
+        logger.LogInformation("Join reconciliation. Guild={GuildId} Generation={Generation} " +
+            "Registered=false SdkConnected={SdkConnected} Remote={Remote} Reason=MissingSdkRegistration",
+            guildId, current.Generation, current.Player.ConnectionState.IsConnected, remote);
+        if (remote != RemotePlayerState.Missing || !sessions.IsCurrent(current) ||
+            await audioService.Players.GetPlayerAsync(guildId, cancellationToken) is not null)
+        {
+            throw new PlaybackOperationBusyException("Voice player ownership is being reconciled.");
+        }
+
+        return false;
+    }
 
     public Task<bool> IsSessionGoneAsync(string nodeAddress, string nodeSessionId, CancellationToken cancellationToken) =>
         probe.IsSessionGoneAsync(nodeAddress, nodeSessionId, cancellationToken);

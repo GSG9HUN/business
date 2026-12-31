@@ -1,4 +1,5 @@
 using MelodiasMario.Playback.Core.BotCommands;
+using MelodiasMario.Playback.Host.Discord.Features.Guilds.Membership;
 using MelodiasMario.Playback.Host.Owner;
 using MelodiasMario.Playback.Host.Runtime;
 using MelodiasMario.Playback.Host.Runtime.Configuration;
@@ -51,10 +52,11 @@ internal sealed class DiscordRuntime : IPlaybackRuntime
 
         var commands = worker.RunAsync(lifetime.Token);
         var scan = recovery.RunAsync(lifetime.Token);
+        var sync = Services.GetRequiredService<GuildMembershipWorker>().RunAsync(lifetime.Token);
 
-        await Task.WhenAny(commands, scan);
+        await Task.WhenAny(commands, scan, sync);
         await lifetime.CancelAsync();
-        await Task.WhenAll(commands, scan);
+        await Task.WhenAll(commands, scan, sync);
 
         cancellationToken.ThrowIfCancellationRequested();
         throw new InvalidOperationException("A Playback worker terminated unexpectedly.");

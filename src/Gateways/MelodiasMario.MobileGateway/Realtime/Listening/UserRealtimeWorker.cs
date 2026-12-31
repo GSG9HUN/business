@@ -93,14 +93,10 @@ public sealed class UserRealtimeWorker(
 
                 var hasPrevious = _guildVersions.TryGetValue(userId, out var previous);
 
-                if (!hasPrevious || previous!.Version != current.Version)
+                var callback = GuildChange(previous, current);
+                if (callback is not null)
                 {
-                    await PublishAsync(userId, RealtimeCallbackNames.GuildListChanged, cancellationToken, reset: !hasPrevious);
-                }
-
-                if (hasPrevious && previous!.ActivePremiumGuilds != current.ActivePremiumGuilds)
-                {
-                    await PublishAsync(userId, RealtimeCallbackNames.GuildAccessChanged, cancellationToken);
+                    await PublishAsync(userId, callback, cancellationToken, reset: !hasPrevious);
                 }
 
                 _guildVersions[userId] = current;
@@ -111,6 +107,17 @@ public sealed class UserRealtimeWorker(
             logger.LogWarning(exception, "Failed to synchronize guild revisions.");
         }
     }
+
+    // All three events invalidate the same list. Send one notification per revision batch.
+    internal static string? GuildChange(GuildRealtimeRevision? previous, GuildRealtimeRevision current) =>
+        previous switch
+        {
+            null => RealtimeCallbackNames.GuildListChanged,
+            _ when previous.MembershipVersion != current.MembershipVersion => RealtimeCallbackNames.GuildMembershipChanged,
+            _ when previous.Version != current.Version => RealtimeCallbackNames.GuildListChanged,
+            _ when previous.ActivePremiumGuilds != current.ActivePremiumGuilds => RealtimeCallbackNames.GuildAccessChanged,
+            _ => null
+        };
 
     private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken, bool reset = false)
     {

@@ -1,8 +1,9 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Lavalink4NET;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
@@ -28,155 +29,221 @@ public sealed class PlayerRecovery(
     public bool Online => routes.Online;
     internal long ConnectionNumber => routes.ConnectionNumber;
 
-    public async Task<Repair> CheckAsync(PlaybackSession session, ulong channelId, bool retry, CancellationToken cancellationToken, Action<Guid>? idle = null, Action? restoring = null)
+    internal async Task<RecoveryDecision> CheckAsync(ulong guildId, PlaybackSession? session,
+        RecoveryScope scope, PlayerRecoveryWindow window, VoiceObservation discord, bool registered,
+        CancellationToken cancellationToken, Action<Guid>? idle = null, Action? restoring = null,
+        Func<bool>? stillCurrent = null, RecoveryVoice? fresh = null)
     {
-        if (routes.Current is not { } node || !Online)
+        if (routes.Current is not { } node || !Online || scope.Connection != ConnectionNumber)
         {
-            return Repair.Waiting;
+            window.Reset();
+            return new(Repair.Waiting, "NodeUnavailable", default);
         }
 
-        var reservation = await sessions.ReserveControlAsync(session, "RepairPlayer", cancellationToken);
+        void CheckRoute()
+        {
+            routes.Check(node);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (stillCurrent?.Invoke() == false)
+            {
+                throw new PlaybackSessionExpiredException();
+            }
+        }
 
         try
         {
-            return await sessions.RunTransportAsync(session,
-                async () =>
+            if (session is null)
+            {
+                CheckRoute();
+                var (remote, state) = await ReadAsync(guildId, node, cancellationToken);
+                CheckRoute();
+                return window.Evaluate(scope, discord.Compare(scope.Channel, registered, null, null, null, remote, state));
+            }
+
+            var reservation = await sessions.ReserveControlAsync(session, "RepairPlayer", cancellationToken);
+            try
+            {
+                return await sessions.RunTransportAsync(session, async () =>
                 {
                     void EnsureCurrent()
                     {
-                        routes.Check(node);
-
+                        CheckRoute();
                         sessions.ValidateControl(session, reservation);
                     }
 
                     EnsureCurrent();
-
-                    var player = session.Player;
-                    if (player.VoiceChannelId != channelId)
-                    {
-                        return Repair.Rejoin;
-                    }
-
-                    var result = await InspectAsync(session, player, channelId, node, retry, EnsureCurrent, cancellationToken, idle, restoring);
+                    var result = await InspectAsync(session, scope, window, discord, registered, node,
+                        EnsureCurrent, cancellationToken, idle, restoring, fresh);
                     EnsureCurrent();
                     return result;
                 });
+            }
+            finally
+            {
+                sessions.ReleaseControl(reservation);
+            }
         }
-        finally
+        catch
         {
-            sessions.ReleaseControl(reservation);
+            window.Reset();
+            throw;
         }
     }
 
-    private async Task<Repair> InspectAsync(
-        PlaybackSession session,
-        ILavalinkPlayer player,
-        ulong channelId,
-        NodeSession node,
-        bool retry,
-        Action ensureCurrent,
-        CancellationToken cancellationToken, Action<Guid>? idle, Action? restoring)
+    private async Task<RecoveryDecision> InspectAsync(PlaybackSession session, RecoveryScope scope,
+        PlayerRecoveryWindow window, VoiceObservation discord, bool registered, NodeSession node,
+        Action ensureCurrent, CancellationToken cancellationToken, Action<Guid>? idle, Action? restoring, RecoveryVoice? fresh)
     {
-        using var http = CreateClient();
-
-        var playersUrl = new Uri(node.Origin, $"/v4/sessions/{Uri.EscapeDataString(node.Id)}/players");
-
-        var playerUrl = new Uri($"{playersUrl}/{session.GuildId}");
-
+        var player = session.Player;
         var expectedAttempt = sessions.GetReadyAttemptId(session);
-
-        using var response = await http.GetAsync(playerUrl, cancellationToken);
-
+        var (remote, state) = await ReadAsync(session.GuildId, node, cancellationToken);
         ensureCurrent();
 
-        var missing = response.StatusCode == HttpStatusCode.NotFound;
+        var sdkVoice = ReadVoice(player);
+        var credentials = fresh ?? sdkVoice;
+        var evidence = discord.Compare(scope.Channel, registered, player.ConnectionState.IsConnected,
+            player.VoiceChannelId, credentials, remote, state);
+        var decision = window.Evaluate(scope, evidence);
 
-        if (missing)
+        if (decision.Action == Repair.Healthy)
         {
-            var confirmedMissing = await ConfirmMissingAsync(http, playersUrl, session.GuildId, cancellationToken);
-
-            if (!confirmedMissing)
+            if (!player.ConnectionState.IsConnected)
             {
-                return Repair.Waiting;
+                await player.RefreshAsync(cancellationToken);
+                ensureCurrent();
+                if (!player.ConnectionState.IsConnected)
+                {
+                    return new(Repair.Waiting, "SdkRefreshPending", evidence);
+                }
+
+                decision = new(Repair.Healthy, "SdkRefreshed", evidence with
+                {
+                    SdkConnected = true
+                });
             }
-        }
-        else
-        {
-            response.EnsureSuccessStatusCode();
 
-            var state = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken)
-                ?? throw new InvalidDataException("Missing Lavalink player response.");
-
-            ensureCurrent();
-
-            var result = await InspectExistingAsync(session, player, channelId, state, retry, cancellationToken);
-
-            ensureCurrent();
-
-            if (result == Repair.Healthy && expectedAttempt is { } attempt && idle is not null &&
-                state.ContainsKey("track") && state["track"] is null && sessions.GetReadyAttemptId(session) == attempt)
+            if (expectedAttempt is { } attempt && idle is not null &&
+                state!.ContainsKey("track") && state["track"] is null && sessions.GetReadyAttemptId(session) == attempt)
             {
                 idle(attempt);
-                return Repair.Waiting;
+                return new(Repair.Waiting, "ReconcilingIdleTrack", evidence);
             }
 
-            if (result.HasValue)
-            {
-                return result.Value;
-            }
+            return decision;
         }
 
-        if (retry)
+        if (decision.Action != Repair.Restore)
         {
-            return Repair.Rejoin;
+            return decision;
         }
 
-        var body = CreateVoicePayload(player, channelId);
-
-        if (body is null)
-        {
-            return Repair.Rejoin;
-        }
-
-        if (missing)
+        var body = CreateVoicePayload(credentials!, scope.Channel);
+        if (remote == RemotePlayerState.Missing)
         {
             if (sessions.HasPendingFilterChange(session))
             {
-                return Repair.Waiting;
+                return new(Repair.Waiting, "PendingFilterChange", evidence);
             }
 
             var pending = await queue.GetPendingStartsAsync(session.GuildId, cancellationToken);
-
+            ensureCurrent();
             if (pending.Count != 0)
             {
-                return Repair.Waiting;
+                return new(Repair.Waiting, "PendingStart", evidence);
             }
 
             if (!AddPlaybackState(session, player, body))
             {
-                return Repair.Rejoin;
+                window.RecordRepair("PlaybackStateUnavailable");
+                return new(Repair.Waiting, "PlaybackStateUnavailable", evidence);
             }
         }
 
         ensureCurrent();
-
-        if (sessions.GetReadyAttemptId(session) != expectedAttempt)
+        var latest = ReadVoice(player);
+        if (sessions.GetReadyAttemptId(session) != expectedAttempt || player.VoiceChannelId != scope.Channel ||
+            (!SameVoice(latest, sdkVoice) && !SameVoice(latest, credentials)))
         {
-            return Repair.Waiting;
+            window.Reset();
+            return new(Repair.Waiting, "PlayerChangedDuringRepair", evidence);
         }
 
         restoring?.Invoke();
+        using var http = CreateClient();
+        var playerUrl = new Uri($"{PlayersUrl(node)}/{session.GuildId}");
         using var update = await PatchPlayerAsync(http, node, playerUrl, body, cancellationToken);
         ensureCurrent();
 
-        if (update.StatusCode == HttpStatusCode.BadRequest)
+        var rejected = update.StatusCode == HttpStatusCode.BadRequest;
+        if (!rejected)
         {
-            return Repair.Rejoin;
+            update.EnsureSuccessStatusCode();
         }
 
-        update.EnsureSuccessStatusCode();
+        var reason = rejected ? "VoiceRepairRejected" : "VoiceRepairSent";
+        window.RecordRepair(reason);
+        return new(Repair.Waiting, reason, evidence);
+    }
 
-        return Repair.Waiting;
+    private static bool SameVoice(RecoveryVoice? left, RecoveryVoice? right) =>
+        left?.SessionId == right?.SessionId && left?.Endpoint == right?.Endpoint && left?.Token == right?.Token;
+
+    private static Uri PlayersUrl(NodeSession node) =>
+        new(node.Origin, $"/v4/sessions/{Uri.EscapeDataString(node.Id)}/players");
+
+    internal async Task<VoiceEvidence> ConfirmAsync(ulong guildId, RecoveryScope scope, VoiceObservation discord,
+        ILavalinkPlayer? player, bool registered, CancellationToken cancellationToken)
+    {
+        if (routes.Current is not { } node || !Online || scope.Connection != ConnectionNumber)
+        {
+            return default;
+        }
+
+        var (remote, state) = await ReadAsync(guildId, node, cancellationToken);
+        return discord.Compare(scope.Channel, registered, player?.ConnectionState.IsConnected, player?.VoiceChannelId,
+            player is null ? null : ReadVoice(player), remote, state);
+    }
+
+    internal async Task<RemotePlayerState> ProbeAsync(ulong guildId, CancellationToken cancellationToken)
+    {
+        if (routes.Current is not { } node || !Online)
+        {
+            return RemotePlayerState.Unknown;
+        }
+
+        var (remote, _) = await ReadAsync(guildId, node, cancellationToken);
+        return remote;
+    }
+
+    private async Task<(RemotePlayerState Remote, JsonObject? State)> ReadAsync(
+        ulong guildId, NodeSession node, CancellationToken cancellationToken)
+    {
+        using var http = CreateClient();
+        var playersUrl = PlayersUrl(node);
+        using var response = await http.GetAsync($"{playersUrl}/{guildId}", cancellationToken);
+        routes.Check(node);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            var missing = await ConfirmMissingAsync(http, playersUrl, guildId, cancellationToken);
+            routes.Check(node);
+            return (missing ? RemotePlayerState.Missing : RemotePlayerState.Unknown, null);
+        }
+
+        response.EnsureSuccessStatusCode();
+        var state = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken);
+        routes.Check(node);
+        if (state?["guildId"]?.ToString() != guildId.ToString())
+        {
+            throw new InvalidDataException("Unexpected Lavalink guild.");
+        }
+
+        var status = state["state"]?["connected"]?.GetValue<bool>() switch
+        {
+            true => RemotePlayerState.Connected,
+            false => RemotePlayerState.Disconnected,
+            null => RemotePlayerState.Unknown
+        };
+        return (status, state);
     }
 
     private async Task<HttpResponseMessage> PatchPlayerAsync(HttpClient http, NodeSession node, Uri playerUrl, JsonObject body, CancellationToken cancellationToken)
@@ -215,58 +282,12 @@ public sealed class PlayerRecovery(
         var players = await http.GetFromJsonAsync<JsonArray>(playersUrl, cancellationToken)
             ?? throw new InvalidDataException("Missing Lavalink players response.");
 
-        return players.All(player => player?["guildId"]?.ToString() != guildId.ToString());
+        return players.All(player => ulong.TryParse(player?["guildId"]?.ToString(), out var id)
+            && id != 0 && id != guildId);
     }
 
-    private async Task<Repair?> InspectExistingAsync(
-        PlaybackSession session,
-        ILavalinkPlayer player,
-        ulong channelId,
-        JsonObject state,
-        bool retry,
-        CancellationToken cancellationToken)
+    private static JsonObject CreateVoicePayload(RecoveryVoice server, ulong channelId)
     {
-        if (state["guildId"]?.ToString() != session.GuildId.ToString())
-        {
-            throw new InvalidDataException("Unexpected Lavalink guild.");
-        }
-
-        var connected = state["state"]?["connected"]
-            ?.GetValue<bool>() == true;
-
-        if (!connected)
-        {
-            return retry ? Repair.Rejoin : null;
-        }
-
-        var voice = state["voice"];
-
-        var sessionMatches = ReadVoice(player) is { } credentials
-            && voice?["sessionId"]?.ToString() == credentials.SessionId;
-
-        var channelMatches = voice?["channelId"] is not { } remoteChannel || remoteChannel.ToString() == channelId.ToString();
-
-        if (!sessionMatches || !channelMatches)
-        {
-            return Repair.Rejoin;
-        }
-
-        if (retry || !player.ConnectionState.IsConnected)
-        {
-            await player.RefreshAsync(cancellationToken);
-        }
-
-        return Repair.Healthy;
-    }
-
-    private JsonObject? CreateVoicePayload(ILavalinkPlayer player, ulong channelId)
-    {
-        if (ReadVoice(player) is not { } server || string.IsNullOrWhiteSpace(server.SessionId)
-            || string.IsNullOrWhiteSpace(server.Endpoint) || string.IsNullOrWhiteSpace(server.Token))
-        {
-            return null;
-        }
-
         return new JsonObject
         {
             ["voice"] = new JsonObject

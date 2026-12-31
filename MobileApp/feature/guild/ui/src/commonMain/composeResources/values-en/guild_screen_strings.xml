@@ -10,4 +10,6 @@
     <string name="guild_placeholder_title">Guild list</string>
     <string name="guild_loading_message">Loading guilds...</string>
     <string name="guild_empty_message">No available guilds</string>
+    <string name="guild_invite_bot">Invite Melódiás Márió</string>
+    <string name="guild_invite_open_failed">Failed to open the Discord invitation page.</string>
 </resources>

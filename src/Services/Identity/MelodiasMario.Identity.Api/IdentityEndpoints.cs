@@ -27,6 +27,7 @@ public static class IdentityEndpoints
     public static void MapIdentityEndpoints(this WebApplication app)
     {
         app.MapPlaybackGuildEndpoints();
+        app.MapGuildMembershipEndpoints();
 
         var ownerRoutes = app.MapGroup("/internal/v1/identity")
             .RequireAuthorization(InternalAuthentication.Policy)
@@ -90,7 +91,8 @@ public static class IdentityEndpoints
                 item => item.Key,
                 item => new GuildRealtimeRevision(
                     item.Value.Version,
-                    item.Value.PremiumGuilds
+                    item.Value.PremiumGuilds,
+                    item.Value.MembershipVersion
                 )
             );
 

@@ -25,6 +25,8 @@
     </ItemGroup>
     <ItemGroup>
         <None Include="../../deploy/migrations/identity/001_initial_schema.sql" Link="Sql/001_initial_schema.sql" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../deploy/migrations/identity/002_guild_realtime.sql" Link="Sql/002_guild_realtime.sql" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="../../deploy/migrations/identity/003_guild_membership.sql" Link="Sql/003_guild_membership.sql" CopyToOutputDirectory="PreserveNewest" />
         <None Include="../../deploy/migrations/identity/grant_runtime.sql" Link="Sql/grant_runtime.sql" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

@@ -64,11 +64,15 @@ public sealed class LavalinkCleanupAdapter(
 
         if (player is not null)
         {
+            logger.LogWarning("Starting playback cleanup. Guild={GuildId} Recovery={Recovery} " +
+                "SdkConnected={SdkConnected} Channel={ChannelId} PlayerState={PlayerState}",
+                guildId, recovery, player.ConnectionState.IsConnected, player.VoiceChannelId, player.State);
             stop = await PhaseAsync(guildId, "Stop", async ct => await player.StopAsync(ct));
             // Stop failure must not skip the disconnect attempt.
             remote = await PhaseAsync(guildId, "Disconnect", async ct =>
             {
-                logger.LogWarning("Bot requests voice disconnect during cleanup. " + "Guild={GuildId} NodeSessionId={NodeSessionId}", guildId, player.SessionId);
+                logger.LogWarning("Bot requests voice disconnect during cleanup. Guild={GuildId} Recovery={Recovery} Stop={Stop}",
+                    guildId, recovery, stop);
                 await player.DisconnectAsync(ct);
             });
 

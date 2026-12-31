@@ -17,7 +17,7 @@ SQL
 
     case "$POSTGRES_DB" in
         identity_db)
-            "${sql[@]}" -f /migration/001_initial_schema.sql  -f /migration/002_guild_realtime.sql -f /migration/grant_runtime.sql
+            "${sql[@]}" -f /migration/001_initial_schema.sql  -f /migration/002_guild_realtime.sql -f /migration/003_guild_membership.sql -f /migration/grant_runtime.sql
             ;;
         playlist_db)
             "${sql[@]}" -f /migration/001_initial_schema.sql -f /migration/002_command_closure.sql -f /migration/003_playlist_realtime.sql -f /migration/grant_runtime.sql

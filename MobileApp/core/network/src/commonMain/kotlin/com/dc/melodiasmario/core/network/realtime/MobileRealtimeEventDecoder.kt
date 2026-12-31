@@ -91,6 +91,7 @@ internal class MobileRealtimeEventDecoder {
 
             RealtimeCallbackNames.FAVORITES_CHANGED,
             RealtimeCallbackNames.GUILD_LIST_CHANGED,
+            RealtimeCallbackNames.GUILD_MEMBERSHIP_CHANGED,
             RealtimeCallbackNames.GUILD_ACCESS_CHANGED ->
                 json.decodeFromJsonElement<UserRealtimeEventDto>(json = payload).toDomain()
 

@@ -16,7 +16,7 @@ internal sealed class IdentityDatabaseHealthCheck(IDbContextFactory<IdentityDbCo
         await using var command = identityDbContext.Database.GetDbConnection().CreateCommand();
         command.CommandText = """
             SELECT current_user = 'identity_runtime'
-                AND EXISTS (SELECT 1 FROM identity_schema_migrations WHERE version = 2)
+                AND EXISTS (SELECT 1 FROM identity_schema_migrations WHERE version = 3)
                 AND has_table_privilege('public.guild_list_revisions','SELECT')
                 AND bool_and(has_table_privilege(current_user, table_name, 'SELECT')
                     AND has_table_privilege(current_user, table_name, 'INSERT')
