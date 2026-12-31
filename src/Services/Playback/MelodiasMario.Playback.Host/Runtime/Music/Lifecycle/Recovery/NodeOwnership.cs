@@ -7,7 +7,10 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 /// <summary>One writer per Playback deployment. Never infer revocation from time or an unreachable origin.</summary>
 public sealed class NodeOwnership(PlaybackRemoteProbe probe, LavalinkProcessFence fence, ILogger<NodeOwnership> logger)
 {
-    internal PlaybackLease? Lease { private get; set; }
+    internal PlaybackLease? Lease
+    {
+        private get; set;
+    }
 
     internal static async Task<bool> CanPublishAsync(NodeSession? owner, NodeSession target, bool resumed, NodeSession? local, Func<NodeSession, Task<bool>> gone)
     {

@@ -131,7 +131,9 @@ bash tests/Production/verify.sh
 bash tests/Production/release.sh
 ```
 
-For a manual check against real Discord, Lavalink and an Android device, use the [live E2E checklist](docs/testing/LiveE2E.md). These steps are separate from the automated suite.
+[CI](.github/workflows/ci.yml) selects Android, backend or both from the Git diff. Use `Required checks` for branch protection. See the [CI guide](tools/ci/README.md) for path rules, model snapshots and the first promotion to main.
+
+The [nightly E2E workflow](.github/workflows/dotnet-e2e.yml) uses a dedicated Discord bot and temporary databases. See [live checks](docs/testing/LiveE2E.md) for required secrets and manual voice and device checks.
 
 ## Development
 

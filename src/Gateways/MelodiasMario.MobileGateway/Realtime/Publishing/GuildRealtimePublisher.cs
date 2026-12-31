@@ -198,7 +198,10 @@ public sealed class GuildRealtimePublisher(
                     guildId,
                     eventName,
                     RealtimeCallbackNames.PlaybackStateDelta,
-                    state with { OriginOperationId = originOperationId },
+                    state with
+                    {
+                        OriginOperationId = originOperationId
+                    },
                     cancellationToken
                 );
                 return;
@@ -216,7 +219,10 @@ public sealed class GuildRealtimePublisher(
                     guildId,
                     eventName,
                     RealtimeCallbackNames.RepeatModeDelta,
-                    repeat with { OriginOperationId = originOperationId },
+                    repeat with
+                    {
+                        OriginOperationId = originOperationId
+                    },
                     cancellationToken
                 );
                 return;

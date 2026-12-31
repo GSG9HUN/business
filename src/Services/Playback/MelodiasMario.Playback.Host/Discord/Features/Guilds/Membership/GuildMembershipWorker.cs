@@ -158,7 +158,10 @@ internal sealed class GuildMembershipWorker(IdentityMembershipClient identity, I
     private abstract class Work
     {
         public DateTimeOffset Due { get; set; } = DateTimeOffset.UtcNow;
-        public int Failures { get; set; }
+        public int Failures
+        {
+            get; set;
+        }
     }
 
     private sealed class Change(ulong id, DiscordGuild? guild, ulong botId) : Work

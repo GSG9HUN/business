@@ -27,7 +27,10 @@ internal static class QueueDeltaBuilder
             return null;
         }
 
-        delta = delta with { OriginOperationId = current.OriginOperationId };
+        delta = delta with
+        {
+            OriginOperationId = current.OriginOperationId
+        };
 
         return RealtimeMetrics.IsSmaller(current, delta) ? delta : null;
     }

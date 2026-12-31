@@ -118,7 +118,8 @@ public sealed class MobileGatewayTests
                         value = 0
                     });
 
-                case "/internal/v1/me/favorites": throw new HttpRequestException();
+                case "/internal/v1/me/favorites":
+                    throw new HttpRequestException();
 
                 case "/internal/v1/playback/views/read/queue/123":
                 case "/internal/v1/playback/views/read/display/123":
@@ -603,7 +604,10 @@ public sealed class MobileGatewayTests
     {
         await using var app = await StartAsync(request =>
             request.RequestUri!.AbsolutePath == "/internal/v1/identity/guilds/access"
-                ? Reply(new { value = 0 })
+                ? Reply(new
+                {
+                    value = 0
+                })
                 : throw new InvalidOperationException("Unexpected owner request."));
 
         using var http = Authorized(app);

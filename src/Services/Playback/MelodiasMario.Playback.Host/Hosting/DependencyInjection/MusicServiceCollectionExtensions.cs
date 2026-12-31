@@ -179,6 +179,7 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<PersistentVoiceGate>()
             .AddSingleton<LeaveVoiceChannelUseCase>()
             .AddSingleton(TimeProvider.System)
+            .AddSingleton<VoiceRecoveryCache>()
             .AddSingleton<RecoverPersistentVoiceUseCase>()
             .AddSingleton<PlaybackRecoveryWorker>()
             .AddSingleton<PersistentVoiceRecoveryService>()

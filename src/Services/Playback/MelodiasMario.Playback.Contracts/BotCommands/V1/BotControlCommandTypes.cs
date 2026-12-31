@@ -1,4 +1,4 @@
-﻿namespace MelodiasMario.Playback.Contracts.BotCommands.V1;
+namespace MelodiasMario.Playback.Contracts.BotCommands.V1;
 
 /// <summary>
 /// Defines command types supported by the mobile playback contract.

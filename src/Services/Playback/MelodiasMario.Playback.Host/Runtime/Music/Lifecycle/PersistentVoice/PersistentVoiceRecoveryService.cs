@@ -3,6 +3,7 @@ using System.Diagnostics;
 using DSharpPlus;
 using Lavalink4NET;
 using Lavalink4NET.Players;
+using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Lifecycle.UseCases;
 using MelodiasMario.Playback.Core.Playback;
@@ -33,6 +34,7 @@ namespace MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.PersistentVoice;
 /// </remarks>
 /// <param name="discordClient">Provides available guilds and saved target channels.</param>
 /// <param name="audioService">Provides registered Lavalink players.</param>
+/// <param name="recoveryCache">Drops cached recovery state for removed guilds.</param>
 /// <param name="recoverPersistentVoiceUseCase">Selects the current voice destination under the guild gate.</param>
 /// <param name="playbackRepository">Reads and saves playback checkpoints.</param>
 /// <param name="queueRepository">Validates queue ownership and pending starts.</param>
@@ -54,6 +56,7 @@ public sealed class PersistentVoiceRecoveryService(
     DiscordClient discordClient,
     IAudioService audioService,
     RecoverPersistentVoiceUseCase recoverPersistentVoiceUseCase,
+    VoiceRecoveryCache recoveryCache,
     IPlaybackStateRepository playbackRepository,
     IQueueRepository queueRepository,
     IPlayerConnectionService connectionService,
@@ -91,7 +94,7 @@ public sealed class PersistentVoiceRecoveryService(
             _saved.TryRemove(removed, out _);
             _restoreGeneration.TryRemove(removed, out _);
             _windows.TryRemove(removed, out _);
-            recoverPersistentVoiceUseCase.Forget(removed);
+            recoveryCache.Forget(removed);
             _knownGuilds.Remove(removed);
         }
 
@@ -137,12 +140,17 @@ public sealed class PersistentVoiceRecoveryService(
             deadline.CancelAfter(options.Value.JoinDeadline + options.Value.LeaveDeadline);
             using var measurement = RecoveryDbMetrics.ForGuild(guildId);
 
-            await recoverPersistentVoiceUseCase.ExecuteAsync(guildId, async token =>
-            {
-                var state = await playbackRepository.GetOrCreateAsync(guildId, token);
-                return (state.QueueItemId, state.IsRepeatingList);
-            }, (target, token) => ReconcileAsync(guildId, target, token), deadline.Token,
-                () => sessions.CaptureCurrent(guildId) is { } current && sessions.GetReadyAttemptId(current).HasValue);
+            await recoverPersistentVoiceUseCase.ExecuteAsync(
+                guildId,
+                async token =>
+                {
+                    var state = await playbackRepository.GetOrCreateAsync(guildId, token);
+                    return (state.QueueItemId, state.IsRepeatingList);
+                },
+                (target, token) => ReconcileAsync(guildId, target, token),
+                () => sessions.CaptureCurrent(guildId) is { } current && sessions.GetReadyAttemptId(current).HasValue,
+                deadline.Token
+            );
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

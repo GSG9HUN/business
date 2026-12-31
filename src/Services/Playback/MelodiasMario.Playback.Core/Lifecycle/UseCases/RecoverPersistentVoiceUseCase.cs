@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using MelodiasMario.Playback.Core.Lifecycle.Internal;
 using MelodiasMario.Playback.Core.Lifecycle.Models;
 using MelodiasMario.Playback.Core.Queue;
@@ -12,39 +11,21 @@ public sealed class RecoverPersistentVoiceUseCase(
     IPersistentVoiceRepository persistentVoiceRepository,
     ILifecycleSessions sessions,
     IQueueRepository queueRepository,
-    TimeProvider clock)
+    VoiceRecoveryCache voiceRecoveryCache
+)
 {
-    private readonly ConcurrentDictionary<ulong, DateTimeOffset> _retryAfter = new();
-
-    private sealed record Preference(long Revision, DateTimeOffset Expires, TwentyFourSevenSettingsRecord Settings);
-
-    private readonly ConcurrentDictionary<ulong, Preference> _preferences = new();
-
-    public void Forget(ulong guildId)
-    {
-        _preferences.TryRemove(guildId, out _);
-        _retryAfter.TryRemove(guildId, out _);
-    }
-
-    private async Task<TwentyFourSevenSettingsRecord> ReadSettingsAsync(ulong guildId, CancellationToken token)
-    {
-        var revision = gate.Revision(guildId);
-        if (_preferences.TryGetValue(guildId, out var cached) &&
-            cached.Revision == revision && clock.GetUtcNow() < cached.Expires)
-        {
-            return cached.Settings;
-        }
-
-        var settings = await persistentVoiceRepository.GetTwentyFourSevenSettingsAsync(guildId, token);
-        _preferences[guildId] = new(revision, clock.GetUtcNow().AddMinutes(1), settings);
-        return settings;
-    }
-
-    public async Task ExecuteAsync(ulong guildId, Func<CancellationToken, Task<(long? Current, bool RepeatList)>> readCheckpoint,
-        Func<VoiceRecoveryDestination?, CancellationToken, Task> reconcile, CancellationToken cancellationToken, Func<bool>? hasReadyAttempt = null)
+    /// <summary>Reconciles a single guild while serializing repairs with explicit voice changes.</summary>
+    public async Task ExecuteAsync(
+        ulong guildId,
+        Func<CancellationToken, Task<(long? Current, bool RepeatList)>> readCheckpoint,
+        Func<VoiceRecoveryDestination?, CancellationToken, Task> reconcile,
+        Func<bool>? hasReadyAttempt,
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         var mutex = gate.Get(guildId);
+
         if (!await mutex.WaitAsync(0, cancellationToken))
         {
             return;
@@ -52,18 +33,21 @@ public sealed class RecoverPersistentVoiceUseCase(
 
         try
         {
-            if (_preferences.TryGetValue(guildId, out var previous) && previous.Revision != gate.Revision(guildId))
-            {
-                Forget(guildId);
-            }
+            var revision = gate.Revision(guildId);
 
-            if (_retryAfter.TryGetValue(guildId, out var retry) && retry > clock.GetUtcNow())
+            if (!voiceRecoveryCache.CanRetry(guildId, revision))
             {
                 return;
             }
 
-            var settings = await ReadSettingsAsync(guildId, cancellationToken);
+            if (!voiceRecoveryCache.TryGetPreferences(guildId, revision, out var settings))
+            {
+                settings = await persistentVoiceRepository.GetTwentyFourSevenSettingsAsync(guildId, cancellationToken);
+                voiceRecoveryCache.SetPreferences(guildId, revision, settings);
+            }
+
             VoiceRecoveryDestination? target = null;
+
             if (settings.IsEnabled)
             {
                 if (settings.VoiceChannelId is > 0 && settings.TextChannelId is > 0)
@@ -78,7 +62,7 @@ public sealed class RecoverPersistentVoiceUseCase(
             }
 
             await reconcile(target, cancellationToken);
-            _retryAfter.TryRemove(guildId, out _);
+            voiceRecoveryCache.ClearRetry(guildId);
         }
         catch (PlaybackSessionExpiredException)
         {
@@ -86,11 +70,11 @@ public sealed class RecoverPersistentVoiceUseCase(
         }
         catch (PlaybackOperationBusyException)
         {
-            _retryAfter[guildId] = clock.GetUtcNow().AddSeconds(5);
+            voiceRecoveryCache.ScheduleRetry(guildId, TimeSpan.FromSeconds(5));
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            _retryAfter[guildId] = clock.GetUtcNow().AddSeconds(30);
+            voiceRecoveryCache.ScheduleRetry(guildId, TimeSpan.FromSeconds(30));
             throw;
         }
         finally

@@ -26,7 +26,11 @@ public sealed class NodeHealthTests
         for (var i = 0; i < 3; i++)
         {
             Assert.True(routes.Online);
-            if (writes) routes.ReportCommand(routes.Current!, false);
+            if (writes)
+            {
+                routes.ReportCommand(routes.Current!, false);
+            }
+
             await monitor.InspectAsync(default);
         }
 
@@ -61,7 +65,10 @@ public sealed class NodeHealthTests
 
     private sealed class ManualClock : TimeProvider
     {
-        public long Seconds { get; set; }
+        public long Seconds
+        {
+            get; set;
+        }
         public override long GetTimestamp() => Seconds * TimestampFrequency;
     }
 
