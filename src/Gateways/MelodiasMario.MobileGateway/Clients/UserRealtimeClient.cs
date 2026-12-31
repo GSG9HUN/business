@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using MelodiasMario.Discovery.Contracts.Favorites;
 using MelodiasMario.Identity.Contracts.Realtime;
 using MelodiasMario.InternalHttp.Clients;
 
@@ -25,11 +26,16 @@ public sealed class UserRealtimeClient(
     /// <param name="userIds">The IDs of the users for whom to retrieve favorite revisions.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A dictionary mapping user IDs to their favorite revisions.</returns>
-    public Task<Dictionary<ulong, long>> GetFavoriteRevisionsAsync(
+    public Task<Dictionary<ulong, FavoriteRevision>> GetFavoriteRevisionsAsync(
         ulong[] userIds,
         CancellationToken cancellationToken)
     {
-        return ReadAsync<long>(_discoverySettings, "/internal/v1/discovery/realtime/favorites", userIds, cancellationToken);
+        return ReadAsync<FavoriteRevision>(
+            _discoverySettings,
+            "/internal/v1/discovery/realtime/favorites?includeOrigins=true",
+            userIds,
+            cancellationToken
+        );
     }
 
     /// <summary>

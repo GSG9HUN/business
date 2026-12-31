@@ -1,5 +1,8 @@
 package com.dc.melodiasmario.core.commonui.feedback.model
 
+import com.dc.melodiasmario.core.model.realtime.RealtimeNotice
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
+
 /**
  * Represents toast data shared between application layers.
  *
@@ -7,12 +10,12 @@ package com.dc.melodiasmario.core.commonui.feedback.model
  * @property type Type.
  * @property durationMillis Duration millis.
  * @property operation Local success that may also arrive via SignalR.
- * @property eventName Original business name for a realtime notice.
+ * @property notice Validated realtime change, absent for local feedback.
  */
 data class MToastData(
     val message: String,
     val type: MToastType,
     val durationMillis: Long = 3000,
-    val operation: ToastOperation? = null,
-    val eventName: String? = null
+    val operation: FeedbackOperation? = null,
+    val notice: RealtimeNotice? = null
 )

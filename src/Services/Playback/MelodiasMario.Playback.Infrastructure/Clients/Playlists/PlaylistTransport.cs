@@ -3,10 +3,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
+using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Core.PlaylistIntegration;
 
 namespace MelodiasMario.Playback.Infrastructure.Clients.Playlists;
 
+/// <summary>Forwards delegated playlist requests and the current mobile write origin.</summary>
 internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClientSettings mobile, InternalClientSettings discord)
     : IPlaylistClient
 {
@@ -42,6 +44,7 @@ internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClie
         return await SendAsync<T>(guild, method, path, body, ct) ?? throw new InvalidDataException("Missing playlist response.");
     }
 
+    /// <summary>Forwards command origins for playlist writes within the current guild.</summary>
     internal async Task<T?> SendAsync<T>(ulong guild, HttpMethod method, string path, object? body, CancellationToken ct,
         HttpStatusCode? absent = null) where T : class
     {
@@ -53,6 +56,11 @@ internal sealed class PlaylistTransport(IHttpClientFactory clients, InternalClie
 
         using var request = new HttpRequestMessage(method, new Uri(settings.BaseAddress, path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        if (method != HttpMethod.Get && CommandEventScope.OriginFor(guild) is { } operationId)
+        {
+            request.Headers.Add(OperationHeader.Name, operationId);
+        }
 
         if (body is not null)
         {

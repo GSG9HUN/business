@@ -3,7 +3,7 @@ package com.dc.melodiasmario.feature.queue.ui.components
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
-import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.feature.queue.generated.resources.Res
 import com.dc.melodiasmario.feature.queue.generated.resources.queue_command_failed
 import com.dc.melodiasmario.feature.queue.generated.resources.queue_playlist_save_failed
@@ -30,7 +30,7 @@ internal data class QueueEffectMessages(
 
             is QueueEffect.Message.BotCommandSucceeded -> success(
                 message = commands.successMessageFor(commandType = effect.commandType),
-                operation = ToastOperation.fromCommand(commandType = effect.commandType)
+                operation = FeedbackOperation.fromCommand(commandType = effect.commandType)
             )
 
             is QueueEffect.Message.BotCommandFailed -> error(message = commands.errorMessageFor(errorKey = effect.errorKey))
@@ -61,7 +61,7 @@ internal data class QueueEffectMessages(
 
     private fun info(message: String): MToastData = MToastData(message = message, type = MToastType.Info)
 
-    private fun success(message: String, operation: ToastOperation?): MToastData = MToastData(
+    private fun success(message: String, operation: FeedbackOperation?): MToastData = MToastData(
         message = message,
         type = MToastType.Success,
         operation = operation

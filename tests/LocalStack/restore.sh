@@ -6,9 +6,9 @@ unset PGHOST PGPORT
 [[ -f "$PGDATA/.mm-ready" ]]
 case "$POSTGRES_DB" in
     identity_db) history=identity_schema_migrations; versions=1,2,3 ;;
-    playlist_db) history=playlist_schema_migrations; versions=1,2,3 ;;
-    discovery_db) history=discovery_schema_migrations; versions=1,2,3,4 ;;
-    playback_db) history=playback_schema_migrations; versions=1,2,3 ;;
+    playlist_db) history=playlist_schema_migrations; versions=1,2,3,4,5 ;;
+    discovery_db) history=discovery_schema_migrations; versions=1,2,3,4,5 ;;
+    playback_db) history=playback_schema_migrations; versions=1,2,3,4,5 ;;
     *) exit 1 ;;
 esac
 

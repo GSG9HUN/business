@@ -12,5 +12,6 @@ data class PlaybackStateDelta(
     val isPaused: Boolean,
     val positionSeconds: Int,
     val positionUpdatedAtUtc: String,
-    override val reset: Boolean = false
+    override val reset: Boolean = false,
+    override val originOperationId: String? = null
 ) : VersionedRealtimeEvent

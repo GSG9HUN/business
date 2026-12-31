@@ -5,6 +5,8 @@ Android and iOS applications.
 
 ## Overview
 
+`MToastHost` uses `pairOperationFeedback` in `ToastConfirmations.kt` before buffering messages. A realtime notice can wait for its own operation while unrelated feedback continues. The shared presentation layer matches the request ID and business event. Local effects carry no correlation metadata. See the [delivery matrix](../realtime/README.md#foreground-notifications).
+
 musicSoundProfileLabel localizes the shared core:model MusicSoundProfile for editor tiles, confirmed badges and player status. Profile titles remain in common UI resources; redundant editor title keys have been removed from both locales.
 
 MMusicStatusSheet receives only MMusicStatusSheetState and callbacks. The musicStatusSheetState adapter localizes playback and prepared MusicStatusUiState directly into MMusicStatusDetail rows; extraDetails also accepts these named label/value models without intermediate pairs; profile recognition and role resolution belong to core:presentation. musicSoundProfileLabel is shared with CurrentTrackSettingsSummary. Labels explicitly use TextAlign.Start and values TextAlign.End. Loading and failed aggregate reads display a progress indicator or localized error instead of fact rows; the existing refresh action retries the read.

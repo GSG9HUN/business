@@ -20,9 +20,15 @@ public static class PlaylistEventEndpoint
             .RequireAuthorization(InternalAuthentication.Policy);
     }
 
+    /// <summary>Returns the committed playlist changes and their optional operation origins to the gateway.</summary>
     private static async Task<IResult> ReadAsync(
-        ulong guildId, long? after, ClaimsPrincipal user, HttpContext http,
-        PlaylistOutboxRepository repository, CancellationToken ct)
+        ulong guildId,
+        long? after,
+        ClaimsPrincipal user,
+        HttpContext http,
+        PlaylistOutboxRepository repository,
+        CancellationToken ct
+    )
     {
         http.Response.Headers.CacheControl = "no-store";
 
@@ -38,6 +44,14 @@ public static class PlaylistEventEndpoint
 
         var page = await repository.ReadAsync(guildId, after, ct);
 
-        return Results.Ok(new PlaylistEventPage(guildId, page.Head, page.Events.Select(e => new PlaylistEventEnvelope(e.Version, e.PlaylistId, e.EventName)).ToArray()));
+        var events = page.Events.Select(entry => new PlaylistEventEnvelope(
+            Version: entry.Version,
+            PlaylistId: entry.PlaylistId,
+            EventName: entry.EventName,
+            OriginOperationId: entry.OriginOperationId
+        ))
+            .ToArray();
+
+        return Results.Ok(new PlaylistEventPage(guildId, page.Head, events));
     }
 }

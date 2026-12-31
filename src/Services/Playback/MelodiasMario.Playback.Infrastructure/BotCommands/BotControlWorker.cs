@@ -227,8 +227,10 @@ public sealed class BotControlWorker(
             }
 
             BotControlCommandResult result;
+
             try
             {
+                using var commandScope = new CommandEventScope(command);
                 result = await dispatcher.DispatchAsync(command, cancellationToken);
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)

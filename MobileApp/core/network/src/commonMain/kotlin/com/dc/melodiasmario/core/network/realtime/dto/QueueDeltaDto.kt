@@ -12,12 +12,14 @@ data class QueueDeltaDto(
     val version: Long,
     val streamVersion: Long,
     val tracks: QueueListDeltaDto,
-    val displayTracks: QueueListDeltaDto
+    val displayTracks: QueueListDeltaDto,
+    val originOperationId: String? = null
 ) {
     /** Maps both projections before handing the update to the session. */
     fun toDomain(): QueueDelta = QueueDelta(
         guildId = guildId,
         eventName = eventName,
+        originOperationId = originOperationId,
         updatedAtUtc = updatedAtUtc,
         version = version,
         streamVersion = streamVersion,

@@ -17,5 +17,6 @@ data class PlaybackRealtimeEvent(
     val snapshot: PlaybackStatus,
     override val version: Long = 0L,
     override val reset: Boolean = false,
-    val streamVersion: Long? = null
+    val streamVersion: Long? = null,
+    override val originOperationId: String? = null
 ) : VersionedRealtimeEvent

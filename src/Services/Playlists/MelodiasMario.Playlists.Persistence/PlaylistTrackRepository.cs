@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playlists.Persistence;
 
+/// <summary>Applies playlist track writes under the shared guild transaction.</summary>
 internal sealed class PlaylistTrackRepository(
     PlaylistDbContext db, PlaylistStore playlistStore, PlaylistTrackLimits limits,
     GuildWriteTransaction transaction, IPlaylistAdmission playlistAdmission) : IPlaylistTrackRepository

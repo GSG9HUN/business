@@ -17,5 +17,6 @@ data class QueueRealtimeEvent(
     val snapshot: Queue,
     override val version: Long = 0L,
     override val reset: Boolean = false,
-    val streamVersion: Long? = null
+    val streamVersion: Long? = null,
+    override val originOperationId: String? = null
 ) : VersionedRealtimeEvent

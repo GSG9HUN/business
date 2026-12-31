@@ -9,6 +9,7 @@ import com.dc.melodiasmario.core.domain.playlist.usecase.GetPlaylistsUseCase
 import com.dc.melodiasmario.core.domain.playlist.usecase.RenamePlaylistUseCase
 import com.dc.melodiasmario.core.domain.playlist.usecase.SetPlaylistArtworkUseCase
 import com.dc.melodiasmario.core.model.playlist.Playlist
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.realtime.screen.PlaylistsRealtime
@@ -149,6 +150,7 @@ class PlaylistsViewModel(
             uiState = _uiState,
             effects = _effect,
             successEffect = PlaylistsEffect.Message.ArtworkSaved,
+            successOperation = FeedbackOperation.UpdatePlaylist,
             failureEffect = PlaylistsEffect.Message.ArtworkSaveFailed,
             onLoading = { currentUiState -> currentUiState.copy(isLoading = true, errorMessage = null) },
             onSuccess = { currentUiState -> currentUiState.copy(isLoading = false) },
@@ -164,6 +166,7 @@ class PlaylistsViewModel(
             uiState = _uiState,
             effects = _effect,
             successEffect = PlaylistsEffect.Message.PlaylistCreated,
+            successOperation = FeedbackOperation.CreatePlaylist,
             failureEffect = PlaylistsEffect.Message.PlaylistCreateFailed,
             onLoading = { currentUiState ->
                 currentUiState.copy(isLoading = true, errorMessage = null)
@@ -185,6 +188,7 @@ class PlaylistsViewModel(
             uiState = _uiState,
             effects = _effect,
             successEffect = PlaylistsEffect.Message.PlaylistRenamed,
+            successOperation = FeedbackOperation.UpdatePlaylist,
             failureEffect = PlaylistsEffect.Message.PlaylistRenameFailed,
             onLoading = { state -> state.copy(isLoading = true, errorMessage = null) },
             onSuccess = { state -> state.copy(isLoading = false) },
@@ -199,6 +203,7 @@ class PlaylistsViewModel(
             uiState = _uiState,
             effects = _effect,
             successEffect = PlaylistsEffect.Message.PlaylistDeleted,
+            successOperation = FeedbackOperation.DeletePlaylist,
             failureEffect = PlaylistsEffect.Message.PlaylistDeleteFailed,
             onLoading = { state -> state.copy(isLoading = true, errorMessage = null) },
             onSuccess = { state -> state.copy(isLoading = false) },

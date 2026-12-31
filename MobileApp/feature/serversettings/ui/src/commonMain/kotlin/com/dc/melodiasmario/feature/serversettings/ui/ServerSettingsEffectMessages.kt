@@ -3,7 +3,7 @@ package com.dc.melodiasmario.feature.serversettings.ui
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
-import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.feature.serversettings.generated.resources.Res
 import com.dc.melodiasmario.feature.serversettings.generated.resources.ss_failed
 import com.dc.melodiasmario.feature.serversettings.generated.resources.ss_saved
@@ -20,12 +20,12 @@ internal data class ServerSettingsEffectMessages(
 
     /** Maps terminal effects to shared toasts; navigation is handled by the route. */
     fun toastDataFor(effect: ServerSettingsEffect.Message): MToastData = when (effect) {
-        ServerSettingsEffect.Message.Saved -> success(message = saved, operation = ToastOperation.Settings)
+        ServerSettingsEffect.Message.Saved -> success(message = saved, operation = FeedbackOperation.Settings)
         ServerSettingsEffect.Message.Failed -> error(message = failed)
         ServerSettingsEffect.Message.OutcomeUnknown -> warning(message = unknown)
     }
 
-    private fun success(message: String, operation: ToastOperation?): MToastData = MToastData(
+    private fun success(message: String, operation: FeedbackOperation?): MToastData = MToastData(
         message = message,
         type = MToastType.Success,
         operation = operation

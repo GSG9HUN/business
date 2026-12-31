@@ -13,6 +13,7 @@ import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
 import com.dc.melodiasmario.core.domain.realtime.usecase.ObserveRealtimeNoticesUseCase
 import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
+import com.dc.melodiasmario.core.model.realtime.RealtimeNotice
 import com.dc.melodiasmario.shared.generated.resources.Res
 import com.dc.melodiasmario.shared.generated.resources.realtime_audio_effect_presets_changed
 import com.dc.melodiasmario.shared.generated.resources.realtime_audio_effects_changed
@@ -63,28 +64,28 @@ internal fun RealtimeNotices(route: AppRoute, toastHostState: MToastHostState, i
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val guildId = route.guildIdOrNull()
-    val observe = koinInject<ObserveRealtimeNoticesUseCase>()
+    val observeRealtimeNotices = koinInject<ObserveRealtimeNoticesUseCase>()
     val foreground = rememberUpdatedState(newValue = isAppForeground)
 
-    LaunchedEffect(lifecycle, guildId, toastHostState, observe) {
+    LaunchedEffect(lifecycle, guildId, toastHostState, observeRealtimeNotices) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            observe(guildId = guildId)
-                .filter { foreground.value() }
-                .mapNotNull { eventName -> noticeFor(eventName = eventName) }
+            observeRealtimeNotices(guildId = guildId).filter { foreground.value() }
+                .mapNotNull { notice -> noticeFor(notice = notice) }
                 .collect { toast -> toastHostState.showToast(toast = toast) }
         }
     }
 }
 
-private suspend fun noticeFor(eventName: String): MToastData? {
+private suspend fun noticeFor(notice: RealtimeNotice): MToastData? {
+    val eventName = notice.eventName
     val resource = messages[eventName] ?: return null
     val failed = eventName == RealtimeEventNames.PLAYBACK_LOAD_FAILED
 
     return MToastData(
-        message = getString(resource),
+        message = getString(resource = resource),
         type = if (failed) MToastType.Error else MToastType.Info,
         durationMillis = if (failed) 3000L else 1600L,
-        eventName = eventName
+        notice = notice
     )
 }
 
@@ -93,7 +94,7 @@ internal suspend fun noticeMessage(toast: MToastData): String {
     val eventName = toast.operation?.events?.singleOrNull() ?: return toast.message
     val resource = messages[eventName] ?: return toast.message
 
-    return getString(resource)
+    return getString(resource = resource)
 }
 
 private val messages: Map<String, StringResource> = mapOf(

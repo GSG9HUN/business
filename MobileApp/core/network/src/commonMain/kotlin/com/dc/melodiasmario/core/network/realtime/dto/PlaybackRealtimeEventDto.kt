@@ -15,7 +15,8 @@ data class PlaybackRealtimeEventDto(
     val snapshot: PlaybackStatusDto,
     val version: Long = 0L,
     val reset: Boolean = false,
-    val streamVersion: Long? = null
+    val streamVersion: Long? = null,
+    val originOperationId: String? = null
 ) {
 
     /** Maps the transport payload to the shared playback model. */
@@ -23,6 +24,7 @@ data class PlaybackRealtimeEventDto(
         return PlaybackRealtimeEvent(
             guildId = guildId,
             eventName = eventName,
+            originOperationId = originOperationId,
             updatedAtUtc = updatedAtUtc,
             snapshot = snapshot.toDomain(),
             version = version,

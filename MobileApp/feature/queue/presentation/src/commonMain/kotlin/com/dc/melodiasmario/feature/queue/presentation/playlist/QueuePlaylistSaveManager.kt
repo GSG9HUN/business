@@ -1,6 +1,8 @@
 package com.dc.melodiasmario.feature.queue.presentation.playlist
 
 import com.dc.melodiasmario.core.domain.playlist.usecase.CreatePlaylistFromQueueUseCase
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
+import com.dc.melodiasmario.core.presentation.feedback.OperationFeedback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,30 +46,37 @@ class QueuePlaylistSaveManager(
 
             coroutineScope.async {
                 try {
-                    val result = try {
-                        val playlist = createPlaylistFromQueueUseCase(
-                            guildId = guildId,
-                            name = playlistName,
-                            trackUrls = snapshot,
-                            queueItemIds = capturedIds
-                        )
+                    OperationFeedback.track {
+                        val result = try {
+                            val playlist = createPlaylistFromQueueUseCase(
+                                guildId = guildId,
+                                name = playlistName,
+                                trackUrls = snapshot,
+                                queueItemIds = capturedIds
+                            )
 
-                        QueuePlaylistSaveResult(
-                            playlistName = playlist.name,
-                            succeeded = true
-                        )
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        QueuePlaylistSaveResult(
-                            playlistName = playlistName,
-                            succeeded = false,
-                            errorDetail = error.message
-                        )
+                            QueuePlaylistSaveResult(
+                                playlistName = playlist.name,
+                                succeeded = true
+                            )
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            QueuePlaylistSaveResult(
+                                playlistName = playlistName,
+                                succeeded = false,
+                                errorDetail = error.message
+                            )
+                        }
+
+                        feedback.show(result = result)
+
+                        if (result.succeeded) {
+                            OperationFeedback.reported(operation = FeedbackOperation.CreatePlaylist)
+                        }
+
+                        result
                     }
-
-                    feedback.show(result = result)
-                    result
                 } finally {
                     withContext(context = NonCancellable) {
                         mutex.withLock {

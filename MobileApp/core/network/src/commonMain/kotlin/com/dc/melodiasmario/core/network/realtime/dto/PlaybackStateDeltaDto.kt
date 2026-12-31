@@ -15,7 +15,8 @@ data class PlaybackStateDeltaDto(
     val playbackOperationId: String,
     val isPaused: Boolean,
     val positionSeconds: Int,
-    val positionUpdatedAtUtc: String
+    val positionUpdatedAtUtc: String,
+    val originOperationId: String? = null
 ) {
 
     /** Maps the payload to an incremental playback update. */
@@ -23,6 +24,7 @@ data class PlaybackStateDeltaDto(
         return PlaybackStateDelta(
             guildId = guildId,
             eventName = eventName,
+            originOperationId = originOperationId,
             version = version,
             streamVersion = streamVersion,
             playbackOperationId = playbackOperationId,

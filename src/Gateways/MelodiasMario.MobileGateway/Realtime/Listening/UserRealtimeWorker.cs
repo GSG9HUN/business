@@ -50,6 +50,7 @@ public sealed class UserRealtimeWorker(
         }
     }
 
+    /// <summary>Publishes each retained origin separately so simultaneous clients cannot mask one another.</summary>
     private async Task ObserveFavoritesAsync(ulong[] userIds, CancellationToken cancellationToken)
     {
         try
@@ -58,18 +59,39 @@ public sealed class UserRealtimeWorker(
 
             foreach (var userId in userIds)
             {
-                if (!revisions.TryGetValue(userId, out var version))
+                if (!revisions.TryGetValue(userId, out var revision))
                 {
                     continue;
                 }
 
-                var hasPrevious = _favoriteVersions.TryGetValue(userId, out var previousVersion);
-                if (!hasPrevious || previousVersion != version)
+                const string callback = RealtimeCallbackNames.FavoritesChanged;
+
+                if (!_favoriteVersions.TryGetValue(userId, out var previous)
+                    || revision.Version < previous)
                 {
-                    await PublishAsync(userId, RealtimeCallbackNames.FavoritesChanged, cancellationToken, reset: !hasPrevious);
+                    await PublishAsync(userId, callback, cancellationToken, reset: true);
+                    _favoriteVersions[userId] = revision.Version;
+                    continue;
                 }
 
-                _favoriteVersions[userId] = version;
+                var firstRetained = revision.Version - revision.Origins.Length;
+
+                if (previous < firstRetained)
+                {
+                    // A gap can contain another client's change. Invalidate once without assigning an origin.
+                    await PublishAsync(userId, callback, cancellationToken);
+                    previous = firstRetained;
+                    _favoriteVersions[userId] = previous;
+                }
+
+                while (previous < revision.Version)
+                {
+                    var index = (int)(revision.Version - previous - 1);
+
+                    await PublishAsync(userId, callback, cancellationToken, originOperationId: revision.Origins[index]);
+                    previous++;
+                    _favoriteVersions[userId] = previous;
+                }
             }
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -119,15 +141,24 @@ public sealed class UserRealtimeWorker(
             _ => null
         };
 
-    private Task PublishAsync(ulong userId, string eventName, CancellationToken cancellationToken, bool reset = false)
+    /// <summary>Associates a mobile origin only with the corresponding account mutation.</summary>
+    private Task PublishAsync(
+        ulong userId,
+        string eventName,
+        CancellationToken cancellationToken,
+        bool reset = false,
+        string? originOperationId = null
+    )
     {
         var topic = eventName == RealtimeCallbackNames.FavoritesChanged ? RealtimeTopic.Favorites : RealtimeTopic.Guilds;
         var payload = new
         {
             EventName = eventName,
             UpdatedAtUtc = DateTimeOffset.UtcNow,
-            Reset = reset
+            Reset = reset,
+            OriginOperationId = originOperationId
         };
+
         if (RealtimeMetrics.Enabled)
         {
             RealtimeMetrics.Record(topic, eventName, payload, subscriptions.ConnectionCount(userId, topic));

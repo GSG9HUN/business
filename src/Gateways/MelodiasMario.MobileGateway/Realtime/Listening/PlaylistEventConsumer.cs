@@ -56,7 +56,14 @@ public sealed class PlaylistEventConsumer(
                     throw new InvalidDataException("Invalid playlist event.");
                 }
 
-                await SendAsync(cursor.GuildId, item.EventName, item.PlaylistId.ToString(CultureInfo.InvariantCulture), item.Version, ct);
+                await SendAsync(
+                    cursor.GuildId,
+                    item.EventName,
+                    item.PlaylistId.ToString(CultureInfo.InvariantCulture),
+                    item.Version,
+                    item.OriginOperationId,
+                    ct
+                );
 
                 cursor.PlaylistVersion = item.Version;
             }
@@ -75,22 +82,39 @@ public sealed class PlaylistEventConsumer(
         // Initial subscription, missed retention window, database restore or another device joined.
         if (reset || cursor.PlaylistGeneration != generation)
         {
-            await SendAsync(cursor.GuildId, RealtimeCallbackNames.PlaylistUpdated, AllPlaylists, page.Head, ct);
+            await SendAsync(
+                cursor.GuildId,
+                RealtimeCallbackNames.PlaylistUpdated,
+                AllPlaylists,
+                page.Head,
+                originOperationId: null,
+                ct
+            );
 
             cursor.PlaylistVersion = page.Head;
             cursor.PlaylistGeneration = generation;
         }
+
         return false;
     }
 
-    private async Task SendAsync(ulong guildId, string eventName, string playlistId, long version, CancellationToken ct)
+    /// <summary>Forwards the origin on playlist mutations. Wildcard baselines have no originating command.</summary>
+    private async Task SendAsync(
+        ulong guildId,
+        string eventName,
+        string playlistId,
+        long version,
+        string? originOperationId,
+        CancellationToken ct
+    )
     {
         var payload = new
         {
             guildId = guildId.ToString(CultureInfo.InvariantCulture),
             eventName,
             playlistId,
-            version
+            version,
+            originOperationId
         };
 
         if (RealtimeMetrics.Enabled)

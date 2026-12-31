@@ -137,6 +137,7 @@ internal class QueueDeltaReducer {
 
         return copy(
             eventName = delta.eventName,
+            originOperationId = delta.originOperationId,
             updatedAtUtc = delta.updatedAtUtc,
             version = delta.version,
             streamVersion = delta.streamVersion,

@@ -6,5 +6,6 @@ data class VolumeRealtimeEvent(
     override val eventName: String,
     val volumePercent: Int?,
     override val version: Long,
-    override val reset: Boolean = false
+    override val reset: Boolean = false,
+    override val originOperationId: String? = null
 ) : VersionedRealtimeEvent

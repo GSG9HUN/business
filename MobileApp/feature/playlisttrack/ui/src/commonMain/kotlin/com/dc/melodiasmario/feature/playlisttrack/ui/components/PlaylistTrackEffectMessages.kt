@@ -3,7 +3,7 @@ package com.dc.melodiasmario.feature.playlisttrack.ui.components
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
-import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.feature.playlisttrack.generated.resources.Res
 import com.dc.melodiasmario.feature.playlisttrack.generated.resources.playlisttrack_accepted
 import com.dc.melodiasmario.feature.playlisttrack.generated.resources.playlisttrack_added
@@ -53,25 +53,25 @@ internal data class PlaylistTrackEffectMessages(
             PlaylistTrackEffect.Message.TrackAdded -> MToastData(
                 message = trackAdded,
                 type = MToastType.Success,
-                operation = ToastOperation.PlaylistTracks
+                operation = FeedbackOperation.PlaylistTracks
             )
 
             PlaylistTrackEffect.Message.PlaylistLoaded -> MToastData(
                 message = playlistLoaded,
                 type = MToastType.Success,
-                operation = ToastOperation.Add
+                operation = FeedbackOperation.Add
             )
 
             PlaylistTrackEffect.Message.TrackRemoved -> MToastData(
                 message = trackRemoved,
                 type = MToastType.Success,
-                operation = ToastOperation.PlaylistTracks
+                operation = FeedbackOperation.PlaylistTracks
             )
 
             PlaylistTrackEffect.Message.OrderUpdated -> MToastData(
                 message = orderUpdated,
                 type = MToastType.Success,
-                operation = ToastOperation.PlaylistTracks
+                operation = FeedbackOperation.PlaylistTracks
             )
 
             PlaylistTrackEffect.Message.CommandTimedOut -> MToastData(

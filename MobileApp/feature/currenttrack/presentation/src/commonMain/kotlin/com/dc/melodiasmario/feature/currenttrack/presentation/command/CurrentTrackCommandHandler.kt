@@ -16,6 +16,7 @@ import com.dc.melodiasmario.core.domain.queue.usecase.ShuffleQueueUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.currenttrack.RepeatMode
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.TrackQueueCommandHandler
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.core.presentation.runBotCommand
@@ -203,6 +204,7 @@ internal class CurrentTrackCommandHandler(
             uiState = uiState,
             effects = effects,
             successEffect = CurrentTrackEffect.Message.RepeatModeChanged,
+            successOperation = FeedbackOperation.Repeat,
             failureEffect = CurrentTrackEffect.Message.RepeatModeChangeFailed
         )
     }

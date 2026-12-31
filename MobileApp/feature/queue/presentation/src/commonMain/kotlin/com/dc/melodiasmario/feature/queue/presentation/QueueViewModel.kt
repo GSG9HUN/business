@@ -19,8 +19,10 @@ import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
@@ -115,7 +117,12 @@ class QueueViewModel(
         onTrackPendingCommand = { command ->
             botCommandCoordinator.handleCompletion(
                 command = command,
-                onSucceeded = { _effect.emit(value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type)) },
+                onSucceeded = {
+                    _effect.emitSuccess(
+                        value = QueueEffect.Message.BotCommandSucceeded(commandType = command.type),
+                        operation = FeedbackOperation.fromCommand(commandType = command.type)
+                    )
+                },
                 onFailed = { errorKey ->
                     if (command.type == BotControlCommandTypes.MOVE_TO_INDEX && observeCurrentPlaybackMonitorUseCase().value.isConnected) {
                         refreshCurrentPlaybackMonitorUseCase(targets = setOf(RefreshTarget.Queue))

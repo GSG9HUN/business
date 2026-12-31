@@ -3,7 +3,7 @@ package com.dc.melodiasmario.feature.playlist.ui
 import androidx.compose.runtime.Composable
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastData
 import com.dc.melodiasmario.core.commonui.feedback.model.MToastType
-import com.dc.melodiasmario.core.commonui.feedback.model.ToastOperation
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.feature.playlist.generated.resources.Res
 import com.dc.melodiasmario.feature.playlist.generated.resources.playlists_artwork_failed
 import com.dc.melodiasmario.feature.playlist.generated.resources.playlists_artwork_success
@@ -33,18 +33,18 @@ internal data class PlaylistsEffectMessages(
      * Maps the supplied effect to localized toast data for a feedback effect.
      */
     fun toastDataFor(effect: PlaylistsEffect.Message): MToastData = when (effect) {
-        PlaylistsEffect.Message.ArtworkSaved -> success(message = artworkSuccess, operation = ToastOperation.UpdatePlaylist)
+        PlaylistsEffect.Message.ArtworkSaved -> success(message = artworkSuccess, operation = FeedbackOperation.UpdatePlaylist)
         PlaylistsEffect.Message.ArtworkSaveFailed -> error(message = artworkFailed)
 
-        PlaylistsEffect.Message.PlaylistCreated -> success(message = createSuccess, operation = ToastOperation.CreatePlaylist)
+        PlaylistsEffect.Message.PlaylistCreated -> success(message = createSuccess, operation = FeedbackOperation.CreatePlaylist)
         PlaylistsEffect.Message.PlaylistCreateFailed -> error(message = createFailed)
-        PlaylistsEffect.Message.PlaylistRenamed -> success(message = renameSuccess, operation = ToastOperation.UpdatePlaylist)
+        PlaylistsEffect.Message.PlaylistRenamed -> success(message = renameSuccess, operation = FeedbackOperation.UpdatePlaylist)
         PlaylistsEffect.Message.PlaylistRenameFailed -> error(message = renameFailed)
-        PlaylistsEffect.Message.PlaylistDeleted -> success(message = deleteSuccess, operation = ToastOperation.DeletePlaylist)
+        PlaylistsEffect.Message.PlaylistDeleted -> success(message = deleteSuccess, operation = FeedbackOperation.DeletePlaylist)
         PlaylistsEffect.Message.PlaylistDeleteFailed -> error(message = deleteFailed)
     }
 
-    private fun success(message: String, operation: ToastOperation?): MToastData = MToastData(
+    private fun success(message: String, operation: FeedbackOperation?): MToastData = MToastData(
         message = message,
         type = MToastType.Success,
         operation = operation

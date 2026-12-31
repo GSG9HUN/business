@@ -28,6 +28,7 @@ internal fun HttpClientConfig<*>.configureMelodiasHttpClient(
     logger: Logger = Logger.DEFAULT
 ) {
     expectSuccess = true
+    install(plugin = operationHeaders)
 
     install(plugin = ContentNegotiation) {
         json(
@@ -42,7 +43,7 @@ internal fun HttpClientConfig<*>.configureMelodiasHttpClient(
         level = LogLevel.HEADERS
 
         sanitizeHeader { header ->
-            header == HttpHeaders.Authorization
+            header == HttpHeaders.Authorization || header.equals(other = OPERATION_HEADER, ignoreCase = true)
         }
     }
 }

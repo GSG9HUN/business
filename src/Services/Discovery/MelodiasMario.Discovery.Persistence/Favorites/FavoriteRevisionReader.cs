@@ -2,16 +2,19 @@ using Npgsql;
 
 namespace MelodiasMario.Discovery.Persistence.Favorites;
 
+/// <summary>Reads favorite revisions and their bounded operation history in one statement.</summary>
 public sealed class FavoriteRevisionReader(NpgsqlDataSource dataSource)
 {
-    public async Task<Dictionary<ulong, long>> ReadAsync(
+    /// <summary>Includes users with no previous mutations as empty baselines.</summary>
+    public async Task<Dictionary<ulong, (long Version, string?[] Origins)>> ReadAsync(
         ulong[] userIds,
         CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(
             """
             SELECT requested.user_id,
-                   COALESCE(revision.version, 0)
+                   COALESCE(revision.version, 0),
+                   COALESCE(revision.origins, ARRAY[]::text[])
             FROM unnest($1::numeric[]) AS requested(user_id)
             LEFT JOIN public.favorite_revisions revision
                 ON revision.user_id = requested.user_id
@@ -25,14 +28,14 @@ public sealed class FavoriteRevisionReader(NpgsqlDataSource dataSource)
         await using var reader =
             await command.ExecuteReaderAsync(cancellationToken);
 
-        var revisions = new Dictionary<ulong, long>();
+        var revisions = new Dictionary<ulong, (long Version, string?[] Origins)>();
 
         while (await reader.ReadAsync(cancellationToken))
         {
             var userId = (ulong)reader.GetDecimal(0);
             var version = reader.GetInt64(1);
 
-            revisions[userId] = version;
+            revisions[userId] = (version, reader.GetFieldValue<string?[]>(2));
         }
 
         return revisions;

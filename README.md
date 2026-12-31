@@ -27,6 +27,27 @@ The [default Compose stack](docker-compose.yaml) starts five applications and in
 | [Playlists](src/Services/Playlists) | Catalog, artwork, tracks, playlist import and queue snapshots | playlist_db |
 | [Discovery](src/Services/Discovery) | Search, picker preferences, favorites, lyrics and recommendations | discovery_db |
 
+## Mobile command notifications
+
+The app sends `X-Operation-Id` for writes. The gateway forwards a validated UUID to participating services. Realtime events may include `originOperationId` for [mobile feedback](MobileApp/core/realtime/README.md#foreground-notifications). Authorization, command IDs and retry keys stay independent.
+
+New Compose volumes initialize automatically. For existing volumes, back up Playback, Playlists and Discovery, then stop the affected services and gateway. Check their installed versions before running the corresponding scripts as the database owner. For Playback or Playlists at version 3, apply that service's 004 script first. Skip 004 on version 4 volumes.
+
+```sh
+docker compose exec -T playback-db psql -X -U postgres -d playback_db -v ON_ERROR_STOP=1 -1 -f /migration/004_command_origin.sql
+docker compose exec -T playlist-db psql -X -U postgres -d playlist_db -v ON_ERROR_STOP=1 -f /migration/004_command_origin.sql
+```
+
+Apply each following migration once to its version 4 database. The Playback and Playlists migrations clear retired command origins on retained events. They preserve the event rows and stream revisions.
+
+```sh
+docker compose exec -T playback-db psql -X -U postgres -d playback_db -v ON_ERROR_STOP=1 -1 -f /migration/005_operation_origin.sql
+docker compose exec -T playlist-db psql -X -U postgres -d playlist_db -v ON_ERROR_STOP=1 -f /migration/005_operation_origin.sql
+docker compose exec -T discovery-db psql -X -U postgres -d discovery_db -v ON_ERROR_STOP=1 -f /migration/005_operation_origin.sql
+```
+
+Start the updated Playback, Playlists and Discovery services before the gateway. Older clients ignore the optional event field.
+
 ## Discord guild membership
 
 Enable **Server Members Intent** for the bot in the Discord Developer Portal.

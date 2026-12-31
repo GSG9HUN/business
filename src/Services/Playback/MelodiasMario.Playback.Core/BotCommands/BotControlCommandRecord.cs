@@ -27,6 +27,10 @@ public sealed record BotControlCommandRecord(
     DateTimeOffset? CompletedAtUtc,
     string? ResultJson)
 {
+    /// <summary>Optional client operation restored for worker dispatch. Excluded from command lifecycle payloads.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? OriginOperationId { get; init; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public int? PlaylistSavedCount
     {

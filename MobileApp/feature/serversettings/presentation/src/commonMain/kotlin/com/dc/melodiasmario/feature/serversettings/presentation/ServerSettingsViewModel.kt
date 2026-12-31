@@ -11,8 +11,10 @@ import com.dc.melodiasmario.core.domain.serversettings.usecase.GetServerSettings
 import com.dc.melodiasmario.core.domain.serversettings.usecase.UpdateServerSettingsUseCase
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.serversettings.ServerSettingsChange
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
@@ -83,7 +85,7 @@ class ServerSettingsViewModel(
                         loadSettings()
                     }
 
-                    _effect.emit(value = ServerSettingsEffect.Message.Saved)
+                    _effect.emitSuccess(value = ServerSettingsEffect.Message.Saved, operation = FeedbackOperation.Settings)
                 },
                 onFailed = { _effect.emit(value = ServerSettingsEffect.Message.Failed) },
                 onTimedOut = {

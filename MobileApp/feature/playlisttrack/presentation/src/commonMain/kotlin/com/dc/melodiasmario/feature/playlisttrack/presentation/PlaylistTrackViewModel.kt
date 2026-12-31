@@ -11,8 +11,10 @@ import com.dc.melodiasmario.core.domain.playlisttrack.usecase.LoadPlaylistUseCas
 import com.dc.melodiasmario.core.domain.playlisttrack.usecase.RemovePlaylistTrackUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.GetMusicSearchCapabilitiesUseCase
 import com.dc.melodiasmario.core.domain.search.usecase.SearchMusicUseCase
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.search.MusicSearchController
 import com.dc.melodiasmario.core.presentation.runAction
@@ -296,6 +298,7 @@ class PlaylistTrackViewModel(
                 uiState = _uiState,
                 effects = _effect,
                 successEffect = PlaylistTrackEffect.Message.TrackRemoved,
+                successOperation = FeedbackOperation.PlaylistTracks,
                 failureEffect = PlaylistTrackEffect.Message.OperationFailed,
                 afterSuccess = { closeDialog() }
             )
@@ -319,7 +322,10 @@ class PlaylistTrackViewModel(
                         command = command,
                         onSucceeded = {
                             closeDialog()
-                            _effect.emit(value = PlaylistTrackEffect.Message.PlaylistLoaded)
+                            _effect.emitSuccess(
+                                value = PlaylistTrackEffect.Message.PlaylistLoaded,
+                                operation = FeedbackOperation.Add
+                            )
                         },
                         onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
                         onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
@@ -347,7 +353,10 @@ class PlaylistTrackViewModel(
                         command = command,
                         onSucceeded = {
                             closeDialog()
-                            _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
+                            _effect.emitSuccess(
+                                value = PlaylistTrackEffect.Message.TrackAdded,
+                                operation = FeedbackOperation.PlaylistTracks
+                            )
                         },
                         onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
                         onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }
@@ -378,7 +387,10 @@ class PlaylistTrackViewModel(
                         command = command,
                         onSucceeded = {
                             closeDialog()
-                            _effect.emit(value = PlaylistTrackEffect.Message.TrackAdded)
+                            _effect.emitSuccess(
+                                value = PlaylistTrackEffect.Message.TrackAdded,
+                                operation = FeedbackOperation.PlaylistTracks
+                            )
                         },
                         onFailed = { _effect.emit(value = PlaylistTrackEffect.Message.OperationFailed) },
                         onTimedOut = { _effect.emit(value = PlaylistTrackEffect.Message.CommandTimedOut) }

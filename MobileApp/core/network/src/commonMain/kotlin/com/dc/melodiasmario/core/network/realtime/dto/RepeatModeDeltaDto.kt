@@ -13,7 +13,8 @@ data class RepeatModeDeltaDto(
     val version: Long,
     val streamVersion: Long,
     val isRepeating: Boolean,
-    val isRepeatingList: Boolean
+    val isRepeatingList: Boolean,
+    val originOperationId: String? = null
 ) {
 
     /** Maps the payload to an incremental repeat mode update. */
@@ -21,6 +22,7 @@ data class RepeatModeDeltaDto(
         return RepeatModeDelta(
             guildId = guildId,
             eventName = eventName,
+            originOperationId = originOperationId,
             version = version,
             streamVersion = streamVersion,
             isRepeating = isRepeating,

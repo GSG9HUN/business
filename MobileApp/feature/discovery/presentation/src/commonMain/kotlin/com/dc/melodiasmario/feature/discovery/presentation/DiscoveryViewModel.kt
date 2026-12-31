@@ -20,8 +20,10 @@ import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.musicstatus.MusicStatusPart
 import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.core.model.playbackmonitor.RefreshTarget
+import com.dc.melodiasmario.core.presentation.feedback.FeedbackOperation
 import com.dc.melodiasmario.core.presentation.command.BotCommandCoordinator
 import com.dc.melodiasmario.core.presentation.command.CommandLock
+import com.dc.melodiasmario.core.presentation.feedback.emitSuccess
 import com.dc.melodiasmario.core.presentation.job.PresentationJobHandler
 import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.playbackmonitor.PlaybackMonitorObserver
@@ -106,7 +108,12 @@ class DiscoveryViewModel(
         onTrackPendingCommand = { command, successEffect ->
             botCommandCoordinator.handleCompletion(
                 command = command,
-                onSucceeded = { _effect.emit(value = successEffect) },
+                onSucceeded = {
+                    _effect.emitSuccess(
+                        value = successEffect,
+                        operation = FeedbackOperation.fromCommand(commandType = command.type)
+                    )
+                },
                 onFailed = { _effect.emit(value = DiscoveryEffect.Message.Failed) },
                 onTimedOut = {
                     if (playbackState.value.isConnected) {

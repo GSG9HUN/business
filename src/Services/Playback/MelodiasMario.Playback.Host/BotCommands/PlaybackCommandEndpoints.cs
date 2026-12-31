@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.InternalHttp.Security;
 using MelodiasMario.Playback.Contracts.BotCommands.V1;
 using MelodiasMario.Playback.Core.BotCommands;
@@ -8,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Host.BotCommands;
 
+/// <summary>Exposes internal command operations to authorized callers.</summary>
 public static class PlaybackCommandEndpoints
 {
     public static void Register(IServiceCollection services, IConfiguration configuration)
@@ -35,8 +37,14 @@ public static class PlaybackCommandEndpoints
         group.MapGet("/events", PollAsync);
     }
 
+    /// <summary>Preserves the validated origin after checking the delegated actor.</summary>
     private static async Task<IResult> SubmitAsync(
-        SubmitBotCommand request, ClaimsPrincipal user, IPlaybackCommandBridge bridge, CancellationToken cancellationToken)
+        SubmitBotCommand request,
+        HttpContext http,
+        ClaimsPrincipal user,
+        IPlaybackCommandBridge bridge,
+        CancellationToken cancellationToken
+    )
     {
         if (!InternalAuthentication.HasDelegatedGuild(user, request.GuildId)
             || user.FindFirstValue("actor_id") != request.UserId.ToString())
@@ -51,6 +59,7 @@ public static class PlaybackCommandEndpoints
 
         try
         {
+            using var origin = new CommandEventScope(request.GuildId, OperationHeader.Read(http));
             var command = await bridge.SubmitAsync(request, cancellationToken);
             return Results.Accepted($"/internal/v1/playback/commands/{command.CommandId}", command);
         }

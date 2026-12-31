@@ -8,7 +8,8 @@ data class QueueDelta(
     override val version: Long,
     val streamVersion: Long,
     val tracks: QueueListDelta,
-    val displayTracks: QueueListDelta
+    val displayTracks: QueueListDelta,
+    override val originOperationId: String? = null
 ) : VersionedRealtimeEvent {
     override val reset: Boolean get() = false
 }

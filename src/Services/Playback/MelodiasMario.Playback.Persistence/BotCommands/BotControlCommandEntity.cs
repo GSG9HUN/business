@@ -13,6 +13,9 @@ public class BotControlCommandEntity
     /// </summary>
     public string CommandId { get; set; } = string.Empty;
 
+    /// <summary>Client origin of the first accepted write, independent of the command key.</summary>
+    public string? OriginOperationId { get; set; }
+
     /// <summary>
     /// The Discord guild identifier.
     /// </summary>

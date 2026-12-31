@@ -1,9 +1,11 @@
 using System.Security.Claims;
+using MelodiasMario.Discovery.Contracts.Favorites;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.InternalHttp.Security;
 
 namespace MelodiasMario.Discovery.Api.Features;
 
+/// <summary>Exposes account-scoped favorite revisions to the authorized gateway.</summary>
 public static class FavoriteRealtimeEndpoints
 {
     private const int MaximumBatchSize = 250;
@@ -14,7 +16,9 @@ public static class FavoriteRealtimeEndpoints
             .RequireAuthorization(InternalAuthentication.Policy);
     }
 
+    /// <summary>Preserves the numeric response for callers that do not request operation history.</summary>
     private static async Task<IResult> ReadAsync(
+        bool? includeOrigins,
         ulong[] userIds,
         ClaimsPrincipal user,
         FavoriteRevisionReader favoriteRevisionReader,
@@ -37,6 +41,14 @@ public static class FavoriteRealtimeEndpoints
             cancellationToken
         );
 
-        return Results.Ok(revisions);
+        if (includeOrigins != true)
+        {
+            return Results.Ok(revisions.ToDictionary(pair => pair.Key, pair => pair.Value.Version));
+        }
+
+        return Results.Ok(revisions.ToDictionary(
+            pair => pair.Key,
+            pair => new FavoriteRevision(pair.Value.Version, pair.Value.Origins)
+        ));
     }
 }

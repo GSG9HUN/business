@@ -10,13 +10,15 @@ data class VolumeRealtimeEventDto(
     val eventName: String,
     val volumePercent: Int? = null,
     val version: Long,
-    val reset: Boolean = false
+    val reset: Boolean = false,
+    val originOperationId: String? = null
 ) {
     /** Preserves null for an uninitialized player. */
     fun toDomain(): VolumeRealtimeEvent {
         return VolumeRealtimeEvent(
             guildId = guildId,
             eventName = eventName,
+            originOperationId = originOperationId,
             volumePercent = volumePercent,
             version = version,
             reset = reset

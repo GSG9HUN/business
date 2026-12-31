@@ -1,15 +1,14 @@
-package com.dc.melodiasmario.core.commonui.feedback.model
+package com.dc.melodiasmario.core.presentation.feedback
 
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommandTypes
 import com.dc.melodiasmario.core.model.realtime.RealtimeEventNames
 
 /** The events that can confirm each local success. Ambiguous commands keep their local wording. */
-enum class ToastOperation(vararg val events: String) {
+enum class FeedbackOperation(vararg val events: String) {
     Volume(RealtimeEventNames.VOLUME_CHANGED),
     Seek(RealtimeEventNames.PLAYBACK_POSITION_CHANGED),
     Pause(RealtimeEventNames.PLAYBACK_PAUSED),
     Resume(RealtimeEventNames.PLAYBACK_RESUMED),
-    Toggle(RealtimeEventNames.PLAYBACK_PAUSED, RealtimeEventNames.PLAYBACK_RESUMED),
     Next(RealtimeEventNames.PLAYBACK_STARTED, RealtimeEventNames.CURRENT_TRACK_CHANGED, RealtimeEventNames.PLAYBACK_STOPPED),
     Previous(RealtimeEventNames.PLAYBACK_PREVIOUS_STARTED),
     Join(RealtimeEventNames.BOT_JOINED_VOICE_CHANNEL),
@@ -30,7 +29,7 @@ enum class ToastOperation(vararg val events: String) {
 
     companion object {
         /** Unrelated successes and errors are never suppressed. */
-        fun fromCommand(commandType: String): ToastOperation? = when (commandType) {
+        fun fromCommand(commandType: String): FeedbackOperation? = when (commandType) {
             BotControlCommandTypes.SET_VOLUME -> Volume
             BotControlCommandTypes.SEEK -> Seek
             BotControlCommandTypes.PAUSE -> Pause
@@ -38,7 +37,11 @@ enum class ToastOperation(vararg val events: String) {
             BotControlCommandTypes.SKIP -> Next
             BotControlCommandTypes.PREVIOUS -> Previous
             BotControlCommandTypes.REPEAT, BotControlCommandTypes.REPEAT_LIST -> Repeat
-            BotControlCommandTypes.PLAY -> Add
+            BotControlCommandTypes.PLAY, BotControlCommandTypes.LOAD_PLAYLIST -> Add
+            BotControlCommandTypes.ADD_SONG -> PlaylistTracks
+            BotControlCommandTypes.IMPORT_PLAYLIST -> CreatePlaylist
+            BotControlCommandTypes.GUILD_SETTINGS -> Settings
+            BotControlCommandTypes.AUDIO_EFFECTS -> Effects
             BotControlCommandTypes.REMOVE -> Remove
             BotControlCommandTypes.CLEAR -> Clear
             BotControlCommandTypes.SHUFFLE -> Shuffle

@@ -57,7 +57,16 @@ public static class OutboxRepository
             JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
     }
 
-    private static async Task InsertAsync(DbContext db, ulong guildId, string channel, string eventName, BotControlCommandRecord? command, string? payloadJson, CancellationToken cancellationToken)
+    /// <summary>Stores the origin in the same transaction as its change. Lifecycle records keep their own command payload.</summary>
+    private static async Task InsertAsync(
+        DbContext db,
+        ulong guildId,
+        string channel,
+        string eventName,
+        BotControlCommandRecord? command,
+        string? payloadJson,
+        CancellationToken cancellationToken
+    )
     {
         if (!db.Database.IsRelational())
         {
@@ -71,6 +80,7 @@ public static class OutboxRepository
 
         var guild = (decimal)guildId;
 
+        var originOperationId = command is null ? CommandEventScope.OriginFor(guildId) : null;
         var stream = OutboxStreamResolver.Resolve(channel, eventName);
 
         var commandJson = command is null
@@ -121,7 +131,8 @@ public static class OutboxRepository
                 event_name,
                 command_json,
                 payload_json,
-                stream_version
+                stream_version,
+                origin_operation_id
             )
             SELECT
                 h.guild_id,
@@ -131,7 +142,8 @@ public static class OutboxRepository
                 {eventName},
                 CAST({commandJson} AS text),
                 CAST({payloadJson} AS jsonb),
-                s.version
+                s.version,
+                CAST({originOperationId} AS text)
             FROM head h
             LEFT JOIN stream_head s ON TRUE;
             """,
@@ -190,7 +202,13 @@ public static class OutboxRepository
         ).SingleAsync(cancellationToken);
     }
 
-    private static async Task<IReadOnlyList<OutboxEntry>> ReadEventsAsync(DbContext db, decimal guildId, long cursor, CancellationToken cancellationToken)
+    /// <summary>Reads committed events with their original operation IDs in guild order.</summary>
+    private static async Task<IReadOnlyList<OutboxEntry>> ReadEventsAsync(
+        DbContext db,
+        decimal guildId,
+        long cursor,
+        CancellationToken cancellationToken
+    )
     {
         return await db.Database.SqlQuery<OutboxEntry>(
             $"""
@@ -201,7 +219,8 @@ public static class OutboxRepository
                 event_name AS "EventName",
                 command_json AS "CommandJson",
                 payload_json::text AS "PayloadJson",
-                stream_version AS "StreamVersion"
+                stream_version AS "StreamVersion",
+                origin_operation_id AS "OriginOperationId"
             FROM public.playback_outbox
             WHERE guild_id = {guildId}
                 AND version > {cursor}

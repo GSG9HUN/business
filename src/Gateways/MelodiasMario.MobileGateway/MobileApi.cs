@@ -34,6 +34,8 @@ public static class MobileApi
     /// <exception cref="InvalidOperationException">Thrown when a required configuration value is missing.</exception>
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddHttpContextAccessor();
+        services.AddTransient<OperationHeaderHandler>();
         InternalClientsRegistration.Register(services, configuration);
 
         services.AddHealthChecks();
@@ -41,16 +43,23 @@ public static class MobileApi
 
         foreach (var name in new[] { "identity", "discovery-content", "playlists" })
         {
-            services.AddHttpClient(name, client =>
+            var internalClient = services.AddHttpClient(name, client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(name == "discovery-content" ? 65 : 10);
                 client.MaxResponseContentBufferSize = 16 * 1024 * 1024;
-            }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            })
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+                {
+                    AllowAutoRedirect = false,
+                    UseCookies = false,
+                    ConnectTimeout = TimeSpan.FromSeconds(3)
+                })
+                .RemoveAllLoggers();
+
+            if (name is "playlists" or "discovery-content")
             {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                ConnectTimeout = TimeSpan.FromSeconds(3)
-            }).RemoveAllLoggers();
+                internalClient.AddHttpMessageHandler<OperationHeaderHandler>();
+            }
         }
 
         services.AddHttpClient("user-realtime", client => { client.Timeout = TimeSpan.FromSeconds(5); })

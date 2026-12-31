@@ -33,7 +33,7 @@ public sealed class DiscoveryStoreStatus(NpgsqlDataSource dataSource)
                         OR has_column_privilege('public.favorite_track', attname, 'UPDATE') <> (attname = 'track_key'))
                 )
                 AND has_table_privilege('public.favorite_revisions','SELECT')
-                AND (SELECT installed_versions FROM public.discovery_status) = ARRAY[1,2,3,4]
+                AND (SELECT installed_versions FROM public.discovery_status) = ARRAY[1,2,3,4,5]
             """);
         command.CommandTimeout = 2;
         return await command.ExecuteScalarAsync(cancellationToken) is true;

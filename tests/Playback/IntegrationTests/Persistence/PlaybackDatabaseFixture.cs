@@ -48,6 +48,8 @@ public sealed class PlaybackDatabaseFixture : IAsyncLifetime
         await ExecuteAdminAsync(Script("grant_runtime"));
         await ExecuteAdminAsync(Script("002_realtime_payload"));
         await ExecuteAdminAsync(Script("003_lavalink_owner"));
+        await ExecuteAdminAsync(Script("004_command_origin"));
+        await ExecuteAdminAsync(Script("005_operation_origin"));
 
         _services = new ServiceCollection()
             .AddLogging()

@@ -64,6 +64,8 @@ public sealed class PlaybackOwnerTests
         await RunAsync(Script("grant_runtime"));
         await RunAsync(Script("002_realtime_payload"));
         await RunAsync(Script("003_lavalink_owner"));
+        await RunAsync(Script("004_command_origin"));
+        await RunAsync(Script("005_operation_origin"));
         await Assert.ThrowsAsync<PostgresException>(() => RunAsync(Script("grant_runtime")));
         await using var tamper = new NpgsqlCommand("DELETE FROM playback_schema_migrations", restricted);
         var deniedHistoryChange = await Assert.ThrowsAsync<PostgresException>(() => tamper.ExecuteNonQueryAsync());

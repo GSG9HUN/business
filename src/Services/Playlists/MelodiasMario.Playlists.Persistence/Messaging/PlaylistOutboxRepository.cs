@@ -22,7 +22,7 @@ public sealed class PlaylistOutboxRepository(PlaylistDbContext db)
         {
             await using var cmd = db.Database.GetDbConnection().CreateCommand();
             cmd.CommandText = """
-                SELECT h.version, e.version, e.playlist_id, e.event_name
+                SELECT h.version, e.version, e.playlist_id, e.event_name, e.origin_operation_id
                 FROM public.playlist_event_heads h
                 LEFT JOIN public.playlist_outbox e
                   ON e.guild_id = h.guild_id AND e.version > @after
@@ -48,11 +48,18 @@ public sealed class PlaylistOutboxRepository(PlaylistDbContext db)
             while (await reader.ReadAsync(ct))
             {
                 head = reader.GetInt64(0);
+
                 if (!reader.IsDBNull(1))
                 {
-                    events.Add(new(reader.GetInt64(1), reader.GetInt64(2), reader.GetString(3)));
+                    events.Add(new PlaylistOutboxEntry(
+                        Version: reader.GetInt64(1),
+                        PlaylistId: reader.GetInt64(2),
+                        EventName: reader.GetString(3),
+                        OriginOperationId: reader.IsDBNull(4) ? null : reader.GetString(4)
+                    ));
                 }
             }
+
             return (head, events);
         }
         finally

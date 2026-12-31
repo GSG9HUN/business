@@ -44,7 +44,15 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
     public Task<BotControlCommandRecord> EnqueueOnceAsync(ulong guildId, ulong userId, string type, string? payloadJson, string key, CancellationToken cancellationToken) =>
         InsertAsync(guildId, userId, type, payloadJson, key, cancellationToken);
 
-    private async Task<BotControlCommandRecord> InsertAsync(ulong guildId, ulong userId, string type, string? payloadJson, string? key, CancellationToken cancellationToken)
+    /// <summary>Persists the initial origin. Retries reuse the first row without rebinding its owner.</summary>
+    private async Task<BotControlCommandRecord> InsertAsync(
+        ulong guildId,
+        ulong userId,
+        string type,
+        string? payloadJson,
+        string? key,
+        CancellationToken cancellationToken
+    )
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -80,6 +88,7 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
             var botCommand = new BotControlCommandEntity
             {
                 CommandId = id.ToString(),
+                OriginOperationId = CommandEventScope.OriginFor(guildId),
                 GuildId = guildId,
                 Type = type,
                 PayloadJson = payloadJson,
@@ -245,10 +254,24 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
         }
     }
 
+    /// <summary>Restores worker-only origin metadata without changing the public command response.</summary>
     private static BotControlCommandRecord MapToRecord(BotControlCommandEntity entity)
     {
-        return new BotControlCommandRecord(entity.CommandId, entity.GuildId, entity.UserId, entity.Type, entity.Status, entity.PayloadJson, entity.ErrorMessage, entity.CreatedAtUtc, entity.ClaimedAtUtc, entity.CompletedAtUtc, entity.ResultJson)
+        return new BotControlCommandRecord(
+            entity.CommandId,
+            entity.GuildId,
+            entity.UserId,
+            entity.Type,
+            entity.Status,
+            entity.PayloadJson,
+            entity.ErrorMessage,
+            entity.CreatedAtUtc,
+            entity.ClaimedAtUtc,
+            entity.CompletedAtUtc,
+            entity.ResultJson
+        )
         {
+            OriginOperationId = entity.OriginOperationId,
             PlaylistSavedCount = entity.PlaylistSavedCount
         };
     }

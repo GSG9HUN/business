@@ -6,7 +6,11 @@ using Npgsql;
 namespace MelodiasMario.Playlists.Persistence;
 
 /// <summary>Serialize only this guild. Refresh expired admission after releasing the lock and rolling back.</summary>
-internal sealed class GuildWriteTransaction(PlaylistDbContext db, IPlaylistAdmission playlistAdmission)
+internal sealed class GuildWriteTransaction(
+    PlaylistDbContext db,
+    IPlaylistAdmission playlistAdmission,
+    PlaylistWriteOrigin? origin = null
+)
 {
     internal static Task LockAsync(PlaylistDbContext context, ulong guildId, CancellationToken ct)
     {
@@ -14,6 +18,7 @@ internal sealed class GuildWriteTransaction(PlaylistDbContext db, IPlaylistAdmis
         return context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", ct);
     }
 
+    /// <summary>Sets the origin before any trigger can run, including early saves and bulk deletes.</summary>
     internal async Task<T> RunAsync<T>(ulong guildId, Func<bool, Task<T>> write, CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < 3; attempt++)
@@ -27,6 +32,14 @@ internal sealed class GuildWriteTransaction(PlaylistDbContext db, IPlaylistAdmis
             if (grant.ValidUntilUtc <= DateTimeOffset.UtcNow)
             {
                 continue;
+            }
+
+            if (origin?.OperationId is { } operationId)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT set_config('melodias.origin_operation_id', {operationId}, true)",
+                    cancellationToken
+                );
             }
 
             var result = await write(grant.Premium);

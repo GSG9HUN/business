@@ -73,6 +73,7 @@ internal class PlaybackDeltaReducer {
 
         val updated = current.copy(
             eventName = event.eventName,
+            originOperationId = event.originOperationId,
             version = event.version,
             streamVersion = event.streamVersion,
             reset = false,
@@ -104,6 +105,7 @@ internal class PlaybackDeltaReducer {
 
         val updated = current.copy(
             eventName = event.eventName,
+            originOperationId = event.originOperationId,
             version = event.version,
             streamVersion = event.streamVersion,
             reset = false,
