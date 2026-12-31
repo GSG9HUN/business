@@ -4,6 +4,8 @@ Provides guild-context recommendations, personal favorites and provider lyrics i
 
 ## Overview
 
+`DiscoveryUiState` includes guild playback and mini-player availability. `BackClicked` emits `DiscoveryEffect.Navigation.Back`. A fresh shortcut selects the requested section even in the same guild. Returning from server settings retains the selected section. Favorites can load without a playback event.
+
 DiscoverySection is a shared core:model enum used by events, state, use cases, repositories and transport contracts. Only the internal core:network mapper translates it to an HTTP path segment. Header status uses shared prepared MusicStatusUiState, and effect collection is sequential.
 
 DiscoveryEffect separates navigation and feedback into nested Navigation and Message types while retaining one effect stream. The Route handles navigation and maps only Message to non-null toast data.
@@ -36,9 +38,9 @@ Provides guild-context recommendations, personal favorites and provider lyrics i
 
 ### ui/
 
-**Files:** `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `DiscoveryEffectMessages.kt`.
+**Files:** `navigation/DiscoveryEntryProvider.kt`, `DiscoveryRoute.kt`, `DiscoveryScreen.kt`, `DiscoveryEffectMessages.kt`.
 
-**Purpose:** Renders the three discovery tabs using Material 3 PrimaryTabRow, with matching Hungarian/default and English resources. Depends on this feature's presentation module and shared UI.
+**Purpose:** Registers the Navigation3 entry and renders the three discovery tabs using Material 3 `SecondaryTabRow`, with matching Hungarian/default and English resources. Depends on this feature's presentation module and shared UI.
 
 ## Components
 
@@ -50,7 +52,7 @@ Provides guild-context recommendations, personal favorites and provider lyrics i
 
 **Validation Checks:**
 
-- Thirteen `commonTest` cases are scaffolds containing only `throw NotImplementedError()`; they provide no behavioral coverage.
+- The `commonTest` cases are scaffolds containing only `throw NotImplementedError()`; they provide no behavioral coverage.
 - Android validation uses `.\\gradlew.bat :androidApp:assembleDebug`.
 - iOS compilation and live provider validation require their respective environments.
 

@@ -2,6 +2,7 @@ package com.dc.melodiasmario.core.domain.audioeffect.usecase
 
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.audioeffect.AudioEffectRepository
+import com.dc.melodiasmario.core.model.audioeffect.AudioEffectCommand
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +17,7 @@ class SaveAudioEffectPresetUseCase(private val audioEffectRepository: AudioEffec
     operator fun invoke(
         guildId: String,
         name: String,
-        commands: List<String>,
+        commands: List<AudioEffectCommand.Setting>,
         overwrite: Boolean
     ): Flow<Resource<BotControlCommand>> = flow {
         emit(value = Resource.Loading)

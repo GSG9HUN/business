@@ -8,6 +8,9 @@ sealed interface DiscoveryEffect : MviEffect {
     /** Destination changes handled exclusively by the Route. */
     sealed interface Navigation : DiscoveryEffect {
 
+        /** Returns to the previous destination. */
+        data object Back : Navigation
+
         /** Opens guild music preferences. */
         data object ServerSettings : Navigation
     }

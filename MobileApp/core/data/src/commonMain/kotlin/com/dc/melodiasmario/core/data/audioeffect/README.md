@@ -14,7 +14,7 @@ This package is in `commonMain` and implements `core:domain` contracts using `co
 
 ### AudioEffectRepositoryImpl
 
-**Purpose:** Coordinates authorization and remote access.
+**Purpose:** Coordinates authorization and forwards typed `AudioEffectCommand` operations in order. The network module handles encoding.
 
 ---
 

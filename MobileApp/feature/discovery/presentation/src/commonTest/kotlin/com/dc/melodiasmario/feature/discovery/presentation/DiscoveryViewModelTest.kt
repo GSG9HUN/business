@@ -5,6 +5,26 @@ import kotlin.test.Test
 class DiscoveryViewModelTest {
 
     @Test
+    fun openingFavoritesLoadsTheFirstPageWithoutAPlaybackEvent() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun reopeningDiscoveryInTheSameGuildHonorsTheRequestedShortcut() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun returningFromSettingsKeepsTheSelectedSection() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun backClickEmitsNavigationWithoutRunningAPlaybackCommand() {
+        throw NotImplementedError()
+    }
+
+    @Test
     fun selectingSectionLoadsOnlySelectedView() {
         throw NotImplementedError()
     }

@@ -4,7 +4,7 @@ Predefined bass equalizer curves shared by editing and confirmed-profile recogni
 
 ## Overview
 
-The pure generator returns fifteen whole-decibel EQ bands for off, low, medium and high bass levels. The first six gains follow the selected predefined curve; the remaining nine are zero. Unsupported levels retain the existing failure behavior.
+The pure generator returns fifteen floating-point EQ gains with the existing whole-decibel voicings for off, low, medium and high bass levels. The first six gains follow the selected predefined curve; the remaining nine are zero. Unsupported levels retain the existing failure behavior.
 
 ## Subfolders
 

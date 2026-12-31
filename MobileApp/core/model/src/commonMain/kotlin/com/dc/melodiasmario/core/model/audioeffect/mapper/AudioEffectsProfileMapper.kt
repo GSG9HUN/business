@@ -17,7 +17,7 @@ fun AudioEffectsSettings?.recognizeSoundProfile(): MusicSoundProfile {
         return MusicSoundProfile.Custom
     }
 
-    val neutralEq = settings.equalizer.all { decibels -> decibels == 0 }
+    val neutralEq = settings.equalizer.all { decibels -> decibels == 0f }
 
     if (neutralEq
         && abs(x = settings.speed - 1.15f) < .0001f

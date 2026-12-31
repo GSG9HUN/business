@@ -4,7 +4,7 @@ Shared confirmed preferences, role identities and one-setting mutation input, wi
 
 ## Overview
 
-Platform-independent server music settings contracts for Android and iOS.
+`ServerSettingsChange` permits one absolute change at a time. `Persistent`, `Autoplay` and `VoteSkip` each require a Boolean. `DjRole` takes a Discord role ID or null to clear the selection.
 
 ## Components
 

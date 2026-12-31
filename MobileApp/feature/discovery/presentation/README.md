@@ -4,6 +4,8 @@ Contains discovery presentation implemented in commonMain for Android and iOS.
 
 ## Overview
 
+`DiscoveryUiState` includes guild playback and mini-player availability. `BackClicked` emits `DiscoveryEffect.Navigation.Back`. Opening Favorites requests the first page independently of playback updates.
+
 DiscoverySection is a shared core:model enum used by events, state, use cases, repositories and transport contracts. Only the internal core:network mapper translates it to an HTTP path segment. Header status uses shared prepared MusicStatusUiState, and effect collection is sequential.
 
 DiscoveryEffect is a sealed hierarchy with Navigation and Message categories on one shared effect stream. Navigation retains destination arguments; messages carry feedback only. Collaborators that accept completion feedback use the Message subtype.
@@ -20,7 +22,7 @@ Contains discovery presentation implemented in commonMain for Android and iOS.
 
 **Files:** `DiscoveryViewModel.kt`, `command/DiscoveryCommandHandler.kt`, `DiscoveryUiState.kt`, `RecommendationBannerUiState.kt`, `DiscoveryEvent.kt`, `DiscoveryEffect.kt`, `DiscoveryModule.kt`.
 
-**Purpose:** Defines Compose-independent state and lifecycle-bound operations; commonTest contains thirteen intentionally unimplemented cases.
+**Purpose:** Defines Compose-independent state and lifecycle-bound operations; `commonTest` contains intentionally unimplemented cases.
 
 ## Components
 

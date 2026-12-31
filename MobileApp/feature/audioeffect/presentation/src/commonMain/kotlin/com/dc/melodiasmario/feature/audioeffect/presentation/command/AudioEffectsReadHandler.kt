@@ -7,6 +7,7 @@ import com.dc.melodiasmario.core.presentation.music.mapper.toMusicStatusUiState
 import com.dc.melodiasmario.core.presentation.runAction
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEffect
 import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.withSnapshot
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.DraftUpdate
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,7 @@ internal class AudioEffectsReadHandler(
         val page = uiState.value.snapshot?.page ?: 1
 
         if (ticket > covered || coveredGuild != currentGuildIdProvider() || coveredPage != page) {
-            refreshSnapshot(replaceDraft = false, page = page)
+            refreshSnapshot(draftUpdate = DraftUpdate.PreserveEdits, page = page)
         }
     }
 
@@ -61,7 +62,7 @@ internal class AudioEffectsReadHandler(
 
     /** Reads stored settings and metadata without enqueuing a mutation; returns whether sound was available. */
     suspend fun refreshSnapshot(
-        replaceDraft: Boolean,
+        draftUpdate: DraftUpdate,
         page: Int = uiState.value.snapshot?.page ?: 1,
         forceRefresh: Boolean = false
     ): Boolean {
@@ -75,7 +76,7 @@ internal class AudioEffectsReadHandler(
                 uiState = uiState,
                 effects = effects,
                 onSuccessWithData = { currentUiState, snapshot ->
-                    currentUiState.withSnapshot(snapshot = snapshot, replaceDraft = replaceDraft)
+                    currentUiState.withSnapshot(snapshot = snapshot, draftUpdate = draftUpdate)
                 },
                 afterSuccessWithData = { snapshot ->
                     refreshed = snapshot.settings != null

@@ -14,4 +14,9 @@ class AudioEffectsSnapshotMapperTest {
     fun explicitReadbackReplacesDraftAndConfirmedProfile() {
         throw NotImplementedError()
     }
+
+    @Test
+    fun equalizerReadbackPreservesUnsubmittedSpeedPitchAndFilterEdits() {
+        throw NotImplementedError()
+    }
 }

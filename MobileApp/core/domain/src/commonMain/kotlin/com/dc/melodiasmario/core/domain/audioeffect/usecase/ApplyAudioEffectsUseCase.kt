@@ -2,6 +2,7 @@ package com.dc.melodiasmario.core.domain.audioeffect.usecase
 
 import com.dc.melodiasmario.core.common.Resource
 import com.dc.melodiasmario.core.domain.audioeffect.AudioEffectRepository
+import com.dc.melodiasmario.core.model.audioeffect.AudioEffectCommand
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -13,7 +14,7 @@ import org.koin.core.annotation.Factory
 class ApplyAudioEffectsUseCase(private val audioEffectRepository: AudioEffectRepository) {
 
     /** Emits loading, the server result, or a recoverable error; command acceptance is not audio completion. */
-    operator fun invoke(guildId: String, commands: List<String>): Flow<Resource<BotControlCommand>> = flow {
+    operator fun invoke(guildId: String, commands: List<AudioEffectCommand>): Flow<Resource<BotControlCommand>> = flow {
         emit(value = Resource.Loading)
 
         try {

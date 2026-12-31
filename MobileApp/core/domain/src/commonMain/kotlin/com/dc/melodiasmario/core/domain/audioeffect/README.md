@@ -30,7 +30,7 @@ User-facing audio-effect operations.
 
 ### AudioEffectRepository
 
-**Purpose:** Defines effect and preset data access.
+**Purpose:** Accepts `List<AudioEffectCommand>` for live changes and `List<AudioEffectCommand.Setting>` for preset saves. The use cases and repository share these types.
 
 ---
 

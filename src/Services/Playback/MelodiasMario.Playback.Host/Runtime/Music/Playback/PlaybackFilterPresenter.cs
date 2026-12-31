@@ -140,7 +140,7 @@ public sealed class PlaybackFilterPresenter(
             .ToArray();
         var equalizer = filters.Equalizer is { } bands
             ? string.Join(", ", bands.OrderBy(band => band.Band)
-                .Select(band => $"{band.Band}: {EqualizerGainConverter.ToDecibels(band.Gain):+0;-0;0} dB"))
+                .Select(band => $"{band.Band}: {EqualizerGainConverter.ToDecibels(band.Gain):+0.#;-0.#;0} dB"))
             : none;
         var description = localizationService.Get(guildId, LocalizationKeys.FiltersCommandState,
             Number(outputPercent), Number(filters.Timescale?.Speed ?? 1f),

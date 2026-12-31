@@ -52,8 +52,20 @@ sealed interface AudioEffectsEvent {
     /** Replaces the EQ draft with the selected low-frequency curve. */
     data class BassChanged(val decibels: Int) : AudioEffectsEvent
 
-    /** Edits one zero-based EQ band in whole decibels (-12..12). */
-    data class EqualizerChanged(val index: Int, val decibels: Int) : AudioEffectsEvent
+    /** Selects a band without touching the draft. */
+    data class EqualizerBandSelected(val index: Int) : AudioEffectsEvent
+
+    /** Edits one zero-based EQ band in half-decibel steps. */
+    data class EqualizerChanged(val index: Int, val decibels: Float) : AudioEffectsEvent
+
+    /** Steps from the latest draft value, including repeated presses between recompositions. */
+    data class EqualizerStepped(val index: Int, val increase: Boolean) : AudioEffectsEvent
+
+    /** Restores just the EQ draft to the last confirmed settings. */
+    data object DiscardEqualizer : AudioEffectsEvent
+
+    /** Submits the changed bands without committing unrelated draft edits. */
+    data object ApplyEqualizer : AudioEffectsEvent
 
     /** Enables or disables one advanced filter in the draft. */
     data class EffectToggled(val control: AudioEffectControl, val enabled: Boolean) : AudioEffectsEvent

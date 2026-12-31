@@ -8,7 +8,7 @@ Injected ViewModel use cases remain `private val` constructor properties, includ
 
 ServerSettingsEffect is a sealed hierarchy with Navigation and Message categories on one shared effect stream. Navigation retains destination arguments; messages carry feedback only. Collaborators that accept completion feedback use the Message subtype.
 
-Uses commonMain for shared Android and iOS implementation and follows the player feature conventions.
+`PlaybackMonitorObserver` runs while the screen is visible. The ViewModel filters playback by guild and prepares connection and freshness flags for `ServerSettingsUiState`. Status sheet responses update only the sheet. The command handler submits typed `ServerSettingsChange` values through the domain use case.
 
 ## Subfolders
 

@@ -64,8 +64,7 @@ class DiscoveryViewModel(
     /** Read-only screen state observed by the Route. */
     val uiState: StateFlow<DiscoveryUiState> = _uiState.asStateFlow()
 
-    /** Shared authoritative playback used by the mini-player and recommendation source. */
-    val playbackState: StateFlow<CurrentPlaybackMonitorState> = observeCurrentPlaybackMonitorUseCase()
+    private val playbackState: StateFlow<CurrentPlaybackMonitorState> = observeCurrentPlaybackMonitorUseCase()
     private val events = MutableSharedFlow<DiscoveryEvent>(extraBufferCapacity = 64)
     private val _effect = MutableSharedFlow<DiscoveryEffect>()
 
@@ -122,7 +121,11 @@ class DiscoveryViewModel(
                 }
             )
         },
-        onFavoritesChanged = { load(append = false) }
+        onFavoritesChanged = {
+            if (_uiState.value.section == DiscoverySection.Favorites) {
+                load(append = false)
+            }
+        }
     )
 
     private val isScreenVisible = MutableStateFlow(value = false)
@@ -142,8 +145,12 @@ class DiscoveryViewModel(
         }
     }
 
-    private fun loadDiscovery(guildId: String, initialSection: DiscoverySection) {
+    private fun loadDiscovery(guildId: String, initialSection: DiscoverySection, restoreSection: Boolean) {
         if (currentGuildId == guildId) {
+            if (!restoreSection && _uiState.value.section != initialSection) {
+                selectSection(section = initialSection)
+            }
+
             return
         }
 
@@ -156,6 +163,10 @@ class DiscoveryViewModel(
 
         botCommandCoordinator.start(guildId = guildId)
         startCurrentPlaybackMonitorUseCase(guildId = guildId)
+
+        if (initialSection == DiscoverySection.Favorites) {
+            load(append = false)
+        }
 
         if (isScreenVisible.value) {
             playbackMonitorObserver.start()
@@ -224,6 +235,8 @@ class DiscoveryViewModel(
 
     private suspend fun handleEvent(event: DiscoveryEvent) {
         when (event) {
+            DiscoveryEvent.BackClicked -> _effect.emit(value = DiscoveryEffect.Navigation.Back)
+
             DiscoveryEvent.MusicStatusClicked -> {
                 _uiState.update { currentUiState -> currentUiState.copy(showMusicStatus = true) }
                 loadMusicStatus()
@@ -236,12 +249,10 @@ class DiscoveryViewModel(
             DiscoveryEvent.ServerSettingsClicked -> _effect.emit(value = DiscoveryEffect.Navigation.ServerSettings)
             is DiscoveryEvent.LoadDiscovery -> loadDiscovery(
                 guildId = event.guildId,
-                initialSection = event.initialSection
+                initialSection = event.initialSection,
+                restoreSection = event.restoreSection
             )
-            is DiscoveryEvent.SelectSection -> {
-                _uiState.update { uiState -> uiState.copy(section = event.section) }
-                load(append = false)
-            }
+            is DiscoveryEvent.SelectSection -> selectSection(section = event.section)
 
             DiscoveryEvent.Refresh -> {
                 if (_uiState.value.showMusicStatus) {
@@ -262,9 +273,21 @@ class DiscoveryViewModel(
         }
     }
 
+    private fun selectSection(section: DiscoverySection) {
+        _uiState.update { discoveryState -> discoveryState.copy(section = section) }
+        load(append = false)
+    }
+
     private fun updatePlayback(playbackState: CurrentPlaybackMonitorState) {
         if (playbackState.guildId != currentGuildId) {
             return
+        }
+
+        _uiState.update { discoveryState ->
+            discoveryState.copy(
+                currentTrack = playbackState.currentTrack?.takeIf { playback -> playback.guildId == currentGuildId },
+                isConnected = playbackState.isConnected
+            )
         }
 
         if (playbackState.isRefreshing && playbackState.currentTrack?.currentTrack == null) {

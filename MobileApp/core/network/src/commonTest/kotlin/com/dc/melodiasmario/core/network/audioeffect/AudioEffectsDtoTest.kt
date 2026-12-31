@@ -31,7 +31,12 @@ class AudioEffectsDtoTest {
     }
 
     @Test
-    fun legacyGainSnapshotMapsToBoundedWholeDecibels() {
+    fun legacyGainSnapshotMapsToBoundedHalfDecibels() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun halfDecibelSnapshotRejectsOffGridGains() {
         throw NotImplementedError()
     }
 }

@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dc.melodiasmario.core.commonui.feedback.state.MToastHostState
-import com.dc.melodiasmario.core.model.playbackmonitor.CurrentPlaybackMonitorState
 import com.dc.melodiasmario.feature.serversettings.presentation.ServerSettingsEffect
 import com.dc.melodiasmario.feature.serversettings.presentation.ServerSettingsEvent
 import com.dc.melodiasmario.feature.serversettings.presentation.ServerSettingsViewModel
@@ -23,7 +22,6 @@ fun ServerSettingsRoute(
     serverSettingsViewModel: ServerSettingsViewModel = koinViewModel()
 ) {
     val uiState by serverSettingsViewModel.uiState.collectAsStateWithLifecycle()
-    val playbackState by serverSettingsViewModel.playbackState.collectAsStateWithLifecycle()
     val effectMessages = serverSettingsEffectMessages()
 
     LaunchedEffect(key1 = guildId, key2 = serverSettingsViewModel) {
@@ -56,7 +54,6 @@ fun ServerSettingsRoute(
 
     ServerSettingsScreen(
         uiState = uiState,
-        playbackState = playbackState.takeIf { playback -> playback.guildId == guildId } ?: CurrentPlaybackMonitorState(),
         onEvent = serverSettingsViewModel::onEvent,
         modifier = modifier
     )

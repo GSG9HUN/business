@@ -6,12 +6,12 @@ Independent guild music preferences for the CurrentTrack, AudioEffects and Disco
 
 ServerSettingsEffect separates navigation and feedback into nested Navigation and Message types while retaining one effect stream. The Route handles navigation and maps only Message to non-null toast data.
 
-The info panel uses the same shared status rows as every player header, adding only its last-update detail. Confirmed preferences already on the screen remain a fallback if the optional status read is unavailable.
+The info panel uses the shared status rows and adds a playback freshness detail. Only settings reads replace the editable preferences. A delayed or failed status response cannot overwrite them.
 
 The guild overline and body icons use the theme's cyan secondary role. Header and bottom-navigation icon colors are preserved. Inline waiting text is omitted; existing command locks and toast feedback remain. The header information button opens the same status panel as the status row.
 
 - Loads confirmed 24/7 presence, autoplay, vote-skip and DJ-role settings with fresh Discord role choices and management rights.
-- Uses LoadServerSettings events, a use-case-only ViewModel, ServerSettingsCommandHandler, runAction/runBotCommand, CommandLock and PresentationJobHandler.
+- Uses LoadServerSettings events, a ViewModel coordinating use cases and realtime observers, ServerSettingsCommandHandler, runAction/runBotCommand, CommandLock and PresentationJobHandler.
 - Applies one absolute preference per durable guild_settings command. The UI retains confirmed values until terminal acknowledgement and readback.
 - Shows read-only controls without Manage Server permission and disables edits while reading or awaiting a command.
 - Includes an anchored role dropdown with a clear option and a shared HTML-style music info bottom sheet backed by the playback monitor.
@@ -30,7 +30,7 @@ The guild overline and body icons use the theme's cyan secondary role. Header an
 - command/ServerSettingsCommandHandler.kt
 - di/ServerSettingsModule.kt
 
-**Purpose:** Coordinates guild reads, durable commands, local dialogs and onCleared cleanup in commonMain. Depends on core:domain, core:model, core:presentation and core:common.
+**Purpose:** Coordinates guild reads, durable commands, local dialogs and onCleared cleanup in commonMain. Depends on `core:domain`, `core:model`, `core:presentation`, `core:realtime` and `core:common`.
 
 ---
 
@@ -38,13 +38,16 @@ The guild overline and body icons use the theme's cyan secondary role. Header an
 
 **Files:**
 
+- `navigation/ServerSettingsEntryProvider.kt`
+- `components/ServerSettingsContent.kt`
+- `components/ServerDjRolePicker.kt`
 - `ServerSettingsRoute.kt`
 - `ServerSettingsScreen.kt`
 - `ServerSettingsEffectMessages.kt`
 - composeResources/values/strings.xml
 - composeResources/values-en/strings.xml
 
-**Purpose:** Matches the HTML guild screen structure with shared MText, MToggleRow, MSettingRow, an anchored Material dropdown, loading/error components and the shared top bar. Previews are colocated with ServerSettingsScreen. Depends on this feature's presentation module and shared UI/model contracts.
+**Purpose:** Registers `AppRoute.ServerSettings` and renders guild preferences with shared MText, MToggleRow, MSettingRow, an anchored Material dropdown, loading/error components and the shared top bar. Previews are colocated with ServerSettingsScreen. Depends on this feature's presentation module and shared UI/model contracts.
 
 ---
 

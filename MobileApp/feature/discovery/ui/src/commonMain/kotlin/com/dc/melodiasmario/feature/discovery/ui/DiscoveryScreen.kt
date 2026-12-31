@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,6 +19,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +44,6 @@ import com.dc.melodiasmario.core.commonui.topbar.SetTopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarAction
 import com.dc.melodiasmario.core.commonui.topbar.TopBarConfig
 import com.dc.melodiasmario.core.commonui.topbar.TopBarNavigationIcon
-import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.model.discovery.DiscoveryTrack
@@ -75,16 +76,14 @@ import com.dc.melodiasmario.feature.discovery.ui.components.RecommendationBanner
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Stateless three-view discovery surface with independent empty/error and pagination states. */
+/** Renders the selected section from presentation state and starts each new section at its first item. */
 @Composable
 fun DiscoveryScreen(
     uiState: DiscoveryUiState,
-    onEvent: (DiscoveryEvent) -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    currentTrack: CurrentTrack? = null,
-    isConnected: Boolean = false
+    onEvent: (event: DiscoveryEvent) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val currentTrack = uiState.currentTrack
     val recommendationBannerUiState = uiState.recommendationBanner
     val sections = listOf(DiscoverySection.Recommendations, DiscoverySection.Favorites, DiscoverySection.Lyrics)
     val labels = listOf(
@@ -113,7 +112,7 @@ fun DiscoveryScreen(
                 )
             ),
             navigationIcon = TopBarNavigationIcon.Back(
-                onClick = onBack,
+                onClick = { onEvent(DiscoveryEvent.BackClicked) },
                 contentDescription = stringResource(resource = Res.string.discovery_back)
             )
         )
@@ -130,11 +129,11 @@ fun DiscoveryScreen(
             onPlayPause = { onEvent(DiscoveryEvent.PlayPause) },
             imageUrl = currentTrack?.currentTrack?.thumbnailUrl,
             modifier = Modifier.fillMaxWidth().padding(all = 16.dp),
-            playPauseEnabled = isConnected && currentTrack?.currentTrack != null && !uiState.isCommandPending,
+            playPauseEnabled = uiState.canControlPlayback,
             trailingContent = {
                 IconButton(
                     onClick = { onEvent(DiscoveryEvent.Skip) },
-                    enabled = isConnected && currentTrack?.currentTrack != null && !uiState.isCommandPending
+                    enabled = uiState.canControlPlayback
                 ) {
                     Icon(
                         painter = painterResource(resource = Res.drawable.ic_discovery_next),
@@ -170,6 +169,7 @@ fun DiscoveryScreen(
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            state = remember(key1 = uiState.section) { LazyListState() },
             verticalArrangement = Arrangement.spacedBy(space = 12.dp)
         ) {
             if (uiState.section == DiscoverySection.Recommendations
@@ -337,7 +337,7 @@ fun DiscoveryScreen(
         MMusicStatusSheet(
             state = musicStatusSheetState(
                 currentTrack = currentTrack,
-                isConnected = isConnected,
+                isConnected = uiState.isConnected,
                 isRefreshing = uiState.isLoading || uiState.isMusicStatusLoading,
                 musicStatus = uiState.musicStatus,
                 isLoading = uiState.isMusicStatusLoading
@@ -369,8 +369,7 @@ private fun DiscoveryFavoritesPreview() {
                     )
                 )
             ),
-            onEvent = {},
-            onBack = {}
+            onEvent = {}
         )
     }
 }
@@ -381,8 +380,7 @@ private fun DiscoveryEmptyPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Dark) {
         DiscoveryScreen(
             uiState = DiscoveryUiState(section = DiscoverySection.Favorites, isLoading = false),
-            onEvent = {},
-            onBack = {}
+            onEvent = {}
         )
     }
 }
@@ -393,8 +391,7 @@ private fun DiscoveryErrorPreview() {
     MelodiasMarioTheme(themeMode = MelodiasMarioThemeMode.Light) {
         DiscoveryScreen(
             uiState = DiscoveryUiState(isLoading = false, hasError = true),
-            onEvent = {},
-            onBack = {}
+            onEvent = {}
         )
     }
 }
@@ -425,8 +422,7 @@ private fun DiscoveryRecommendationsLongTitlePreview() {
                     )
                 )
             ),
-            onEvent = {},
-            onBack = {}
+            onEvent = {}
         )
     }
 }

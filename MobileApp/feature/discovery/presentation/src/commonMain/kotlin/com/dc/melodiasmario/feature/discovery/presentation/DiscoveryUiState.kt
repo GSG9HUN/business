@@ -1,5 +1,6 @@
 package com.dc.melodiasmario.feature.discovery.presentation
 
+import com.dc.melodiasmario.core.model.currenttrack.CurrentTrack
 import com.dc.melodiasmario.core.model.discovery.DiscoveryPage
 import com.dc.melodiasmario.core.model.discovery.DiscoverySection
 import com.dc.melodiasmario.core.presentation.command.CommandUiState
@@ -17,6 +18,8 @@ import com.dc.melodiasmario.core.presentation.music.state.MusicStatusUiState
  * @property showMusicStatus Whether the header music status panel is visible.
  * @property musicStatus Confirmed server and sound details for the info panel.
  * @property isMusicStatusLoading Whether read-only status details are being refreshed.
+ * @property currentTrack Playback for the active guild, including its mini-player metadata.
+ * @property isConnected Whether the active guild's player is connected.
  */
 data class DiscoveryUiState(
     val section: DiscoverySection = DiscoverySection.Recommendations,
@@ -27,8 +30,13 @@ data class DiscoveryUiState(
     val recommendationBanner: RecommendationBannerUiState? = null,
     val showMusicStatus: Boolean = false,
     val musicStatus: MusicStatusUiState? = null,
-    val isMusicStatusLoading: Boolean = false
+    val isMusicStatusLoading: Boolean = false,
+    val currentTrack: CurrentTrack? = null,
+    val isConnected: Boolean = false
 ) : CommandUiState<DiscoveryUiState> {
+
+    /** Enables both mini-player actions only when a track is available and the command lock is free. */
+    val canControlPlayback: Boolean get() = isConnected && currentTrack?.currentTrack != null && !isCommandPending
 
     /** Whether a foreground command owns the shared command lock. */
     override val isCommandInFlight: Boolean get() = isCommandPending

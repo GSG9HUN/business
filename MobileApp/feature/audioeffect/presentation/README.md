@@ -4,7 +4,7 @@ Guild-scoped audio-effect drafts, events, effects and ViewModel lifecycle.
 
 ## Overview
 
-MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. Only AudioEffectsCommandMapper encodes built-in backend identifiers; user-named presets retain separate string-valued selection events.
+MusicSoundProfile is shared by core:model, recognition, editor selection and status presentation. recognizeSoundProfile returns explicit built-in, Custom or Unknown identities. Editor tiles, the confirmed badge and music status use the same localized label mapper. `AudioEffectsCommandMapper` selects typed edits. Only `core:network` encodes API commands in `AudioEffectCommandApiMapper`. Named presets retain their own selection events.
 
 Injected ViewModel use cases remain `private val` constructor properties, including dependencies passed to handlers or observers during initialization.
 
@@ -14,7 +14,7 @@ Preset saving uses `SaveAudioEffectPresetUseCase` and `AudioEffectRepository.sav
 
 `PlaybackMonitorObserver` owns playback observation and stops when the editing session closes. CommandLock<AudioEffectsUiState> serializes submissions and play/pause through the stored isCommandInFlight property. Initial reads, manual refresh and preset paging run under the separate Read job and isLoading flag; read cleanup never releases the command lock. PresentationJobHandler ownership checks keep an old completion from releasing a newer session's lock. LoadAudioEffects and UI event dispatch start sessions and launch foreground jobs without blocking later events. onCleared handles final cleanup; changing guilds resets the previous session. Refresh and preset paging read settings directly; one snapshot request counter orders overlapping foreground and background reads.
 
-AudioEffectsCommandHandler handles SavePreset through the dedicated save-only use case, awaits the owner's durable completion callback and refreshes metadata without discarding the draft. It also owns Apply, Reset, preset application/deletion and play/pause. AudioEffectsReadHandler uses runAction for user, snapshot and music-status reads; only the newest foreground/polling snapshot can commit. AudioEffectsCommandMapper builds backend operations, and AudioEffectsSnapshotObserver polls through the same lifecycle-owned PresentationJobHandler.
+AudioEffectsCommandHandler handles SavePreset through the dedicated save-only use case, awaits the owner's durable completion callback and refreshes metadata without discarding the draft. It also owns Apply, Reset, preset application/deletion and play/pause. AudioEffectsReadHandler uses runAction for user, snapshot and music-status reads; only the newest foreground/polling snapshot can commit. `AudioEffectsCommandMapper` builds ordered `AudioEffectCommand` values, and AudioEffectsSnapshotObserver polls through the same lifecycle-owned PresentationJobHandler.
 
 AudioEffectsSnapshotMapper uses shared profile recognition when committing a confirmed snapshot and exposes the result as `AudioEffectsUiState.selectedProfile`. Background reads with a dirty draft retains both the previous confirmed settings and their profile; custom or unavailable settings use distinct Custom and Unknown profile identities. Display formatting and localized resource mapping remain in the UI module.
 
@@ -35,6 +35,7 @@ Platform-independent implementation and configured source sets.
 - `model/AudioEffectControl.kt`
 - `model/AudioEffectsTab.kt`
 - `model/AudioEffectsJobKey.kt`
+- `model/DraftUpdate.kt`
 - `command/AudioEffectsCommandHandler.kt`
 - `command/AudioEffectsReadHandler.kt`
 - `mapper/AudioEffectsCommandMapper.kt`

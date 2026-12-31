@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.audioeffect.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,7 +29,7 @@ import com.dc.melodiasmario.feature.audioeffect.presentation.model.AudioEffectsT
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import org.jetbrains.compose.resources.stringResource
 
-/** Composes the editor content from focused sections and transient preset dialogs. */
+/** Starts each editor page at the top and keeps its position while the draft or playback changes. */
 @Composable
 internal fun AudioEffectsContent(
     uiState: AudioEffectsUiState,
@@ -40,6 +41,7 @@ internal fun AudioEffectsContent(
 
     LazyColumn(
         modifier = modifier,
+        state = remember(key1 = uiState.tab) { LazyListState() },
         contentPadding = PaddingValues(all = 20.dp),
         verticalArrangement = Arrangement.spacedBy(space = 16.dp)
     ) {

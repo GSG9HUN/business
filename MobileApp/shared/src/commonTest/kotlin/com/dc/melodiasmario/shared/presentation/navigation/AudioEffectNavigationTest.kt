@@ -6,6 +6,21 @@ import kotlin.test.Test
 class AudioEffectNavigationTest {
 
     @Test
+    fun openingAudioEffectsFromScrolledNowPlayingStartsAtTheTop() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun switchingBetweenBasicAdvancedAndPresetsStartsAtTheTop() {
+        throw NotImplementedError()
+    }
+
+    @Test
+    fun changingAnEqualizerBandKeepsTheAdvancedScrollPosition() {
+        throw NotImplementedError()
+    }
+
+    @Test
     fun audioEffectRouteKeepsSelectedGuildIdWhenSavedAndRestored() {
         throw NotImplementedError()
     }

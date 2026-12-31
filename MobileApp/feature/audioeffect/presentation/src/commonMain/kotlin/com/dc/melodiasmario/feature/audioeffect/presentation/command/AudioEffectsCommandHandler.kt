@@ -5,15 +5,15 @@ import com.dc.melodiasmario.core.domain.audioeffect.usecase.ApplyAudioEffectsUse
 import com.dc.melodiasmario.core.domain.audioeffect.usecase.SaveAudioEffectPresetUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PauseUseCase
 import com.dc.melodiasmario.core.domain.currenttrack.usecase.PlayUseCase
+import com.dc.melodiasmario.core.model.audioeffect.AudioEffectCommand
 import com.dc.melodiasmario.core.model.botcontrol.BotControlCommand
 import com.dc.melodiasmario.core.presentation.runBotCommand
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEffect
 import com.dc.melodiasmario.feature.audioeffect.presentation.AudioEffectsEvent
 import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.changedCommands
-import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.customPresetCommand
-import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.deletePresetCommand
+import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.changedEqualizerCommands
 import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.profileCommand
-import com.dc.melodiasmario.feature.audioeffect.presentation.mapper.resetAudioEffectsCommand
+import com.dc.melodiasmario.feature.audioeffect.presentation.model.DraftUpdate
 import com.dc.melodiasmario.feature.audioeffect.presentation.state.AudioEffectsUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,7 +31,7 @@ internal class AudioEffectsCommandHandler(
     private val effects: MutableSharedFlow<AudioEffectsEffect>,
     private val currentGuildIdProvider: () -> String?,
     private val ensureActive: suspend () -> Unit,
-    private val refreshSnapshot: suspend (replaceDraft: Boolean) -> Boolean,
+    private val refreshSnapshot: suspend (draftUpdate: DraftUpdate) -> Boolean,
     private val refreshPlayback: suspend () -> Unit,
     private val onTrackPendingCommand: suspend (
         command: BotControlCommand,
@@ -45,18 +45,26 @@ internal class AudioEffectsCommandHandler(
 
         when (event) {
             AudioEffectsEvent.PlayPauseClicked -> playPause(guildId = guildId)
+            AudioEffectsEvent.ApplyEqualizer -> {
+                val state = uiState.value
+                apply(
+                    guildId = guildId,
+                    commands = state.draft.changedEqualizerCommands(confirmedSettings = state.snapshot?.settings),
+                    draftUpdate = DraftUpdate.EqualizerOnly
+                )
+            }
             AudioEffectsEvent.Apply -> apply(
                 guildId = guildId,
                 commands = uiState.value.draft.changedCommands(confirmedSettings = uiState.value.snapshot?.settings)
             )
-            AudioEffectsEvent.Reset -> apply(guildId = guildId, commands = listOf(resetAudioEffectsCommand()))
+            AudioEffectsEvent.Reset -> apply(guildId = guildId, commands = listOf(element = AudioEffectCommand.Reset))
             is AudioEffectsEvent.ProfileSelected -> {
                 val command = profileCommand(profile = event.profile) ?: return
-                apply(guildId = guildId, commands = listOf(command))
+                apply(guildId = guildId, commands = listOf(element = command))
             }
             is AudioEffectsEvent.CustomPresetSelected -> apply(
                 guildId = guildId,
-                commands = listOf(customPresetCommand(name = event.name))
+                commands = listOf(element = AudioEffectCommand.ApplyPreset(name = event.name))
             )
             is AudioEffectsEvent.SavePreset -> savePreset(guildId = guildId, event = event)
             is AudioEffectsEvent.DeletePreset -> {
@@ -64,8 +72,8 @@ internal class AudioEffectsCommandHandler(
                 if (uiState.value.snapshot?.canManagePresets == true) {
                     apply(
                         guildId = guildId,
-                        commands = listOf(deletePresetCommand(name = event.name)),
-                        replaceDraft = false,
+                        commands = listOf(element = AudioEffectCommand.DeletePreset(name = event.name)),
+                        draftUpdate = DraftUpdate.PreserveEdits,
                         completionEffect = AudioEffectsEffect.Message.PresetDeleted
                     )
                 }
@@ -87,15 +95,15 @@ internal class AudioEffectsCommandHandler(
                 commands = uiState.value.draft.changedCommands(confirmedSettings = uiState.value.snapshot?.settings),
                 overwrite = event.overwrite
             ),
-            replaceDraft = false,
+            draftUpdate = DraftUpdate.PreserveEdits,
             completionEffect = AudioEffectsEffect.Message.PresetSaved
         )
     }
 
     private suspend fun apply(
         guildId: String,
-        commands: List<String>,
-        replaceDraft: Boolean = true,
+        commands: List<AudioEffectCommand>,
+        draftUpdate: DraftUpdate = DraftUpdate.ReplaceAll,
         completionEffect: AudioEffectsEffect.Message = AudioEffectsEffect.Message.Applied
     ) {
         if (commands.isEmpty()) {
@@ -104,14 +112,14 @@ internal class AudioEffectsCommandHandler(
 
         execute(
             commandFlow = applyAudioEffectsUseCase(guildId = guildId, commands = commands),
-            replaceDraft = replaceDraft,
+            draftUpdate = draftUpdate,
             completionEffect = completionEffect
         )
     }
 
     private suspend fun execute(
         commandFlow: Flow<Resource<BotControlCommand>>,
-        replaceDraft: Boolean,
+        draftUpdate: DraftUpdate,
         completionEffect: AudioEffectsEffect.Message
     ) {
         commandFlow.onEach { ensureActive() }
@@ -122,7 +130,7 @@ internal class AudioEffectsCommandHandler(
                 onError = { currentUiState, _ -> currentUiState.copy(loadFailed = true) },
                 afterAccepted = { command ->
                     onTrackPendingCommand(command, true) {
-                        val refreshed = refreshSnapshot(replaceDraft)
+                        val refreshed = refreshSnapshot(draftUpdate)
                         ensureActive()
                         uiState.update { currentUiState -> currentUiState.copy(synchronized = refreshed) }
 

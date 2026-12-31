@@ -59,6 +59,9 @@ public sealed class AdvancedFilterTests
         _filters.ExecuteAsync(_target, commands, mobile, _ => Task.FromResult(new PresetAccess(manage, 42, 12)), default);
 
     [Theory]
+    [InlineData("advanced eqdb 0 -0.25")]
+    [InlineData("advanced eqdb 1 4.75")]
+    [InlineData("advanced eqdb 1.5 2")]
     [InlineData("advanced eqdb 15 1")]
     [InlineData("advanced eqdb 2 12.1")]
     [InlineData("advanced eq 2 -0.26")]
@@ -70,6 +73,19 @@ public sealed class AdvancedFilterTests
     {
         Assert.Equal(AudioEffectsStatus.InvalidAdvanced, (await RunAsync([command])).Status);
         _transport.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task MobileHalfDecibelBatchSurvivesPresetSaveAndReadback()
+    {
+        await JoinAsync();
+        string[] commands = ["advanced eqdb 0 -0.5", "advanced eqdb 14 3.5"];
+        Assert.Equal(AudioEffectsStatus.Applied, (await RunAsync(commands, mobile: true)).Status);
+        var definition = _codec.Serialize(_remote);
+        var restored = _codec.Deserialize(AudioEffectsStorageCodec.ToLavalinkFilters(definition));
+        Assert.Equal(-0.5, EqualizerGainConverter.ToDecibels(restored.Equalizer!.Value.Single(b => b.Band == 0).Gain));
+        Assert.Equal(3.5, EqualizerGainConverter.ToDecibels(restored.Equalizer!.Value.Single(b => b.Band == 14).Gain));
+        Assert.Equal(definition, _codec.Serialize(restored));
     }
 
     [Fact]
@@ -87,6 +103,7 @@ public sealed class AdvancedFilterTests
     [InlineData(3, "{}")]
     [InlineData(1, "{\"equalizer\":[{\"band\":1,\"gain\":1}]}")]
     [InlineData(2, "{")]
+    [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[{\"band\":1,\"gainDb\":2.25}]}")]
     [InlineData(2, "{\"equalizerUnit\":\"dB\",\"timescale\":{\"pitch\":9}}")]
     [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[null]}")]
     [InlineData(2, "{\"equalizerUnit\":\"dB\",\"equalizer\":[{\"band\":1}]}")]

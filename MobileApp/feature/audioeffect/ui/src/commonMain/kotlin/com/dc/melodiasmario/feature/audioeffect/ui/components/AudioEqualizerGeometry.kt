@@ -3,6 +3,7 @@ package com.dc.melodiasmario.feature.audioeffect.ui.components
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import com.dc.melodiasmario.core.model.audioeffect.EqualizerScale
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -19,7 +20,7 @@ internal data class AudioEqualizerGeometry(
 )
 
 /**
- * Calculates the existing centered-band plot with clamped whole-decibel gains.
+ * Calculates the existing centered-band plot with clamped half-decibel gains.
  * @param gains Exactly fifteen gains, clamped to -12..12 dB for display.
  * @param canvasSize Available drawing size in pixels.
  * @param insetPx Vertical plot inset in pixels.
@@ -28,13 +29,13 @@ internal data class AudioEqualizerGeometry(
  * @throws IllegalArgumentException If the gain count is not fifteen.
  */
 internal fun calculateEqualizerGeometry(
-    gains: List<Int>,
+    gains: List<Float>,
     canvasSize: Size,
     insetPx: Float,
     maximumBarWidthPx: Float,
     minimumBarHeightPx: Float
 ): AudioEqualizerGeometry {
-    require(value = gains.size == 15)
+    require(value = gains.size == EqualizerScale.frequenciesHz.size)
     val plotHeight = canvasSize.height - insetPx * 2
     val baseline = canvasSize.height / 2
     val step = canvasSize.width / gains.size
@@ -42,14 +43,14 @@ internal fun calculateEqualizerGeometry(
     val points = gains.mapIndexed { index, gain ->
         Offset(
             x = step * (index + .5f),
-            y = baseline - gain.coerceIn(minimumValue = -MAXIMUM_GAIN_DB, maximumValue = MAXIMUM_GAIN_DB)
-                * plotHeight / GAIN_RANGE_DB
+            y = baseline - gain.coerceIn(range = EqualizerScale.MIN_DB..EqualizerScale.MAX_DB) * plotHeight / GAIN_RANGE_DB
         )
     }
     val bars = points.map { point ->
         val left = point.x - barWidth / 2
         val top = min(a = baseline, b = point.y)
         val barHeight = abs(x = baseline - point.y).coerceAtLeast(minimumValue = minimumBarHeightPx)
+
         Rect(left = left, top = top, right = left + barWidth, bottom = top + barHeight)
     }
     return AudioEqualizerGeometry(
@@ -59,6 +60,11 @@ internal fun calculateEqualizerGeometry(
     )
 }
 
-private const val MAXIMUM_GAIN_DB = 12
-private const val GAIN_RANGE_DB = 24f
+private const val GAIN_RANGE_DB = EqualizerScale.MAX_DB - EqualizerScale.MIN_DB
 private const val BAR_WIDTH_FRACTION = .55f
+
+/** Uses the same centered columns for pointer hit testing as the rendered graph. */
+internal fun bandAtPosition(x: Float, width: Int): Int {
+    val bands = EqualizerScale.frequenciesHz
+    return (x * bands.size / width.coerceAtLeast(minimumValue = 1)).toInt().coerceIn(range = bands.indices)
+}

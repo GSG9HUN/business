@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace MelodiasMario.Playback.Core.AudioEffects.Internal;
 
-/// <summary>Stores EQ as integer dB while keeping the remaining built-in and plugin filter JSON intact.</summary>
+/// <summary>Stores EQ as half-decibel increments while keeping the remaining built-in and plugin filter JSON intact.</summary>
 public static class AudioEffectsStorageCodec
 {
 
@@ -15,9 +15,9 @@ public static class AudioEffectsStorageCodec
     public static string CreateDefaultFilters() =>
         NormalizeDecibels(EmptyFilterDefinition);
 
-    /// <summary>Normalizes a Lavalink filter map or an already tagged storage map to integer-decibel storage.</summary>
+    /// <summary>Normalizes a Lavalink filter map or an already tagged storage map to half-decibel storage.</summary>
     /// <param name="definitionJson">A filter-map JSON object; raw node responses use Lavalink gains.</param>
-    /// <returns>A JSON object with equalizerUnit=dB and integer gainDb fields, with no raw EQ gain fields.</returns>
+    /// <returns>A JSON object with equalizerUnit=dB and numeric gainDb fields, with no raw EQ gain fields.</returns>
     public static string NormalizeDecibels(string definitionJson)
     {
         var filters = JsonNode.Parse(definitionJson) as JsonObject
@@ -49,13 +49,13 @@ public static class AudioEffectsStorageCodec
                     throw new JsonException("Invalid or duplicate equalizer band.");
                 }
 
-                int decibels;
+                double decibels;
 
                 if (decibelFormat)
                 {
-                    decibels = band["gainDb"]?.GetValue<int>() ?? throw new JsonException("Integer dB gain is required.");
+                    decibels = band["gainDb"]?.GetValue<double>() ?? throw new JsonException("Numeric dB gain is required.");
 
-                    if (decibels is < -12 or > 12 || band.ContainsKey("gain"))
+                    if (!EqualizerGainConverter.IsValidDecibelValue(decibels) || band.ContainsKey("gain"))
                     {
                         throw new JsonException("Invalid decibel band.");
                     }
@@ -76,7 +76,7 @@ public static class AudioEffectsStorageCodec
     }
 
     /// <summary>Decodes an explicitly tagged version-two preset to the raw Lavalink filter map.</summary>
-    /// <param name="definitionJson">An integer-decibel filter definition.</param>
+    /// <param name="definitionJson">A half-decibel filter definition.</param>
     /// <returns>Lavalink JSON with gain fields and without the storage-only unit marker.</returns>
     public static string ToLavalinkFilters(string definitionJson)
     {
@@ -93,7 +93,7 @@ public static class AudioEffectsStorageCodec
             foreach (var element in bands)
             {
                 var band = element!.AsObject();
-                var decibels = band["gainDb"]!.GetValue<int>();
+                var decibels = band["gainDb"]!.GetValue<double>();
                 band.Remove("gainDb");
                 band["gain"] = EqualizerGainConverter.ToLavalinkGain(decibels);
             }
