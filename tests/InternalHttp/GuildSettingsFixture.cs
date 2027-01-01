@@ -107,6 +107,7 @@ internal sealed class GuildSettingsFixture : IAsyncDisposable
             services.AddSingleton<SkipVoting>();
             services.AddSingleton<UpdateGuildSettingsUseCase>();
             services.AddSingleton<IGuildSettingsReader, GetGuildSettingsUseCase>();
+            PlaybackViewEndpoints.Register(services);
             services.AddSingleton(Mock.Of<IPlaybackView>(MockBehavior.Strict));
             services.AddSingleton(Mock.Of<IQueueView>(MockBehavior.Strict));
             services.AddSingleton(Mock.Of<IGuildStatusReader>(MockBehavior.Strict));

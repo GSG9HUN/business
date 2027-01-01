@@ -1,6 +1,6 @@
+using System.Data.Common;
 using MelodiasMario.Discovery.Persistence.Database;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Npgsql;
 
 namespace MelodiasMario.Discovery.Api;
 
@@ -15,7 +15,7 @@ internal sealed class DiscoveryReadiness(DiscoveryStoreStatus discoveryStoreStat
                 ? HealthCheckResult.Healthy()
                 : HealthCheckResult.Unhealthy("Discovery transfer or runtime privileges are incomplete.");
         }
-        catch (Exception exception) when (exception is NpgsqlException or TimeoutException)
+        catch (Exception exception) when (exception is DbException or TimeoutException)
         {
             return HealthCheckResult.Unhealthy("Discovery storage is unavailable.");
         }

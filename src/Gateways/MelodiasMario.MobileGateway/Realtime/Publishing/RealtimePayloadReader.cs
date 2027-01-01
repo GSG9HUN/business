@@ -1,4 +1,5 @@
 using System.Text.Json;
+using MelodiasMario.MobileGateway.Constants;
 using MelodiasMario.MobileGateway.Public.Realtime.Events;
 using MelodiasMario.Playback.Contracts.Realtime;
 
@@ -9,9 +10,9 @@ namespace MelodiasMario.MobileGateway.Realtime.Publishing;
 /// </summary>
 internal static class RealtimePayloadReader
 {
-    private const int MinimumVolume = 0;
-    private const int MaximumVolume = 200;
+    private const string VolumeField = "volumePercent";
 
+    /// <summary>Reads a volume only when the payload contains an accepted integer percentage.</summary>
     internal static int? ReadVolume(string? payloadJson)
     {
         if (string.IsNullOrWhiteSpace(payloadJson))
@@ -26,14 +27,14 @@ internal static class RealtimePayloadReader
             var root = document.RootElement;
 
             if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("volumePercent", out var property)
+                || !root.TryGetProperty(VolumeField, out var property)
                 || property.ValueKind != JsonValueKind.Number
                 || !property.TryGetInt32(out var volumePercent))
             {
                 return null;
             }
 
-            return volumePercent is >= MinimumVolume and <= MaximumVolume
+            return volumePercent is >= AppConstants.MinimumVolumePercent and <= AppConstants.MaximumVolumePercent
                 ? volumePercent
                 : null;
         }

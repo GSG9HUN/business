@@ -1,63 +1,81 @@
 using MelodiasMario.InternalHttp.Clients;
-using MelodiasMario.InternalHttp.Security;
-using MelodiasMario.Playlists.Api.Features.Catalog;
-using MelodiasMario.Playlists.Api.Features.PlaylistSnapshot;
+using MelodiasMario.InternalHttp.Constants;
 using MelodiasMario.Playlists.Api.Security;
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Core.Playlists.UseCases;
+using MelodiasMario.Playlists.Infrastructure;
 using MelodiasMario.Playlists.Persistence;
 
 namespace MelodiasMario.Playlists.Api;
 
+/// <summary>Registers playlist storage, admission and catalog operations.</summary>
 internal static class PlaylistWriterRegistration
 {
+    private const string MaxPlaylistsPerGuild = "MaxPlaylistsPerGuild";
+    private const string MaxTracksPerPlaylist = "MaxTracksPerPlaylist";
+    private const string MaxImportedTracks = "MaxImportedTracks";
+    private const string OptionsSection = "PlaylistOptions";
+    private const string AdmissionSecondsKey = "PlaylistOwner:AdmissionSeconds";
+    private const string ReadinessCheck = "playlist-owner";
+    private const string ConnectionName = "Playlists";
+    private const int MinimumPlaylistLimit = 1;
+    private const int MinimumAdmissionSeconds = 1;
+    private const int MaximumAdmissionSeconds = 5;
+    private static readonly TimeSpan ReadinessTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan IdentityTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>Registers scoped writer dependencies and validates the configured limits.</summary>
     internal static void AddPlaylistWriterHost(this IServiceCollection services, IConfiguration configuration)
     {
-        var seconds = configuration.GetValue<int>("PlaylistOwner:AdmissionSeconds");
+        var seconds = configuration.GetValue<int>(AdmissionSecondsKey);
 
-        if (seconds is < 1 or > 5)
+        if (seconds is < MinimumAdmissionSeconds or > MaximumAdmissionSeconds)
         {
-            throw new InvalidOperationException("Set an explicit admission lifetime of 1 to 5 seconds.");
+            throw new InvalidOperationException(
+                $"Set an explicit admission lifetime of {MinimumAdmissionSeconds} to {MaximumAdmissionSeconds} seconds."
+            );
         }
 
-        var settings = InternalClientSettings.Read(configuration, "playlists", "identity");
-        foreach (var caller in new[] { "playback", "playback-mobile", "mobile-gateway" })
+        var settings = InternalClientSettings.Read(configuration, InternalServiceNames.Playlists, InternalServiceNames.Identity);
+        string[] callers = [InternalServiceNames.Playback, InternalServiceNames.MobilePlayback, InternalServiceNames.MobileGateway];
+
+        foreach (var caller in callers)
         {
-            if (string.IsNullOrWhiteSpace(configuration[$"InternalAuth:Callers:{caller}"]))
+            if (string.IsNullOrWhiteSpace(configuration[InternalHttpDefaults.CallerKeyPrefix + caller]))
             {
                 throw new InvalidOperationException($"Missing caller credential for {caller}.");
             }
         }
 
-        foreach (var limit in new[] { "MaxPlaylistsPerGuild", "MaxTracksPerPlaylist", "MaxImportedTracks" })
-        {
-            if (configuration.GetValue<int>($"PlaylistOptions:{limit}") < 1)
-            {
-                throw new InvalidOperationException($"Supply a positive limit for {limit}.");
-            }
-        }
+        var limits = new PlaylistTrackLimits(
+            ReadLimit(configuration, MaxPlaylistsPerGuild),
+            ReadLimit(configuration, MaxTracksPerPlaylist),
+            ReadLimit(configuration, MaxImportedTracks)
+        );
 
         services.AddSingleton(settings);
-        services.AddHealthChecks().AddCheck<PlaylistReadiness>("playlist-owner", tags: ["ready"],
-            timeout: TimeSpan.FromSeconds(5));
+        services.AddHealthChecks()
+            .AddCheck<PlaylistReadiness>(ReadinessCheck, tags: [InternalHttpDefaults.ReadinessTag], timeout: ReadinessTimeout);
 
         services.AddHttpContextAccessor();
-        services.AddHttpClient("playlist-identity", client => client.Timeout = TimeSpan.FromSeconds(3))
+        services.AddHttpClient(IdentityPlaylistClient.ClientName, client => client.Timeout = IdentityTimeout)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
             .RedactLoggedHeaders(_ => true);
-        services.AddScoped(provider => new IdentityPlaylistAdmission(
-            provider.GetRequiredService<IHttpContextAccessor>(), provider.GetRequiredService<IHttpClientFactory>(),
-            settings, TimeSpan.FromSeconds(seconds)));
-        services.AddScoped<IPlaylistAdmission>(provider => provider.GetRequiredService<IdentityPlaylistAdmission>());
-        services.AddSingleton(new PlaylistTrackLimits(
-            configuration.GetValue<int>("PlaylistOptions:MaxPlaylistsPerGuild", 5),
-            configuration.GetValue<int>("PlaylistOptions:MaxTracksPerPlaylist", 100),
-            configuration.GetValue<int>("PlaylistOptions:MaxImportedTracks", 100)));
+        services.AddScoped<IdentityPlaylistClient>();
+        services.AddScoped<IPlaylistAccessReader>(provider => provider.GetRequiredService<IdentityPlaylistClient>());
+        services.AddScoped(provider => new PlaylistAccessService(
+            provider.GetRequiredService<IPlaylistAccessReader>(),
+            TimeSpan.FromSeconds(seconds)
+        ));
+        services.AddScoped<IPlaylistAdmission, IdentityPlaylistAdmission>();
+        services.AddSingleton(limits);
         services.AddScoped(provider => new PlaylistWriteOrigin(
             OperationHeader.Read(provider.GetRequiredService<IHttpContextAccessor>().HttpContext)
         ));
-        services.AddPlaylistWriter(configuration.GetConnectionString("Playlists"));
+        services.AddPlaylistWriter(configuration.GetConnectionString(ConnectionName));
+        services.AddScoped<PlaylistCatalogService>();
+        services.AddScoped<PlaylistTrackWriter>();
         services.AddScoped<CreatePlaylistUseCase>();
         services.AddScoped<GetPlaylistsUseCase>();
         services.AddScoped<RenamePlaylistUseCase>();
@@ -68,57 +86,16 @@ internal static class PlaylistWriterRegistration
         services.AddScoped<GetPlaylistSnapshotUseCase>();
     }
 
-    internal static void MapPlaylistWriter(this WebApplication app)
+    /// <summary>Reads a required positive catalog limit before registering the playlist owner.</summary>
+    private static int ReadLimit(IConfiguration configuration, string limit)
     {
-        app.MapGet("/internal/v1/playlists/{id:long}/metadata", PlaylistCatalogEndpoints.ResolveMobileAsync)
-            .RequireAuthorization(InternalAuthentication.Policy)
-            .AddEndpointFilter(HandleFailureAsync);
+        var value = configuration.GetValue<int>($"{OptionsSection}:{limit}");
 
-        // Recovery can only settle an immutable command. It must still work after membership expires.
-        app.MapPost("/internal/v1/guilds/{guildId}/playlists/settle", PlaylistCatalogEndpoints.SettleAsync)
-            .RequireAuthorization(InternalAuthentication.Policy)
-            .AddEndpointFilter(HandleFailureAsync);
-
-        var guild = app.MapGroup("/internal/v1/guilds/{guildId}")
-            .RequireAuthorization(InternalAuthentication.Policy)
-            .AddEndpointFilter(HandleFailureAsync)
-            .AddEndpointFilter(AdmitAsync);
-
-        guild.MapCatalog();
-        PlaylistSnapshotEndpoints.MapOperations(guild.MapGroup("/playlist-snapshots"));
-    }
-
-    private static async ValueTask<object?> AdmitAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var http = context.HttpContext;
-
-        if (!ulong.TryParse(http.Request.RouteValues["guildId"]?.ToString(), out var guildId))
+        if (value < MinimumPlaylistLimit)
         {
-            return Results.BadRequest();
+            throw new InvalidOperationException($"Supply a positive limit for {limit}.");
         }
 
-        var admission = http.RequestServices.GetRequiredService<IPlaylistAdmission>();
-        await admission.GetAsync(guildId, http.RequestAborted);
-        return await next(context);
-    }
-
-    private static async ValueTask<object?> HandleFailureAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var http = context.HttpContext;
-        http.Response.Headers.CacheControl = "no-store";
-
-        try
-        {
-            return await next(context);
-        }
-        catch (PlaylistAdmissionException exception)
-        {
-            return Results.StatusCode(exception.StatusCode);
-        }
-        catch (Exception exception) when (!http.RequestAborted.IsCancellationRequested
-            && exception is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
-        {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
+        return value;
     }
 }

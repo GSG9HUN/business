@@ -21,5 +21,6 @@
         <ProjectReference Include="../../src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj" />
         <ProjectReference Include="../../src/Gateways/MelodiasMario.MobileGateway/MelodiasMario.MobileGateway.csproj" />
         <ProjectReference Include="../../src/Services/Discovery/MelodiasMario.Discovery.Core/MelodiasMario.Discovery.Core.csproj" />
+        <ProjectReference Include="../../src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/MelodiasMario.Discovery.Infrastructure.csproj" />
     </ItemGroup>
 </Project>

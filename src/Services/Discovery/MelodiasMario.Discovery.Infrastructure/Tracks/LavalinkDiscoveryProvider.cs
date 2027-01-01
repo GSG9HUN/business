@@ -9,49 +9,77 @@ namespace MelodiasMario.Discovery.Infrastructure.Tracks;
 /// <summary>Stateless REST lookups sharing the bounded, authenticated reader with music search.</summary>
 public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearchClient) : ILyricsProvider, IRecommendationProvider, IPlaybackTrackProvider
 {
+    private const string SpotifySource = "spotify";
+    private const string SpotifyMixPrefix = "sprec:mix:track:";
+    private const string YouTubeSource = "youtube";
+    private const string YouTubeWatchPrefix = "https://www.youtube.com/watch?v=";
+    private const string YouTubeRadioPrefix = "&list=RD";
+    private const int MaximumSearchTracks = 5;
+    private const string LoadTracksPath = "v4/loadtracks?identifier=";
+    private const string DataField = "data";
+    private const string LoadTypeField = "loadType";
+    private const string EmptyResult = "empty";
+    private const string TrackResult = "track";
+    private const string PlaylistResult = "playlist";
+    private const string TracksField = "tracks";
+    private const string SearchResultType = "search";
+    private const string ProviderFailureCode = "ProviderFailure";
+    private const string EncodedField = "encoded";
+    private const string InvalidResponseCode = "InvalidProviderResponse";
+    private const string LyricsPath = "v4/lyrics?track=";
+    private const string TextField = "text";
+    private const string LinesField = "lines";
+    private const string LineField = "line";
+    private const string TimestampField = "timestamp";
+    private const string ErrorResult = "error";
+
     public async Task<PlaybackTracks> LoadAsync(string identifier, CancellationToken cancellationToken)
     {
-        using var document = await lavalinkSearchClient.GetAsync("v4/loadtracks?identifier=" + Uri.EscapeDataString(identifier), cancellationToken);
+        using var document = await lavalinkSearchClient.GetAsync(LoadTracksPath + Uri.EscapeDataString(identifier), cancellationToken);
         if (document is null)
         {
             return new(false, []);
         }
 
         var root = document.RootElement;
-        var data = Property(root, "data");
-        var type = Text(root, "loadType");
-        if (type == "empty")
+        var data = Property(root, DataField);
+        var type = Text(root, LoadTypeField);
+        if (type == EmptyResult)
         {
             return new(false, []);
         }
 
-        if (type == "track")
+        if (type == TrackResult)
         {
             return new(false, [ReadEncoded(data)]);
         }
 
-        var entries = type == "playlist" ? Property(data, "tracks") : data;
-        if (type is not ("playlist" or "search") || entries.ValueKind != JsonValueKind.Array)
+        var entries = type == PlaylistResult ? Property(data, TracksField) : data;
+        if (type is not (PlaylistResult or SearchResultType)
+            || entries.ValueKind != JsonValueKind.Array)
         {
-            throw new MusicSearchException("ProviderFailure", "Track lookup failed.");
+            throw new MusicSearchException(ProviderFailureCode, "Track lookup failed.");
         }
 
         // Preserve duplicate occurrences and source order. Only the picker is limited to five.
-        var tracks = entries.EnumerateArray().Take(type == "playlist" ? int.MaxValue : 5).Select(ReadEncoded).ToArray();
-        return new(type == "playlist", tracks);
+        var tracks = entries.EnumerateArray()
+            .Take(type == PlaylistResult ? int.MaxValue : MaximumSearchTracks)
+            .Select(ReadEncoded)
+            .ToArray();
+        return new(type == PlaylistResult, tracks);
     }
 
     private static string ReadEncoded(JsonElement entry)
     {
-        var encoded = Text(entry, "encoded");
+        var encoded = Text(entry, EncodedField);
         return !string.IsNullOrWhiteSpace(encoded) ? encoded
-            : throw new MusicSearchException("InvalidProviderResponse", "Track has no encoded identity.");
+            : throw new MusicSearchException(InvalidResponseCode, "Track has no encoded identity.");
     }
 
     /// <inheritdoc />
     public async Task<TrackLyrics?> GetLyricsAsync(string encoded, CancellationToken cancellationToken)
     {
-        var path = "v4/lyrics?track=" + Uri.EscapeDataString(encoded);
+        var path = LyricsPath + Uri.EscapeDataString(encoded);
         using var document = await lavalinkSearchClient.GetAsync(path, cancellationToken);
 
         return document is null ? null : ReadLyrics(document.RootElement);
@@ -60,8 +88,8 @@ public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearc
     /// <summary>Retains the full text even if only some of the lines have usable timestamps.</summary>
     private static TrackLyrics? ReadLyrics(JsonElement root)
     {
-        var text = Text(root, "text");
-        var lines = Property(root, "lines");
+        var text = Text(root, TextField);
+        var lines = Property(root, LinesField);
 
         if (lines.ValueKind != JsonValueKind.Array)
         {
@@ -71,7 +99,7 @@ public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearc
         if (string.IsNullOrWhiteSpace(text))
         {
             var verses = lines.EnumerateArray()
-                .Select(entry => Text(entry, "line"))
+                .Select(entry => Text(entry, LineField))
                 .OfType<string>();
             text = string.Join("\n", verses);
         }
@@ -80,13 +108,14 @@ public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearc
     }
 
     /// <summary>Discards partial timing and combines simultaneous lines into one scroll target.</summary>
+    /// <summary>Reads provider timing only when every nonblank verse has a valid timestamp.</summary>
     private static IReadOnlyList<TimedLyricLine> ReadTimedLines(JsonElement lines)
     {
         var timedLines = new List<TimedLyricLine>();
 
         foreach (var entry in lines.EnumerateArray())
         {
-            var verse = Text(entry, "line");
+            var verse = Text(entry, LineField);
 
             if (verse is null)
             {
@@ -98,7 +127,7 @@ public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearc
                 continue;
             }
 
-            var timestamp = Property(entry, "timestamp");
+            var timestamp = Property(entry, TimestampField);
 
             if (timestamp.ValueKind != JsonValueKind.Number
                 || !timestamp.TryGetInt64(out var milliseconds)
@@ -110,41 +139,53 @@ public sealed class LavalinkDiscoveryProvider(LavalinkSearchClient lavalinkSearc
             timedLines.Add(new TimedLyricLine(milliseconds, verse));
         }
 
-        if (timedLines.Count > 1
-            && timedLines.All(line => line.TimestampMillis == 0))
+        return timedLines;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> LoadRadioAsync(string source, string identifier, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        string radio;
+
+        if (string.Equals(source, SpotifySource, StringComparison.OrdinalIgnoreCase))
+        {
+            radio = SpotifyMixPrefix + identifier;
+        }
+        else if (string.Equals(source, YouTubeSource, StringComparison.OrdinalIgnoreCase))
+        {
+            var escaped = Uri.EscapeDataString(identifier);
+            radio = YouTubeWatchPrefix + escaped + YouTubeRadioPrefix + escaped;
+        }
+        else
         {
             return [];
         }
 
-        return timedLines.GroupBy(line => line.TimestampMillis)
-            .OrderBy(group => group.Key)
-            .Select(group => new TimedLyricLine(group.Key, string.Join("\n", group.Select(line => line.Text))))
-            .ToArray();
-    }
-
-    public async Task<IReadOnlyList<string>> LoadRadioAsync(string radio, CancellationToken cancellationToken)
-    {
-        using var document = await lavalinkSearchClient.GetAsync("v4/loadtracks?identifier=" + Uri.EscapeDataString(radio), cancellationToken);
+        using var document = await lavalinkSearchClient.GetAsync(LoadTracksPath + Uri.EscapeDataString(radio), cancellationToken);
         if (document is null)
         {
             return [];
         }
 
         var root = document.RootElement;
-        if (Text(root, "loadType") == "error")
+        if (Text(root, LoadTypeField) == ErrorResult)
         {
-            throw new MusicSearchException("ProviderFailure", "Radio lookup failed.");
+            throw new MusicSearchException(ProviderFailureCode, "Radio lookup failed.");
         }
 
-        var data = Property(root, "data");
-        var entries = data.ValueKind == JsonValueKind.Array ? data : Property(data, "tracks");
+        var data = Property(root, DataField);
+        var entries = data.ValueKind == JsonValueKind.Array ? data : Property(data, TracksField);
         if (entries.ValueKind != JsonValueKind.Array)
         {
             return [];
         }
 
-        return entries.EnumerateArray().Select(entry => Text(entry, "encoded")).OfType<string>()
-            .Where(encoded => !string.IsNullOrWhiteSpace(encoded)).Distinct(StringComparer.Ordinal).ToArray();
+        return entries.EnumerateArray()
+            .Select(entry => Text(entry, EncodedField))
+            .OfType<string>()
+            .Where(encoded => !string.IsNullOrWhiteSpace(encoded))
+            .ToArray();
     }
 
     private static JsonElement Property(JsonElement value, string name) =>

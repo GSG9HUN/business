@@ -11,7 +11,6 @@ using MelodiasMario.Playback.Core.Playback.Internal;
 using MelodiasMario.Playback.Core.Playback.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.UseCases;
-using MelodiasMario.Playback.Host.Discord.Common.Commands;
 using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Discovery;
@@ -40,7 +39,6 @@ using MelodiasMario.Playback.Host.Runtime.Music.Tracks;
 using MelodiasMario.Playback.Infrastructure.Lavalink.AudioEffects;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Connections;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
@@ -54,6 +52,7 @@ public static class MusicServiceCollectionExtensions
     /// Registers the music services dependencies with the shared service collection.
     /// </summary>
     /// <param name="services">The services supplied for this operation.</param>
+    /// <param name="configuration">Lifecycle settings, read from the environment when omitted.</param>
     /// <returns>The service collection with these registrations, allowing further composition.</returns>
     public static IServiceCollection AddMusicServices(this IServiceCollection services, IConfiguration? configuration = null)
     {
@@ -116,12 +115,7 @@ public static class MusicServiceCollectionExtensions
             .AddSingleton<IPlaybackControlService, PlaybackControlService>()
             .AddSingleton(provider => provider.GetRequiredService<GuildPlaybackSessions>().Store)
             .AddSingleton<IAudioEffectCodec, LavalinkFilterMapper>()
-            .AddSingleton<IAudioEffectsTransport>(provider =>
-            {
-                var validation = provider.GetRequiredService<IValidationService>();
-                return new LavalinkAudioEffectsAdapter(provider.GetRequiredService<GuildPlaybackSessions>().Players,
-                    async (player, token) => (await validation.ValidateConnectionAsync(player, token)).IsValid);
-            })
+            .AddSingleton<IAudioEffectsTransport, LavalinkAudioEffectsAdapter>()
             .AddSingleton<AudioEffectsWorkflow>()
             .AddSingleton<ApplyAudioEffectsUseCase>()
             .AddSingleton<FiltersUseCase>()

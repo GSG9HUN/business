@@ -1,11 +1,13 @@
+using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Identity.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Guilds;
 
 /// <summary>Serializes bot installation changes with OAuth login and fences superseded snapshots.</summary>
-public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> factory)
+public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> factory) : IGuildMembershipStore
 {
+    /// <inheritdoc />
     public async Task<ulong[]> ActiveGuildsAsync(CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -14,6 +16,7 @@ public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> fa
         return ids.Select(id => (ulong)id).ToArray();
     }
 
+    /// <inheritdoc />
     public async Task<long> BeginAsync(ulong guildId, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -26,6 +29,7 @@ public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> fa
         return versions.Single();
     }
 
+    /// <inheritdoc />
     public async Task<bool> RemoveAsync(ulong guildId, long generation, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
@@ -41,6 +45,7 @@ public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> fa
         return true;
     }
 
+    /// <inheritdoc />
     public async Task<bool> ReplaceAsync(
         ulong guildId, long generation, string name, string? iconHash, ulong ownerId,
         IReadOnlyDictionary<ulong, ulong> permissionsByUser, CancellationToken ct)

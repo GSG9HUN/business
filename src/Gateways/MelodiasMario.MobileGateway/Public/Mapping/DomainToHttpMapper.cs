@@ -9,23 +9,22 @@ namespace MelodiasMario.MobileGateway.Public.Mapping;
 /// </summary>
 public static class DomainToHttpMapper
 {
+    /// <summary>Maps a successful API value or delegates its failure to the shared error mapping.</summary>
+    public static IResult ToHttpResult<T>(ApiResult<T> result) => result.Success
+        ? HttpResults.Ok(result.Value)
+        : ToHttpError(result.ErrorCode ?? ApiErrorCode.Unknown, result.ErrorMessage);
 
-    /// <summary>
-    /// Maps a success value or API error code to its corresponding HTTP result.
-    /// </summary>
-    /// <param name="result">The result value for this operation.</param>
-    /// <returns>The HTTP response, asynchronously when persistence or network access is required.</returns>
-    public static IResult ToHttpResult<T>(ApiResult<T> result) => result.Success ? HttpResults.Ok(result.Value) : result.ErrorCode switch
+    /// <summary>Preserves the gateway response shape for each API failure.</summary>
+    public static IResult ToHttpError(ApiErrorCode code, string? message) => code switch
     {
-        ApiErrorCode.NotFound => HttpResults.NotFound(new { result.ErrorMessage }),
-        ApiErrorCode.Conflict => HttpResults.Conflict(new { result.ErrorMessage }),
-        ApiErrorCode.Validation => HttpResults.BadRequest(new { result.ErrorMessage }),
-        ApiErrorCode.InvalidInput => HttpResults.BadRequest(new { result.ErrorMessage }),
+        ApiErrorCode.NotFound => HttpResults.NotFound(new { ErrorMessage = message }),
+        ApiErrorCode.Conflict => HttpResults.Conflict(new { ErrorMessage = message }),
+        ApiErrorCode.Validation or ApiErrorCode.InvalidInput => HttpResults.BadRequest(new { ErrorMessage = message }),
         ApiErrorCode.Unauthorized => HttpResults.Unauthorized(),
-        ApiErrorCode.NotConnected => HttpResults.Problem(result.ErrorMessage, statusCode: 503),
-        ApiErrorCode.NoActivePlayer => HttpResults.Problem(result.ErrorMessage, statusCode: 409),
-        ApiErrorCode.Forbidden => HttpResults.Problem(result.ErrorMessage, statusCode: 403),
-        ApiErrorCode.DbUnavailable => HttpResults.Problem(result.ErrorMessage, statusCode: 503),
-        _ => HttpResults.Problem(result.ErrorMessage ?? "Unknown error")
+        ApiErrorCode.NotConnected or ApiErrorCode.DbUnavailable =>
+            HttpResults.Problem(message, statusCode: StatusCodes.Status503ServiceUnavailable),
+        ApiErrorCode.NoActivePlayer => HttpResults.Problem(message, statusCode: StatusCodes.Status409Conflict),
+        ApiErrorCode.Forbidden => HttpResults.Problem(message, statusCode: StatusCodes.Status403Forbidden),
+        _ => HttpResults.Problem(message ?? "Unknown error")
     };
 }

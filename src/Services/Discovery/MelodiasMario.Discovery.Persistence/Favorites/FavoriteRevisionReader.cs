@@ -1,10 +1,15 @@
+using MelodiasMario.Discovery.Core.Favorites;
 using Npgsql;
 
 namespace MelodiasMario.Discovery.Persistence.Favorites;
 
 /// <summary>Reads favorite revisions and their bounded operation history in one statement.</summary>
-public sealed class FavoriteRevisionReader(NpgsqlDataSource dataSource)
+public sealed class FavoriteRevisionReader(NpgsqlDataSource dataSource) : IFavoriteRevisionReader
 {
+    private const int UserIdOrdinal = 0;
+    private const int VersionOrdinal = 1;
+    private const int OriginsOrdinal = 2;
+
     /// <summary>Includes users with no previous mutations as empty baselines.</summary>
     public async Task<Dictionary<ulong, (long Version, string?[] Origins)>> ReadAsync(
         ulong[] userIds,
@@ -32,10 +37,10 @@ public sealed class FavoriteRevisionReader(NpgsqlDataSource dataSource)
 
         while (await reader.ReadAsync(cancellationToken))
         {
-            var userId = (ulong)reader.GetDecimal(0);
-            var version = reader.GetInt64(1);
+            var userId = (ulong)reader.GetDecimal(UserIdOrdinal);
+            var version = reader.GetInt64(VersionOrdinal);
 
-            revisions[userId] = (version, reader.GetFieldValue<string?[]>(2));
+            revisions[userId] = (version, reader.GetFieldValue<string?[]>(OriginsOrdinal));
         }
 
         return revisions;

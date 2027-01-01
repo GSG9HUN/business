@@ -1,62 +1,24 @@
-using MelodiasMario.Identity.Contracts;
-using MelodiasMario.Identity.Persistence.Guilds;
 using MelodiasMario.InternalHttp.Security;
 
 namespace MelodiasMario.Identity.Api;
 
+/// <summary>Maps guild membership routes to their handlers and filters.</summary>
 internal static class GuildMembershipEndpoints
 {
+    private const string MembershipsRoute = "/internal/v1/identity/playback/memberships";
+    private const string BeginRoute = "/{guildId}/begin";
+    private const string GenerationRoute = "/{guildId}/{generation}";
+
+    /// <summary>Maps installation generations and roster writes to their HTTP outcomes.</summary>
     internal static void MapGuildMembershipEndpoints(this WebApplication app)
     {
-        var routes = app.MapGroup("/internal/v1/identity/playback/memberships")
+        var routes = app.MapGroup(MembershipsRoute)
             .RequireAuthorization(InternalAuthentication.Policy)
-            .AddEndpointFilter(async (context, next) =>
-            {
-                var caller = context.HttpContext.User;
-                context.HttpContext.Response.Headers.CacheControl = "no-store";
-                var issuers = caller.FindAll("iss").ToArray();
+            .AddEndpointFilter(GuildMembershipFilters.RequirePlaybackAsync);
 
-                if (issuers.Length != 1 || issuers[0].Value != "playback"
-                    || caller.HasClaim(c => c.Type is "sub" or "actor_id" or "guild_id"))
-                {
-                    return Results.StatusCode(StatusCodes.Status403Forbidden);
-                }
-
-                return await next(context);
-            });
-
-        routes.MapGet("/", (GuildMembershipStore store, CancellationToken ct) => store.ActiveGuildsAsync(ct));
-
-        routes.MapPost("/{guildId}/begin", async Task<IResult> (
-            ulong guildId, GuildMembershipStore store, CancellationToken ct) =>
-        {
-            return guildId == 0 ? Results.BadRequest() : Results.Ok(await store.BeginAsync(guildId, ct));
-        });
-
-        routes.MapPut("/{guildId}/{generation}", async Task<IResult> (
-            ulong guildId, long generation, GuildMembershipSnapshot snapshot,
-            GuildMembershipStore store, CancellationToken ct) =>
-        {
-            if (guildId == 0 || generation <= 0 || snapshot.OwnerId == 0
-                || string.IsNullOrWhiteSpace(snapshot.Name) || snapshot.Name.Length > 100
-                || snapshot.IconHash?.Length > 100 || snapshot.PermissionsByUser is not { Count: > 0 }
-                || snapshot.PermissionsByUser.ContainsKey(0) || !snapshot.PermissionsByUser.ContainsKey(snapshot.OwnerId))
-            {
-                return Results.BadRequest();
-            }
-
-            var applied = await store.ReplaceAsync(guildId, generation, snapshot.Name, snapshot.IconHash, snapshot.OwnerId, snapshot.PermissionsByUser, ct);
-            return applied ? Results.NoContent() : Results.Conflict();
-        });
-
-        routes.MapDelete("/{guildId}/{generation}", async Task<IResult> (ulong guildId, long generation, GuildMembershipStore store, CancellationToken ct) =>
-        {
-            if (guildId == 0 || generation <= 0)
-            {
-                return Results.BadRequest();
-            }
-
-            return await store.RemoveAsync(guildId, generation, ct) ? Results.NoContent() : Results.Conflict();
-        });
+        routes.MapGet("/", GuildMembershipHandlers.ActiveGuildsAsync);
+        routes.MapPost(BeginRoute, GuildMembershipHandlers.BeginAsync);
+        routes.MapPut(GenerationRoute, GuildMembershipHandlers.ReplaceAsync);
+        routes.MapDelete(GenerationRoute, GuildMembershipHandlers.RemoveAsync);
     }
 }

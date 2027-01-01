@@ -1,6 +1,6 @@
 namespace MelodiasMario.Playback.Core.PlaylistIntegration;
 
-/// <summary>Reads the selected occurrences in one guild-scoped query, including history.</summary>
+/// <summary>Reads selected occurrences within one guild, including history.</summary>
 public interface IQueueSnapshotReader
 {
     Task<IReadOnlyList<QueueOccurrence>> ReadAsync(

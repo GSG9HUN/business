@@ -1,7 +1,8 @@
 using Lavalink4NET;
 using Lavalink4NET.Players;
-using MelodiasMario.Discovery.Core.Recommendations;
 using MelodiasMario.Discovery.Core.Recommendations.UseCases;
+using MelodiasMario.Discovery.Infrastructure.Search;
+using MelodiasMario.Discovery.Infrastructure.Tracks;
 using MelodiasMario.Playback.Core.DiscoveryIntegration;
 using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
@@ -16,26 +17,43 @@ using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Models;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Host.Runtime.Music.Tracks;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
+using Moq.Protected;
 
 namespace MelodiasMario.Playback.Tests.UnitTests.Service.Music;
 
 [Trait("Category", "Unit")]
 public sealed class RecommendationServiceTests
 {
+    /// <summary>Checks escaped radio requests without connecting to a provider.</summary>
     [Theory]
     [InlineData("spotify", "123", "sprec:mix:track:123")]
     [InlineData("YouTube", "a&b", "https://www.youtube.com/watch?v=a%26b&list=RDa%26b")]
     public async Task UsesOnlySupportedRadioPrefixes(string source, string identifier, string radio)
     {
-        var provider = new Mock<IRecommendationProvider>(MockBehavior.Strict);
-        provider.Setup(item => item.LoadRadioAsync(radio, default)).ReturnsAsync(new[] { "track" });
-        var recommendations = new GetRecommendationsUseCase(provider.Object);
+        var expectedPath = "/v4/loadtracks?identifier=" + Uri.EscapeDataString(radio);
+        var handler = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.Is<HttpRequestMessage>(request => request.RequestUri!.PathAndQuery == expectedPath),
+                ItExpr.IsAny<CancellationToken>()
+            )
+            .ReturnsAsync(() => new HttpResponseMessage
+            {
+                Content = new StringContent("""{"loadType":"playlist","data":{"tracks":[{"encoded":"track"},{"encoded":"track"}]}}""")
+            });
+
+        using var http = new HttpClient(handler.Object, disposeHandler: false) { BaseAddress = new Uri("https://discovery.test/") };
+        var options = Options.Create(new MusicSearchOptions { Password = "test" });
+        var provider = new LavalinkDiscoveryProvider(new LavalinkSearchClient(http, options));
+        var recommendations = new GetRecommendationsUseCase(provider);
 
         Assert.Equal("track", Assert.Single(await recommendations.ExecuteAsync(source, identifier, default)));
         Assert.Empty(await recommendations.ExecuteAsync("unknown", identifier, default));
         Assert.Empty(await recommendations.ExecuteAsync(source, null, default));
-        provider.VerifyAll();
+        handler.VerifyAll();
     }
 
     [Fact]

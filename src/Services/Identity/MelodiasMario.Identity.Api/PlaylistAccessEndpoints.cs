@@ -1,39 +1,16 @@
-using MelodiasMario.Identity.Contracts;
-using MelodiasMario.Identity.Persistence.Guilds;
 using MelodiasMario.InternalHttp.Security;
 
 namespace MelodiasMario.Identity.Api;
 
+/// <summary>Maps playlist access routes to their handlers and filters.</summary>
 internal static class PlaylistAccessEndpoints
 {
+    private const string AccessRoute = "/internal/v1/identity/playlists/{guildId}/access";
+
+    /// <summary>Requires an authenticated internal caller before resolving playlist access.</summary>
     internal static void MapPlaylistAccess(this WebApplication app)
     {
-        app.MapGet("/internal/v1/identity/playlists/{guildId}/access", ReadAsync)
+        app.MapGet(AccessRoute, PlaylistAccessHandlers.ReadAsync)
             .RequireAuthorization(InternalAuthentication.Policy);
-    }
-
-    private static async Task<IResult> ReadAsync(
-        ulong guildId, HttpContext context, GuildRepository guildRepository, CancellationToken cancellationToken)
-    {
-        context.Response.Headers.CacheControl = "no-store";
-        var caller = context.User;
-
-        if (!caller.HasClaim("iss", "playlists") || !InternalAuthentication.HasDelegatedGuild(caller, guildId)
-            || !ulong.TryParse(caller.FindFirst("actor_id")?.Value, out var userId))
-        {
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
-        }
-
-        var observed = DateTimeOffset.UtcNow;
-        var access = await guildRepository.ReadPlaylistAccessAsync(guildId, userId, cancellationToken);
-
-        if (access is not { } grant)
-        {
-            return Results.NotFound();
-        }
-
-        var premium = grant.Premium && (grant.Until is null || grant.Until > observed);
-
-        return Results.Ok(new PlaylistAccessReply(guildId, userId, premium, grant.Member, observed, grant.Until));
     }
 }

@@ -7,6 +7,7 @@ using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Auth;
 
+/// <summary>Handles the mobile Discord sign-in flow and session lifecycle.</summary>
 public static class AuthHandler
 {
     public static async Task<IResult> DiscordStart(
@@ -73,13 +74,12 @@ public static class AuthHandler
         return HttpResults.NoContent();
     }
 
+    /// <summary>Maps a session or authentication failure to the mobile contract.</summary>
     private static IResult ToSessionResult(AuthSession? session)
     {
         if (session is null)
         {
-            var error = ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized.");
-
-            return DomainToHttpMapper.ToHttpResult(error);
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.Unauthorized, "Unauthorized.");
         }
 
         var response = new AuthSessionResponse(

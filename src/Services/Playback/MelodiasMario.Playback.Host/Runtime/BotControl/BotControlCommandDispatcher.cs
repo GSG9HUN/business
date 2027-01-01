@@ -248,7 +248,7 @@ public sealed class BotControlCommandDispatcher(
         PlaybackStartResult result;
         try
         {
-            result = input!.Url is { } url ? await lavaLinkService.PlayAsyncUrl(voiceChannel, url, runtime.Message, input.SearchMode, payload.RequestedBy, cancellationToken) : await lavaLinkService.PlayAsyncQuery(voiceChannel, input.Query, runtime.Message, input.SearchMode, payload.RequestedBy, cancellationToken);
+            result = await input!.StartAsync(lavaLinkService, voiceChannel, runtime.Message, payload.RequestedBy, cancellationToken);
         }
         catch (TrackLoadException)
         {

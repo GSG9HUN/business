@@ -5,6 +5,11 @@ namespace MelodiasMario.Playback.Core.AudioEffects;
 /// <summary>Persists shared guild-local presets without depending on runtime players or the bot executable.</summary>
 public interface IAudioEffectPresetRepository
 {
+    /// <summary>First page number accepted by preset queries.</summary>
+    const int FirstPage = 1;
+
+    /// <summary>Maximum number of presets returned by one page.</summary>
+    const int PageSize = 10;
 
     /// <summary>Counts saved items within the requesting owner scope.</summary>
     Task<int> CountAsync(ulong guildId, CancellationToken cancellationToken = default);

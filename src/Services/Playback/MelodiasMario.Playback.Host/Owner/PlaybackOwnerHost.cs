@@ -1,26 +1,39 @@
-using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.InternalHttp.Constants;
 using MelodiasMario.Playback.Core.MusicSettings.UseCases;
+using MelodiasMario.Playback.Core.MusicSettings;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
 using MelodiasMario.Playback.Host.BotCommands;
+using MelodiasMario.Playback.Host.Constants;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Security;
+using MelodiasMario.Playback.Infrastructure.Clients;
+using MelodiasMario.Playback.Persistence.MusicSettings;
 
 namespace MelodiasMario.Playback.Host.Owner;
 
 /// <summary>Holds the owner session through shutdown of HTTP, Discord, recovery and the durable worker.</summary>
 public static class PlaybackOwnerHost
 {
+    private static readonly TimeSpan RuntimeConnectTimeout = TimeSpan.FromSeconds(90);
+
+    /// <summary>Builds and runs the HTTP and Discord owner under the same lease.</summary>
     public static Task RunAsync(Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct) =>
         RunAsync(WebApplication.CreateBuilder(), createRuntime, ct);
 
-    internal static async Task RunAsync(WebApplicationBuilder builder, Func<string, IPlaybackRuntime> createRuntime, CancellationToken ct)
+    /// <summary>Starts the owner only after the lease and initial grant snapshot have been acquired.</summary>
+    internal static async Task RunAsync(
+        WebApplicationBuilder builder,
+        Func<string, IPlaybackRuntime> createRuntime,
+        CancellationToken ct
+    )
     {
         var config = builder.Configuration;
         InternalRequestAuthentication.Register(builder.Services, config);
         PlaybackCommandEndpoints.Register(builder.Services, config);
-        var connection = config.GetConnectionString("Playback")!;
+        PlaybackViewEndpoints.Register(builder.Services);
+        var connection = config.GetConnectionString(PlaybackConfiguration.ConnectionName)!;
 
         await using var lease = await PlaybackLease.AcquireAsync(connection, ct);
         await using var runtime = createRuntime(connection);
@@ -36,7 +49,10 @@ public static class PlaybackOwnerHost
         builder.Services.AddSingleton<IQueueView>(services.GetRequiredService<IQueueRepository>());
         builder.Services.AddSingleton<IGuildStatusReader>(services.GetRequiredService<IGuildBotStatusRepository>());
         builder.Services.AddSingleton<IGuildSettingsReader>(services.GetRequiredService<GetGuildSettingsUseCase>());
-        builder.Services.AddHealthChecks();
+        IdentityGrantSource.Register(builder.Services, config);
+        builder.Services.AddSingleton<IPremiumGrantRepository>(new PremiumGrantRepository(connection))
+            .AddSingleton<RefreshPremiumGrantsUseCase>()
+            .AddHealthChecks();
 
         await using var app = builder.Build();
 
@@ -44,12 +60,12 @@ public static class PlaybackOwnerHost
         PlaybackCommandEndpoints.Map(app);
         PlaybackViewEndpoints.Map(app);
 
-        app.MapHealthChecks("/health/live");
-        app.MapHealthChecks("/health/ready");
+        app.MapHealthChecks(InternalHttpDefaults.LivenessPath);
+        app.MapHealthChecks(InternalHttpDefaults.ReadinessPath);
 
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct, app.Lifetime.ApplicationStopping);
         var token = lifetime.Token;
-        using var projection = new PremiumProjection(connection, config, app.Logger);
+        var projection = new PremiumProjection(app.Services.GetRequiredService<RefreshPremiumGrantsUseCase>(), app.Logger);
 
         var monitor = WatchLeaseAsync(lease, lifetime);
         var workers = Task.CompletedTask;
@@ -58,7 +74,7 @@ public static class PlaybackOwnerHost
         try
         {
             await projection.RefreshAsync(token);
-            await runtime.ConnectAsync(token).WaitAsync(TimeSpan.FromSeconds(90), token);
+            await runtime.ConnectAsync(token).WaitAsync(RuntimeConnectTimeout, token);
 
             token.ThrowIfCancellationRequested();
             workers = runtime.RunWorkersAsync(token);
@@ -88,6 +104,7 @@ public static class PlaybackOwnerHost
         }
     }
 
+    /// <summary>Stops both hosts if the owner connection loses readiness.</summary>
     private static async Task WatchLeaseAsync(PlaybackLease lease, CancellationTokenSource lifetime)
     {
         try

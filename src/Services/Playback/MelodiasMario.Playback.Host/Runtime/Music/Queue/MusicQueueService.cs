@@ -1,4 +1,3 @@
-using Lavalink4NET.Rest.Entities.Tracks;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Queue.Models;
 using MelodiasMario.Playback.Core.Queue.UseCases;
@@ -6,8 +5,6 @@ using MelodiasMario.Playback.Host.Discord.Features.Playback.Presentation;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Queue.Models;
 using MelodiasMario.Playback.Host.Runtime.Abstractions.Service.Music.Tracks;
-using MelodiasMario.Playback.Host.Runtime.Music.Playback;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MelodiasMario.Playback.Host.Runtime.Music.Queue;
@@ -71,17 +68,18 @@ public class MusicQueueService(
     public Task EnqueueNextAsync(ulong guildId, IReadOnlyCollection<QueueTrackToEnqueue> tracks, CancellationToken cancellationToken = default) =>
         AddTracksAsync(guildId, tracks, true, cancellationToken);
 
-    private Task AddTracksAsync(ulong guildId, IReadOnlyCollection<QueueTrackToEnqueue> tracks, bool playNext, CancellationToken cancellationToken)
+    /// <summary>Converts the incoming batch before passing it to the shared queue workflow.</summary>
+    private Task AddTracksAsync(
+        ulong guildId,
+        IReadOnlyCollection<QueueTrackToEnqueue> tracks,
+        bool playNext,
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(tracks);
 
-        var queueItems = tracks.Select(track => new QueueItemToEnqueue(
-                _trackSerializer.Serialize(track.Track),
-                track.SourceQuery,
-                TrackSearchModeNames.Serialize(track.SourceSearchMode),
-                track.RequestedBy,
-                track.RequestedByDisplayName))
+        var queueItems = tracks.Select(track => track.ToQueueItem(_trackSerializer))
             .ToArray();
         return addToQueueUseCase.ExecuteAsync(guildId, queueItems, playNext, cancellationToken);
     }

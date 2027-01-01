@@ -1,4 +1,6 @@
-using MelodiasMario.MobileGateway.Services.Playback;
+using MelodiasMario.InternalHttp.Constants;
+using MelodiasMario.MobileGateway.Constants;
+using MelodiasMario.MobileGateway.Core.Discovery;
 using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Discovery;
@@ -6,139 +8,128 @@ namespace MelodiasMario.MobileGateway.Handlers.Discovery;
 /// <summary>Serves guild-scoped discovery reads and personal favorite changes.</summary>
 public static class DiscoveryHandlers
 {
-    /// <summary>Binds recommendations and lyrics to the source captured before the provider call.</summary>
+    private const int FirstPage = 1;
+    private const int MaximumPage = 1_000_000;
+    private const string PageParameter = "page";
+    private const string Favorites = "favorites";
+    private const string Current = "current";
+    private const string Lyrics = "lyrics";
+    private const string Recommendations = "recommendations";
+    private const string ExpectedUri = "expectedUri";
+    private const string TrackChanged = "TrackChanged";
+
+    /// <summary>Validates query values and maps the requested discovery projection.</summary>
     public static Task<IResult> ReadAsync(
         HttpContext context,
         string kind,
         IdentityClient users,
-        TrackDiscoveryClient discoveryClient,
-        PlaybackTrackReader currentTrackReader,
-        PlaybackOwnerClient playback,
+        DiscoveryService discovery,
         CancellationToken cancellationToken
     ) =>
         AuthorizedAsync(context, users, async (guildId, userId) =>
         {
-            if (kind == "favorites")
+            switch (kind)
             {
-                var page = 1;
-                if (context.Request.Query.ContainsKey("page")
-                    && (!int.TryParse(context.Request.Query["page"], out page) || page is < 1 or > 1000000))
-                {
-                    return HttpResults.BadRequest();
-                }
+                case Favorites:
+                    var page = FirstPage;
 
-                var result = await discoveryClient.ListAsync(userId, page, false, cancellationToken);
-                var mapper = await playback.DecodeAsync(guildId, result.Items.Select(x => x.TrackIdentifier), cancellationToken);
-                var tracks = result.Items.Select(item => DiscoveryTrackMapper.ToTrack(item.Id.ToString(), mapper.TryParse(item.TrackIdentifier)));
-                return HttpResults.Ok(new
-                {
-                    Tracks = tracks,
-                    HasMore = (long)page * 10 < result.Total
-                });
+                    if (context.Request.Query.TryGetValue(PageParameter, out var value)
+                        && (!int.TryParse(value, out page) || page is < FirstPage or > MaximumPage))
+                    {
+                        return HttpResults.BadRequest();
+                    }
+
+                    var favorites = await discovery.ListFavoritesAsync(guildId, userId, page, cancellationToken);
+                    return HttpResults.Ok(new
+                    {
+                        Tracks = favorites.Tracks.Select(item => DiscoveryTrackMapper.ToTrack(item.Id.ToString(), item.Track)),
+                        favorites.HasMore
+                    });
+                case Current:
+                    var current = await discovery.CurrentAsync(guildId, userId, cancellationToken);
+                    return HttpResults.Ok(new
+                    {
+                        FavoriteId = current.FavoriteId?.ToString(),
+                        current.TrackUri
+                    });
+                case Lyrics:
+                    var lyrics = await discovery.LyricsAsync(guildId, userId, cancellationToken);
+                    return lyrics is { } source ? HttpResults.Ok(new
+                    {
+                        source.Lyrics.Text,
+                        Lines = source.Lyrics.Lines ?? [],
+                        TrackUri = source.Seed.Uri,
+                        source.Seed.Title,
+                        Artist = source.Seed.Author
+                    }) : EmptyView();
+                case Recommendations:
+                    var recommendations = await discovery.RecommendAsync(guildId, userId, cancellationToken);
+                    return recommendations is { } result ? HttpResults.Ok(new
+                    {
+                        Tracks = result.Tracks.Select(track => DiscoveryTrackMapper.ToTrack(track.Uri!, track)),
+                        result.TrackUri
+                    }) : EmptyView();
+                default:
+                    return HttpResults.NotFound();
             }
-
-            if (kind is not ("current" or "recommendations" or "lyrics"))
-            {
-                return HttpResults.NotFound();
-            }
-
-            var seed = await currentTrackReader.CaptureAsync(guildId, cancellationToken);
-            if (kind == "current")
-            {
-                var favorite = seed is null ? null : await discoveryClient.FindAsync(userId, seed, cancellationToken);
-                return HttpResults.Ok(new
-                {
-                    FavoriteId = favorite?.Id.ToString(),
-                    TrackUri = seed?.Uri
-                });
-            }
-
-            if (seed is null)
-            {
-                return HttpResults.Ok(new
-                {
-                    Tracks = Array.Empty<object>(),
-                    Text = (string?)null
-                });
-            }
-
-            if (kind == "lyrics")
-            {
-                var lyrics = await discoveryClient.GetLyricsAsync(userId, seed.Encoded, cancellationToken);
-                return HttpResults.Ok(new
-                {
-                    lyrics.Text,
-                    Lines = lyrics.Lines ?? [],
-                    TrackUri = seed.Uri,
-                    seed.Title,
-                    Artist = seed.Author
-                });
-            }
-
-            var candidates = await discoveryClient.RecommendAsync(userId, seed.Source, seed.Identifier, cancellationToken);
-            var metadata = await playback.DecodeAsync(guildId, candidates, cancellationToken);
-            var recommendations = new List<object>();
-            var seen = new HashSet<string>(StringComparer.Ordinal) { seed.Uri ?? "" };
-            foreach (var encoded in candidates)
-            {
-                var track = metadata.TryParse(encoded);
-                var uri = track?.Uri?.ToString();
-                if (uri is null || !seen.Add(uri))
-                {
-                    continue;
-                }
-
-                recommendations.Add(DiscoveryTrackMapper.ToTrack(uri, track));
-                if (recommendations.Count == 20)
-                {
-                    break;
-                }
-            }
-
-            return HttpResults.Ok(new
-            {
-                Tracks = recommendations,
-                TrackUri = seed.Uri
-            });
         }, cancellationToken);
 
-    public static Task<IResult> SaveAsync(HttpContext context, IdentityClient users,
-        PlaybackTrackReader currentTrackReader, TrackDiscoveryClient discoveryClient, CancellationToken cancellationToken) =>
+    /// <summary>Returns a conflict when the selected track is no longer current.</summary>
+    public static Task<IResult> SaveAsync(
+        HttpContext context,
+        IdentityClient users,
+        DiscoveryService discovery,
+        CancellationToken cancellationToken
+    ) =>
         AuthorizedAsync(context, users, async (guildId, userId) =>
         {
-            var expectedUri = context.Request.Query["expectedUri"].ToString();
-            var seed = await currentTrackReader.CaptureAsync(guildId, cancellationToken);
-            var favorite = seed?.Uri is not null && seed.Uri == expectedUri
-                ? await discoveryClient.SaveAsync(userId, seed, cancellationToken) : null;
-            return favorite is null
+            var expectedUri = context.Request.Query[ExpectedUri].ToString();
+            var favoriteId = await discovery.SaveCurrentAsync(guildId, userId, expectedUri, cancellationToken);
+            return favoriteId is null
                 ? HttpResults.Conflict(new
                 {
-                    ErrorCode = "TrackChanged"
+                    ErrorCode = TrackChanged
                 })
                 : HttpResults.Ok(new
                 {
-                    FavoriteId = favorite.Id.ToString(),
+                    FavoriteId = favoriteId.Value.ToString(),
                     TrackUri = expectedUri
                 });
         }, cancellationToken);
 
-    public static Task<IResult> RemoveAsync(HttpContext context, long favoriteId, IdentityClient users,
-        TrackDiscoveryClient discoveryClient, CancellationToken cancellationToken) =>
+    /// <summary>Deletes only from the authenticated user's favorites.</summary>
+    public static Task<IResult> RemoveAsync(
+        HttpContext context,
+        long favoriteId,
+        IdentityClient users,
+        ITrackDiscovery discovery,
+        CancellationToken cancellationToken
+    ) =>
         AuthorizedAsync(context, users, async (_, userId) =>
-            await discoveryClient.RemoveAsync(userId, favoriteId, cancellationToken)
+            await discovery.RemoveAsync(userId, favoriteId, cancellationToken)
                 ? HttpResults.NoContent() : HttpResults.NotFound(), cancellationToken);
 
-    private static async Task<IResult> AuthorizedAsync(HttpContext context, IdentityClient users,
-        Func<ulong, ulong, Task<IResult>> operation, CancellationToken cancellationToken)
+    /// <summary>Retains the shared empty response for lyrics and recommendations.</summary>
+    private static IResult EmptyView() => HttpResults.Ok(new { Tracks = Array.Empty<object>(), Text = (string?)null });
+
+    /// <summary>Checks membership before discovery and translates provider failures at the HTTP boundary.</summary>
+    private static async Task<IResult> AuthorizedAsync(
+        HttpContext context,
+        IdentityClient users,
+        Func<ulong, ulong, Task<IResult>> operation,
+        CancellationToken cancellationToken
+    )
     {
-        var guildId = (ulong)context.Items["guildId"]!;
+        var guildId = (ulong)context.Items[GatewayRequestKeys.GuildId]!;
         var (userId, error) = await ApiUserContext.RequireGuildAccessAsync(context, users, guildId, cancellationToken);
+
         if (error is not null)
         {
             return error;
         }
 
-        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers.CacheControl = InternalHttpDefaults.NoStore;
+
         try
         {
             return await operation(guildId, userId);

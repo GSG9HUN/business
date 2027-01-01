@@ -7,8 +7,10 @@ using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Guilds;
 
+/// <summary>Combines authorized Identity guild data with Playback presence.</summary>
 public static class GuildHandler
 {
+    /// <summary>Lists guilds with the latest known bot status.</summary>
     public static async Task<IResult> Guilds(
         HttpContext httpContext,
         IdentityClient identity,
@@ -17,8 +19,7 @@ public static class GuildHandler
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
         {
-            return DomainToHttpMapper.ToHttpResult(
-                ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.Unauthorized, "Unauthorized Discord user.");
         }
 
         var guilds = await identity.GetGuildsAsync(discordUserId, cancellationToken);
@@ -32,6 +33,7 @@ public static class GuildHandler
         return DomainToHttpMapper.ToHttpResult(ApiResult<object>.Ok(response));
     }
 
+    /// <summary>Returns details for one accessible guild.</summary>
     public static async Task<IResult> Guild(
         HttpContext httpContext,
         IdentityClient identity,
@@ -40,8 +42,7 @@ public static class GuildHandler
     {
         if (!ApiUserContext.TryGetDiscordUserId(httpContext, out var discordUserId))
         {
-            return DomainToHttpMapper.ToHttpResult(
-                ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.Unauthorized, "Unauthorized Discord user.");
         }
 
         var guildId = (ulong)httpContext.Items["guildId"]!;
