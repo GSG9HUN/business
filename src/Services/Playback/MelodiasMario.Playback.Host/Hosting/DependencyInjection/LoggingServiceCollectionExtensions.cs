@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace MelodiasMario.Playback.Host.Hosting.DependencyInjection;
 
@@ -28,8 +26,7 @@ public static class LoggingServiceCollectionExtensions
                 .AddFilter("MelodiasMario.Playback.Host.Discord.Common.Commands.ValidationService", LogLevel.Debug)
                 .AddFilter("MelodiasMario.Playback.Host.Discord.Common.Adapters.DiscordClientEventHandler", LogLevel.Information)
                 .AddFilter("MelodiasMario.Playback.Host.Runtime.Music.Lifecycle", LogLevel.Information)
-                .AddFilter("DSharpPlus", LogLevel.Debug)
-                .AddFilter("Lavalink4NET", LogLevel.Debug);
+                .AddPlaybackSdkFilters();
         });
     }
 }

@@ -1,20 +1,26 @@
-using System.Text.Json;
+using HttpResults = Microsoft.AspNetCore.Http.Results;
+using MelodiasMario.InternalHttp.Constants;
+using MelodiasMario.MobileGateway.Constants;
+using MelodiasMario.MobileGateway.Core.GuildSettings.Models;
+using MelodiasMario.MobileGateway.Core.GuildSettings;
 using MelodiasMario.MobileGateway.Mapping;
 using MelodiasMario.MobileGateway.Services.Playback;
 using MelodiasMario.Playback.Contracts.GuildSettings;
-using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.GuildSettings;
 
+/// <summary>Maps authenticated mobile music settings requests to Playback reads and commands.</summary>
 public static class GuildSettingsHandlers
 {
+    private const string UnavailableCode = "GuildSettingsUnavailable";
+
     public static async Task<IResult> GetAsync(
         HttpContext context,
         IdentityClient identity,
         PlaybackOwnerClient playback,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)context.Items["guildId"]!;
+        var guildId = (ulong)context.Items[GatewayRequestKeys.GuildId]!;
         var (userId, error) = await ApiUserContext.RequireGuildAccessAsync(context, identity, guildId, cancellationToken);
 
         if (error is not null)
@@ -22,7 +28,7 @@ public static class GuildSettingsHandlers
             return error;
         }
 
-        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers.CacheControl = InternalHttpDefaults.NoStore;
 
         try
         {
@@ -39,21 +45,22 @@ public static class GuildSettingsHandlers
         {
             return HttpResults.Json(new
             {
-                ErrorCode = "GuildSettingsUnavailable"
+                ErrorCode = UnavailableCode
             },
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
 
+    /// <summary>Maps a settings edit to an accepted command, access denial or validation error.</summary>
     public static async Task<IResult> UpdateAsync(
         HttpContext context,
         GuildSettingsChange request,
         IdentityClient identity,
-        MobileCommandClient commands,
-        PlaybackOwnerClient playback,
-        CancellationToken cancellationToken)
+        UpdateGuildSettings updateGuildSettings,
+        CancellationToken cancellationToken
+    )
     {
-        var guildId = (ulong)context.Items["guildId"]!;
+        var guildId = (ulong)context.Items[GatewayRequestKeys.GuildId]!;
         var (userId, error) = await ApiUserContext.RequireGuildAccessAsync(context, identity, guildId, cancellationToken);
 
         if (error is not null)
@@ -61,30 +68,16 @@ public static class GuildSettingsHandlers
             return error;
         }
 
-        if (!request.IsWellFormed())
-        {
-            return HttpResults.BadRequest(new
-            {
-                ErrorCode = "InvalidGuildSettings"
-            });
-        }
-
         try
         {
-            var access = await playback.GetGuildSettingsAccessAsync(guildId, userId, cancellationToken);
+            var (command, errorCode) = await updateGuildSettings.ExecuteAsync(guildId, userId, request.ToEdit(), cancellationToken);
 
-            var errorCode = access.Validate(request);
-            if (errorCode is not null)
+            return errorCode switch
             {
-                return errorCode == "ManageGuildRequired" ? HttpResults.Forbid() : HttpResults.BadRequest(new
-                {
-                    ErrorCode = errorCode
-                });
-            }
-
-            var command = await commands.EnqueueAsync(guildId, userId,
-                BotControlCommandTypes.GuildSettings, JsonSerializer.Serialize(request), cancellationToken);
-            return BotControlCommandHttpMapper.ToAccepted(command);
+                null => BotControlCommandHttpMapper.ToAccepted(command!),
+                GuildSettingsEdit.ManagementRequired => HttpResults.Forbid(),
+                _ => HttpResults.BadRequest(new { ErrorCode = errorCode })
+            };
         }
         catch (HttpRequestException exception)
         {
@@ -94,7 +87,7 @@ public static class GuildSettingsHandlers
         {
             return HttpResults.Json(new
             {
-                ErrorCode = "GuildSettingsUnavailable"
+                ErrorCode = UnavailableCode
             },
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -106,7 +99,7 @@ public static class GuildSettingsHandlers
             ? HttpResults.StatusCode(StatusCodes.Status403Forbidden)
             : HttpResults.Json(new
             {
-                ErrorCode = "GuildSettingsUnavailable"
+                ErrorCode = UnavailableCode
             }, statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 }

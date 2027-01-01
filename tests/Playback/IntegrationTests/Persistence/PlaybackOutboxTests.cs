@@ -21,7 +21,8 @@ public sealed class PlaybackOutboxTests(PlaybackDatabaseFixture database) : ICla
         var repository = database.Get<IBotControlCommandsRepository>();
         var submit = new SubmitBotCommandUseCase(repository);
         var status = new GetBotCommandStatusUseCase(repository);
-        var bridge = new PlaybackCommandBridge<PlaybackDbContext>(submit, status, database.Get<IDbContextFactory<PlaybackDbContext>>());
+        var eventReader = new PlaybackEventReader<PlaybackDbContext>(database.Get<IDbContextFactory<PlaybackDbContext>>());
+        var bridge = new PlaybackCommandBridge(submit, status, eventReader);
         var request = new SubmitBotCommand(ulong.MaxValue, 42, "seek", "{}", "retry");
         var commands = await Task.WhenAll(bridge.SubmitAsync(request, default), bridge.SubmitAsync(request, default));
         var id = commands[0].CommandId;

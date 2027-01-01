@@ -66,8 +66,8 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
         var items = await db.FilterPresets.AsNoTracking()
             .Where(item => item.GuildId == guildId)
             .OrderBy(item => item.Name)
-            .Skip(checked((page - 1) * 10))
-            .Take(10)
+            .Skip(checked((page - IAudioEffectPresetRepository.FirstPage) * IAudioEffectPresetRepository.PageSize))
+            .Take(IAudioEffectPresetRepository.PageSize)
             .ToListAsync(cancellationToken);
 
         return items.Select(Map)

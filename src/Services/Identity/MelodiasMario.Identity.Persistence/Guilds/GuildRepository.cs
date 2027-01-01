@@ -8,7 +8,7 @@ namespace MelodiasMario.Identity.Persistence.Guilds;
 /// <summary>
 /// Owns guild entitlement and membership reads in the Identity database.
 /// </summary>
-public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository
+public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository, IPlaylistAccessReader
 {
     private readonly IDbContextFactory<IdentityDbContext> _dbContextFactory;
 

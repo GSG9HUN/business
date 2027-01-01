@@ -4,6 +4,20 @@ The [default Compose stack](../../docker-compose.yaml) has two entry points for 
 
 [Local setup](../../deploy/local/README.md) · [Database ownership](DataOwnership.md) · [Live checks](../testing/LiveE2E.md)
 
+## Service boundaries
+
+Each database owner has its own Core, Contracts, Infrastructure and Persistence projects. The API or Playback host composes the implementations, authenticates callers and maps request and response types. Core defines the repository interfaces and coordinates workflows. Persistence implements storage, including database health probes and transaction-sensitive operations. Infrastructure implements outbound HTTP and protocol adapters.
+
+| Owner | Where to follow a workflow |
+| --- | --- |
+| Playback | [Core](../../src/Services/Playback/MelodiasMario.Playback.Core) coordinates premium refresh, queue capture and playback views. [Persistence](../../src/Services/Playback/MelodiasMario.Playback.Persistence) owns the PostgreSQL lease and event reads. [Infrastructure](../../src/Services/Playback/MelodiasMario.Playback.Infrastructure) owns Discord and Lavalink bindings, event handlers, player sessions and recovery adapters. The host composes the runtime, retains its lease and runs the HTTP and command workers. |
+| Playlists | [PlaylistAccessService](../../src/Services/Playlists/MelodiasMario.Playlists.Core/Playlists/PlaylistAccessService.cs) checks the lifetime and scope of Identity grants. [PlaylistTrackWriter](../../src/Services/Playlists/MelodiasMario.Playlists.Core/Playlists/PlaylistTrackWriter.cs) validates materialized tracks before the repository acquires the guild lock. |
+| Discovery | [Core](../../src/Services/Discovery/MelodiasMario.Discovery.Core) validates favorite revision batches, orders synchronized lyrics and removes duplicate recommendations. The API maps search results to its wire models. The [Lavalink adapter](../../src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/Tracks/LavalinkDiscoveryProvider.cs) translates Spotify and YouTube track IDs into radio queries. |
+| Identity | [Guild workflows](../../src/Services/Identity/MelodiasMario.Identity.Core/Guilds/UseCases) coordinate roster changes, membership and premium decisions. The API maps the resulting observations to client replies. |
+| MobileGateway | [Gateway workflows and clients](../../src/Gateways/MelodiasMario.MobileGateway/README.md) share one assembly. Core coordinates owner requests through interfaces. Infrastructure signs and sends the HTTP calls. |
+
+Run `node tools/architecture/check-project-dependencies.mjs --self-check` from the repository root to inspect MSBuild project references. Cross-service calls can reference the other owner's Contracts project. The shared InternalHttp project is available to adapters and hosts. Run `dotnet test tests/Architecture` to check solution membership, isolated projects, deployment paths and realtime contracts.
+
 ## Request paths
 
 An arrow points from the caller to the service it contacts. The four application-to-application routes out of MobileGateway use signed HTTP. Responses travel back on the same connection.
@@ -37,7 +51,7 @@ Only Playback runs the Discord bot and controls voice playback. It connects to L
 
 The [token issuer](../../src/BuildingBlocks/MelodiasMario.InternalHttp/Security/InternalTokenIssuer.cs) creates a signed JWT for one destination with a 60-second lifetime. The caller uses the configured key for that relationship. The receiving service validates the token and checks the scope required by its endpoint. The mobile app uses its own session at the gateway.
 
-The [gateway command client](../../src/Gateways/MelodiasMario.MobileGateway/Clients/PlaybackCommandClient.cs) and [Playback endpoints](../../src/Services/Playback/MelodiasMario.Playback.Host/BotCommands/PlaybackCommandEndpoints.cs) illustrate three distinct scopes.
+The [gateway command client](../../src/Gateways/MelodiasMario.MobileGateway/Infrastructure/Clients/PlaybackCommandClient.cs) and [Playback endpoints](../../src/Services/Playback/MelodiasMario.Playback.Host/BotCommands/PlaybackCommandEndpoints.cs) illustrate three distinct scopes.
 
 | Internal route | Scope | Check |
 | --- | --- | --- |

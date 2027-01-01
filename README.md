@@ -27,6 +27,8 @@ The [default Compose stack](docker-compose.yaml) starts five applications and in
 | [Playlists](src/Services/Playlists) | Catalog, artwork, tracks, playlist import and queue snapshots | playlist_db |
 | [Discovery](src/Services/Discovery) | Search, picker preferences, favorites, lyrics and recommendations | discovery_db |
 
+See [service boundaries](docs/architecture/Microservices.md#service-boundaries) for the application workflows, storage adapters, HTTP clients and dependency checks.
+
 ## Mobile command notifications
 
 The app sends `X-Operation-Id` for writes. The gateway forwards a validated UUID to participating services. Realtime events may include `originOperationId` for [mobile feedback](MobileApp/core/realtime/README.md#foreground-notifications). Authorization, command IDs and retry keys stay independent.

@@ -13,6 +13,7 @@ namespace MelodiasMario.MobileGateway.Public.Realtime.Events;
 /// <param name="CreatedAtUtc">The created at utc value for this operation.</param>
 /// <param name="ClaimedAtUtc">The claimed at utc value for this operation.</param>
 /// <param name="CompletedAtUtc">The completed at utc value for this operation.</param>
+/// <param name="EventName">The optional event name supplied to realtime subscribers.</param>
 public sealed record BotControlCommandEvent(
     string CommandId,
     string GuildId,

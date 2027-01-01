@@ -1,12 +1,41 @@
+using MelodiasMario.Playlists.Core.Playlists;
+using MelodiasMario.Playlists.Core.Playlists.Models;
 using MelodiasMario.Playlists.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playlists.Persistence.Messaging;
 
 /// <summary>Reads head and records in one statement, even when retention advances concurrently.</summary>
-public sealed class PlaylistOutboxRepository(PlaylistDbContext db)
+public sealed class PlaylistOutboxRepository(PlaylistDbContext db) : IPlaylistEventReader
 {
+    private const int HeadOrdinal = 0;
+    private const int VersionOrdinal = 1;
+    private const int PlaylistIdOrdinal = 2;
+    private const int EventNameOrdinal = 3;
+    private const int OriginOperationIdOrdinal = 4;
+    private const string GuildParameter = "guild";
+    private const string AfterParameter = "after";
+    private const string SizeParameter = "size";
     private const int PageSize = 64;
+
+    /// <inheritdoc />
+    async Task<(long Head, IReadOnlyList<PlaylistChange> Events)> IPlaylistEventReader.ReadAsync(
+        ulong guildId,
+        long? after,
+        CancellationToken cancellationToken
+    )
+    {
+        var page = await ReadAsync(guildId, after, cancellationToken);
+        var changes = page.Events.Select(entry => new PlaylistChange(
+            entry.Version,
+            entry.PlaylistId,
+            entry.EventName,
+            entry.OriginOperationId
+        ))
+            .ToArray();
+
+        return (page.Head, changes);
+    }
 
     /// <summary>
     /// Reads the head version and a list of playlist outbox entries for a specific guild, optionally filtering by a version threshold.
@@ -38,24 +67,24 @@ public sealed class PlaylistOutboxRepository(PlaylistDbContext db)
                 cmd.Parameters.Add(parameter);
             }
 
-            Bind("guild", (decimal)guildId);
-            Bind("after", after ?? long.MaxValue);
-            Bind("size", PageSize);
+            Bind(GuildParameter, (decimal)guildId);
+            Bind(AfterParameter, after ?? long.MaxValue);
+            Bind(SizeParameter, PageSize);
             long head = 0;
             var events = new List<PlaylistOutboxEntry>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
 
             while (await reader.ReadAsync(ct))
             {
-                head = reader.GetInt64(0);
+                head = reader.GetInt64(HeadOrdinal);
 
-                if (!reader.IsDBNull(1))
+                if (!reader.IsDBNull(VersionOrdinal))
                 {
                     events.Add(new PlaylistOutboxEntry(
-                        Version: reader.GetInt64(1),
-                        PlaylistId: reader.GetInt64(2),
-                        EventName: reader.GetString(3),
-                        OriginOperationId: reader.IsDBNull(4) ? null : reader.GetString(4)
+                        Version: reader.GetInt64(VersionOrdinal),
+                        PlaylistId: reader.GetInt64(PlaylistIdOrdinal),
+                        EventName: reader.GetString(EventNameOrdinal),
+                        OriginOperationId: reader.IsDBNull(OriginOperationIdOrdinal) ? null : reader.GetString(OriginOperationIdOrdinal)
                     ));
                 }
             }

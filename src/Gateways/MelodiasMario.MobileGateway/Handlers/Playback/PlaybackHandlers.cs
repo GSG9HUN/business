@@ -1,5 +1,8 @@
 using System.Text.Json;
+using MelodiasMario.MobileGateway.Constants;
 using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Errors;
+using MelodiasMario.MobileGateway.Public.Mapping;
 using MelodiasMario.MobileGateway.Public.Requests.Playback;
 using MelodiasMario.MobileGateway.Services.Playback;
 using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
@@ -7,8 +10,13 @@ using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Playback;
 
+/// <summary>Maps authorized mobile playback requests to commands and confirmed reads.</summary>
 public static class PlaybackHandlers
 {
+    private const int MinimumPositionSeconds = 0;
+    private const string InvalidVolumeCode = "InvalidVolumeRequest";
+    private const string InvalidSeekCode = "InvalidSeekRequest";
+
     /// <summary>Reads only confirmed volume during command recovery or a manual volume refresh.</summary>
     public static async Task<IResult> GetVolumeAsync(
         HttpContext httpContext,
@@ -16,7 +24,7 @@ public static class PlaybackHandlers
         IdentityClient identity,
         CancellationToken ct)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, ct);
         if (accessError is not null)
         {
@@ -30,6 +38,7 @@ public static class PlaybackHandlers
         });
     }
 
+    /// <summary>Validates the requested volume before sending the command.</summary>
     public static async Task<IResult> SetVolumeAsync(
         HttpContext httpContext,
         SetVolumeRequest request,
@@ -37,7 +46,7 @@ public static class PlaybackHandlers
         IdentityClient identity,
         CancellationToken ct)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (userId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, ct);
 
         if (accessError is not null)
@@ -45,11 +54,11 @@ public static class PlaybackHandlers
             return accessError;
         }
 
-        if (request.VolumePercent is < 0 or > 200)
+        if (request.VolumePercent is < AppConstants.MinimumVolumePercent or > AppConstants.MaximumVolumePercent)
         {
             return HttpResults.BadRequest(new
             {
-                ErrorCode = "InvalidVolumeRequest"
+                ErrorCode = InvalidVolumeCode
             });
         }
 
@@ -59,6 +68,7 @@ public static class PlaybackHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Checks the expected playback operation and seek position.</summary>
     public static async Task<IResult> SeekAsync(
         HttpContext httpContext,
         SeekPlaybackRequest request,
@@ -66,7 +76,7 @@ public static class PlaybackHandlers
         IdentityClient identity,
         CancellationToken ct)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (userId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, ct);
 
         if (accessError is not null)
@@ -74,12 +84,12 @@ public static class PlaybackHandlers
             return accessError;
         }
 
-        if (request.PositionSeconds < 0
+        if (request.PositionSeconds < MinimumPositionSeconds
             || request.ExpectedPlaybackOperationId == Guid.Empty)
         {
             return HttpResults.BadRequest(new
             {
-                ErrorCode = "InvalidSeekRequest"
+                ErrorCode = InvalidSeekCode
             });
         }
 
@@ -88,13 +98,14 @@ public static class PlaybackHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Submits an authorized playback action for the guild.</summary>
     public static async Task<IResult> ExecuteAsync(
         HttpContext httpContext,
         MobileCommandClient commands,
         IdentityClient identity,
         CancellationToken ct)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var commandName = (string)httpContext.Items["commandName"]!;
         var (userId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, ct);
 
@@ -107,6 +118,7 @@ public static class PlaybackHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Validates the repeat mode and translates the owner response.</summary>
     public static async Task<IResult> SetRepeatModeAsync(
         HttpContext httpContext,
         SetRepeatModeRequest request,
@@ -114,7 +126,7 @@ public static class PlaybackHandlers
         PlaybackOwnerClient playback,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (userId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -125,10 +137,7 @@ public static class PlaybackHandlers
         var result = await playback.SetRepeatAsync(guildId, userId, request.Mode, cancellationToken);
         if (result == RepeatChangeResult.Invalid)
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "Repeat mode must be one of: none, one, all."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "Repeat mode must be one of: none, one, all.");
         }
 
         return HttpResults.NoContent();

@@ -157,6 +157,7 @@ public sealed class PlaybackOwnerTests
         services.AddSingleton<PlaybackOwnerClient>();
         services.AddScoped(provider => new PlaybackCommandClient(provider.GetRequiredService<IHttpClientFactory>().CreateClient("PlaybackCommands"),
             InternalClientSettings.Read(builder.Configuration, "mobile-gateway", "playback")));
+        PlaybackViewEndpoints.Register(services);
         var app = builder.Build();
         PlaybackCommandEndpoints.Map(app);
         PlaybackViewEndpoints.Map(app);

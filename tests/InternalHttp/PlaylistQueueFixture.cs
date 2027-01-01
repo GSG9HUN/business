@@ -71,6 +71,7 @@ internal sealed class PlaylistQueueFixture
         builder.Services.AddSingleton(Mock.Of<IPlaybackView>(MockBehavior.Strict));
         builder.Services.AddSingleton(Mock.Of<IGuildSettingsReader>(MockBehavior.Strict));
         builder.Services.AddSingleton(Mock.Of<IGuildStatusReader>(MockBehavior.Strict));
+        PlaybackViewEndpoints.Register(builder.Services);
         var app = builder.Build();
         PlaybackViewEndpoints.Map(app);
         await app.StartAsync();

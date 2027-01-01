@@ -1,47 +1,34 @@
-using MelodiasMario.Discovery.Api;
 using MelodiasMario.Discovery.Api.Features;
 using MelodiasMario.Discovery.Api.Search;
 using MelodiasMario.Discovery.Api.Security;
-using MelodiasMario.Discovery.Core.Favorites;
-using MelodiasMario.Discovery.Core.Search;
+using MelodiasMario.Discovery.Api;
+using MelodiasMario.Discovery.Core.Favorites.UseCases;
 using MelodiasMario.Discovery.Core.Search.UseCases;
 using MelodiasMario.Discovery.Infrastructure.Search;
 using MelodiasMario.Discovery.Infrastructure.Tracks;
-using MelodiasMario.Discovery.Persistence.Favorites;
-using MelodiasMario.Discovery.Persistence.Search;
+using MelodiasMario.Discovery.Persistence;
 using MelodiasMario.InternalHttp.Clients;
+using MelodiasMario.InternalHttp.Constants;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Npgsql;
+
+const string ConnectionName = "Discovery";
 
 var builder = WebApplication.CreateBuilder(args);
 InternalRequestAuthentication.Register(builder.Services, builder.Configuration);
-RequireCaller("mobile-gateway");
-RequireCaller("playback");
+RequireCaller(InternalServiceNames.MobileGateway);
+RequireCaller(InternalServiceNames.Playback);
 builder.Services.AddDiscoveryReadiness();
 builder.Services.AddDiscoveryProvider(builder.Configuration);
 builder.Services.AddSearchProvider();
-var database = new NpgsqlConnectionStringBuilder(builder.Configuration.GetConnectionString("Discovery"));
-if (database.Database != "discovery_db" || database.Username != "discovery_runtime")
-{
-    throw new InvalidOperationException("Discovery storage requires discovery_runtime on discovery_db.");
-}
-
-database.SearchPath = "pg_catalog,public";
-builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
-builder.Services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
-builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSingleton<IFavoriteRepository>(provider =>
-{
-    var accessor = provider.GetRequiredService<IHttpContextAccessor>();
-
-    return new FavoriteRepository(
-        provider.GetRequiredService<NpgsqlDataSource>(),
-        () => OperationHeader.Read(accessor.HttpContext)
-    );
-});
-builder.Services.AddSingleton<FavoriteRevisionReader>();
-builder.Services.AddFavoriteOperations().AddTrackProviders();
+builder.Services.AddDiscoveryStorage(
+    builder.Configuration.GetConnectionString(ConnectionName),
+    provider => OperationHeader.Read(provider.GetRequiredService<IHttpContextAccessor>().HttpContext)
+);
+builder.Services.AddSingleton<ConfigureSearchPickerUseCase>();
+builder.Services.AddSingleton<GetFavoriteRevisionsUseCase>();
+builder.Services.AddFavoriteOperations()
+    .AddTrackProviders();
 
 var app = builder.Build();
 InternalRequestAuthentication.Map(app);
@@ -50,21 +37,21 @@ app.MapSearchPicker();
 app.MapDiscoveryContent();
 app.MapFavoriteRealtime();
 
-app.MapHealthChecks("/health/live", new HealthCheckOptions
+app.MapHealthChecks(InternalHttpDefaults.LivenessPath, new HealthCheckOptions
 {
     Predicate = _ => false
 });
 
-app.MapHealthChecks("/health/ready", new HealthCheckOptions
+app.MapHealthChecks(InternalHttpDefaults.ReadinessPath, new HealthCheckOptions
 {
-    Predicate = check => check.Tags.Contains("ready")
+    Predicate = check => check.Tags.Contains(InternalHttpDefaults.ReadinessTag)
 });
 
 app.Run();
 
 void RequireCaller(string caller)
 {
-    if (string.IsNullOrWhiteSpace(builder.Configuration[$"InternalAuth:Callers:{caller}"]))
+    if (string.IsNullOrWhiteSpace(builder.Configuration[InternalHttpDefaults.CallerKeyPrefix + caller]))
     {
         throw new InvalidOperationException($"Missing Discovery credential for {caller}.");
     }

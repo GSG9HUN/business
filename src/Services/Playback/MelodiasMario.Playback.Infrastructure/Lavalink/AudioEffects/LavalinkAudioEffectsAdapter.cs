@@ -5,6 +5,8 @@ using Lavalink4NET.Rest;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Core.Lifecycle.Sessions;
+using MelodiasMario.Playback.Host.Discord.Common.Commands;
+using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Sessions;
 using MelodiasMario.Playback.Infrastructure.Lavalink.Playback;
 
 namespace MelodiasMario.Playback.Infrastructure.Lavalink.AudioEffects;
@@ -16,6 +18,12 @@ public sealed class LavalinkAudioEffectsAdapter(
 {
     private readonly ConcurrentDictionary<ILavalinkApiClient,
         (string SessionId, string Version, DateTimeOffset Expires, ImmutableHashSet<string> Filters)> _capabilities = new();
+
+    /// <summary>Uses the shared session registry and the live Discord connection validator.</summary>
+    public LavalinkAudioEffectsAdapter(GuildPlaybackSessions sessions, IValidationService validation)
+        : this(sessions.Players, async (player, token) => (await validation.ValidateConnectionAsync(player, token)).IsValid)
+    {
+    }
 
     public Task<bool> ValidateAsync(PlayerHandle player, CancellationToken cancellationToken) =>
         validate(players.Resolve(player), cancellationToken);

@@ -11,6 +11,9 @@ namespace MelodiasMario.Playlists.Persistence;
 /// </summary>
 public static class DependencyInjection
 {
+    private const string DatabaseName = "playlist_db";
+    private const string RuntimeRole = "playlist_runtime";
+
     /// <summary>
     /// Registers playlist persistence explicitly. No migration or database connection occurs at registration.
     /// </summary>
@@ -22,7 +25,7 @@ public static class DependencyInjection
     {
         var settings = new NpgsqlConnectionStringBuilder(connectionString);
 
-        if (settings.Database != "playlist_db" || settings.Username != "playlist_runtime")
+        if (settings.Database != DatabaseName || settings.Username != RuntimeRole)
         {
             throw new InvalidOperationException("Writes require playlist_runtime on playlist_db.");
         }
@@ -31,7 +34,8 @@ public static class DependencyInjection
         services.AddScoped<GuildWriteTransaction>();
         services.AddScoped<IPlaylistCommandSettlement, PlaylistCommandSettlement>();
         services.AddScoped<PlaylistStore>();
-        services.AddScoped<Messaging.PlaylistOutboxRepository>();
+        services.AddScoped<PlaylistStoreStatus>();
+        services.AddScoped<IPlaylistEventReader, Messaging.PlaylistOutboxRepository>();
         services.AddScoped<PlaylistSnapshotReader>();
         services.AddScoped<IPlaylistSnapshotReader>(provider => provider.GetRequiredService<PlaylistSnapshotReader>());
         services.AddScoped<IPlaylistSnapshotRepository, PlaylistSnapshotRepository>();

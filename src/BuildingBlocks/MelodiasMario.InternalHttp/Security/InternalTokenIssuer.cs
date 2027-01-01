@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using MelodiasMario.InternalHttp.Constants;
 using Microsoft.IdentityModel.Tokens;
 
 namespace MelodiasMario.InternalHttp.Security;
@@ -11,11 +12,16 @@ namespace MelodiasMario.InternalHttp.Security;
 public static class InternalTokenIssuer
 {
     internal const int LifetimeSeconds = 60;
-    internal const string ActorClaim = "actor_id";
-    internal const string GuildClaim = "guild_id";
+
+    /// <summary>Identifies the user delegated to act in a guild.</summary>
+    public const string ActorClaim = "actor_id";
+
+    /// <summary>Scopes the delegated user to one guild.</summary>
+    public const string GuildClaim = "guild_id";
 
     private const int MinimumKeyLength = 32;
 
+    /// <summary>Issues a short-lived internal token with an optional user or guild delegation.</summary>
     public static string Create(
         string caller,
         string audience,
@@ -32,7 +38,7 @@ public static class InternalTokenIssuer
             throw new ArgumentException("Internal signing keys must contain at least 32 bytes.", nameof(key));
         }
 
-        if (actor is { UserId: 0 } or { GuildId: 0 })
+        if (actor is { UserId: AppConstants.InvalidId } or { GuildId: AppConstants.InvalidId })
         {
             throw new ArgumentException("Delegated identifiers must be nonzero.", nameof(actor));
         }
@@ -47,7 +53,7 @@ public static class InternalTokenIssuer
 
         if (subject.HasValue)
         {
-            if (subject == 0 || actor is not null)
+            if (subject == AppConstants.InvalidId || actor is not null)
             {
                 throw new ArgumentException("A user-only delegation requires a nonzero subject and no guild actor.");
             }
@@ -73,6 +79,7 @@ public static class InternalTokenIssuer
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
+    /// <summary>Decodes the signing key and rejects keys below the minimum byte length.</summary>
     internal static byte[] ReadKey(string? encoded, string setting)
     {
         byte[] key;

@@ -1,5 +1,8 @@
 using System.Text.Json;
+using MelodiasMario.MobileGateway.Constants;
 using MelodiasMario.MobileGateway.Mapping;
+using MelodiasMario.MobileGateway.Public.Errors;
+using MelodiasMario.MobileGateway.Public.Mapping;
 using MelodiasMario.MobileGateway.Public.Requests.Queue;
 using MelodiasMario.MobileGateway.Services.Playback;
 using MelodiasMario.Playback.Contracts.BotCommands.Payloads;
@@ -7,15 +10,17 @@ using HttpResults = Microsoft.AspNetCore.Http.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Queue;
 
+/// <summary>Maps mobile queue requests to authorized playback commands.</summary>
 public static class QueueHandlers
 {
+    /// <summary>Reads the current queue for the authorized guild.</summary>
     public static async Task<IResult> GetAsync(
         HttpContext httpContext,
         IdentityClient identity,
         QueueSnapshotService queueSnapshot,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (_, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -26,6 +31,7 @@ public static class QueueHandlers
         return HttpResults.Ok(await queueSnapshot.ReadAsync(guildId, cancellationToken));
     }
 
+    /// <summary>Validates the query and optional channels before enqueueing a track.</summary>
     public static async Task<IResult> EnqueueAsync(
         HttpContext httpContext,
         EnqueueRequest request,
@@ -33,7 +39,7 @@ public static class QueueHandlers
         MobileCommandClient commands,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (discordUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -43,10 +49,7 @@ public static class QueueHandlers
 
         if (string.IsNullOrWhiteSpace(request.Query))
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "Query is required."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "Query is required.");
         }
 
         var user = await identity.GetCurrentUserAsync(discordUserId, cancellationToken);
@@ -57,10 +60,7 @@ public static class QueueHandlers
             request.VoiceChannelId,
             out var voiceChannelId))
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "VoiceChannelId must be a valid Discord snowflake."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "VoiceChannelId must be a valid Discord snowflake.");
         }
 
         if (
@@ -68,10 +68,7 @@ public static class QueueHandlers
             request.TextChannelId,
             out var textChannelId))
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "TextChannelId must be a valid Discord snowflake."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "TextChannelId must be a valid Discord snowflake.");
         }
 
         var payloadJson = JsonSerializer.Serialize(new QueueEnqueueCommandPayload(request.Query.Trim(), string.IsNullOrWhiteSpace(request.SearchMode) ? null : request.SearchMode.Trim(), requestedBy, voiceChannelId, textChannelId));
@@ -79,13 +76,14 @@ public static class QueueHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Clears the queue for an authorized guild.</summary>
     public static async Task<IResult> ClearAsync(
         HttpContext httpContext,
         IdentityClient identity,
         MobileCommandClient commands,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (discordUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -97,6 +95,7 @@ public static class QueueHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Removes a track using its one-based queue number.</summary>
     public static async Task<IResult> RemoveAsync(
         HttpContext httpContext,
         int trackNumber,
@@ -104,7 +103,7 @@ public static class QueueHandlers
         MobileCommandClient commands,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (discordUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -112,12 +111,9 @@ public static class QueueHandlers
             return accessError;
         }
 
-        if (trackNumber <= 0)
+        if (trackNumber < AppConstants.FirstTrackNumber)
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "Track number must be greater than zero."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "Track number must be greater than zero.");
         }
 
         var payloadJson = JsonSerializer.Serialize(new QueueRemoveCommandPayload(trackNumber));
@@ -125,13 +121,14 @@ public static class QueueHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Requests a shuffle for the authorized guild.</summary>
     public static async Task<IResult> ShuffleAsync(
         HttpContext httpContext,
         IdentityClient identity,
         MobileCommandClient commands,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (discordUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -143,6 +140,7 @@ public static class QueueHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Moves a queue item between zero-based positions.</summary>
     public static async Task<IResult> MoveToIndexAsync(
         HttpContext httpContext,
         int trackIndex,
@@ -151,7 +149,7 @@ public static class QueueHandlers
         MobileCommandClient commands,
         CancellationToken cancellationToken)
     {
-        var guildId = (ulong)httpContext.Items["guildId"]!;
+        var guildId = (ulong)httpContext.Items[GatewayRequestKeys.GuildId]!;
         var (discordUserId, accessError) = await ApiUserContext.RequireGuildAccessAsync(httpContext, identity, guildId, cancellationToken);
 
         if (accessError is not null)
@@ -159,20 +157,14 @@ public static class QueueHandlers
             return accessError;
         }
 
-        if (trackIndex < 0)
+        if (trackIndex < AppConstants.FirstTrackIndex)
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "Track index must be greater than or equal to zero."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "Track index must be greater than or equal to zero.");
         }
 
-        if (targetIndex < 0)
+        if (targetIndex < AppConstants.FirstTrackIndex)
         {
-            return HttpResults.BadRequest(new
-            {
-                ErrorMessage = "Target index must be greater than or equal to zero."
-            });
+            return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, "Target index must be greater than or equal to zero.");
         }
 
         var payloadJson = JsonSerializer.Serialize(new QueueMoveToIndexCommandPayload(trackIndex, targetIndex));
@@ -180,6 +172,7 @@ public static class QueueHandlers
         return BotControlCommandHttpMapper.ToAccepted(command);
     }
 
+    /// <summary>Parses a supplied channel identifier when present.</summary>
     private static bool TryParseOptionalChannelId(string? value, out ulong? channelId)
     {
         channelId = null;

@@ -6,6 +6,7 @@ using MelodiasMario.MobileGateway.Public.Results;
 
 namespace MelodiasMario.MobileGateway.Handlers.Profile;
 
+/// <summary>Handles profile and settings requests for the authenticated user.</summary>
 public static class ProfileHandler
 {
     public static async Task<IResult> GetMyProfile(
@@ -86,22 +87,22 @@ public static class ProfileHandler
         }
     }
 
+    /// <summary>Rejects a request without a valid user.</summary>
     private static IResult Unauthorized()
     {
-        return DomainToHttpMapper.ToHttpResult(
-            ApiResult<object>.Fail(ApiErrorCode.Unauthorized, "Unauthorized Discord user."));
+        return DomainToHttpMapper.ToHttpError(ApiErrorCode.Unauthorized, "Unauthorized Discord user.");
     }
 
+    /// <summary>Reports a missing mobile profile.</summary>
     private static IResult UserNotFound()
     {
-        return DomainToHttpMapper.ToHttpResult(
-            ApiResult<object>.Fail(ApiErrorCode.NotFound, "Mobile app user was not found."));
+        return DomainToHttpMapper.ToHttpError(ApiErrorCode.NotFound, "Mobile app user was not found.");
     }
 
+    /// <summary>Returns a validation error in the mobile response format.</summary>
     private static IResult InvalidInput(string message)
     {
-        return DomainToHttpMapper.ToHttpResult(
-            ApiResult<object>.Fail(ApiErrorCode.InvalidInput, message));
+        return DomainToHttpMapper.ToHttpError(ApiErrorCode.InvalidInput, message);
     }
 
     private static ProfileUserResponse MapUser(UserProfile user)

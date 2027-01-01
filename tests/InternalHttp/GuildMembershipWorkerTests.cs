@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using MelodiasMario.InternalHttp.Clients;
 using MelodiasMario.Playback.Host.Discord.Features.Guilds.Membership;
+using MelodiasMario.Playback.Infrastructure.Clients;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

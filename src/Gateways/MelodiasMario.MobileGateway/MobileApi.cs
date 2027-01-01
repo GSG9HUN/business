@@ -1,9 +1,17 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Text.Json;
+using MelodiasMario.InternalHttp.Constants;
+using MelodiasMario.MobileGateway.Clients.Constants;
+using MelodiasMario.MobileGateway.Core.Discovery;
+using MelodiasMario.MobileGateway.Core.GuildSettings;
+using MelodiasMario.MobileGateway.Core.Playback;
+using MelodiasMario.MobileGateway.Core.Playlists;
 using MelodiasMario.MobileGateway.Endpoints;
 using MelodiasMario.MobileGateway.Features.GuildSettings;
 using MelodiasMario.MobileGateway.Handlers.Discovery;
 using MelodiasMario.MobileGateway.Handlers.GuildSettings;
+using MelodiasMario.MobileGateway.Infrastructure.Clients;
 using MelodiasMario.MobileGateway.Public.Endpoints;
 using MelodiasMario.MobileGateway.Public.Realtime.Listening;
 using MelodiasMario.MobileGateway.Public.Realtime.Publishing.Interface;
@@ -18,6 +26,7 @@ using MelodiasMario.MobileGateway.Services.Playback;
 using MelodiasMario.MobileGateway.Snapshots.Playback;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using HttpConstants = MelodiasMario.InternalHttp.Constants.AppConstants;
 
 namespace MelodiasMario.MobileGateway;
 
@@ -26,6 +35,17 @@ namespace MelodiasMario.MobileGateway;
 /// </summary>
 public static class MobileApi
 {
+    private const string SigningKeySetting = "APP_AUTH_SIGNING_KEY";
+    private const string IssuerSetting = "APP_AUTH_ISSUER";
+    private const string AudienceSetting = "APP_AUTH_AUDIENCE";
+    private const string RedirectUriSetting = "DISCORD_OAUTH_ANDROID_REDIRECT_URI";
+    private const string AccessTokenParameter = "access_token";
+    private const string HubRoute = "/hubs/mobile";
+    private const string ApiRoute = "/api";
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan RealtimeTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TokenClockSkew = TimeSpan.FromSeconds(30);
+
     /// <summary>
     /// Registers the mobile gateway API services with the specified service collection and configuration.
     /// </summary>
@@ -41,33 +61,35 @@ public static class MobileApi
         services.AddHealthChecks();
         services.AddMusicSearch(configuration);
 
-        foreach (var name in new[] { "identity", "discovery-content", "playlists" })
+        foreach (var name in new[] { InternalServiceNames.Identity, GatewayClientNames.DiscoveryContent, InternalServiceNames.Playlists })
         {
             var internalClient = services.AddHttpClient(name, client =>
             {
-                client.Timeout = TimeSpan.FromSeconds(name == "discovery-content" ? 65 : 10);
-                client.MaxResponseContentBufferSize = 16 * 1024 * 1024;
+                client.Timeout = name == GatewayClientNames.DiscoveryContent
+                    ? GatewayClientLimits.DiscoveryTimeout
+                    : GatewayClientLimits.RequestTimeout;
+                client.MaxResponseContentBufferSize = GatewayClientLimits.MaximumResponseBytes;
             })
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
                 {
                     AllowAutoRedirect = false,
                     UseCookies = false,
-                    ConnectTimeout = TimeSpan.FromSeconds(3)
+                    ConnectTimeout = ConnectTimeout
                 })
                 .RemoveAllLoggers();
 
-            if (name is "playlists" or "discovery-content")
+            if (name is InternalServiceNames.Playlists or GatewayClientNames.DiscoveryContent)
             {
                 internalClient.AddHttpMessageHandler<OperationHeaderHandler>();
             }
         }
 
-        services.AddHttpClient("user-realtime", client => { client.Timeout = TimeSpan.FromSeconds(5); })
+        services.AddHttpClient(GatewayClientNames.UserRealtime, client => { client.Timeout = RealtimeTimeout; })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 AllowAutoRedirect = false,
                 UseCookies = false,
-                ConnectTimeout = TimeSpan.FromSeconds(3)
+                ConnectTimeout = ConnectTimeout
             }
             ).RemoveAllLoggers();
 
@@ -80,9 +102,17 @@ public static class MobileApi
 
         services.AddScoped<IdentityClient>()
             .AddScoped<PlaylistClient>()
-            .AddScoped<TrackDiscoveryClient>()
-            .AddScoped<PlaybackTrackReader>()
             .AddScoped<PlaybackOwnerClient>()
+            .AddScoped<ITrackDecoder>(provider => provider.GetRequiredService<PlaybackOwnerClient>())
+            .AddScoped<IQueueCapture>(provider => provider.GetRequiredService<PlaybackOwnerTransport>())
+            .AddScoped<IPlaylistCatalog>(provider => provider.GetRequiredService<PlaylistClient>())
+            .AddScoped<ICurrentTrackReader, PlaybackTrackReader>()
+            .AddScoped<ITrackDiscovery, TrackDiscoveryClient>()
+            .AddScoped<IGuildSettingsOwner, GuildSettingsOwner>()
+            .AddScoped<UpdateGuildSettings>()
+            .AddScoped<DiscoveryService>()
+            .AddScoped<PlaylistQueryService>()
+            .AddScoped<SaveQueuePlaylist>()
             .AddScoped<MobileCommandClient>()
             .AddScoped<RequesterDisplayNameResolver>()
             .AddScoped<QueueSnapshotService>()
@@ -96,11 +126,11 @@ public static class MobileApi
 
         string Required(string key) => configuration[key] is { } value && !string.IsNullOrWhiteSpace(value)
             ? value : throw new InvalidOperationException($"Missing {key}.");
-        var jwtKey = Required("APP_AUTH_SIGNING_KEY");
-        var issuer = Required("APP_AUTH_ISSUER");
-        var audience = Required("APP_AUTH_AUDIENCE");
+        var jwtKey = Required(SigningKeySetting);
+        var issuer = Required(IssuerSetting);
+        var audience = Required(AudienceSetting);
 
-        _ = Required("DISCORD_OAUTH_ANDROID_REDIRECT_URI");
+        _ = Required(RedirectUriSetting);
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
@@ -115,14 +145,15 @@ public static class MobileApi
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
                     ValidateLifetime = true,
-                    ClockSkew = TimeSpan.FromSeconds(30)
+                    ClockSkew = TokenClockSkew
                 };
 
                 options.Events = new JwtBearerEvents()
                 {
                     OnTokenValidated = context =>
                     {
-                        if (!ulong.TryParse(context.Principal?.FindFirst("sub")?.Value, out var id) || id == 0)
+                        if (!ulong.TryParse(context.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id)
+                            || id == HttpConstants.InvalidId)
                         {
                             context.Fail("Invalid authenticated user.");
                         }
@@ -130,11 +161,11 @@ public static class MobileApi
                     },
                     OnMessageReceived = context =>
                     {
-                        var accessToken = context.Request.Query["access_token"];
+                        var accessToken = context.Request.Query[AccessTokenParameter];
                         var path = context.HttpContext.Request.Path;
 
                         if (!string.IsNullOrEmpty(accessToken)
-                            && path.StartsWithSegments("/hubs/mobile"))
+                            && path.StartsWithSegments(HubRoute))
                         {
                             context.Token = accessToken;
                         }
@@ -164,13 +195,13 @@ public static class MobileApi
                 && error is BadHttpRequestException or HttpRequestException or OperationCanceledException or JsonException)
             {
                 http.Response.Clear();
-                http.Response.Headers.CacheControl = "no-store";
+                http.Response.Headers.CacheControl = InternalHttpDefaults.NoStore;
                 http.Response.StatusCode = error switch
                 {
                     BadHttpRequestException bad => bad.StatusCode,
-                    PlaybackUnavailableException => 503,
-                    OperationCanceledException => 504,
-                    _ => 502
+                    PlaybackUnavailableException => StatusCodes.Status503ServiceUnavailable,
+                    OperationCanceledException => StatusCodes.Status504GatewayTimeout,
+                    _ => StatusCodes.Status502BadGateway
                 };
             }
         });
@@ -183,10 +214,10 @@ public static class MobileApi
             await next(http);
         });
 
-        app.MapHub<MobileUpdatesHub>("/hubs/mobile", options => options.CloseOnAuthenticationExpiration = true)
+        app.MapHub<MobileUpdatesHub>(HubRoute, options => options.CloseOnAuthenticationExpiration = true)
             .RequireAuthorization();
 
-        var api = app.MapGroup("/api");
+        var api = app.MapGroup(ApiRoute);
         api.MapGuildEndpoints()
             .MapProfileEndpoints()
             .MapAuthEndpoints()
