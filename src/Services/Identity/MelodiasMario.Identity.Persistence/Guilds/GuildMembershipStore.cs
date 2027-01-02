@@ -1,5 +1,6 @@
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Identity.Persistence.Database;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Guilds;
@@ -11,22 +12,34 @@ public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> fa
     public async Task<ulong[]> ActiveGuildsAsync(CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        var ids = await db.Database.SqlQueryRaw<decimal>(
-            """SELECT guild_id AS "Value" FROM public.guild_data WHERE bot_present""").ToListAsync(ct);
-        return ids.Select(id => (ulong)id).ToArray();
+        return await db.GuildData.AsNoTracking()
+            .Where(guild => guild.BotPresent)
+            .Select(guild => guild.GuildId)
+            .ToArrayAsync(ct);
     }
 
     /// <inheritdoc />
     public async Task<long> BeginAsync(ulong guildId, CancellationToken ct)
     {
         await using var db = await factory.CreateDbContextAsync(ct);
-        var versions = await db.Database.SqlQuery<long>($"""
-            INSERT INTO public.guild_data AS g (guild_id, bot_present, membership_generation)
-            VALUES ({(decimal)guildId}, false, 1)
-            ON CONFLICT (guild_id) DO UPDATE SET membership_generation = g.membership_generation + 1
-            RETURNING membership_generation AS "Value"
-            """).ToListAsync(ct);
-        return versions.Single();
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await LockGuildAsync(db, guildId, ct);
+
+        var (guild, inserted) = await db.GetOrInsertAsync(
+            row => row.GuildId == guildId,
+            new GuildDataEntity { GuildId = guildId, BotPresent = false, MembershipGeneration = 1 },
+            GuildRepository.PrimaryKey,
+            ct
+        );
+
+        if (!inserted)
+        {
+            guild.MembershipGeneration = checked(guild.MembershipGeneration + 1);
+            await db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
+        return guild.MembershipGeneration;
     }
 
     /// <inheritdoc />
@@ -34,71 +47,110 @@ public sealed class GuildMembershipStore(IDbContextFactory<IdentityDbContext> fa
     {
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (!await ClaimAsync(db, guildId, generation, false, ct))
+
+        await LockGuildAsync(db, guildId, ct);
+
+        if (!await ClaimAsync(db, guildId, generation, present: false, ct))
         {
             return false;
         }
 
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"DELETE FROM public.user_guilds WHERE guild_id = {(decimal)guildId}", ct);
+        await db.UserGuilds.Where(membership => membership.GuildId == guildId)
+            .ExecuteDeleteAsync(ct);
+
         await transaction.CommitAsync(ct);
         return true;
     }
 
     /// <inheritdoc />
     public async Task<bool> ReplaceAsync(
-        ulong guildId, long generation, string name, string? iconHash, ulong ownerId,
-        IReadOnlyDictionary<ulong, ulong> permissionsByUser, CancellationToken ct)
+        ulong guildId,
+        long generation,
+        string name,
+        string? iconHash,
+        ulong ownerId,
+        IReadOnlyDictionary<ulong, ulong> permissionsByUser,
+        CancellationToken ct
+    )
     {
-        var ids = new decimal[permissionsByUser.Count];
-        var permissions = new decimal[ids.Length];
-        var index = 0;
-        foreach (var (id, flags) in permissionsByUser)
-        {
-            ids[index] = id;
-            permissions[index++] = flags;
-        }
-
+        var ids = permissionsByUser.Keys.ToArray();
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        if (!await ClaimAsync(db, guildId, generation, true, ct))
+
+        await LockGuildAsync(db, guildId, ct);
+
+        if (!await ClaimAsync(db, guildId, generation, present: true, ct))
         {
             return false;
         }
 
-        // Do not create mobile identities for Discord members. Only the intersection is stored.
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO public.user_guilds AS m
-                (discord_user_id, guild_id, name, icon_hash, permissions, is_owner, last_seen_at_utc)
-            SELECT u.discord_user_id, {(decimal)guildId}, {name}, {iconHash}::text, v.flags,
-                   u.discord_user_id = {(decimal)ownerId}, now()
-            FROM unnest({ids}::numeric[], {permissions}::numeric[]) AS v(user_id, flags)
-            JOIN public.mobile_app_users u ON u.discord_user_id = v.user_id
-            ORDER BY u.discord_user_id
-            ON CONFLICT (discord_user_id, guild_id) DO UPDATE SET
-                name = EXCLUDED.name, icon_hash = EXCLUDED.icon_hash,
-                permissions = EXCLUDED.permissions, is_owner = EXCLUDED.is_owner, last_seen_at_utc = now()
-            WHERE (m.name, m.icon_hash, m.permissions, m.is_owner)
-                IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.icon_hash, EXCLUDED.permissions, EXCLUDED.is_owner)
-            """, ct);
+        // Only registered mobile users may become members. The guild lock fences concurrent OAuth reconciliation.
+        var registered = await db.MobileAppUsers.AsNoTracking()
+            .Where(user => ids.Contains(user.DiscordUserId))
+            .OrderBy(user => user.DiscordUserId)
+            .Select(user => user.DiscordUserId)
+            .ToListAsync(ct);
+        var memberships = await db.UserGuilds.Where(member => member.GuildId == guildId && ids.Contains(member.DiscordUserId))
+            .ToDictionaryAsync(member => member.DiscordUserId, ct);
+        var now = DateTimeOffset.UtcNow;
 
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            DELETE FROM public.user_guilds m
-            WHERE m.guild_id = {(decimal)guildId}
-                AND NOT EXISTS (SELECT 1 FROM unnest({ids}::numeric[]) AS v(id) WHERE v.id = m.discord_user_id)
-            """, ct);
+        foreach (var userId in registered)
+        {
+            var permissions = permissionsByUser[userId];
+            var isOwner = userId == ownerId;
+
+            if (!memberships.TryGetValue(userId, out var member))
+            {
+                member = new UserGuildEntity { DiscordUserId = userId, GuildId = guildId };
+                db.UserGuilds.Add(member);
+            }
+            else if (member.Name == name
+                && member.IconHash == iconHash
+                && member.Permissions == permissions
+                && member.IsOwner == isOwner)
+            {
+                continue;
+            }
+
+            member.Name = name;
+            member.IconHash = iconHash;
+            member.Permissions = permissions;
+            member.IsOwner = isOwner;
+            member.LastSeenAtUtc = now;
+        }
+
+        await db.SaveChangesAsync(ct);
+        await db.UserGuilds.Where(member => member.GuildId == guildId && !ids.Contains(member.DiscordUserId))
+            .ExecuteDeleteAsync(ct);
+
         await transaction.CommitAsync(ct);
         return true;
     }
 
-    // Consume a generation exactly once, inside the same transaction as the roster change.
-    private static async Task<bool> ClaimAsync(
-        IdentityDbContext db, ulong guildId, long generation, bool present, CancellationToken ct)
+    /// <summary>Coordinates exclusive roster writes with the shared locks held during OAuth reconciliation.</summary>
+    private static Task LockGuildAsync(IdentityDbContext db, ulong guildId, CancellationToken ct)
     {
-        return await db.Database.ExecuteSqlInterpolatedAsync($"""
-            UPDATE public.guild_data
-            SET bot_present = {present}, membership_generation = membership_generation + 1
-            WHERE guild_id = {(decimal)guildId} AND membership_generation = {generation}
-            """, ct) == 1;
+        var key = unchecked((long)guildId);
+        return db.CurrentRole().Select(role => Pg.TransactionLock(key) != null)
+            .SingleAsync(ct);
+    }
+
+    /// <summary>Consumes a generation exactly once within the transaction that changes the roster.</summary>
+    private static async Task<bool> ClaimAsync(
+        IdentityDbContext db,
+        ulong guildId,
+        long generation,
+        bool present,
+        CancellationToken ct
+    )
+    {
+        var changed = await db.GuildData.Where(guild => guild.GuildId == guildId && guild.MembershipGeneration == generation)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(guild => guild.BotPresent, present)
+                    .SetProperty(guild => guild.MembershipGeneration, guild => guild.MembershipGeneration + 1),
+                ct
+            );
+
+        return changed == 1;
     }
 }

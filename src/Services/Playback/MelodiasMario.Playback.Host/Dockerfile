@@ -13,6 +13,7 @@ COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Iden
 RUN dotnet restore "src/Services/Playback/MelodiasMario.Playback.Host/MelodiasMario.Playback.Host.csproj"
 COPY ["src/Services/Playback/MelodiasMario.Playback.Core/", "src/Services/Playback/MelodiasMario.Playback.Core/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Contracts/", "src/Services/Playback/MelodiasMario.Playback.Contracts/"]
+COPY ["src/BuildingBlocks/PostgreSql/", "src/BuildingBlocks/PostgreSql/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Persistence/", "src/Services/Playback/MelodiasMario.Playback.Persistence/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Infrastructure/", "src/Services/Playback/MelodiasMario.Playback.Infrastructure/"]
 COPY ["src/Services/Playback/MelodiasMario.Playback.Host/", "src/Services/Playback/MelodiasMario.Playback.Host/"]

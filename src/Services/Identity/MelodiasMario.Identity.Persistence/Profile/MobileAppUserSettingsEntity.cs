@@ -1,5 +1,6 @@
 namespace MelodiasMario.Identity.Persistence.Profile;
 
+/// <summary>Initializes optional settings to the same defaults as the Identity schema.</summary>
 internal sealed class MobileAppUserSettingsEntity
 {
     public ulong DiscordUserId
@@ -20,17 +21,11 @@ internal sealed class MobileAppUserSettingsEntity
         set;
     } = string.Empty;
 
-    public bool HapticFeedbackEnabled
-    {
-        get;
-        set;
-    }
+    /// <summary>Enabled by default for a newly created mobile profile.</summary>
+    public bool HapticFeedbackEnabled { get; set; } = true;
 
-    public bool SoundEffectsEnabled
-    {
-        get;
-        set;
-    }
+    /// <summary>Enabled by default for a newly created mobile profile.</summary>
+    public bool SoundEffectsEnabled { get; set; } = true;
 
     public bool TelemetryEnabled
     {

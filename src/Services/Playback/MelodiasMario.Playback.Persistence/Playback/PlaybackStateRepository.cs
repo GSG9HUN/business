@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace MelodiasMario.Playback.Persistence.Playback;
 
 /// <summary>
-/// Reads and mutates playback state state using short-lived contexts from the injected EF factory.
+/// Reads and mutates playback state using short-lived contexts from the injected EF factory.
 /// </summary>
 /// <param name = "dbContextFactory">The injected factory used to create a fresh context for each operation or transaction attempt.</param>
 public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbContextFactory) : IPlaybackStateRepository
@@ -29,7 +29,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
 
         try
         {
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.SingleOrDefaultAsync(row => row.GuildId == guildId, cancellationToken);
 
             if (state is null || state.QueueItemId != queueItemId || state.CurrentTrackIdentifier is null)
             {
@@ -67,7 +67,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         try
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.SingleOrDefaultAsync(row => row.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {
@@ -107,8 +107,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
 
-            var state = await dbContext.GuildPlaybackStates
-                .FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.SingleOrDefaultAsync(row => row.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {
@@ -150,49 +149,31 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
 
-        var state = await dbContext.GuildPlaybackStates.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
+        var states = dbContext.GuildPlaybackStates.AsNoTracking()
+            .Where(state => state.GuildId == guildId)
+            .Select(PlaybackStateReader.Projection);
+        var existing = await states.SingleOrDefaultAsync(cancellationToken);
 
-        if (state is null)
+        if (existing is not null)
         {
-            var now = DateTimeOffset.UtcNow;
-            state = new GuildPlaybackStateEntity
-            {
-                GuildId = guildId,
-                IsRepeating = false,
-                IsRepeatingList = false,
-                IsPaused = false,
-                PositionSeconds = 0,
-                PositionUpdatedAtUtc = null,
-                CurrentTrackIdentifier = null,
-                UpdatedAtUtc = now
-            };
-            dbContext.GuildPlaybackStates.Add(state);
-
-            var inserted = await PostgreSqlConcurrencyHelper.SaveChangesIgnoringUniqueViolationAsync(dbContext, cancellationToken);
-
-            if (!inserted)
-            {
-                state = await dbContext.GuildPlaybackStates.AsNoTracking()
-                    .FirstAsync(s => s.GuildId == guildId, cancellationToken);
-            }
+            return existing;
         }
 
-        return new PlaybackStateRecord(
-            guildId,
-            state.IsRepeating,
-            state.IsRepeatingList,
-            state.CurrentTrackIdentifier,
-            state.QueueItemId,
-            state.UpdatedAtUtc,
-            state.IsPaused,
-            state.PositionSeconds,
-            state.PositionUpdatedAtUtc,
-            state.VolumePercent,
-            state.AudioEffectsJson,
-            state.SkipVoteCount,
-            state.SkipVotesRequired,
-            state.SkipVotesUpdatedAtUtc);
+        var state = new GuildPlaybackStateEntity
+        {
+            GuildId = guildId,
+            IsRepeating = false,
+            IsRepeatingList = false,
+            IsPaused = false,
+            PositionSeconds = 0,
+            PositionUpdatedAtUtc = null,
+            CurrentTrackIdentifier = null,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.GuildPlaybackStates.Add(state);
+        var inserted = await PostgreSqlConcurrencyHelper.SaveChangesIgnoringUniqueViolationAsync(dbContext, cancellationToken);
+
+        return inserted ? PlaybackStateReader.ToRecord(state) : await states.SingleAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -205,7 +186,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
 
-            var state = await dbContext.GuildPlaybackStates.FirstOrDefaultAsync(s => s.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.SingleOrDefaultAsync(row => row.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {
@@ -249,8 +230,7 @@ public class PlaybackStateRepository(IDbContextFactory<PlaybackDbContext> dbCont
         {
             await dbContext.EnsureGuildExistsAsync(guildId, cancellationToken);
 
-            var state = await dbContext.GuildPlaybackStates
-                .FirstOrDefaultAsync(playbackState => playbackState.GuildId == guildId, cancellationToken);
+            var state = await dbContext.GuildPlaybackStates.SingleOrDefaultAsync(row => row.GuildId == guildId, cancellationToken);
 
             if (state is null)
             {

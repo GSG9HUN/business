@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using MelodiasMario.Playback.Core.AudioEffects;
 using MelodiasMario.Playback.Core.AudioEffects.Models;
 using MelodiasMario.Playback.Persistence.Database;
@@ -11,6 +12,9 @@ namespace MelodiasMario.Playback.Persistence.AudioEffects;
 public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> factory)
     : IAudioEffectPresetRepository
 {
+    private static readonly Expression<Func<FilterPresetEntity, FilterPresetRecord>> Projection = preset =>
+        new FilterPresetRecord(preset.Name, preset.SchemaVersion, preset.DefinitionJson, preset.UpdatedBy, preset.UpdatedAtUtc);
+
     /// <inheritdoc />
     public async Task<int> CountAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
@@ -53,9 +57,10 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
     public async Task<FilterPresetRecord?> GetAsync(ulong guildId, string name, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var item = await db.FilterPresets.AsNoTracking()
-            .SingleOrDefaultAsync(value => value.GuildId == guildId && value.Name == name, cancellationToken);
-        return item is null ? null : Map(item);
+        return await db.FilterPresets.AsNoTracking()
+            .Where(preset => preset.GuildId == guildId && preset.Name == name)
+            .Select(Projection)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -63,15 +68,13 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        var items = await db.FilterPresets.AsNoTracking()
+        return await db.FilterPresets.AsNoTracking()
             .Where(item => item.GuildId == guildId)
             .OrderBy(item => item.Name)
             .Skip(checked((page - IAudioEffectPresetRepository.FirstPage) * IAudioEffectPresetRepository.PageSize))
             .Take(IAudioEffectPresetRepository.PageSize)
+            .Select(Projection)
             .ToListAsync(cancellationToken);
-
-        return items.Select(Map)
-            .ToArray();
     }
 
     /// <inheritdoc />
@@ -79,24 +82,17 @@ public sealed class FilterPresetRepository(IDbContextFactory<PlaybackDbContext> 
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, token) =>
         {
-            var item = await db.FilterPresets.SingleOrDefaultAsync(
-                value => value.GuildId == guildId && value.Name == name, token);
+            var deleted = await db.FilterPresets.Where(preset => preset.GuildId == guildId && preset.Name == name)
+                .ExecuteDeleteAsync(token);
 
-            if (item is null)
+            if (deleted == 0)
             {
                 return false;
             }
-
-            db.FilterPresets.Remove(item);
-            await db.SaveChangesAsync(token);
 
             await PlaybackRealtimeNotifier.NotifyAudioEffectPresetsUpdatedAsync(db, guildId, token);
 
             return true;
         }, cancellationToken);
     }
-
-    /// <summary>Maps tracked values to the SDK-independent contract.</summary>
-    private static FilterPresetRecord Map(FilterPresetEntity item) =>
-        new(item.Name, item.SchemaVersion, item.DefinitionJson, item.UpdatedBy, item.UpdatedAtUtc);
 }

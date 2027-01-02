@@ -16,6 +16,7 @@ using Xunit;
 
 namespace MelodiasMario.Identity.Tests.Persistence;
 
+/// <summary>Exercises the Identity runtime role against its deployed tables.</summary>
 public sealed class IdentityDatabaseTests : IClassFixture<IdentityDatabaseFixture>
 {
     private readonly IdentityDatabaseFixture _identityDatabaseFixture;
@@ -34,6 +35,7 @@ public sealed class IdentityDatabaseTests : IClassFixture<IdentityDatabaseFixtur
             services.AddIdentityPersistence("Host=localhost;Database=dc_bot;Username=fixture"));
     }
 
+    /// <summary>Includes the guild revision projection while excluding tables owned by other services.</summary>
     [Fact]
     public async Task IdentityDbContext_ContainsOnlyOwnerTables()
     {
@@ -44,6 +46,7 @@ public sealed class IdentityDatabaseTests : IClassFixture<IdentityDatabaseFixtur
 
         var actualTables = dbContext.Model.GetEntityTypes()
             .Select(entity => entity.GetTableName())
+            .OfType<string>()
             .OrderBy(table => table)
             .ToArray();
 
@@ -51,6 +54,7 @@ public sealed class IdentityDatabaseTests : IClassFixture<IdentityDatabaseFixtur
         {
             "guild_data",
             "guild_language_preferences",
+            "guild_list_revisions",
             "guild_premium_audit",
             "mobile_app_sessions",
             "mobile_app_user_settings",

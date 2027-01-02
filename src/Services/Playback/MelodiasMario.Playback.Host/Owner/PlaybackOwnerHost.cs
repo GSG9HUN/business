@@ -1,6 +1,6 @@
 using MelodiasMario.InternalHttp.Constants;
-using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.MusicSettings;
+using MelodiasMario.Playback.Core.MusicSettings.UseCases;
 using MelodiasMario.Playback.Core.Queue;
 using MelodiasMario.Playback.Core.Status;
 using MelodiasMario.Playback.Core.Views;
@@ -9,7 +9,6 @@ using MelodiasMario.Playback.Host.Constants;
 using MelodiasMario.Playback.Host.Runtime.Music.Lifecycle.Recovery;
 using MelodiasMario.Playback.Host.Security;
 using MelodiasMario.Playback.Infrastructure.Clients;
-using MelodiasMario.Playback.Persistence.MusicSettings;
 
 namespace MelodiasMario.Playback.Host.Owner;
 
@@ -50,8 +49,7 @@ public static class PlaybackOwnerHost
         builder.Services.AddSingleton<IGuildStatusReader>(services.GetRequiredService<IGuildBotStatusRepository>());
         builder.Services.AddSingleton<IGuildSettingsReader>(services.GetRequiredService<GetGuildSettingsUseCase>());
         IdentityGrantSource.Register(builder.Services, config);
-        builder.Services.AddSingleton<IPremiumGrantRepository>(new PremiumGrantRepository(connection))
-            .AddSingleton<RefreshPremiumGrantsUseCase>()
+        builder.Services.AddSingleton<RefreshPremiumGrantsUseCase>()
             .AddHealthChecks();
 
         await using var app = builder.Build();

@@ -12,19 +12,25 @@ namespace MelodiasMario.Playback.Persistence.Messaging;
 /// </summary>
 public static class OutboxRepository
 {
-    private const int RetainedEvents = 1024;
     private const int PageSize = 128;
-    private const string PlaybackChannel = "playback_state_updates";
 
-    /// <summary>
-    /// Appends an event within the caller's mutation transaction.
-    /// </summary>
-    internal static Task AppendInvalidationAsync(DbContext db, ulong guildId, string channel, string eventName, CancellationToken cancellationToken) =>
-        InsertAsync(db, guildId, channel, eventName, null, null, cancellationToken);
+    /// <summary>Records a state change that clients must reload from the owning service.</summary>
+    internal static Task AppendInvalidationAsync(
+        DbContext db,
+        ulong guildId,
+        string channel,
+        string eventName,
+        CancellationToken cancellationToken
+    )
+    {
+        var entry = CreateStateEvent(guildId, channel, eventName);
+        return PlaybackOutboxWriter.AppendAsync(db, entry, cancellationToken);
+    }
 
+    /// <summary>Records the command lifecycle without exposing the original request payload.</summary>
     internal static Task AppendCommandAsync(DbContext db, BotControlCommandRecord command, CancellationToken ct)
     {
-        var name = command.State switch
+        var eventName = command.State switch
         {
             BotControlCommandState.Pending => BotControlEventNames.BotControlCommandCreated,
             BotControlCommandState.Started => BotControlEventNames.BotControlCommandStarted,
@@ -32,129 +38,92 @@ public static class OutboxRepository
             BotControlCommandState.Failed => BotControlEventNames.BotControlCommandFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(command))
         };
-        return InsertAsync(db, command.GuildId, "bot_control_command_updates", name, command with
+
+        var entry = new PlaybackOutboxEntity
         {
-            PayloadJson = null
-        }, null, ct);
+            GuildId = command.GuildId,
+            EventId = Guid.NewGuid(),
+            Channel = OutboxStreamResolver.CommandChannel,
+            EventName = eventName,
+            CommandJson = JsonSerializer.Serialize(command with { PayloadJson = null })
+        };
+
+        return PlaybackOutboxWriter.AppendAsync(db, entry, ct);
     }
 
-    internal static Task AppendVolumeAsync(DbContext db, ulong guildId, VolumeChangedPayload volume, CancellationToken ct) =>
-        InsertAsync(db, guildId, PlaybackChannel, PlaybackEventNames.VolumeChanged, null, JsonSerializer.Serialize(volume, JsonSerializerOptions.Web), ct);
-
-    internal static Task AppendRepeatAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct) =>
-        InsertAsync(db, guildId, PlaybackChannel, PlaybackEventNames.RepeatModeChanged, null, JsonSerializer.Serialize(repeat, JsonSerializerOptions.Web), ct);
-
-    internal static Task AppendRestartAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct) =>
-        InsertAsync(db, guildId, PlaybackChannel, PlaybackEventNames.PlaybackRestarted, null, JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
-
-    internal static Task AppendPositionAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, bool seek, CancellationToken ct)
+    /// <summary>Publishes the confirmed volume on its independent stream.</summary>
+    internal static Task AppendVolumeAsync(DbContext db, ulong guildId, VolumeChangedPayload volume, CancellationToken ct)
     {
-        var name = seek ? PlaybackEventNames.PlaybackPositionChanged : state.IsPaused
-                ? PlaybackEventNames.PlaybackPaused
-                : PlaybackEventNames.PlaybackResumed;
-
-        return InsertAsync(db, guildId, PlaybackChannel, name, null,
-            JsonSerializer.Serialize(state, JsonSerializerOptions.Web), ct);
+        return AppendPlaybackAsync(db, guildId, PlaybackEventNames.VolumeChanged, volume, ct);
     }
 
-    /// <summary>Stores the origin in the same transaction as its change. Lifecycle records keep their own command payload.</summary>
-    private static async Task InsertAsync(
+    /// <summary>Publishes the confirmed repeat mode.</summary>
+    internal static Task AppendRepeatAsync(DbContext db, ulong guildId, RepeatModeChangedPayload repeat, CancellationToken ct)
+    {
+        return AppendPlaybackAsync(db, guildId, PlaybackEventNames.RepeatModeChanged, repeat, ct);
+    }
+
+    /// <summary>Publishes the playback state after restarting the track.</summary>
+    internal static Task AppendRestartAsync(DbContext db, ulong guildId, PlaybackStateChangedPayload state, CancellationToken ct)
+    {
+        return AppendPlaybackAsync(db, guildId, PlaybackEventNames.PlaybackRestarted, state, ct);
+    }
+
+    /// <summary>Distinguishes seeking from pausing or resuming at the reported position.</summary>
+    internal static Task AppendPositionAsync(
         DbContext db,
         ulong guildId,
-        string channel,
-        string eventName,
-        BotControlCommandRecord? command,
-        string? payloadJson,
-        CancellationToken cancellationToken
+        PlaybackStateChangedPayload state,
+        bool seek,
+        CancellationToken ct
     )
     {
-        if (!db.Database.IsRelational())
+        var eventName = (seek, state.IsPaused) switch
         {
-            return;
-        }
+            (true, _) => PlaybackEventNames.PlaybackPositionChanged,
+            (false, true) => PlaybackEventNames.PlaybackPaused,
+            (false, false) => PlaybackEventNames.PlaybackResumed
+        };
 
-        if (db.Database.CurrentTransaction is null)
+        return AppendPlaybackAsync(db, guildId, eventName, state, ct);
+    }
+
+    /// <summary>Serializes typed state payloads with the web contract shared by realtime clients.</summary>
+    private static Task AppendPlaybackAsync<TPayload>(
+        DbContext db,
+        ulong guildId,
+        string eventName,
+        TPayload payload,
+        CancellationToken ct
+    )
+    {
+        var entry = CreateStateEvent(guildId, OutboxStreamResolver.PlaybackChannel, eventName);
+        entry.PayloadJson = JsonSerializer.Serialize(payload, JsonSerializerOptions.Web);
+        return PlaybackOutboxWriter.AppendAsync(db, entry, ct);
+    }
+
+    /// <summary>Correlates state changes with the originating operation for the same guild.</summary>
+    private static PlaybackOutboxEntity CreateStateEvent(ulong guildId, string channel, string eventName)
+    {
+        return new PlaybackOutboxEntity
         {
-            throw new InvalidOperationException("A playback event must share the mutation transaction.");
-        }
-
-        var guild = (decimal)guildId;
-
-        var originOperationId = command is null ? CommandEventScope.OriginFor(guildId) : null;
-        var stream = OutboxStreamResolver.Resolve(channel, eventName);
-
-        var commandJson = command is null
-            ? null
-            : JsonSerializer.Serialize(command);
-
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            WITH head AS (
-                INSERT INTO public.playback_streams (
-                    guild_id,
-                    version
-                )
-                VALUES ({guild}, 1)
-                ON CONFLICT (guild_id)
-                DO UPDATE SET
-                    version = playback_streams.version + 1
-                RETURNING guild_id, version
-            ),
-            stream_head AS (
-                INSERT INTO public.playback_stream_versions (
-                    guild_id,
-                    stream,
-                    version
-                )
-                SELECT
-                    h.guild_id,
-                    CAST({stream} AS text),
-                    1
-                FROM head h
-                WHERE CAST({stream} AS text) IS NOT NULL
-                ON CONFLICT (guild_id, stream)
-                DO UPDATE SET
-                    version = playback_stream_versions.version + 1
-                RETURNING version
-            ),
-            prune AS (
-                DELETE FROM public.playback_outbox o
-                USING head h
-                WHERE o.guild_id = h.guild_id
-                    AND o.version <= h.version - {RetainedEvents}
-            )
-            INSERT INTO public.playback_outbox (
-                guild_id,
-                version,
-                event_id,
-                channel,
-                event_name,
-                command_json,
-                payload_json,
-                stream_version,
-                origin_operation_id
-            )
-            SELECT
-                h.guild_id,
-                h.version,
-                {Guid.NewGuid()},
-                {channel},
-                {eventName},
-                CAST({commandJson} AS text),
-                CAST({payloadJson} AS jsonb),
-                s.version,
-                CAST({originOperationId} AS text)
-            FROM head h
-            LEFT JOIN stream_head s ON TRUE;
-            """,
-            cancellationToken
-        );
+            GuildId = guildId,
+            EventId = Guid.NewGuid(),
+            Channel = channel,
+            EventName = eventName,
+            OriginOperationId = CommandEventScope.OriginFor(guildId)
+        };
     }
 
     /// <summary>
     /// Reads a consistent outbox page and its current stream revisions.
     /// </summary>
-    public static async Task<(long Head, IReadOnlyList<OutboxEntry> Events, long PlaybackVersion, long QueueVersion)> ReadAsync(DbContext db, ulong guildId, long? after, CancellationToken cancellationToken)
+    public static async Task<(long Head, IReadOnlyList<OutboxEntry> Events, long PlaybackVersion, long QueueVersion)> ReadAsync(
+        DbContext db,
+        ulong guildId,
+        long? after,
+        CancellationToken cancellationToken
+    )
     {
         var guild = (decimal)guildId;
 
@@ -174,32 +143,28 @@ public static class OutboxRepository
         return (head.Version, events, head.PlaybackVersion, head.QueueVersion);
     }
 
+    /// <summary>Reads both stream revisions even when no guild head has been written yet.</summary>
     private static Task<OutboxHead> ReadHeadAsync(DbContext db, decimal guildId, CancellationToken cancellationToken)
     {
-        return db.Database.SqlQuery<OutboxHead>(
-            $"""
-            SELECT
-                COALESCE((
-                    SELECT version
-                    FROM public.playback_streams
-                    WHERE guild_id = {guildId}
-                ), 0) AS "Version",
+        var revisions = db.Set<PlaybackStreamVersionEntity>()
+            .AsNoTracking()
+            .Where(revision => revision.GuildId == guildId);
 
-                COALESCE((
-                    SELECT version
-                    FROM public.playback_stream_versions
-                    WHERE guild_id = {guildId}
-                        AND stream = {PlaybackRealtimeStreams.Playback}
-                ), 0) AS "PlaybackVersion",
-
-                COALESCE((
-                    SELECT version
-                    FROM public.playback_stream_versions
-                    WHERE guild_id = {guildId}
-                        AND stream = {PlaybackRealtimeStreams.Queue}
-                ), 0) AS "QueueVersion"
-            """
-        ).SingleAsync(cancellationToken);
+        return db.Set<PlaybackStreamEntity>()
+            .AsNoTracking()
+            .Where(head => head.GuildId == guildId)
+            .Select(head => (long?)head.Version)
+            .DefaultIfEmpty()
+            .Select(head => new OutboxHead(
+                head ?? 0L,
+                revisions.Where(revision => revision.Stream == PlaybackRealtimeStreams.Playback)
+                    .Select(revision => revision.Version)
+                    .FirstOrDefault(),
+                revisions.Where(revision => revision.Stream == PlaybackRealtimeStreams.Queue)
+                    .Select(revision => revision.Version)
+                    .FirstOrDefault()
+            ))
+            .SingleAsync(cancellationToken);
     }
 
     /// <summary>Reads committed events with their original operation IDs in guild order.</summary>
@@ -210,23 +175,21 @@ public static class OutboxRepository
         CancellationToken cancellationToken
     )
     {
-        return await db.Database.SqlQuery<OutboxEntry>(
-            $"""
-            SELECT
-                version AS "Version",
-                event_id AS "EventId",
-                channel AS "Channel",
-                event_name AS "EventName",
-                command_json AS "CommandJson",
-                payload_json::text AS "PayloadJson",
-                stream_version AS "StreamVersion",
-                origin_operation_id AS "OriginOperationId"
-            FROM public.playback_outbox
-            WHERE guild_id = {guildId}
-                AND version > {cursor}
-            ORDER BY version
-            LIMIT {PageSize}
-            """
-        ).ToListAsync(cancellationToken);
+        return await db.Set<PlaybackOutboxEntity>()
+            .AsNoTracking()
+            .Where(entry => entry.GuildId == guildId && entry.Version > cursor)
+            .OrderBy(entry => entry.Version)
+            .Take(PageSize)
+            .Select(entry => new OutboxEntry(
+                entry.Version,
+                entry.EventId,
+                entry.Channel,
+                entry.EventName,
+                entry.CommandJson,
+                entry.PayloadJson,
+                entry.StreamVersion,
+                entry.OriginOperationId
+            ))
+            .ToListAsync(cancellationToken);
     }
 }

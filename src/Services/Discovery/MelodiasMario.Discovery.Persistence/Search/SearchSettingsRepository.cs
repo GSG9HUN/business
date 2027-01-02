@@ -1,27 +1,42 @@
 using MelodiasMario.Discovery.Core.Search;
-using Npgsql;
+using MelodiasMario.Discovery.Persistence.Database;
+using MelodiasMario.PostgreSql;
+using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Discovery.Persistence.Search;
 
-/// <summary>Single-statement writes preserve concurrent first-use and the full Discord identifier range.</summary>
-public sealed class SearchSettingsRepository(NpgsqlDataSource dataSource) : ISearchSettingsRepository
+/// <summary>Stores the search picker preference for each Discord user.</summary>
+public sealed class SearchSettingsRepository(IDbContextFactory<DiscoveryDbContext> contextFactory) : ISearchSettingsRepository
 {
+    private const string PrimaryKey = "user_music_settings_pkey";
+
+    /// <inheritdoc />
     public async Task<bool> GetPickerAsync(ulong userId, CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand(
-            "SELECT search_picker_enabled FROM public.user_music_settings WHERE user_id = $1");
-        command.Parameters.AddWithValue((decimal)userId);
-        return await command.ExecuteScalarAsync(cancellationToken) is true;
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.UserMusicSettings.AsNoTracking()
+            .Where(settings => settings.UserId == (decimal)userId)
+            .Select(settings => settings.SearchPickerEnabled)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task SetPickerAsync(ulong userId, bool enabled, CancellationToken cancellationToken)
     {
-        await using var command = dataSource.CreateCommand("""
-            INSERT INTO public.user_music_settings(user_id, search_picker_enabled) VALUES ($1, $2)
-            ON CONFLICT (user_id) DO UPDATE SET search_picker_enabled = EXCLUDED.search_picker_enabled
-            """);
-        command.Parameters.AddWithValue((decimal)userId);
-        command.Parameters.AddWithValue(enabled);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var (preference, _) = await db.GetOrInsertAsync(
+            row => row.UserId == (decimal)userId,
+            new UserMusicSettingsEntity { UserId = userId, SearchPickerEnabled = enabled },
+            PrimaryKey,
+            cancellationToken
+        );
+
+        if (preference.SearchPickerEnabled == enabled)
+        {
+            return;
+        }
+
+        preference.SearchPickerEnabled = enabled;
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

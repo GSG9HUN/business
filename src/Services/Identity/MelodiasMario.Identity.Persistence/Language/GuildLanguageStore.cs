@@ -1,5 +1,6 @@
 using MelodiasMario.Identity.Core.Language;
 using MelodiasMario.Identity.Persistence.Database;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Language;
@@ -7,6 +8,7 @@ namespace MelodiasMario.Identity.Persistence.Language;
 /// <summary>Stores Discord guild preferences independently of mobile profile settings.</summary>
 public sealed class GuildLanguageStore : IGuildLanguageRepository
 {
+    private const string PrimaryKey = "guild_language_preferences_pkey";
     private readonly IDbContextFactory<IdentityDbContext> _identityDbContextFactory;
 
     public GuildLanguageStore(IDbContextFactory<IdentityDbContext> identityDbContextFactory)
@@ -24,16 +26,24 @@ public sealed class GuildLanguageStore : IGuildLanguageRepository
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task SaveAsync(ulong guildId, string language, CancellationToken cancellationToken)
     {
-        await using var identityDbContext = await _identityDbContextFactory.CreateDbContextAsync(cancellationToken);
-        await identityDbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO guild_language_preferences (guild_id, language_code)
-            VALUES ({(decimal)guildId}, {language})
-            ON CONFLICT (guild_id) DO UPDATE SET language_code = excluded.language_code, updated_at_utc = now()
-            WHERE guild_language_preferences.language_code IS DISTINCT FROM excluded.language_code
-            """,
-            cancellationToken);
+        await using var db = await _identityDbContextFactory.CreateDbContextAsync(cancellationToken);
+        var (preference, _) = await db.GetOrInsertAsync(
+            row => row.GuildId == guildId,
+            new GuildLanguagePreferenceEntity { GuildId = guildId, LanguageCode = language },
+            PrimaryKey,
+            cancellationToken
+        );
+
+        if (preference.LanguageCode == language)
+        {
+            return;
+        }
+
+        preference.LanguageCode = language;
+        preference.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
     }
 }

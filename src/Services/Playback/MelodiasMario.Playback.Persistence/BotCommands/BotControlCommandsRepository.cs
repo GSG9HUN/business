@@ -1,9 +1,11 @@
+using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using MelodiasMario.Playback.Core.BotCommands;
 using MelodiasMario.Playback.Persistence.Database;
 using MelodiasMario.Playback.Persistence.Messaging;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.BotCommands;
@@ -16,6 +18,27 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
 {
     private const string WorkerWakeUpChannel = "bot_control_commands";
 
+    private static readonly Expression<Func<BotControlCommandEntity, BotControlCommandRecord>> Projection = entity =>
+        new BotControlCommandRecord(
+            entity.CommandId,
+            entity.GuildId,
+            entity.UserId,
+            entity.Type,
+            entity.Status,
+            entity.PayloadJson,
+            entity.ErrorMessage,
+            entity.CreatedAtUtc,
+            entity.ClaimedAtUtc,
+            entity.CompletedAtUtc,
+            entity.ResultJson
+        )
+        {
+            OriginOperationId = entity.OriginOperationId,
+            PlaylistSavedCount = entity.PlaylistSavedCount
+        };
+
+    private static readonly Func<BotControlCommandEntity, BotControlCommandRecord> MapToRecord = Projection.Compile();
+
     /// <inheritdoc/>
     public async Task<BotControlCommandRecord?> GetByCommandIdAsync(string commandId, CancellationToken cancellationToken)
     {
@@ -25,10 +48,11 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var entity = await dbContext.Set<BotControlCommandEntity>().AsNoTracking()
-            .FirstOrDefaultAsync(command => command.CommandId == commandId, cancellationToken);
-
-        return entity is null ? null : MapToRecord(entity);
+        return await dbContext.Set<BotControlCommandEntity>()
+            .AsNoTracking()
+            .Where(command => command.CommandId == commandId)
+            .Select(Projection)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -69,8 +93,9 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
                 id = new Guid(hash.AsSpan(0, 16));
                 // Serialize concurrent first attempts before checking the primary key at READ COMMITTED.
 
-                await dbContext.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT pg_advisory_xact_lock({BitConverter.ToInt64(hash)});", cancellationToken);
+                var lockKey = BitConverter.ToInt64(hash);
+                await dbContext.CurrentRole().Select(role => Pg.TransactionLock(lockKey) != null)
+                    .SingleAsync(cancellationToken);
                 var existing = await dbContext.Set<BotControlCommandEntity>().FindAsync([id.ToString()], cancellationToken);
 
                 if (existing is not null)
@@ -123,13 +148,12 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        var commands = await dbContext.Set<BotControlCommandEntity>().AsNoTracking()
+        return await dbContext.Set<BotControlCommandEntity>()
+            .AsNoTracking()
             .Where(command => command.Status == BotControlCommandState.Started)
             .OrderBy(command => command.ClaimedAtUtc ?? command.CreatedAtUtc)
+            .Select(Projection)
             .ToListAsync(cancellationToken);
-
-        return commands.Select(MapToRecord)
-            .ToList();
     }
 
     /// <inheritdoc/>
@@ -187,21 +211,25 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
 
         try
         {
-            var command = await db.Set<BotControlCommandEntity>()
-                .FromSql($"SELECT * FROM bot_control_commands WHERE command_id = {commandId} FOR UPDATE")
-                .SingleAsync(cancellationToken);
+            var commands = db.Set<BotControlCommandEntity>()
+                .Where(command => command.CommandId == commandId);
+            var completedAt = DateTimeOffset.UtcNow;
+            var changed = await commands.Where(command => command.Status == BotControlCommandState.Started)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(command => command.Status, status)
+                        .SetProperty(command => command.ErrorMessage, errorMessage)
+                        .SetProperty(command => command.ResultJson, resultJson)
+                        .SetProperty(command => command.CompletedAtUtc, completedAt),
+                    cancellationToken
+                );
 
-            if (command.Status != BotControlCommandState.Started)
+            if (changed != 1)
             {
                 throw new InvalidOperationException("Only a claimed command can be completed.");
             }
 
-            command.Status = status;
-            command.ErrorMessage = errorMessage;
-            command.ResultJson = resultJson;
-            command.CompletedAtUtc = DateTimeOffset.UtcNow;
-
-            await db.SaveChangesAsync(cancellationToken);
+            var command = await commands.AsNoTracking()
+                .SingleAsync(cancellationToken);
             await NotifyCommandUpdatedAsync(db, command, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -222,7 +250,8 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
     private static Task NotifyWorkerAsync(TContext dbContext, CancellationToken cancellationToken)
     {
         return dbContext.Database.IsRelational()
-            ? dbContext.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_notify({WorkerWakeUpChannel}, '');", cancellationToken)
+            ? dbContext.CurrentRole().Select(role => Pg.Notify(WorkerWakeUpChannel, string.Empty) != null)
+                .SingleAsync(cancellationToken)
             : Task.CompletedTask;
     }
 
@@ -252,27 +281,5 @@ public class BotControlCommandsRepository<TContext>(IDbContextFactory<TContext> 
         {
             return false;
         }
-    }
-
-    /// <summary>Restores worker-only origin metadata without changing the public command response.</summary>
-    private static BotControlCommandRecord MapToRecord(BotControlCommandEntity entity)
-    {
-        return new BotControlCommandRecord(
-            entity.CommandId,
-            entity.GuildId,
-            entity.UserId,
-            entity.Type,
-            entity.Status,
-            entity.PayloadJson,
-            entity.ErrorMessage,
-            entity.CreatedAtUtc,
-            entity.ClaimedAtUtc,
-            entity.CompletedAtUtc,
-            entity.ResultJson
-        )
-        {
-            OriginOperationId = entity.OriginOperationId,
-            PlaylistSavedCount = entity.PlaylistSavedCount
-        };
     }
 }

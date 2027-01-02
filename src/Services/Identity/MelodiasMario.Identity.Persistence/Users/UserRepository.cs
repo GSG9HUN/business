@@ -5,6 +5,7 @@ using MelodiasMario.Identity.Core.Users.Models;
 using MelodiasMario.Identity.Persistence.Database;
 using MelodiasMario.Identity.Persistence.Guilds;
 using MelodiasMario.Identity.Persistence.Profile;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Users;
@@ -14,6 +15,9 @@ namespace MelodiasMario.Identity.Persistence.Users;
 /// </summary>
 public sealed class UserRepository : IUserRepository, ILoginUserRepository, IRequesterNameReader
 {
+    private const string PrimaryKey = "mobile_app_users_pkey";
+    private const int HighPartShift = 32;
+
     /// <inheritdoc />
     public async Task<IReadOnlyDictionary<ulong, string>> GetNamesAsync(ulong[] userIds, CancellationToken cancellationToken)
     {
@@ -33,14 +37,12 @@ public sealed class UserRepository : IUserRepository, ILoginUserRepository, IReq
         _dbContextFactory = dbContextFactory;
     }
 
-    public async Task<UserProfile?> GetUserAsync(
-        ulong discordUserId,
-        CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<UserProfile?> GetUserAsync(ulong discordUserId, CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await dbContext.MobileAppUsers
-            .AsNoTracking()
+        return await dbContext.MobileAppUsers.AsNoTracking()
             .Where(user => user.DiscordUserId == discordUserId)
             .Select(user => new UserProfile(
                 user.DiscordUserId,
@@ -48,8 +50,9 @@ public sealed class UserRepository : IUserRepository, ILoginUserRepository, IReq
                 user.GlobalName,
                 user.AvatarHash,
                 user.CreatedAtUtc,
-                user.LastLoginAtUtc))
-            .FirstOrDefaultAsync(cancellationToken);
+                user.LastLoginAtUtc
+            ))
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task SynchronizeAsync(
@@ -70,53 +73,75 @@ public sealed class UserRepository : IUserRepository, ILoginUserRepository, IReq
             cancellationToken);
     }
 
-    private static async Task UpsertUserAsync(
-        IdentityDbContext dbContext,
-        DiscordLoginUser user,
-        CancellationToken cancellationToken)
+    /// <summary>Updates an existing login or inserts the first profile, retrying a concurrent first login.</summary>
+    private static async Task UpsertUserAsync(IdentityDbContext dbContext, DiscordLoginUser user, CancellationToken cancellationToken)
     {
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO mobile_app_users (discord_user_id, username, global_name, avatar_hash)
-            VALUES ({(decimal)user.DiscordUserId}, {user.Username}, {user.GlobalName}, {user.Avatar})
-            ON CONFLICT (discord_user_id) DO UPDATE SET
-                username = EXCLUDED.username,
-                global_name = EXCLUDED.global_name,
-                avatar_hash = EXCLUDED.avatar_hash,
-                last_login_at_utc = now()
-            """,
-            cancellationToken);
+        var users = dbContext.MobileAppUsers.Where(row => row.DiscordUserId == user.DiscordUserId);
+
+        bool inserted;
+
+        do
+        {
+            var updated = await UpdateLoginAsync(users, user, cancellationToken);
+
+            if (updated != 0)
+            {
+                return;
+            }
+
+            var profile = new MobileAppUserEntity
+            {
+                DiscordUserId = user.DiscordUserId,
+                Username = user.Username,
+                GlobalName = user.GlobalName,
+                AvatarHash = user.Avatar
+            };
+
+            inserted = await dbContext.TryInsertAsync(profile, PrimaryKey, cancellationToken);
+        } while (!inserted);
     }
 
+    /// <summary>Replaces all Discord profile fields from the same login, including cleared names or avatars.</summary>
+    private static Task<int> UpdateLoginAsync(
+        IQueryable<MobileAppUserEntity> users,
+        DiscordLoginUser user,
+        CancellationToken cancellationToken
+    )
+    {
+        return users.ExecuteUpdateAsync(
+            setters => setters.SetProperty(row => row.Username, user.Username)
+                .SetProperty(row => row.GlobalName, user.GlobalName)
+                .SetProperty(row => row.AvatarHash, user.Avatar)
+                .SetProperty(row => row.LastLoginAtUtc, row => DateTimeOffset.UtcNow),
+            cancellationToken
+        );
+    }
+
+    /// <summary>Serializes one user's logins and holds shared guild locks until the membership transaction commits.</summary>
     private static async Task SynchronizeGuildsAsync(
         IdentityDbContext dbContext,
         ulong discordUserId,
         IReadOnlyList<DiscordLoginGuild> guilds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        var incomingGuilds = guilds
-            .GroupBy(guild => guild.GuildId)
+        var incomingGuilds = guilds.GroupBy(guild => guild.GuildId)
             .ToDictionary(group => group.Key, group => group.Last());
-
         var incomingGuildIds = incomingGuilds.Keys.ToArray();
-
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var high = unchecked((int)(discordUserId >> HighPartShift));
+        var low = unchecked((int)discordUserId);
+        await dbContext.CurrentRole().Select(role => Pg.PairLock(high, low) != null)
+            .SingleAsync(cancellationToken);
 
-        // Serialize reconciliation for this user; never treat an unknown guild as a membership.
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT 1 FROM mobile_app_users WHERE discord_user_id = {(decimal)discordUserId} FOR NO KEY UPDATE",
-            cancellationToken);
+        await LockGuildsAsync(dbContext, incomingGuildIds, cancellationToken);
 
-        // Lock the participating guilds until commit. A concurrent bot removal must
-        // either finish before this read or delete the memberships after this login.
-        var ids = incomingGuildIds.Select(id => (decimal)id).ToArray();
-        var rows = await dbContext.Database.SqlQuery<decimal>($"""
-            SELECT guild_id AS "Value" FROM public.guild_data
-            WHERE bot_present AND guild_id = ANY({ids})
-            ORDER BY guild_id FOR SHARE
-            """).ToListAsync(cancellationToken);
-        var knownGuildIds = rows.Select(id => (ulong)id).ToArray();
-
+        // A separate READ COMMITTED statement sees any bot removal that completed while waiting for the lock.
+        var knownGuildIds = await dbContext.GuildData.AsNoTracking()
+            .Where(guild => guild.BotPresent && incomingGuildIds.Contains(guild.GuildId))
+            .OrderBy(guild => guild.GuildId)
+            .Select(guild => guild.GuildId)
+            .ToArrayAsync(cancellationToken);
         var knownGuildIdSet = knownGuildIds.ToHashSet();
         var existingMemberships = await dbContext.UserGuilds
             .Where(membership => membership.DiscordUserId == discordUserId)
@@ -158,6 +183,18 @@ public sealed class UserRepository : IUserRepository, ILoginUserRepository, IReq
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>Uses the same one-key lock space as the bot roster writer. Signed conversion preserves all ID bits.</summary>
+    private static async Task LockGuildsAsync(IdentityDbContext db, ulong[] guildIds, CancellationToken cancellationToken)
+    {
+        var keys = guildIds.Select(id => unchecked((long)id))
+            .ToArray();
+        await db.CurrentRole().Select(role => Pg.LockKey(keys))
+            .Distinct()
+            .OrderBy(key => key)
+            .Select(key => Pg.SharedLock(key) != null)
+            .ToListAsync(cancellationToken);
     }
 
     private static void ApplyGuildMetadata(

@@ -18,6 +18,16 @@ Each database owner has its own Core, Contracts, Infrastructure and Persistence 
 
 Run `node tools/architecture/check-project-dependencies.mjs --self-check` from the repository root to inspect MSBuild project references. Cross-service calls can reference the other owner's Contracts project. The shared InternalHttp project is available to adapters and hosts. Run `dotnet test tests/Architecture` to check solution membership, isolated projects, deployment paths and realtime contracts.
 
+## Database access
+
+The four database owners use EF Core with the Npgsql provider and register context factories in Persistence. Discovery uses `DiscoveryDbContext` for favorites, revision history and search preferences. Identity and Discovery create a context per operation. Playlist repositories share the factory's scoped `PlaylistDbContext` so writes, receipts and advisory locks use one transaction. Playback uses a fresh context per retry and maps its outbox in both the command and runtime contexts.
+
+Read paths project only the required fields. Queue recovery and guild membership changes use conditional updates within the existing serializable or guild-generation transaction. Playback reads the stream head and event page under repeatable read. Playlists reads both in a single left join.
+
+All application reads and writes use typed EF queries, tracked inserts and edits, or set-based mutations. Preference edits use change tracking. Conditional writes, multi-column replacements and bulk updates use a single database statement. A concurrent first insert is retried only for the expected unique constraint. Login reconciliation takes a user lock and ordered shared guild locks. Roster writes take the corresponding exclusive guild lock before checking the generation. Playback serializes outbox appends per guild and shares the original transaction and connection with a separate EF change tracker.
+
+[PostgreSQL mappings](../../src/BuildingBlocks/PostgreSql) provide typed session functions for locks, operation origins, readiness checks and notifications. The lease rejects reconnection after losing its unpooled session. Only the dedicated command listener uses a native `LISTEN` subscription. Deployment SQL in [migrations](../../deploy/migrations) remains the schema authority. Deploy all Identity writers together so they use the same locking protocol.
+
 ## Request paths
 
 An arrow points from the caller to the service it contacts. The four application-to-application routes out of MobileGateway use signed HTTP. Responses travel back on the same connection.

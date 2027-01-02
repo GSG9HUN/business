@@ -10,20 +10,22 @@ namespace MelodiasMario.Playback.Persistence.Lifecycle;
 public sealed class PersistentVoiceRepository(
     IDbContextFactory<PlaybackDbContext> factory) : IPersistentVoiceRepository
 {
+    /// <inheritdoc />
     public async Task<TwentyFourSevenSettingsRecord> GetTwentyFourSevenSettingsAsync(
         ulong guildId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         await using var dbContext = await factory.CreateDbContextAsync(cancellationToken);
 
-        var settings = await dbContext.GuildData
-            .AsNoTracking()
+        var settings = await dbContext.GuildData.AsNoTracking()
             .Where(guild => guild.GuildId == guildId)
             .Select(guild => new TwentyFourSevenSettingsRecord(
                 guild.IsTwentyFourSevenEnabled,
                 guild.PreferredVoiceChannelId,
-                guild.PreferredTextChannelId))
-            .FirstOrDefaultAsync(cancellationToken);
+                guild.PreferredTextChannelId
+            ))
+            .SingleOrDefaultAsync(cancellationToken);
 
         return settings ?? new TwentyFourSevenSettingsRecord(false, null, null);
     }

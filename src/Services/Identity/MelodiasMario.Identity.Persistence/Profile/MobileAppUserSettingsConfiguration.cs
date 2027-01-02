@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace MelodiasMario.Identity.Persistence.Profile;
 
+/// <summary>Maps the profile defaults used when a user first signs in.</summary>
 internal sealed class MobileAppUserSettingsConfiguration : IEntityTypeConfiguration<MobileAppUserSettingsEntity>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<MobileAppUserSettingsEntity> builder)
     {
         builder.ToTable("mobile_app_user_settings", table =>
@@ -24,12 +26,14 @@ internal sealed class MobileAppUserSettingsConfiguration : IEntityTypeConfigurat
         builder.Property(entity => entity.LanguageCode)
             .HasColumnName("language_code")
             .HasMaxLength(10)
+            .HasSentinel(string.Empty)
             .HasDefaultValue("en")
             .IsRequired();
 
         builder.Property(entity => entity.Theme)
             .HasColumnName("theme")
             .HasMaxLength(20)
+            .HasSentinel(string.Empty)
             .HasDefaultValue("system")
             .IsRequired();
 

@@ -4,6 +4,7 @@ using MelodiasMario.Playback.Persistence.Database.Configurations;
 using MelodiasMario.Playback.Persistence.MusicSettings;
 using MelodiasMario.Playback.Persistence.Queue.Entities;
 using MelodiasMario.Playback.Persistence.Status;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playback.Persistence.Database;
@@ -22,14 +23,21 @@ public sealed class PlaybackDbContext(DbContextOptions<PlaybackDbContext> option
     public DbSet<GuildMusicSettingsEntity> GuildMusicSettings => Set<GuildMusicSettingsEntity>();
     public DbSet<FilterPresetEntity> FilterPresets => Set<FilterPresetEntity>();
 
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ConfigurePostgreSql();
+        modelBuilder.ApplyConfiguration(new SchemaMigrationConfiguration());
         modelBuilder.ApplyConfiguration(new GuildDataConfiguration());
+        modelBuilder.ApplyConfiguration(new LavalinkOwnerConfiguration());
         modelBuilder.ApplyConfiguration(new GuildPlaybackStateConfiguration());
         modelBuilder.ApplyConfiguration(new GuildQueueItemConfiguration());
         modelBuilder.ApplyConfiguration(new PlaybackBatchConfiguration());
         modelBuilder.ApplyConfiguration(new PlaybackBatchItemConfiguration());
         modelBuilder.ApplyConfiguration(new BotControlCommandsConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaybackStreamConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaybackStreamVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaybackOutboxConfiguration());
         modelBuilder.ApplyConfiguration(new GuildBotStatusConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new GuildMusicControlSettingsConfiguration());

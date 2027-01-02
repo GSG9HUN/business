@@ -56,10 +56,11 @@ public sealed class QueueRepository : IQueueRepository
     public async Task<IReadOnlyList<QueueItemRecord>> GetDisplayItemsAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var currentId = await dbContext.GuildPlaybackStates.Where(state => state.GuildId == guildId
-                && state.CurrentTrackIdentifier != null)
+        var currentId = await dbContext.GuildPlaybackStates.AsNoTracking()
+            .Where(state => state.GuildId == guildId && state.CurrentTrackIdentifier != null)
             .Select(state => state.QueueItemId)
-            .FirstOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken);
+
         return await QueueQueries.GetDisplayItemsAsync(dbContext.GuildQueueItems, guildId, currentId, cancellationToken);
     }
 
@@ -115,37 +116,39 @@ public sealed class QueueRepository : IQueueRepository
     public async Task<QueueItemRecord?> GetPreviousItemAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var entity = await (
-            from playback in dbContext.GuildPlaybackStates.AsNoTracking()
-            join current in dbContext.GuildQueueItems.AsNoTracking() on playback.QueueItemId equals current.Id
-            join currentItem in dbContext.PlaybackBatchItems.AsNoTracking() on current.BatchItemId equals currentItem.Id
-            from candidateItem in dbContext.PlaybackBatchItems.AsNoTracking()
-            join candidate in dbContext.GuildQueueItems.AsNoTracking() on candidateItem.Id equals candidate.BatchItemId
-            where playback.GuildId == guildId
-            && current.GuildId == guildId
-            && current.State == QueueItemState.Playing
-            && current.BatchId == playback.ActiveBatchId
-            && currentItem.BatchId == playback.ActiveBatchId
-            && candidateItem.BatchId == currentItem.BatchId
-            && !candidateItem.IsRemoved
-            && candidateItem.Position < currentItem.Position
-            && candidate.GuildId == guildId
-            && candidate.BatchId == current.BatchId
-            && (candidate.State == QueueItemState.Played
-            || candidate.State == QueueItemState.Skipped)
-            orderby candidateItem.Position descending, candidate.Id descending
-            select candidate).FirstOrDefaultAsync(cancellationToken);
+        var batchItems = dbContext.GuildQueueItems.AsNoTracking()
+            .Where(item => item.GuildId == guildId)
+            .Join(
+                dbContext.PlaybackBatchItems.AsNoTracking(),
+                item => item.BatchItemId,
+                batch => (long?)batch.Id,
+                (item, batch) => new { Item = item, batch.BatchId, batch.Position, batch.IsRemoved }
+            )
+            .Where(entry => entry.Item.BatchId == entry.BatchId);
 
-        return entity is null ? null : QueueItemMapper.ToRecord(entity);
+        var playback = dbContext.GuildPlaybackStates.AsNoTracking()
+            .Where(state => state.GuildId == guildId);
+        var playing = batchItems.Where(entry => entry.Item.State == QueueItemState.Playing)
+            .Where(entry => playback.Any(state => state.QueueItemId == entry.Item.Id && state.ActiveBatchId == entry.BatchId));
+
+        return await batchItems.Where(entry => !entry.IsRemoved)
+            .Where(entry => entry.Item.State == QueueItemState.Played || entry.Item.State == QueueItemState.Skipped)
+            .Where(entry => playing.Any(current => current.BatchId == entry.BatchId && entry.Position < current.Position))
+            .OrderByDescending(entry => entry.Position)
+            .ThenByDescending(entry => entry.Item.Id)
+            .Select(entry => entry.Item)
+            .Select(QueueItemMapper.Projection)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
     public async Task<QueueItemRecord?> GetByIdAsync(long queueItemId, CancellationToken cancellationToken = default)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var entity = await dbContext.GuildQueueItems.AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == queueItemId, cancellationToken);
-        return entity is null ? null : QueueItemMapper.ToRecord(entity);
+        return await dbContext.GuildQueueItems.AsNoTracking()
+            .Where(item => item.Id == queueItemId)
+            .Select(QueueItemMapper.Projection)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -349,7 +352,10 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<PendingPlaybackStart>> GetPendingStartsAsync(ulong? guildId = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PendingPlaybackStart>> GetPendingStartsAsync(
+        ulong? guildId = null,
+        CancellationToken cancellationToken = default
+    )
     {
         await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         var query = db.GuildQueueItems.AsNoTracking()
@@ -360,12 +366,17 @@ public sealed class QueueRepository : IQueueRepository
             query = query.Where(item => item.GuildId == guildId.Value);
         }
 
-        var rows = await query.OrderBy(item => item.GuildId)
+        return await query.OrderBy(item => item.GuildId)
             .ThenBy(item => item.Id)
-            .Select(item => new { item.GuildId, item.Id, item.PlaybackOperationId, item.PlaybackNodeAddress, item.PlaybackNodeSessionId, item.PlaybackTransportConfirmed })
+            .Select(item => new PendingPlaybackStart(
+                item.GuildId,
+                item.Id,
+                item.PlaybackOperationId.GetValueOrDefault(),
+                item.PlaybackNodeAddress,
+                item.PlaybackNodeSessionId,
+                item.PlaybackTransportConfirmed
+            ))
             .ToListAsync(cancellationToken);
-        return rows.Select(item => new PendingPlaybackStart(item.GuildId, item.Id, item.PlaybackOperationId.GetValueOrDefault(), item.PlaybackNodeAddress, item.PlaybackNodeSessionId, item.PlaybackTransportConfirmed))
-            .ToList();
     }
 
     /// <inheritdoc/>
@@ -403,7 +414,12 @@ public sealed class QueueRepository : IQueueRepository
     }
 
     /// <inheritdoc/>
-    public Task<bool> ResolveDisconnectedStartAsync(ulong guildId, long queueItemId, Guid operationId, CancellationToken cancellationToken = default)
+    public Task<bool> ResolveDisconnectedStartAsync(
+        ulong guildId,
+        long queueItemId,
+        Guid operationId,
+        CancellationToken cancellationToken = default
+    )
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(_dbContextFactory, async (db, ct) =>
         {
@@ -426,25 +442,14 @@ public sealed class QueueRepository : IQueueRepository
                 return false;
             }
 
-            var crossedItems = await db.GuildQueueItems.Where(q => q.GuildId == guildId
-                    && q.Id != queueItemId
-                    && q.PlaybackOperationId == operationId
-                    && q.State == QueueItemState.Skipped
-                    && q.StartPreviousState == QueueItemState.Queued)
-                .ToListAsync(ct);
-
-            foreach (var crossed in crossedItems)
-            {
-                if (!item.PlaybackTransportConfirmed)
-                {
-                    crossed.State = QueueItemState.Queued;
-                    crossed.SkippedAtUtc = null;
-                    crossed.PlaybackOperationId = crossed.StartPreviousOperationId;
-                }
-
-                crossed.StartPreviousState = null;
-                crossed.StartPreviousOperationId = null;
-            }
+            await QueueClaimService.SettleCrossedItemsAsync(
+                db,
+                guildId,
+                queueItemId,
+                operationId,
+                restore: !item.PlaybackTransportConfirmed,
+                ct
+            );
 
             item.State = QueueItemState.Skipped;
             item.SkippedAtUtc = DateTimeOffset.UtcNow;

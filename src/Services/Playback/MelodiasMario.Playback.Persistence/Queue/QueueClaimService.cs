@@ -42,12 +42,15 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
 
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, ct) =>
         {
-            var pending = await db.GuildQueueItems.SingleOrDefaultAsync(q => q.GuildId == guildId && q.State == QueueItemState.Starting, ct);
+            var pending = await db.GuildQueueItems.AsNoTracking()
+                .Where(item => item.GuildId == guildId && item.State == QueueItemState.Starting)
+                .Select(QueueItemMapper.Projection)
+                .SingleOrDefaultAsync(ct);
 
             if (pending is not null)
             {
                 return pending.PlaybackOperationId == operationId && (queueItemId is null || queueItemId == pending.Id)
-                    ? new QueueClaimResult(QueueClaimStatus.Claimed, new QueueStartClaim(operationId, QueueItemMapper.ToRecord(pending)))
+                    ? new QueueClaimResult(QueueClaimStatus.Claimed, new QueueStartClaim(operationId, pending))
                     : new QueueClaimResult(QueueClaimStatus.Busy);
             }
 
@@ -137,7 +140,8 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
         bool clearSourceMetadata = false,
         TimeSpan? initialPosition = null,
         bool initiallyPaused = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, ct) =>
         {
@@ -161,29 +165,15 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
             }
 
             var now = DateTimeOffset.UtcNow;
-            var previous = await db.GuildQueueItems.Where(q => q.GuildId == guildId
-                && q.Id != queueItemId
-                && q.State == QueueItemState.Playing)
-                .ToListAsync(ct);
-
-            foreach (var old in previous)
-            {
-                old.State = QueueItemState.Skipped;
-                old.SkippedAtUtc = now;
-            }
-
-            var crossedItems = await db.GuildQueueItems.Where(q => q.GuildId == guildId
-                    && q.Id != queueItemId
-                    && q.PlaybackOperationId == operationId
-                    && q.State == QueueItemState.Skipped
-                    && q.StartPreviousState == QueueItemState.Queued)
-                .ToListAsync(ct);
-
-            foreach (var crossed in crossedItems)
-            {
-                crossed.StartPreviousState = null;
-                crossed.StartPreviousOperationId = null;
-            }
+            await SettleCrossedItemsAsync(db, guildId, queueItemId, operationId, restore: false, ct);
+            await db.GuildQueueItems.Where(previous => previous.GuildId == guildId
+                    && previous.Id != queueItemId
+                    && previous.State == QueueItemState.Playing)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(previous => previous.State, QueueItemState.Skipped)
+                        .SetProperty(previous => previous.SkippedAtUtc, now),
+                    ct
+                );
 
             item.State = QueueItemState.Playing;
             item.StartPreviousState = null;
@@ -249,7 +239,13 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
     /// <param name = "skip">Whether the released attempt is skipped instead of restoring its earlier queue state.</param>
     /// <param name = "cancellationToken">Cancels supported database work and retry backoff; owned rollback uses its own deadline.</param>
     /// <returns>True when the documented check or conditional mutation succeeds; otherwise false.</returns>
-    public Task<bool> ReleaseStartAsync(ulong guildId, long queueItemId, Guid operationId, bool skip, CancellationToken cancellationToken = default)
+    public Task<bool> ReleaseStartAsync(
+        ulong guildId,
+        long queueItemId,
+        Guid operationId,
+        bool skip,
+        CancellationToken cancellationToken = default
+    )
     {
         return PostgreSqlConcurrencyHelper.ExecuteInSerializableTransactionWithRetryAsync(factory, async (db, ct) =>
         {
@@ -263,21 +259,7 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
                 return false;
             }
 
-            var crossedItems = await db.GuildQueueItems.Where(q => q.GuildId == guildId
-                    && q.Id != queueItemId
-                    && q.PlaybackOperationId == operationId
-                    && q.State == QueueItemState.Skipped
-                    && q.StartPreviousState == QueueItemState.Queued)
-                .ToListAsync(ct);
-
-            foreach (var crossed in crossedItems)
-            {
-                crossed.State = QueueItemState.Queued;
-                crossed.SkippedAtUtc = null;
-                crossed.PlaybackOperationId = crossed.StartPreviousOperationId;
-                crossed.StartPreviousState = null;
-                crossed.StartPreviousOperationId = null;
-            }
+            await SettleCrossedItemsAsync(db, guildId, queueItemId, operationId, restore: true, ct);
 
             item.State = skip ? QueueItemState.Skipped : item.StartPreviousState ?? QueueItemState.Queued;
             item.StartPreviousState = null;
@@ -339,5 +321,38 @@ public sealed class QueueClaimService(IDbContextFactory<PlaybackDbContext> facto
 
             return true;
         }, cancellationToken);
+    }
+
+    /// <summary>Restores or finalizes the rows skipped by this operation within the caller's serializable transaction.</summary>
+    internal static Task<int> SettleCrossedItemsAsync(
+        PlaybackDbContext db,
+        ulong guildId,
+        long queueItemId,
+        Guid operationId,
+        bool restore,
+        CancellationToken cancellationToken
+    )
+    {
+        var crossedItems = db.GuildQueueItems.Where(item => item.GuildId == guildId
+            && item.Id != queueItemId
+            && item.PlaybackOperationId == operationId
+            && item.State == QueueItemState.Skipped
+            && item.StartPreviousState == QueueItemState.Queued);
+
+        return crossedItems.ExecuteUpdateAsync(
+            setters =>
+            {
+                if (restore)
+                {
+                    setters.SetProperty(item => item.State, QueueItemState.Queued)
+                        .SetProperty(item => item.SkippedAtUtc, (DateTimeOffset?)null)
+                        .SetProperty(item => item.PlaybackOperationId, item => item.StartPreviousOperationId);
+                }
+
+                setters.SetProperty(item => item.StartPreviousState, (QueueItemState?)null)
+                    .SetProperty(item => item.StartPreviousOperationId, (Guid?)null);
+            },
+            cancellationToken
+        );
     }
 }

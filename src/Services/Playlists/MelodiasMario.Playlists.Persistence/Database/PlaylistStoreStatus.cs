@@ -1,3 +1,4 @@
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playlists.Persistence.Database;
@@ -5,46 +6,60 @@ namespace MelodiasMario.Playlists.Persistence.Database;
 /// <summary>Checks the active database role, migration history, triggers and runtime privileges without writing.</summary>
 public sealed class PlaylistStoreStatus(PlaylistDbContext playlistDbContext)
 {
-    /// <summary>Returns whether the connection is safe to use for playlist writes.</summary>
+    private const string RoleName = "playlist_runtime";
+    private const string DatabaseName = "playlist_db";
+    private const int FirstVersion = 1;
+    private const int LatestVersion = 5;
+    private const char OriginMode = 'O';
+    private const char AlwaysMode = 'A';
+    private const string Playlists = "playlists";
+    private const string Tracks = "playlist_tracks";
+    private const string EventHeads = "playlist_event_heads";
+    private const string Outbox = "playlist_outbox";
+    private const string WritePrivileges = "INSERT,UPDATE,DELETE,TRUNCATE";
+    private static readonly string[] Tables =
+    [
+        Playlists,
+        Tracks,
+        "playlist_snapshot_receipts",
+        "playlist_command_receipts",
+        "playlist_closed_commands"
+    ];
+
+    /// <summary>Requires every migration, both realtime triggers and precisely the expected runtime grants.</summary>
     public async Task<bool> IsReadyAsync(CancellationToken cancellationToken)
     {
-        await playlistDbContext.Database.OpenConnectionAsync(cancellationToken);
+        var triggers = playlistDbContext.Set<DatabaseTrigger>()
+            .Where(trigger => trigger.Mode == OriginMode || trigger.Mode == AlwaysMode);
+        var roles = playlistDbContext.CurrentRole().Where(role => role.Name == RoleName
+            && Pg.CurrentDatabase() == DatabaseName
+            && playlistDbContext.Set<SchemaMigration>()
+                .GroupBy(migration => true)
+                .Any(history => history.Count() == LatestVersion
+                    && history.Min(migration => migration.Version) == FirstVersion
+                    && history.Max(migration => migration.Version) == LatestVersion)
+            && Pg.HasTable(EventHeads, "SELECT")
+            && Pg.HasTable(Outbox, "SELECT")
+            && !Pg.HasTable(EventHeads, WritePrivileges)
+            && !Pg.HasTable(Outbox, WritePrivileges)
+            && triggers.Any(trigger => trigger.TableId == Pg.RelationId(Playlists) && trigger.Name == "playlist_change")
+            && triggers.Any(trigger => trigger.TableId == Pg.RelationId(Tracks) && trigger.Name == "playlist_track_change")
+            && !Pg.HasSchema("public", "CREATE")
+            && !Pg.HasTable("playlist_schema_migrations", WritePrivileges)
+            && Pg.HasSequence("playlists_id_seq", "USAGE")
+            && Pg.HasSequence("playlist_tracks_id_seq", "USAGE"));
 
-        try
+        foreach (var table in Tables)
         {
-            await using var command = playlistDbContext.Database.GetDbConnection()
-                .CreateCommand();
-            command.CommandText = """
-                SELECT current_database() = 'playlist_db' AND current_user = 'playlist_runtime'
-                AND (SELECT array_agg(version ORDER BY version) FROM playlist_schema_migrations) = ARRAY[1,2,3,4,5]
-                AND has_table_privilege(current_user, 'playlist_event_heads', 'SELECT')
-                AND has_table_privilege(current_user, 'playlist_outbox', 'SELECT')
-                AND NOT has_table_privilege(current_user, 'playlist_outbox', 'INSERT,UPDATE,DELETE,TRUNCATE')
-                AND NOT has_table_privilege(current_user, 'playlist_event_heads', 'INSERT,UPDATE,DELETE,TRUNCATE')
-                AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid = 'playlists'::regclass
-                    AND tgname = 'playlist_change' AND tgenabled IN ('O','A'))
-                AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid = 'playlist_tracks'::regclass
-                    AND tgname = 'playlist_track_change' AND tgenabled IN ('O','A'))
-                AND NOT has_schema_privilege(current_user, 'public', 'CREATE')
-                AND NOT has_table_privilege(current_user, 'playlist_schema_migrations', 'INSERT,UPDATE,DELETE,TRUNCATE')
-                AND has_sequence_privilege(current_user, 'playlists_id_seq', 'USAGE')
-                AND has_sequence_privilege(current_user, 'playlist_tracks_id_seq', 'USAGE')
-                AND bool_and(has_table_privilege(current_user, name, 'SELECT')
-                AND has_table_privilege(current_user, name, 'INSERT')
-                AND NOT has_table_privilege(current_user, name, 'TRUNCATE')
-                AND CASE WHEN name IN ('playlists','playlist_tracks')
-                    THEN has_table_privilege(current_user, name, 'UPDATE')
-                    AND has_table_privilege(current_user, name, 'DELETE')
-                        ELSE NOT has_table_privilege(current_user, name, 'UPDATE,DELETE') END)
-                FROM unnest(ARRAY['playlists','playlist_tracks','playlist_snapshot_receipts',
-                    'playlist_command_receipts','playlist_closed_commands']) AS required(name)
-                """;
+            var mutable = table is Playlists or Tracks;
+            roles = roles.Where(role => Pg.HasTable(table, "SELECT")
+                && Pg.HasTable(table, "INSERT")
+                && !Pg.HasTable(table, "TRUNCATE")
+                && (mutable
+                    ? Pg.HasTable(table, "UPDATE") && Pg.HasTable(table, "DELETE")
+                    : !Pg.HasTable(table, "UPDATE,DELETE")));
+        }
 
-            return await command.ExecuteScalarAsync(cancellationToken) is true;
-        }
-        finally
-        {
-            await playlistDbContext.Database.CloseConnectionAsync();
-        }
+        return await roles.AnyAsync(cancellationToken);
     }
 }

@@ -42,21 +42,20 @@ public sealed class AuthSessionRepository : IAuthSessionRepository
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<StoredAuthSession?> GetByRefreshTokenHashAsync(
-        string refreshTokenHash,
-        CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<StoredAuthSession?> GetByRefreshTokenHashAsync(string refreshTokenHash, CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await dbContext.MobileAppSessions
-            .AsNoTracking()
+        return await dbContext.MobileAppSessions.AsNoTracking()
             .Where(session => session.RefreshTokenHash == refreshTokenHash)
             .Select(session => new StoredAuthSession(
                 session.SessionId,
                 session.DiscordUserId,
                 session.RefreshTokenExpiresAtUtc,
-                session.RevokedAtUtc))
-            .FirstOrDefaultAsync(cancellationToken);
+                session.RevokedAtUtc
+            ))
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> RotateRefreshTokenAsync(

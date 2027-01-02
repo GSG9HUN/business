@@ -14,4 +14,7 @@
     <ItemGroup>
         <ProjectReference Include="../MelodiasMario.Playback.Core/MelodiasMario.Playback.Core.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="../../../BuildingBlocks/PostgreSql/*.cs" Link="PostgreSql/%(Filename)%(Extension)" />
+    </ItemGroup>
 </Project>

@@ -60,12 +60,14 @@ public sealed class GuildMusicControlSettingsRepository(IDbContextFactory<Playba
         }, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<bool> GetAutoplayAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
         await using var db = await factory.CreateDbContextAsync(cancellationToken);
-        return await db.GuildMusicSettings.Where(item => item.GuildId == guildId)
+        return await db.GuildMusicSettings.AsNoTracking()
+            .Where(item => item.GuildId == guildId)
             .Select(item => item.AutoplayEnabled)
-            .FirstOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc />

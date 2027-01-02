@@ -1,5 +1,8 @@
 using MelodiasMario.Discovery.Core.Favorites.Models;
+using MelodiasMario.Discovery.Persistence.Database;
 using MelodiasMario.Discovery.Persistence.Favorites;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -39,7 +42,10 @@ public sealed class DiscoveryFavoriteTests
             Password = password
         };
         await using var runtime = NpgsqlDataSource.Create(connection.ConnectionString);
-        var repository = new FavoriteRepository(runtime);
+        var options = new DbContextOptionsBuilder<DiscoveryDbContext>().UseNpgsql(runtime)
+            .Options;
+        var contextFactory = new PooledDbContextFactory<DiscoveryDbContext>(options);
+        var repository = new FavoriteRepository(contextFactory);
         var track = new FavoriteSource("spotify", "123", "original", "Title", "Author");
         var key = track.TrackKey();
         var saves = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ =>

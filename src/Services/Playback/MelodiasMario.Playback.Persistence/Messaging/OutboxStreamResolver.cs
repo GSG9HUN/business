@@ -7,12 +7,15 @@ namespace MelodiasMario.Playback.Persistence.Messaging;
 /// </summary>
 internal static class OutboxStreamResolver
 {
-    private const string PlaybackChannel = "playback_state_updates";
+    /// <summary>Channel shared by playback state and volume events.</summary>
+    internal const string PlaybackChannel = "playback_state_updates";
     private const string QueueChannel = "queue_updates";
     private const string AudioEffectsChannel = "audio_effects_updates";
     private const string ServerSettingsChannel = "server_settings_updates";
     private const string BotStatusChannel = "guild_bot_status_updates";
-    private const string CommandChannel = "bot_control_command_updates";
+
+    /// <summary>Command lifecycle events do not advance a state stream.</summary>
+    internal const string CommandChannel = "bot_control_command_updates";
 
     /// <summary>
     /// Returns null for events that do not represent shared guild state.

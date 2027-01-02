@@ -1,6 +1,7 @@
 using MelodiasMario.Identity.Core.Profile;
 using MelodiasMario.Identity.Core.Profile.Models;
 using MelodiasMario.Identity.Persistence.Database;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Profile;
@@ -10,6 +11,7 @@ namespace MelodiasMario.Identity.Persistence.Profile;
 /// </summary>
 public sealed class ProfileSettingsRepository : IProfileSettingsRepository
 {
+    private const string PrimaryKey = "mobile_app_user_settings_pkey";
     private readonly IDbContextFactory<IdentityDbContext> _dbContextFactory;
 
     public ProfileSettingsRepository(IDbContextFactory<IdentityDbContext> dbContextFactory)
@@ -28,6 +30,7 @@ public sealed class ProfileSettingsRepository : IProfileSettingsRepository
         return await ReadSettingsAsync(dbContext, discordUserId, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<ProfileSettings> PatchAsync(
         ulong discordUserId,
         ProfileSettingsPatch patch,
@@ -39,37 +42,46 @@ public sealed class ProfileSettingsRepository : IProfileSettingsRepository
 
         if (HasChanges(patch))
         {
-            var now = DateTimeOffset.UtcNow;
-
-            await dbContext.MobileAppUserSettings
-                .Where(settings => settings.DiscordUserId == discordUserId)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(settings => settings.LanguageCode, settings => patch.LanguageCode ?? settings.LanguageCode)
-                    .SetProperty(settings => settings.Theme, settings => patch.Theme ?? settings.Theme)
-                    .SetProperty(settings => settings.HapticFeedbackEnabled, settings => patch.HapticFeedbackEnabled ?? settings.HapticFeedbackEnabled)
-                    .SetProperty(settings => settings.SoundEffectsEnabled, settings => patch.SoundEffectsEnabled ?? settings.SoundEffectsEnabled)
-                    .SetProperty(settings => settings.TelemetryEnabled, settings => patch.TelemetryEnabled ?? settings.TelemetryEnabled)
-                    .SetProperty(settings => settings.UpdatedAtUtc, now),
-                    cancellationToken);
+            ApplyPatch(dbContext, discordUserId, patch);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         return await ReadSettingsAsync(dbContext, discordUserId, cancellationToken);
     }
 
-    internal static async Task EnsureExistsAsync(
-        IdentityDbContext dbContext,
-        ulong discordUserId,
-        CancellationToken cancellationToken)
+    /// <summary>Lets PostgreSQL initialize the defaults without overwriting an existing profile.</summary>
+    internal static async Task EnsureExistsAsync(IdentityDbContext dbContext, ulong discordUserId, CancellationToken cancellationToken)
     {
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO mobile_app_user_settings (discord_user_id)
-            VALUES ({(decimal)discordUserId})
-            ON CONFLICT (discord_user_id) DO NOTHING
-            """,
-            cancellationToken);
+        if (await dbContext.MobileAppUserSettings.AnyAsync(row => row.DiscordUserId == discordUserId, cancellationToken))
+        {
+            return;
+        }
+
+        var settings = new MobileAppUserSettingsEntity { DiscordUserId = discordUserId };
+        await dbContext.TryInsertAsync(settings, PrimaryKey, cancellationToken);
     }
 
+    /// <summary>Writes only supplied fields, including explicit default values, without loading a stale snapshot.</summary>
+    private static void ApplyPatch(IdentityDbContext dbContext, ulong discordUserId, ProfileSettingsPatch patch)
+    {
+        var settings = new MobileAppUserSettingsEntity { DiscordUserId = discordUserId };
+        var entry = dbContext.Attach(settings);
+
+        settings.LanguageCode = patch.LanguageCode ?? settings.LanguageCode;
+        settings.Theme = patch.Theme ?? settings.Theme;
+        settings.HapticFeedbackEnabled = patch.HapticFeedbackEnabled ?? settings.HapticFeedbackEnabled;
+        settings.SoundEffectsEnabled = patch.SoundEffectsEnabled ?? settings.SoundEffectsEnabled;
+        settings.TelemetryEnabled = patch.TelemetryEnabled ?? settings.TelemetryEnabled;
+        settings.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        entry.Property(row => row.LanguageCode).IsModified = patch.LanguageCode is not null;
+        entry.Property(row => row.Theme).IsModified = patch.Theme is not null;
+        entry.Property(row => row.HapticFeedbackEnabled).IsModified = patch.HapticFeedbackEnabled.HasValue;
+        entry.Property(row => row.SoundEffectsEnabled).IsModified = patch.SoundEffectsEnabled.HasValue;
+        entry.Property(row => row.TelemetryEnabled).IsModified = patch.TelemetryEnabled.HasValue;
+    }
+
+    /// <summary>Empty patches leave the update timestamp unchanged.</summary>
     private static bool HasChanges(ProfileSettingsPatch patch)
     {
         return patch.LanguageCode is not null

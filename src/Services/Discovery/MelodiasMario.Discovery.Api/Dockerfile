@@ -10,6 +10,7 @@ COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.
 RUN dotnet restore "src/Services/Discovery/MelodiasMario.Discovery.Api/MelodiasMario.Discovery.Api.csproj"
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Core/", "src/Services/Discovery/MelodiasMario.Discovery.Core/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Contracts/", "src/Services/Discovery/MelodiasMario.Discovery.Contracts/"]
+COPY ["src/BuildingBlocks/PostgreSql/", "src/BuildingBlocks/PostgreSql/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Persistence/", "src/Services/Discovery/MelodiasMario.Discovery.Persistence/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/", "src/Services/Discovery/MelodiasMario.Discovery.Infrastructure/"]
 COPY ["src/Services/Discovery/MelodiasMario.Discovery.Api/", "src/Services/Discovery/MelodiasMario.Discovery.Api/"]

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Playlists.Persistence;
 
+/// <summary>Creates idempotent queue snapshots inside the guild write transaction.</summary>
 internal sealed class PlaylistSnapshotRepository(
     PlaylistDbContext db, PlaylistStore playlistStore, PlaylistSnapshotReader playlistSnapshotReader,
     PlaylistTrackLimits limits, GuildWriteTransaction transaction) : IPlaylistSnapshotRepository
@@ -14,12 +15,18 @@ internal sealed class PlaylistSnapshotRepository(
         return playlistSnapshotReader.ReadAsync(guildId, playlistId, name, ct);
     }
 
+    /// <inheritdoc />
     public Task<SnapshotResult> CreateAsync(PlaylistSnapshot snapshot, string fingerprint, CancellationToken ct)
     {
         return transaction.RunAsync(snapshot.GuildId, async premium =>
         {
-            var receipt = await db.Set<SnapshotReceipt>().SingleOrDefaultAsync(item =>
-                item.GuildId == snapshot.GuildId && item.UserId == snapshot.UserId && item.RequestId == snapshot.RequestId, ct);
+            var receipt = await db.Set<SnapshotReceipt>()
+                .AsNoTracking()
+                .Where(item => item.GuildId == snapshot.GuildId
+                    && item.UserId == snapshot.UserId
+                    && item.RequestId == snapshot.RequestId)
+                .Select(item => new { item.Fingerprint, item.PlaylistId })
+                .SingleOrDefaultAsync(ct);
 
             if (receipt is not null)
             {

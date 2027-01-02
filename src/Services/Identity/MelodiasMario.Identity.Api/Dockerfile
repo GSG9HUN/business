@@ -10,6 +10,7 @@ COPY ["src/BuildingBlocks/MelodiasMario.InternalHttp/MelodiasMario.InternalHttp.
 RUN dotnet restore "src/Services/Identity/MelodiasMario.Identity.Api/MelodiasMario.Identity.Api.csproj"
 COPY ["src/Services/Identity/MelodiasMario.Identity.Core/", "src/Services/Identity/MelodiasMario.Identity.Core/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/", "src/Services/Identity/MelodiasMario.Identity.Contracts/"]
+COPY ["src/BuildingBlocks/PostgreSql/", "src/BuildingBlocks/PostgreSql/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Persistence/", "src/Services/Identity/MelodiasMario.Identity.Persistence/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Infrastructure/", "src/Services/Identity/MelodiasMario.Identity.Infrastructure/"]
 COPY ["src/Services/Identity/MelodiasMario.Identity.Api/", "src/Services/Identity/MelodiasMario.Identity.Api/"]

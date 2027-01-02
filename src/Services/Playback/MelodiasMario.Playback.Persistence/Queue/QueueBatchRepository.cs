@@ -61,8 +61,9 @@ public sealed class QueueBatchRepository(IDbContextFactory<PlaybackDbContext> fa
             return false;
         }
 
-        var items = await db.PlaybackBatchItems.Where(x => x.BatchId == batch.Id && !x.IsRemoved)
-            .OrderBy(x => x.Position)
+        var items = await db.PlaybackBatchItems.AsNoTracking()
+            .Where(item => item.BatchId == batch.Id && !item.IsRemoved)
+            .OrderBy(item => item.Position)
             .ToListAsync(token);
 
         if (items.Count == 0)

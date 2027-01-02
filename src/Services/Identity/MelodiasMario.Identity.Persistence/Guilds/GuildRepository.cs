@@ -1,6 +1,7 @@
 using MelodiasMario.Identity.Core.Guilds;
 using MelodiasMario.Identity.Core.Guilds.Models;
 using MelodiasMario.Identity.Persistence.Database;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Guilds;
@@ -10,6 +11,9 @@ namespace MelodiasMario.Identity.Persistence.Guilds;
 /// </summary>
 public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository, IPlaylistAccessReader
 {
+    /// <summary>Unique key shared by concurrent guild initialization paths.</summary>
+    internal const string PrimaryKey = "guild_data_pkey";
+
     private readonly IDbContextFactory<IdentityDbContext> _dbContextFactory;
 
     public GuildRepository(IDbContextFactory<IdentityDbContext> dbContextFactory)
@@ -34,19 +38,15 @@ public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository, 
         return access is null ? null : (access.IsPremium, access.Member, access.PremiumUntilUtc);
     }
 
-    public async Task EnsureGuildExistsAsync(
-        ulong guildId,
-        CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async Task EnsureGuildExistsAsync(ulong guildId, CancellationToken cancellationToken = default)
     {
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO guild_data (guild_id)
-            VALUES ({(decimal)guildId})
-            ON CONFLICT (guild_id) DO NOTHING
-            """,
-            cancellationToken);
+        if (!await db.GuildData.AnyAsync(guild => guild.GuildId == guildId, cancellationToken))
+        {
+            await db.TryInsertAsync(new GuildDataEntity { GuildId = guildId }, PrimaryKey, cancellationToken);
+        }
     }
 
     public async Task<bool> IsPremiumAsync(
@@ -64,24 +64,47 @@ public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository, 
             cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task UpsertPremiumAsync(
         ulong guildId,
         bool isPremium,
         DateTimeOffset? premiumUntilUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var guilds = db.GuildData.Where(guild => guild.GuildId == guildId);
+        var guild = new GuildDataEntity { GuildId = guildId, IsPremium = isPremium, PremiumUntilUtc = premiumUntilUtc };
 
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO guild_data (guild_id, is_premium, premium_until_utc, updated_at_utc)
-            VALUES ({(decimal)guildId}, {isPremium}, {premiumUntilUtc}, now())
-            ON CONFLICT (guild_id) DO UPDATE SET
-                is_premium = EXCLUDED.is_premium,
-                premium_until_utc = EXCLUDED.premium_until_utc,
-                updated_at_utc = EXCLUDED.updated_at_utc
-            """,
-            cancellationToken);
+        bool inserted;
+
+        do
+        {
+            var updated = await UpdatePremiumAsync(guilds, isPremium, premiumUntilUtc, cancellationToken);
+
+            if (updated != 0)
+            {
+                return;
+            }
+
+            inserted = await db.TryInsertAsync(guild, PrimaryKey, cancellationToken);
+        } while (!inserted);
+    }
+
+    /// <summary>Writes the flag and expiry together so concurrent requests cannot mix two entitlements.</summary>
+    private static Task<int> UpdatePremiumAsync(
+        IQueryable<GuildDataEntity> guilds,
+        bool isPremium,
+        DateTimeOffset? premiumUntilUtc,
+        CancellationToken cancellationToken
+    )
+    {
+        return guilds.ExecuteUpdateAsync(
+            setters => setters.SetProperty(row => row.IsPremium, isPremium)
+                .SetProperty(row => row.PremiumUntilUtc, premiumUntilUtc)
+                .SetProperty(row => row.UpdatedAtUtc, row => DateTimeOffset.UtcNow),
+            cancellationToken
+        );
     }
 
     public async Task<IReadOnlyList<GuildMembership>> GetGuildsForUserAsync(
@@ -96,17 +119,14 @@ public sealed class GuildRepository : IGuildRepository, IGuildAccessRepository, 
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<GuildMembership?> GetGuildForUserAsync(
-        ulong discordUserId,
-        ulong guildId,
-        CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<GuildMembership?> GetGuildForUserAsync(ulong discordUserId, ulong guildId, CancellationToken cancellationToken)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var memberships = dbContext.UserGuilds.AsNoTracking()
+            .Where(membership => membership.DiscordUserId == discordUserId && membership.GuildId == guildId);
 
-        return await ProjectMemberships(dbContext.UserGuilds.AsNoTracking()
-                .Where(membership => membership.DiscordUserId == discordUserId
-                    && membership.GuildId == guildId))
-            .FirstOrDefaultAsync(cancellationToken);
+        return await ProjectMemberships(memberships).SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<bool> HasGuildAccessAsync(

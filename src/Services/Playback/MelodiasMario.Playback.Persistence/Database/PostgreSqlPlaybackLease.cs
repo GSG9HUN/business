@@ -1,3 +1,7 @@
+using System.Data.Common;
+using MelodiasMario.PostgreSql;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 
 namespace MelodiasMario.Playback.Persistence.Database;
@@ -5,51 +9,28 @@ namespace MelodiasMario.Playback.Persistence.Database;
 /// <summary>One dedicated PostgreSQL session per owner process. A broken connection ends the runtime.</summary>
 public sealed class PostgreSqlPlaybackLease : IAsyncDisposable
 {
-    private const int EpochOrdinal = 0;
-    private const int OriginOrdinal = 1;
-    private const int SessionIdOrdinal = 2;
-    private const string OriginParameter = "origin";
-    private const string SessionIdParameter = "sid";
-    private const string EpochParameter = "epoch";
     private const int SessionTimeoutSeconds = 5;
     private const int KeepAliveSeconds = 5;
     private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(2);
-    private const string AcquireLock = " AND pg_try_advisory_lock(72626001)";
-    private const string ReadyQuery = """
-                                      SELECT current_database() = 'playback_db'
-                                          AND current_user = 'playback_runtime'
-                                          AND (
-                                              SELECT array_agg(version ORDER BY version)
-                                              FROM public.playback_schema_migrations
-                                          ) = ARRAY[1, 2, 3, 4, 5]
-                                          AND has_table_privilege(to_regclass('public.lavalink_owner'), 'UPDATE')
-                                          AND NOT has_table_privilege(
-                                              'public.playback_schema_migrations',
-                                              'INSERT,UPDATE,DELETE,TRUNCATE'
-                                          )
-                                          AND has_table_privilege(
-                                              'public.bot_control_commands',
-                                              'UPDATE'
-                                          )
-                                          AND has_table_privilege(
-                                              'public.playback_stream_versions',
-                                              'SELECT'
-                                          )
-                                          AND has_table_privilege(
-                                              'public.playback_stream_versions',
-                                              'INSERT'
-                                          )
-                                          AND has_table_privilege(
-                                              'public.playback_stream_versions',
-                                              'UPDATE'
-                                          )
-                                      """;
+    private const long OwnerLock = 72626001;
+    private const int FirstVersion = 1;
+    private const int LatestVersion = 5;
+    private const string DatabaseName = "playback_db";
+    private const string RoleName = "playback_runtime";
+    private const string StreamVersions = "public.playback_stream_versions";
 
     private readonly NpgsqlConnection _session;
+    private readonly DbContextOptions<PlaybackDbContext> _options;
     private readonly SemaphoreSlim _sql = new(1, 1);
 
-    /// <summary>Retains the exact session that acquired the advisory lock.</summary>
-    private PostgreSqlPlaybackLease(NpgsqlConnection session) => _session = session;
+    /// <summary>All operations borrow the already open, unpooled session holding the advisory lock.</summary>
+    private PostgreSqlPlaybackLease(NpgsqlConnection session)
+    {
+        _session = session;
+        _options = new DbContextOptionsBuilder<PlaybackDbContext>().UseNpgsql(session)
+            .AddInterceptors(new LeaseConnectionGuard())
+            .Options;
+    }
 
     /// <summary>Requires the expected database, runtime grants and schema before taking ownership.</summary>
     public static async Task<PostgreSqlPlaybackLease> AcquireAsync(string connectionString, CancellationToken ct)
@@ -66,15 +47,14 @@ public sealed class PostgreSqlPlaybackLease : IAsyncDisposable
         try
         {
             await session.OpenAsync(ct);
-            await using var command = session.CreateCommand();
-            command.CommandText = ReadyQuery + AcquireLock;
+            var lease = new PostgreSqlPlaybackLease(session);
 
-            if (await command.ExecuteScalarAsync(ct) is not true)
+            if (!await lease.CheckSessionAsync(acquire: true, ct))
             {
                 throw new InvalidOperationException("Playback storage is not ready or another host holds the lease.");
             }
 
-            return new PostgreSqlPlaybackLease(session);
+            return lease;
         }
         catch
         {
@@ -84,14 +64,14 @@ public sealed class PostgreSqlPlaybackLease : IAsyncDisposable
     }
 
     /// <summary>Serializes heartbeat and handoff commands on the advisory lock session.</summary>
-    private async Task<T> LockedAsync<T>(Func<NpgsqlCommand, Task<T>> action, CancellationToken ct)
+    private async Task<T> LockedAsync<T>(Func<PlaybackDbContext, Task<T>> action, CancellationToken ct)
     {
         await _sql.WaitAsync(ct);
 
         try
         {
-            await using var command = _session.CreateCommand();
-            return await action(command);
+            await using var db = new PlaybackDbContext(_options);
+            return await action(db);
         }
         finally
         {
@@ -100,40 +80,79 @@ public sealed class PostgreSqlPlaybackLease : IAsyncDisposable
     }
 
     /// <summary>Reads the current handoff epoch and optional owner from the locked session.</summary>
-    public Task<(long Epoch, (Uri Origin, string Id)? Node)> ReadNodeAsync(CancellationToken ct) =>
-        LockedAsync<(long, (Uri Origin, string Id)?)>(async command =>
-        {
-            command.CommandText = "SELECT epoch, origin, session_id FROM public.lavalink_owner WHERE singleton";
-            await using var reader = await command.ExecuteReaderAsync(ct);
-
-            if (!await reader.ReadAsync(ct))
+    public Task<(long Epoch, (Uri Origin, string Id)? Node)> ReadNodeAsync(CancellationToken ct)
+    {
+        return LockedAsync<(long, (Uri Origin, string Id)?)>(
+            async db =>
             {
-                throw new InvalidOperationException("Missing Lavalink ownership record.");
-            }
+                var node = await db.Set<LavalinkOwnerEntity>()
+                    .AsNoTracking()
+                    .Where(owner => owner.Singleton)
+                    .Select(owner => new { owner.Epoch, owner.Origin, owner.SessionId })
+                    .SingleOrDefaultAsync(ct)
+                    ?? throw new InvalidOperationException("Missing Lavalink ownership record.");
 
-            return (reader.GetInt64(EpochOrdinal), reader.IsDBNull(OriginOrdinal) ? null
-                : (new Uri(reader.GetString(OriginOrdinal)), reader.GetString(SessionIdOrdinal)));
-        }, ct);
+                return (node.Epoch, node.Origin is null ? null : (new Uri(node.Origin), node.SessionId!));
+            },
+            ct
+        );
+    }
 
     /// <summary>Commits the next node only when the observed handoff epoch is still current.</summary>
-    public Task CommitNodeAsync(long epoch, Uri origin, string sessionId, CancellationToken ct) =>
-        LockedAsync(async command =>
-        {
-            command.CommandText = """
-                UPDATE public.lavalink_owner SET epoch = epoch + 1, origin = @origin, session_id = @sid
-                WHERE singleton AND epoch = @epoch
-                """;
-            command.Parameters.AddWithValue(OriginParameter, origin.GetLeftPart(UriPartial.Authority));
-            command.Parameters.AddWithValue(SessionIdParameter, sessionId);
-            command.Parameters.AddWithValue(EpochParameter, epoch);
-
-            if (await command.ExecuteNonQueryAsync(ct) != 1)
+    public Task CommitNodeAsync(long epoch, Uri origin, string sessionId, CancellationToken ct)
+    {
+        return LockedAsync(
+            async db =>
             {
-                throw new InvalidOperationException("Lost Lavalink ownership.");
-            }
+                var authority = origin.GetLeftPart(UriPartial.Authority);
+                var changed = await db.Set<LavalinkOwnerEntity>()
+                    .Where(owner => owner.Singleton && owner.Epoch == epoch)
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(owner => owner.Epoch, owner => owner.Epoch + 1)
+                            .SetProperty(owner => owner.Origin, authority)
+                            .SetProperty(owner => owner.SessionId, sessionId),
+                        ct
+                    );
 
-            return true;
-        }, ct);
+                if (changed != 1)
+                {
+                    throw new InvalidOperationException("Lost Lavalink ownership.");
+                }
+
+                return changed;
+            },
+            ct
+        );
+    }
+
+    /// <summary>Checks privileges and migration state. Only the initial check may acquire the session lock.</summary>
+    private Task<bool> CheckSessionAsync(bool acquire, CancellationToken ct)
+    {
+        return LockedAsync(db => CheckStorageAsync(db, acquire, ct), ct);
+    }
+
+    /// <summary>Only a validated runtime role can attempt to acquire the session lock.</summary>
+    private static Task<bool> CheckStorageAsync(PlaybackDbContext db, bool acquire, CancellationToken ct)
+    {
+        var ready = db.CurrentRole().Where(role => Pg.CurrentDatabase() == DatabaseName
+            && role.Name == RoleName
+            && db.Set<SchemaMigration>()
+                .GroupBy(migration => true)
+                .Any(history => history.Count() == LatestVersion
+                    && history.Min(migration => migration.Version) == FirstVersion
+                    && history.Max(migration => migration.Version) == LatestVersion)
+            && Pg.HasTable("public.lavalink_owner", "UPDATE")
+            && !Pg.HasTable("public.playback_schema_migrations", "INSERT,UPDATE,DELETE,TRUNCATE")
+            && Pg.HasTable("public.bot_control_commands", "UPDATE")
+            && Pg.HasTable(StreamVersions, "SELECT")
+            && Pg.HasTable(StreamVersions, "INSERT")
+            && Pg.HasTable(StreamVersions, "UPDATE"));
+
+        return acquire
+            ? ready.Select(role => Pg.TryLease(OwnerLock))
+                .SingleOrDefaultAsync(ct)
+            : ready.AnyAsync(ct);
+    }
 
     /// <summary>Fails when the owner session loses readiness or connectivity.</summary>
     public async Task WatchAsync(CancellationToken ct)
@@ -142,13 +161,7 @@ public sealed class PostgreSqlPlaybackLease : IAsyncDisposable
 
         while (await timer.WaitForNextTickAsync(ct))
         {
-            var ready = await LockedAsync(async command =>
-            {
-                command.CommandText = ReadyQuery;
-                return await command.ExecuteScalarAsync(ct) is true;
-            }, ct);
-
-            if (!ready)
+            if (!await CheckSessionAsync(acquire: false, ct))
             {
                 throw new InvalidOperationException("Playback storage lost readiness.");
             }
@@ -157,4 +170,31 @@ public sealed class PostgreSqlPlaybackLease : IAsyncDisposable
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => _session.DisposeAsync();
+
+    /// <summary>A replacement PostgreSQL session would not hold the advisory lock. Fail before EF can reconnect.</summary>
+    private sealed class LeaseConnectionGuard : DbConnectionInterceptor
+    {
+        private const string LostSession = "Playback lease connection was lost.";
+
+        /// <inheritdoc />
+        public override InterceptionResult ConnectionOpening(
+            DbConnection connection,
+            ConnectionEventData eventData,
+            InterceptionResult result
+        )
+        {
+            throw new InvalidOperationException(LostSession);
+        }
+
+        /// <inheritdoc />
+        public override ValueTask<InterceptionResult> ConnectionOpeningAsync(
+            DbConnection connection,
+            ConnectionEventData eventData,
+            InterceptionResult result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            throw new InvalidOperationException(LostSession);
+        }
+    }
 }

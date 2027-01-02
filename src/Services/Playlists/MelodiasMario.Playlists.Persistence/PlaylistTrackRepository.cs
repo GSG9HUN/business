@@ -144,6 +144,7 @@ internal sealed class PlaylistTrackRepository(
         return limits.CheckImport(total, count);
     }
 
+    /// <summary>Rejects closed commands before checking for an idempotent replay.</summary>
     private async Task<TrackChange?> ReplayAsync(ulong guildId, string? commandId, string type, CancellationToken ct)
     {
         if (commandId is null)
@@ -151,16 +152,19 @@ internal sealed class PlaylistTrackRepository(
             return null;
         }
 
-        var closed = await db.Database.SqlQuery<bool>(
-            $"SELECT EXISTS (SELECT FROM playlist_closed_commands WHERE guild_id = {(decimal)guildId} AND command_id = {commandId}) AS \"Value\"")
-            .SingleAsync(ct);
+        var closed = await db.Set<ClosedCommandEntity>()
+            .AnyAsync(command => command.GuildId == guildId && command.CommandId == commandId, ct);
 
         if (closed)
         {
             throw new PlaylistAdmissionException(409);
         }
 
-        var receipt = await db.Set<CommandReceipt>().SingleOrDefaultAsync(item => item.CommandId == commandId, ct);
+        var receipt = await db.Set<CommandReceipt>()
+            .AsNoTracking()
+            .Where(item => item.CommandId == commandId)
+            .Select(item => new { item.GuildId, item.CommandType, item.SavedCount })
+            .SingleOrDefaultAsync(ct);
 
         if (receipt is null)
         {

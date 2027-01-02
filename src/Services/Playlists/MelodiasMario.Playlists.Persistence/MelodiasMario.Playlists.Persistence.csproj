@@ -10,4 +10,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     </ItemGroup>
+    <ItemGroup>
+        <Compile Include="../../../BuildingBlocks/PostgreSql/*.cs" Link="PostgreSql/%(Filename)%(Extension)" />
+    </ItemGroup>
 </Project>

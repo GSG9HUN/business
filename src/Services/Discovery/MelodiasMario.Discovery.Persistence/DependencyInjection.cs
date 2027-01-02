@@ -3,6 +3,7 @@ using MelodiasMario.Discovery.Core.Search;
 using MelodiasMario.Discovery.Persistence.Database;
 using MelodiasMario.Discovery.Persistence.Favorites;
 using MelodiasMario.Discovery.Persistence.Search;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -30,12 +31,12 @@ public static class DependencyInjection
         }
 
         database.SearchPath = SearchPath;
-        services.AddSingleton(_ => NpgsqlDataSource.Create(database.ConnectionString));
+        services.AddDbContextFactory<DiscoveryDbContext>(options => options.UseNpgsql(database.ConnectionString));
         services.AddSingleton<DiscoveryStoreStatus>();
         services.AddSingleton<ISearchSettingsRepository, SearchSettingsRepository>();
         services.AddSingleton<IFavoriteRevisionReader, FavoriteRevisionReader>();
         services.AddSingleton<IFavoriteRepository>(provider => new FavoriteRepository(
-            provider.GetRequiredService<NpgsqlDataSource>(),
+            provider.GetRequiredService<IDbContextFactory<DiscoveryDbContext>>(),
             () => currentOperation(provider)
         ));
     }

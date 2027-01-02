@@ -27,6 +27,7 @@ public static class PlaybackDatabaseRegistration
     public static IServiceCollection AddPlaybackCommandStorage(this IServiceCollection services, string connection)
     {
         return services.AddDbContextFactory<PlaybackCommandDbContext>(options => options.UseNpgsql(connection))
+            .AddSingleton<IPremiumGrantRepository, PremiumGrantRepository>()
             .AddSingleton<IBotControlCommandsRepository, BotControlCommandsRepository<PlaybackCommandDbContext>>()
             .AddSingleton<IPlaybackEventReader, PlaybackEventReader<PlaybackCommandDbContext>>();
     }

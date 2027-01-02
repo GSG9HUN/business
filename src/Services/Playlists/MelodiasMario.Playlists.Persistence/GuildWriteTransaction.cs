@@ -1,5 +1,6 @@
 using MelodiasMario.Playlists.Core.Playlists;
 using MelodiasMario.Playlists.Persistence.Database;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -12,10 +13,12 @@ internal sealed class GuildWriteTransaction(
     PlaylistWriteOrigin? origin = null
 )
 {
+    /// <summary>Retains the guild advisory lock for the surrounding transaction.</summary>
     internal static Task LockAsync(PlaylistDbContext context, ulong guildId, CancellationToken ct)
     {
         var key = unchecked((long)guildId);
-        return context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({key})", ct);
+        return context.CurrentRole().Select(role => Pg.TransactionLock(key) != null)
+            .SingleAsync(ct);
     }
 
     /// <summary>Sets the origin before any trigger can run, including early saves and bulk deletes.</summary>
@@ -36,10 +39,7 @@ internal sealed class GuildWriteTransaction(
 
             if (origin?.OperationId is { } operationId)
             {
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $"SELECT set_config('melodias.origin_operation_id', {operationId}, true)",
-                    cancellationToken
-                );
+                await db.SetOriginAsync(operationId, cancellationToken);
             }
 
             var result = await write(grant.Premium);

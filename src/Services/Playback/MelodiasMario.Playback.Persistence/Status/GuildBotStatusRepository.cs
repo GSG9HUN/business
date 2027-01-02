@@ -24,7 +24,7 @@ public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbCon
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var guildBotStatusEntity = await db.GuildBotStatus.FirstOrDefaultAsync(x => x.GuildId == guildId, cancellationToken);
+            var guildBotStatusEntity = await db.GuildBotStatus.SingleOrDefaultAsync(status => status.GuildId == guildId, cancellationToken);
 
             if (guildBotStatusEntity is null)
             {
@@ -68,7 +68,7 @@ public class GuildBotStatusRepository(IDbContextFactory<PlaybackDbContext> dbCon
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var guildBotStatusEntity = await db.GuildBotStatus.FirstOrDefaultAsync(x => x.GuildId == guildId, cancellationToken);
+            var guildBotStatusEntity = await db.GuildBotStatus.SingleOrDefaultAsync(status => status.GuildId == guildId, cancellationToken);
 
             if (guildBotStatusEntity is null)
             {

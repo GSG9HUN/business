@@ -1,5 +1,8 @@
 using MelodiasMario.Discovery.Core.Search.UseCases;
+using MelodiasMario.Discovery.Persistence.Database;
 using MelodiasMario.Discovery.Persistence.Search;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -27,7 +30,10 @@ public sealed class SearchSettingsTests
             Password = password
         };
         await using var runtime = NpgsqlDataSource.Create(connection.ConnectionString);
-        var configure = new ConfigureSearchPickerUseCase(new SearchSettingsRepository(runtime));
+        var options = new DbContextOptionsBuilder<DiscoveryDbContext>().UseNpgsql(runtime)
+            .Options;
+        var contextFactory = new PooledDbContextFactory<DiscoveryDbContext>(options);
+        var configure = new ConfigureSearchPickerUseCase(new SearchSettingsRepository(contextFactory));
         Assert.False(await configure.ExecuteAsync(42, null, default));
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => configure.ExecuteAsync(ulong.MaxValue, true, default)));
         Assert.True(await configure.ExecuteAsync(ulong.MaxValue, null, default));

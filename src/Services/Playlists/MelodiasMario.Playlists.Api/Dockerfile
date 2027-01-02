@@ -11,6 +11,7 @@ COPY ["src/Services/Identity/MelodiasMario.Identity.Contracts/MelodiasMario.Iden
 RUN dotnet restore "src/Services/Playlists/MelodiasMario.Playlists.Api/MelodiasMario.Playlists.Api.csproj"
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Core/", "src/Services/Playlists/MelodiasMario.Playlists.Core/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Contracts/", "src/Services/Playlists/MelodiasMario.Playlists.Contracts/"]
+COPY ["src/BuildingBlocks/PostgreSql/", "src/BuildingBlocks/PostgreSql/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Persistence/", "src/Services/Playlists/MelodiasMario.Playlists.Persistence/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Infrastructure/", "src/Services/Playlists/MelodiasMario.Playlists.Infrastructure/"]
 COPY ["src/Services/Playlists/MelodiasMario.Playlists.Api/", "src/Services/Playlists/MelodiasMario.Playlists.Api/"]

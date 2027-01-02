@@ -3,6 +3,7 @@ using MelodiasMario.Identity.Persistence.Guilds;
 using MelodiasMario.Identity.Persistence.Language;
 using MelodiasMario.Identity.Persistence.Profile;
 using MelodiasMario.Identity.Persistence.Users;
+using MelodiasMario.PostgreSql;
 using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Identity.Persistence.Database;
@@ -73,11 +74,17 @@ public sealed class IdentityDbContext : DbContext
         }
     }
 
+    internal DbSet<GuildListRevisionEntity> GuildListRevisions => Set<GuildListRevisionEntity>();
+
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.ConfigurePostgreSql();
+        modelBuilder.ApplyConfiguration(new SchemaMigrationConfiguration());
         modelBuilder.ApplyConfiguration(new GuildDataConfiguration());
+        modelBuilder.ApplyConfiguration(new GuildListRevisionConfiguration());
         modelBuilder.ApplyConfiguration(new GuildPremiumAuditConfiguration());
         modelBuilder.ApplyConfiguration(new MobileAppUserConfiguration());
         modelBuilder.ApplyConfiguration(new UserGuildConfiguration());

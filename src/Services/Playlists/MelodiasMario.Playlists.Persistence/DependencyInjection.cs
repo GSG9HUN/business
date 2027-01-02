@@ -30,7 +30,8 @@ public static class DependencyInjection
             throw new InvalidOperationException("Writes require playlist_runtime on playlist_db.");
         }
 
-        services.AddDbContext<PlaylistDbContext>(options => options.UseNpgsql(settings.ConnectionString));
+        // The factory also registers one scoped context shared by the guild transaction and its repositories.
+        services.AddDbContextFactory<PlaylistDbContext>(options => options.UseNpgsql(settings.ConnectionString));
         services.AddScoped<GuildWriteTransaction>();
         services.AddScoped<IPlaylistCommandSettlement, PlaylistCommandSettlement>();
         services.AddScoped<PlaylistStore>();

@@ -1,46 +1,29 @@
 using MelodiasMario.Discovery.Core.Favorites;
-using Npgsql;
+using MelodiasMario.Discovery.Persistence.Database;
+using Microsoft.EntityFrameworkCore;
 
 namespace MelodiasMario.Discovery.Persistence.Favorites;
 
-/// <summary>Reads favorite revisions and their bounded operation history in one statement.</summary>
-public sealed class FavoriteRevisionReader(NpgsqlDataSource dataSource) : IFavoriteRevisionReader
+/// <summary>Reads the requested users' bounded revision histories in a single query.</summary>
+public sealed class FavoriteRevisionReader(IDbContextFactory<DiscoveryDbContext> contextFactory) : IFavoriteRevisionReader
 {
-    private const int UserIdOrdinal = 0;
-    private const int VersionOrdinal = 1;
-    private const int OriginsOrdinal = 2;
-
-    /// <summary>Includes users with no previous mutations as empty baselines.</summary>
+    /// <summary>Supplies an empty baseline for users without a stored revision.</summary>
     public async Task<Dictionary<ulong, (long Version, string?[] Origins)>> ReadAsync(
         ulong[] userIds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
-        await using var command = dataSource.CreateCommand(
-            """
-            SELECT requested.user_id,
-                   COALESCE(revision.version, 0),
-                   COALESCE(revision.origins, ARRAY[]::text[])
-            FROM unnest($1::numeric[]) AS requested(user_id)
-            LEFT JOIN public.favorite_revisions revision
-                ON revision.user_id = requested.user_id
-            """
-        );
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var requested = userIds.Select(userId => (decimal)userId)
+            .ToArray();
+        var revisions = await db.FavoriteRevisions.AsNoTracking()
+            .Where(revision => requested.Contains(revision.UserId))
+            .Select(revision => new { revision.UserId, revision.Version, revision.Origins })
+            .ToDictionaryAsync(revision => (ulong)revision.UserId, revision => (revision.Version, revision.Origins), cancellationToken);
 
-        command.Parameters.AddWithValue(
-            userIds.Select(id => (decimal)id).ToArray()
-        );
-
-        await using var reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        var revisions = new Dictionary<ulong, (long Version, string?[] Origins)>();
-
-        while (await reader.ReadAsync(cancellationToken))
+        foreach (var userId in userIds)
         {
-            var userId = (ulong)reader.GetDecimal(UserIdOrdinal);
-            var version = reader.GetInt64(VersionOrdinal);
-
-            revisions[userId] = (version, reader.GetFieldValue<string?[]>(OriginsOrdinal));
+            revisions.TryAdd(userId, (default, []));
         }
 
         return revisions;
